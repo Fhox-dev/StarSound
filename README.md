@@ -1,6 +1,5 @@
 <div align="center">
   <h1>StarSound</h1>
-  <img src="assets/starsound-logo.svg" width="360" alt="StarSound logo">
   <h3>Music, with a point of view.</h3>
   <p>A personal YouTube Music client for Android, shaped around artwork, typography and the way you listen.</p>
   <p><a href="https://github.com/Fhox006/StarSound/releases">Download the APK</a> · <a href="https://github.com/Fhox006/StarSound/issues">Report an issue</a> · <a href="LICENSE">License</a></p>
