@@ -16,13 +16,13 @@
     <string name="continuous">Liên tục</string>
 
     <string name="liked">Đã thích</string>
-    <string name="starred">Bài hát đã gắn sao</string>
+    <string name="starred">Bài hát yêu thích</string>
     <string name="offline">Đã tải xuống</string>
     <string name="downloads">Tải xuống</string>
     <string name="my_top">Top nghe nhiều</string>
     <string name="weekly_most_playlist_name">Top Tuần</string>
     <string name="monthly_most_playlist_name">Top Tháng</string>
-    <string name="cached_playlist">Đã lưu vào bộ đệm</string>
+    <string name="cached_playlist">Bản tải xuống tạm thời</string>
     <string name="uploaded_playlist">Đã tải lên</string>
     <string name="filter_uploaded">Đã tải lên</string>
     <string name="sync_playlist">Đồng bộ danh sách phát</string>
@@ -63,7 +63,7 @@
 
     <!-- Menu descriptions -->
     <string name="download_playlist_desc">Tải tất cả các bài hát để phát ngoại tuyến</string>
-    <string name="remove_download_playlist_desc">Xóa tất cả các bài hát từ danh sách phát này</string>
+    <string name="remove_download_playlist_desc">Xóa tất cả bài hát đã tải xuống trong danh sách phát này</string>
     <string name="download_in_progress_desc">Đang tiến hành tải xuống</string>
     <string name="share_playlist_desc">Chia sẻ danh sách phát này</string>
     <string name="delete_playlist_desc">Xóa danh sách phát này vĩnh viễn</string>
@@ -77,7 +77,7 @@
     <string name="dislike_all">Không thích toàn bộ</string>
     <string name="sort_by_last_updated">Ngày cập nhật</string>
     <string name="link_copied">Link đã được sao chép vào bộ nhớ đệm</string>
-    <string name="starting_radio">Radio đang bắt đầu</string>
+    <string name="starting_radio">Đang tạo radio…</string>
     <string name="now_playing">Đang Phát</string>
 
     <string name="lyrics">Lời bài hát</string>
@@ -117,14 +117,14 @@
     <string name="tertiary_color_style">Kiểu màu tam cấp (phụ)</string>
     <string name="display_density">Mật độ hiển thị</string>
     <string name="restart">Khởi động lại</string>
-    <string name="restart_required">Khởi động lại được yêu cầu</string>
+    <string name="restart_required">Cần khởi động lại!</string>
     <string name="density_restart_message">Thay đổi mật độ hiển thị sẽ có hiệu lực sau khi khởi động lại ứng dụng. Bạn có muốn khởi động lại ngay không?</string>
     <string name="wavy">Lượn sóng</string>
     <string name="enable_swipe_thumbnail">Bật lướt bìa để chuyển bài</string>
     <string name="thumbnail_carousel_mode">Chế độ băng chuyền ảnh bìa</string>
     <string name="thumbnail_carousel_mode_desc">Hiện ảnh bìa trước/sau nhô ra từ hai bên với hiệu ứng vuốt</string>
     <string name="swipe_song_to_add_title">Vuốt để thêm vào hàng đợi</string>
-    <string name="swipe_song_to_add">Lướt bài nhạc sang bên trái để thêm vào hàng chờ, lướt sang bên phải để phát ngay sau bài hiện đang phát</string>
+    <string name="swipe_song_to_add">Lướt bài nhạc sang bên trái để thêm vào hàng đợi, lướt sang bên phải để phát ngay sau bài hiện đang phát</string>
     <string name="swipe_song_to_remove_title">Vuốt để xóa</string>
     <string name="swipe_song_to_remove">Lướt bài hát để xóa khỏi danh sách phát</string>
     <string name="lyrics_click_change">Thay đổi lời bài hát khi nhấp</string>
@@ -166,17 +166,17 @@
     <string name="slim">Dạng mỏng</string>
     <string name="slim_navbar">Thanh điều hướng mỏng phía dưới</string>
     <string name="auto_playlists">Danh sách phát tự động</string>
-    <string name="show_liked_playlist">Hiện danh sách phát đã yêu thích</string>
+    <string name="show_liked_playlist">Hiện danh sách phát Bài hát yêu thích</string>
     <string name="show_downloaded_playlist">Hiện danh sách phát đã tải về</string>
-    <string name="show_top_playlist">Hiện Top danh sách phát</string>
-    <string name="show_cached_playlist">Hiện danh sách phát tạm thời trong bộ đệm</string>
+    <string name="show_top_playlist">Hiện danh sách phát Top</string>
+    <string name="show_cached_playlist">Hiện danh sách phát Tải xuống tạm thời</string>
     <string name="enable_song_cache">Bật cache bài hát</string>
     <string name="enable_song_cache_desc">Tự động cache bài hát</string>
     <string name="show_uploaded_playlist">Hiển thị danh sách phát \"Đã tải lên\"</string>
     <string name="shuffle_playlist_first">Phát đảo trộn danh sách phát / Album</string>
-    <string name="shuffle_playlist_first_desc">Khi kích hoạt phát đảo trộn, nó sẽ phát tất cả các bài hát từ danh sách phát / Album trước, sau đó sẽ phát nội dung tương tự</string>
-    <string name="prevent_duplicate_tracks_in_queue">Tránh lặp lại bài hát trong hàng</string>
-    <string name="prevent_duplicate_tracks_in_queue_desc">Khi thêm bài hát vào hàng đợi, xóa nó ở vị trí trước đó nếu đã có sẵn</string>
+    <string name="shuffle_playlist_first_desc">Khi bật chế độ trộn, phát hết bài hát trong danh sách phát hoặc album hiện tại trước, rồi mới chuyển sang nội dung tương tự.</string>
+    <string name="prevent_duplicate_tracks_in_queue">Tránh lặp bài hát trong hàng đợi</string>
+    <string name="prevent_duplicate_tracks_in_queue_desc">Nếu bài hát đã có trong hàng đợi, bài sẽ được chuyển từ vị trí cũ thay vì thêm lần nữa.</string>
     <string name="show_wrapped_card">Hiển thị thẻ Wrapped</string>
     <string name="skip_silence_desc">Bỏ qua đoạn im lặng trong bài hát</string>
     <string name="skip_silence_instant">Bỏ qua đoạn im lặng tức thì</string>
@@ -187,7 +187,7 @@
     <string name="token_shown">Chạm lần nữa để sao chép hoặc chỉnh sửa</string>
     <string name="token_adv_login_description">Đây là phương thức đăng nhập NÂNG CAO. Để thay thế cho web, bạn có thể trực tiếp nhập hoặc cập nhật mã Token của mình tại đây. Điều này có thể tăng tốc độ đăng nhập trên nhiều thiết bị. Xin lưu ý rằng mọi định dạng mã Token không hợp lệ mà ứng dụng không phân tích được sẽ không được chấp nhận</string>
     <string name="yt_sync">Tự động đồng bộ với tài khoản</string>
-    <string name="settings_section_sync_data">Đồng bộ &amp; dữ liệu</string>
+    <string name="settings_section_sync_data">Đồng bộ và dữ liệu</string>
     <string name="auto_sync">Tự động đồng bộ</string>
     <string name="more_content">Nội dung khác</string>
     <string name="other_content">Nội dung khác</string>
@@ -224,7 +224,7 @@
     <string name="discord_use_details_description">Hiện tên bài hát chính thay vì tên nghệ sĩ</string>
 
     <string name="enable_similar_content">Bật hiển thị nội dung tương tự</string>
-    <string name="similar_content_desc">Tự động thêm bài hát có nội dung tương tự khi hàng chờ của bạn đã hết</string>
+    <string name="similar_content_desc">Tự động thêm bài hát có nội dung tương tự khi hàng đợi của bạn đã hết</string>
     <string name="persistent_shuffle_title">Giữ chế độ phát ngẫu nhiên</string>
     <string name="persistent_shuffle_desc">Giữ chế độ ngẫu nhiên khi phát bài/playlist mới</string>
     <string name="remember_shuffle_and_repeat">Nhớ trạng thái ngẫu nhiên và lặp</string>
@@ -242,8 +242,8 @@
     <string name="export_option_share">Chia sẻ</string>
     <string name="export_option_save">Lưu vào mục Tài liệu</string>
 
-    <string name="auto_download_on_like">Tự động tải xuống khi thích</string>
-    <string name="auto_download_on_like_desc">Tự động tải xuống các bài hát khi bạn thích chúng</string>
+    <string name="auto_download_on_like">Tự động tải bài hát xuống khi bạn yêu thích</string>
+    <string name="auto_download_on_like_desc">Tự động tải bài hát xuống khi bạn đánh dấu yêu thích.</string>
 
     <string name="swipe_sensitivity">Độ nhạy vuốt của trình phát mini</string>
     <string name="sensitivity_percentage">%1$d%%</string>
@@ -273,7 +273,7 @@
     <string name="view_changelog">Hiện lịch sử cập nhật</string>
     <string name="failed_to_check_updates">Kiểm tra cập nhật không thành công: %s</string>
     <string name="update_dialog_title_new_version">Có phiên bản mới</string>
-    <string name="update_dialog_version_available">Đã có Iride %s.</string>
+    <string name="update_dialog_version_available">Đã có StarSound %s.</string>
     <string name="update_dialog_experimental_build">Bản dựng này có thể là bản thử nghiệm.</string>
     <string name="update_dialog_no_compatible_package">Không tìm thấy gói tương thích cho bản dựng này.</string>
     <string name="update_dialog_back">Quay lại</string>
@@ -282,7 +282,7 @@
     <string name="update_action_retry">Thử lại</string>
     <string name="update_state_downloading_percent">Đang tải… %d%%</string>
     <string name="update_state_ready_to_install">Đã tải bản cập nhật — chạm để cài đặt</string>
-    <string name="update_permission_explanation">Để cài đặt bản cập nhật, hãy cho phép Iride cài đặt ứng dụng ở màn hình tiếp theo.</string>
+    <string name="update_permission_explanation">Để cài đặt bản cập nhật, hãy cho phép StarSound cài đặt ứng dụng ở màn hình tiếp theo.</string>
     <string name="update_action_allow">Cho phép</string>
     <string name="update_download_started">Đã bắt đầu tải bản cập nhật</string>
     <string name="update_download_failed">Không thể tải bản cập nhật</string>
@@ -340,15 +340,14 @@
     <string name="alarm">Báo thức</string>
     <string name="alarm_enabled">Bật báo thức</string>
     <string name="alarm_time">Thời gian báo thức</string>
-    <string name="alarm_playlist">Danh sách</string>
-    <string name="alarm_select_playlist">Chọn danh sách</string>
+    <string name="alarm_playlist">Danh sách phát</string>
+    <string name="alarm_select_playlist">Chọn danh sách phát</string>
     <string name="alarm_no_playlists">Không tìm thấy danh sách phát nào</string>
         <plurals name="alarm_playlist_song_count">
-        <item quantity="one">%d bài hát</item>
         <item quantity="other">%d bài hát</item>
     </plurals>
     <string name="alarm_selected">Đã chọn</string>
-    <string name="alarm_playlist_helper">Chọn những danh sách báo thức phát</string>
+    <string name="alarm_playlist_helper">Chọn danh sách phát để báo thức phát nhạc.</string>
     <string name="alarm_add">Thêm báo thức</string>
     <string name="alarm_empty">Chưa có báo thức. Thêm một báo thức để lên lịch phát.</string>
     <string name="alarm_disabled">Đã tắt</string>
@@ -382,16 +381,16 @@
     <string name="crossfade">Chuyển tiếp mượt mà</string>
     <string name="crossfade_desc">Chuyển tiếp mượt mà giữa các bài hát</string>
     <string name="crossfade_duration">Thời lượng của chuyển tiếp mượt mà</string>
-    <string name="crossfade_gapless">Tắt cho album phát liền mạch</string>
-    <string name="crossfade_gapless_desc">Không đan xen nếu là album phát liền mạch</string>
+    <string name="crossfade_gapless">Tắt với album phát liền mạch</string>
+    <string name="crossfade_gapless_desc">Không dùng chuyển tiếp mượt mà khi album được thiết kế để phát liền mạch.</string>
     <string name="crossfade_beta_title">Tính năng Beta</string>
-    <string name="crossfade_beta_message">Chuyển tiếp mượt mà là tính năng mới và có thể sẽ có lỗi. Nếu bạn gặp bất kì vấn đề gì, vui lòng báo cáo.\n\nTính năng này sẽ tắt Xử lý âm thanh độc lập vì giới hạn kĩ thuật.</string>
+    <string name="crossfade_beta_message">Chuyển tiếp mượt mà là tính năng mới và có thể còn lỗi. Nếu gặp sự cố, hãy gửi báo cáo.\n\nLưu ý: Tính năng này tắt xử lý âm thanh độc lập do giới hạn kỹ thuật.</string>
     <string name="skip_fade">Mờ dần khi chuyển bài</string>
     <string name="skip_fade_desc">Bài sau bắt đầu ngay; bài trước mờ dần nhanh trong nền</string>
     <string name="skip_fade_duration">Thời lượng mờ dần khi chuyển bài</string>
 
     <!-- Romanization Settings -->
-    <string name="lyrics_romanization_cyrillic">Cyrillic</string>
+    <string name="lyrics_romanization_cyrillic">Chữ Kirin</string>
     <string name="lyrics_romanize_title">La-tinh hóa</string>
     <string name="lyrics_romanization">La-tinh hóa lời bài hát</string>
     <string name="lyrics_romanize_japanese">La-tinh hóa lời bài hát tiếng Nhật</string>
@@ -438,7 +437,7 @@
     <string name="settings_section_interface">Giao diện</string>
     <string name="settings_section_navigation">Điều hướng</string>
     <string name="settings_section_display">Hiển thị</string>
-    <string name="settings_section_lab">Lab</string>
+    <string name="settings_section_lab">Thử nghiệm</string>
     <string name="settings_section_system_short">Hệ thống</string>
 
     <!-- Updater -->
@@ -452,7 +451,7 @@
     <!-- Offload -->
     <string name="audio_offload">Cho phép giảm tải</string>
     <string name="audio_offload_description">Sử dụng đường dẫn giảm tải để phát. Tắt tính năng này có thể làm tiêu tốn pin nhưng có thể hữu ích nếu bạn gặp sự cố khi phát hoặc xử lý hậu kỳ</string>
-    <string name="audio_offload_disabled_by_crossfade">Vô hiệu hóa vì Đan xen đang kích hoạt</string>
+    <string name="audio_offload_disabled_by_crossfade">Đã tắt vì đang bật chuyển tiếp mượt mà</string>
 
     <!-- Varispeed -->
     <string name="speed">Tốc độ phát</string>
@@ -474,8 +473,8 @@
     <string name="lastfm_integration">Tích hợp Last.fm</string>
     <string name="enable_scrobbling">Kích hoạt scrobbling</string>
     <string name="lastfm_now_playing">Gửi Hiện Đang Phát</string>
-    <string name="last_fm_send_likes">Gửi Thích/Không thích</string>
-    <string name="last_fm_send_likes_description">Đánh dấu yêu thích/bỏ yêu thích bài hát trên Last.fm khi chúng được thích/bỏ thích trong Iride</string>
+    <string name="last_fm_send_likes">Đồng bộ bài hát yêu thích và không thích</string>
+    <string name="last_fm_send_likes_description">Đánh dấu hoặc bỏ yêu thích bài hát trên Last.fm khi bạn thực hiện thao tác tương tự trong StarSound.</string>
     <string name="logging_in">Đang đăng nhập…</string>
 
     <string name="scrobbling_configuration">Cấu hình Scrobbling</string>
@@ -491,10 +490,10 @@
     <string name="edit_desc">Sửa tên bài hát hoặc nghệ sĩ</string>
     <string name="start_radio_desc">Tạo đài phát từ nội dung này</string>
     <string name="play_next_desc">Thêm vào đầu danh sách phát nhạc</string>
-    <string name="add_to_queue_desc">Thêm vào cuối danh sách phát nhạc</string>
+    <string name="add_to_queue_desc">Thêm vào cuối hàng đợi</string>
     <string name="add_to_library_desc">Lưu vào thư viện</string>
-    <string name="download_desc">Cho phép phát lại ngoại tuyến</string>
-    <string name="add_to_playlist_desc">Lưu vào danh sách nhạc</string>
+    <string name="download_desc">Tải xuống để phát ngoại tuyến</string>
+    <string name="add_to_playlist_desc">Thêm vào danh sách phát</string>
     <string name="refetch_desc">Lấy dữ liệu mới nhất từ Youtube Music</string>
     <string name="share_desc">Chia sẻ liên kết cho bài hát này</string>
     <string name="delete_desc">Xóa vĩnh viễn bài hát này</string>
@@ -546,15 +545,15 @@
     <string name="wrapped_total_artists_subtitle">các nghệ sĩ độc đáo</string>
     <string name="wrapped_total_songs_title">Bạn đã nghe</string>
     <string name="wrapped_total_songs_subtitle">các bài hát độc đáo</string>
-    <string name="wrapped_intro_title">IRIDE</string>
+    <string name="wrapped_intro_title">StarSound</string>
     <string name="wrapped_intro_subtitle">đã đến lúc xem bạn đã nghe những gì</string>
     <string name="wrapped_intro_button">đi nào!</string>
-    <string name="wrapped_logo_content_description">Iride Logo</string>
+    <string name="wrapped_logo_content_description">Biểu trưng StarSound</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">WRAPPED CỦA BẠN ĐÃ SẴN SÀNG!</string>
     <string name="wrapped_ready_subtitle">Đã đến lúc xem những thứ bạn yêu thích trong năm nay.</string>
     <string name="wrapped_thank_you">Cảm ơn vì đã nghe</string>
-    <string name="wrapped_special_thanks">Trân trọng cảm ơn MO Agamy vì đã tạo ra Iride</string>
+    <string name="wrapped_special_thanks">Trân trọng cảm ơn MO Agamy vì đã tạo ra StarSound</string>
     <string name="wrapped_close">Đóng wrapped</string>
     <string name="wrapped_playlist_title">Nhìn lại %s</string>
     <string name="wrapped_create_playlist">Tạo danh sách phát</string>
@@ -562,7 +561,7 @@
 
     <!-- Equalizer UI -->
         <plurals name="profiles_count">
-        <item quantity="other">%d Hồ sơ</item>
+        <item quantity="other">%d hồ sơ</item>
     </plurals>
     <string name="equalizer_header">Bộ chỉnh âm</string>
     <string name="no_profiles">Không có hồ sơ chỉnh âm</string>
@@ -570,7 +569,7 @@
     <string name="system_equalizer">Bộ chỉnh âm hệ thống</string>
     <string name="eq_disabled">Vô hiệu hoá</string>
         <plurals name="band_count">
-        <item quantity="other">%d ban nhạc</item>
+        <item quantity="other">%d dải tần</item>
     </plurals>
     <string name="delete_profile_desc">Xóa Hồ sơ</string>
     <string name="delete_profile_confirmation">Bạn có chắc mình muốn xoá %1$s không? Hành động này không thể được hoàn tác.</string>
@@ -581,37 +580,37 @@
     <string name="error_eq_apply_failed">Không thể áp dụng hồ sơ EQ: %1$s</string>
 
     <!-- Parametric equalizer editor -->
-    <string name="eq_editor_subtitle">Shape the sound for every output device</string>
-    <string name="eq_master_enable">Enable equalizer</string>
-    <string name="eq_output_source">Output</string>
-    <string name="eq_device_speaker">Phone speaker</string>
-    <string name="eq_device_wired">Wired headphones</string>
-    <string name="eq_device_unknown">Audio output</string>
-    <string name="eq_save_for_device">Save for this device</string>
-    <string name="eq_saved_for_device">Linked to %1$s</string>
-    <string name="eq_manage_devices">Saved devices</string>
-    <string name="eq_no_saved_devices">No linked devices yet</string>
-    <string name="eq_unbind_device">Remove link</string>
-    <string name="eq_unbind_done">Device link removed</string>
-    <string name="eq_preset_balanced">Balanced</string>
-    <string name="eq_preset_more_bass">More bass</string>
-    <string name="eq_preset_more_treble">More treble</string>
-    <string name="eq_preset_voice">Vocal</string>
-    <string name="eq_selected_band_label">Band %1$d · %2$s · Q %3$s</string>
-    <string name="eq_frequency">Frequency</string>
+    <string name="eq_editor_subtitle">Kéo thanh trượt để tùy chỉnh âm thanh.</string>
+    <string name="eq_master_enable">Bật bộ chỉnh âm</string>
+    <string name="eq_output_source">Đầu ra</string>
+    <string name="eq_device_speaker">Loa điện thoại</string>
+    <string name="eq_device_wired">Tai nghe có dây</string>
+    <string name="eq_device_unknown">Đầu ra âm thanh</string>
+    <string name="eq_save_for_device">Lưu cho thiết bị này</string>
+    <string name="eq_saved_for_device">Đã liên kết với %1$s</string>
+    <string name="eq_manage_devices">Thiết bị đã lưu</string>
+    <string name="eq_no_saved_devices">Chưa có thiết bị nào được liên kết</string>
+    <string name="eq_unbind_device">Gỡ liên kết</string>
+    <string name="eq_unbind_done">Đã gỡ liên kết thiết bị</string>
+    <string name="eq_preset_balanced">Cân bằng</string>
+    <string name="eq_preset_more_bass">Tăng âm trầm</string>
+    <string name="eq_preset_more_treble">Tăng âm cao</string>
+    <string name="eq_preset_voice">Giọng hát</string>
+    <string name="eq_selected_band_label">Dải %1$d · %2$s · Q %3$s</string>
+    <string name="eq_frequency">Tần số</string>
     <string name="eq_q_factor">Q</string>
-    <string name="eq_bass_enhance">Bass enhance</string>
-    <string name="eq_bass_enhance_desc">Low-shelf boost around 90 Hz</string>
-    <string name="eq_transient_title">Duration</string>
-    <string name="eq_transient_desc">Full bass only on short transients: sustained low frequencies are softened. Great for low-quality devices that need punchy bass without constant rumble.</string>
-    <string name="eq_advanced_options">Advanced options</string>
-    <string name="eq_exact_gain_title">Exact gain</string>
-    <string name="eq_reset_band">Reset band</string>
-    <string name="eq_profile_saved">Equalizer saved</string>
-    <string name="queue_empty">Queue is empty</string>
-    <string name="queue_history_title">History</string>
+    <string name="eq_bass_enhance">Tăng cường âm trầm</string>
+    <string name="eq_bass_enhance_desc">Tăng âm trầm quanh 90 Hz bằng bộ lọc low-shelf</string>
+    <string name="eq_transient_title">Thời lượng</string>
+    <string name="eq_transient_desc">Chỉ tăng âm trầm ở các đoạn âm ngắn; giảm âm trầm kéo dài. Phù hợp với thiết bị âm thanh kém, cần âm trầm chắc mà không bị ù liên tục.</string>
+    <string name="eq_advanced_options">Tùy chọn nâng cao</string>
+    <string name="eq_exact_gain_title">Độ lợi chính xác</string>
+    <string name="eq_reset_band">Đặt lại dải tần</string>
+    <string name="eq_profile_saved">Đã lưu bộ chỉnh âm</string>
+    <string name="queue_empty">Hàng đợi đang trống</string>
+    <string name="queue_history_title">Lịch sử</string>
     <string name="queue_radio_section_title">Radio</string>
-    <string name="queue_radio_section_subtitle">These songs come from the radio</string>
+    <string name="queue_radio_section_subtitle">Những bài hát này được phát từ radio</string>
 
     <!-- Hardcoded strings -->
     <string name="found_in_settings_content">Chuỗi cứng</string>
@@ -619,7 +618,7 @@
     <string name="plays">lượt nghe</string>
     <string name="casting_to">Lựa chọn %s</string>
     <string name="progress_percent">Tiến trình %s%%</string>
-    <string name="listening_to_metrolist">Đang nghe Iride</string>
+    <string name="listening_to_metrolist">Đang nghe StarSound</string>
     <string name="open">Mở</string>
     <string name="failed_to_create_image">Không thể tạo ảnh: %s</string>
     <string name="copied_title">Tiêu Đề Đã Sao Chép</string>
@@ -638,13 +637,13 @@
     <!-- Widget strings -->
     <string name="album_art">Cài đặt widget</string>
     <string name="no_song_playing">Không có bài hát đang phát</string>
-    <string name="tap_to_open">Chạm để mở Iride</string>
+    <string name="tap_to_open">Chạm để mở StarSound</string>
     <string name="previous">Bài trước</string>
     <string name="play_pause">Phát/Tạm dừng</string>
     <string name="next">Bài tiếp</string>
     <string name="like">Thích</string>
     <string name="not_playing">Không có bài hát đang phát</string>
-    <string name="tap_to_play">Ấn để mở Iride</string>
+    <string name="tap_to_play">Ấn để mở StarSound</string>
     <string name="widget_description">Widget trình phát nhạc với các nút điều khiển</string>
     <string name="turntable_widget_description">Widget âm nhạc hình tròn với điều khiển phát và yêu thích</string>
     <string name="widget_music_player">Máy phát Nhạc</string>
@@ -810,7 +809,7 @@
     <string name="crash_description">Đã xảy ra lỗi không mong muốn. Vui lòng chia sẻ báo cáo sự cố để giúp chúng tôi khắc phục lỗi.</string>
     <string name="crash_share_logs">Chia sẻ nhật ký</string>
     <string name="crash_share_title">Chia sẻ báo cáo sự cố</string>
-    <string name="crash_report_subject">Báo cáo sự cố Iride</string>
+    <string name="crash_report_subject">Báo cáo sự cố StarSound</string>
     <string name="crash_close">Đóng</string>
     <string name="crash_no_log">Không có nhật ký sự cố</string>
 
@@ -855,7 +854,7 @@
     <!-- Library Albums screen sections -->
     <string name="continue_listening">Tiếp tục nghe</string>
     <string name="remove_from_continue_listening">Xóa khỏi Tiếp tục nghe</string>
-    <string name="favorite_albums">Yêu thích</string>
+    <string name="favorite_albums">Album yêu thích</string>
     <string name="remove_suggested_follow_artist">Xóa gợi ý</string>
 
     <string name="enable_high_refresh_rate">Bật tốc độ làm mới cao</string>
@@ -875,7 +874,7 @@
     <string name="clear_recognition_history_confirm">Bạn có chắc muốn xóa toàn bộ lịch sử nhận dạng không?</string>
     <string name="delete_from_history">Xóa khỏi lịch sử</string>
     <string name="re_listen">Nghe lại</string>
-    <string name="play_on_app">Phát trên Iride</string>
+    <string name="play_on_app">Phát trên StarSound</string>
     <string name="qs_tile_music_recognizer">Nhận dạng nhạc</string>
     <string name="recognition_notification_channel_name">Nhận dạng nhạc</string>
     <string name="recognition_notification_channel_desc">Hiện thông báo khi nhận dạng bài hát từ cài đặt nhanh</string>
@@ -883,7 +882,7 @@
     <string name="recognition_notification_processing">Đang nhận dạng…</string>
     <string name="recognition_notification_no_match">Không tìm thấy kết quả khớp</string>
     <string name="recognition_notification_failed">Nhận dạng thất bại</string>
-    <string name="listen_on_metrolist">Nghe trên Iride</string>
+    <string name="listen_on_metrolist">Nghe trên StarSound</string>
 
     <!-- CSV Import Strings -->
     <string name="map_csv_columns">Ghép cột CSV</string>
@@ -915,11 +914,11 @@
     <string name="discord_activity_competing">Đang thi đấu</string>
     <string name="discord_button_text_variables">Biến: {song_name}, {artist_name}, {album_name}</string>
     <string name="discord_rpc_preview">Xem trước Rich Presence</string>
-    <string name="discord_presence">Presence</string>
+    <string name="discord_presence">Trạng thái hiện diện</string>
     <string name="discord_connect_description">Đăng nhập bằng Discord để chia sẻ bạn đang nghe gì</string>
-    <string name="discord_playing_metrolist">Đang chơi Iride</string>
-    <string name="discord_watching_metrolist">Đang xem Iride</string>
-    <string name="discord_competing_metrolist">Đang thi đấu trong Iride</string>
+    <string name="discord_playing_metrolist">Đang chơi StarSound</string>
+    <string name="discord_watching_metrolist">Đang xem StarSound</string>
+    <string name="discord_competing_metrolist">Đang thi đấu trong StarSound</string>
     <string name="discord_activity_name">Tên hoạt động</string>
     <string name="discord_activity_name_description">Tên tùy chỉnh cho hoạt động. Để trống để dùng mặc định</string>
     <string name="discord_advanced_mode">Chế độ nâng cao</string>
@@ -954,7 +953,7 @@
 
     <!-- Credits / About Screen -->
     <string name="credits_lead_developer">Lập trình viên trưởng</string>
-    <string name="about_creator_role">Người tạo ra Iride</string>
+    <string name="about_creator_role">Người tạo ra StarSound</string>
     <string name="about_release_badge">Bản phát hành đầu tiên sắp ra mắt</string>
     <string name="credits_special_thanks">Lời cảm ơn đặc biệt</string>
     <string name="credits_collaborator">Cộng tác viên</string>
@@ -965,7 +964,7 @@
     <string name="credits_donations_desc">Ủng hộ dự án trên Ko-fi</string>
     <string name="credits_discord">Máy chủ Discord</string>
     <string name="credits_telegram">Kênh Telegram</string>
-    <string name="credits_website">Website</string>
+    <string name="credits_website">Trang web</string>
     <string name="credits_instagram">Instagram</string>
     <string name="credits_github">GitHub</string>
     <string name="credits_view_repo">Xem Repository</string>
@@ -973,13 +972,13 @@
     <string name="like_what_i_do">Thích những gì tôi làm?</string>
     <string name="buy_mo_a_coffee">Ủng hộ tôi một ly cà phê</string>
     <string name="community_and_info">Cộng đồng &amp; Thông tin</string>
-    <string name="metrolist">IRIDE</string>
+    <string name="metrolist">StarSound</string>
     <string name="wanna_play_favorite_song">Muốn phát bài hát yêu thích của họ?</string>
     <string name="yeah">Có chứ!</string>
     <string name="stands_with_palestine">Dự án này đứng về Palestine 🇵🇸</string>
 
     <!-- Podcasts -->
-    <string name="filter_podcasts">Podcasts</string>
+    <string name="filter_podcasts">Podcast</string>
     <string name="view_podcast">Xem podcast</string>
     <string name="podcast_channels">Kênh Podcast</string>
     <string name="latest_episodes">Tập Mới Nhất</string>
@@ -1070,7 +1069,7 @@
     <string name="settings_appearance_interface_desc">Tab, màn hình chính và mặc định thư viện</string>
     <string name="settings_appearance_player_desc">Trình phát, trình phát thu nhỏ và thanh trượt</string>
     <string name="settings_appearance_lyrics_desc">Hiển thị, hoạt ảnh và cuộn</string>
-    <string name="settings_playback_desc">Chất lượng âm thanh, crossfade và hành vi</string>
+    <string name="settings_playback_desc">Chất lượng âm thanh, chuyển tiếp giữa các bài hát và phát lại</string>
     <string name="settings_content_desc">Ngôn ngữ, bộ lọc và khám phá</string>
     <string name="settings_ai_desc">Dịch lời bài hát và nhà cung cấp AI</string>
     <string name="settings_integrations_desc">Discord, Last.fm và Listen Together</string>
@@ -1101,7 +1100,7 @@
     <!-- News screen -->
     <string name="compact_top_navigation_bar">Thanh trên gọn</string>
     <string name="compact_top_navigation_bar_desc">Trang chủ và Thư viện dạng chữ bên trái, Tìm kiếm và ảnh đại diện dạng biểu tượng bên phải. Tắt để quay lại thanh cổ điển có đầy đủ tên từng tab</string>
-    <string name="iride_animations">Hoạt ảnh của Iride</string>
+    <string name="iride_animations">Hoạt ảnh của StarSound</string>
     <string name="iride_animations_desc">Tiêu đề kiểu đánh máy, hiệu ứng parallax và chuyển cảnh xuất hiện. Tắt nếu ứng dụng bị giật lag</string>
     <string name="player_auto_hide_top_panel">Tự ẩn bảng quay lại</string>
     <string name="player_auto_hide_top_panel_desc">Làm mờ bảng quay lại ứng dụng phía trên sau 5 giây không tương tác trong trình phát mở rộng. Cuộn xuống để hiện lại</string>
@@ -1153,28 +1152,28 @@
     <string name="no_favorite_albums_to_download">Không có album yêu thích nào để tải xuống</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_welcome_tagline">Music you can feel and see.\nA complete sensory experience — not just sound, but visual emotion.</string>
-    <string name="onboarding_get_started">Get Started</string>
-    <string name="onboarding_notifications_title">Stay Updated</string>
-    <string name="onboarding_notifications_desc">Notifications let you know when music is playing and control the player directly from the lock screen.</string>
-    <string name="onboarding_notifications_enable">Enable Notifications</string>
-    <string name="onboarding_notifications_skip">No Thanks</string>
-    <string name="onboarding_login_title">Connect Your Account</string>
-    <string name="onboarding_login_desc">Sign in with your YouTube account to sync playlists, liked songs and listening history.</string>
-    <string name="onboarding_login_cta">Sign in with YouTube</string>
-    <string name="onboarding_login_skip">Continue Without Account</string>
+    <string name="onboarding_welcome_tagline">Âm nhạc bạn có thể cảm nhận và nhìn thấy.\nTrải nghiệm trọn vẹn mọi giác quan — không chỉ có âm thanh mà còn có cảm xúc qua hình ảnh.</string>
+    <string name="onboarding_get_started">Bắt đầu</string>
+    <string name="onboarding_notifications_title">Luôn cập nhật</string>
+    <string name="onboarding_notifications_desc">Thông báo cho bạn biết khi nhạc đang phát và cho phép điều khiển trình phát ngay trên màn hình khóa.</string>
+    <string name="onboarding_notifications_enable">Bật thông báo</string>
+    <string name="onboarding_notifications_skip">Không, cảm ơn</string>
+    <string name="onboarding_login_title">Kết nối tài khoản</string>
+    <string name="onboarding_login_desc">Đăng nhập bằng tài khoản YouTube để đồng bộ danh sách phát, bài hát yêu thích và lịch sử nghe.</string>
+    <string name="onboarding_login_cta">Đăng nhập bằng YouTube</string>
+    <string name="onboarding_login_skip">Tiếp tục mà không cần tài khoản</string>
 
     <!-- Update announcement interstitial -->
-    <string name="update_interstitial_title">New update ready</string>
-    <string name="update_interstitial_version">Version %1$s</string>
-    <string name="update_interstitial_update_now">Update now</string>
-    <string name="update_interstitial_not_now">Not now</string>
-    <string name="update_interstitial_enable_install_desc">Android requires a one-time permission to install this update. Enable \"Allow from this source\" on the next screen, then come back.</string>
-    <string name="update_interstitial_enable_install">Allow installation</string>
-    <string name="update_interstitial_preparing">Finishing preparation…</string>
+    <string name="update_interstitial_title">Bản cập nhật mới đã sẵn sàng</string>
+    <string name="update_interstitial_version">Phiên bản %1$s</string>
+    <string name="update_interstitial_update_now">Cập nhật ngay</string>
+    <string name="update_interstitial_not_now">Để sau</string>
+    <string name="update_interstitial_enable_install_desc">Android cần cấp quyền một lần để cài đặt bản cập nhật này. Ở màn hình tiếp theo, bật “Cho phép từ nguồn này”, rồi quay lại StarSound.</string>
+    <string name="update_interstitial_enable_install">Cho phép cài đặt</string>
+    <string name="update_interstitial_preparing">Đang hoàn tất chuẩn bị…</string>
 
     <!-- About -->
-    <string name="about_check_updates">Check for updates</string>
+    <string name="about_check_updates">Kiểm tra bản cập nhật</string>
 
     <!-- Extra keys -->
 <string name="new_player_design">Thiết kế trình phát mới</string>
@@ -1183,10 +1182,127 @@
     <string name="trending_artist_subtitle">Đang nổi bật trong nguồn của bạn</string>
     <string name="artist_radio_subtitle">Bản mix không giới hạn lấy cảm hứng từ nghệ sĩ này</string>
     <string name="artist_radio_title">Radio %1$s</string>
-    <string name="mood_and_playlists_for_you">Tâm trạng và danh sách phát cho bạn</string>
+    <string name="mood_and_playlists_for_you">Tâm trạng và danh sách phát dành cho bạn</string>
     <string name="syncing_library">Đang đồng bộ thư viện</string>
     <string name="network_sync_warning">Một số tính năng mạng có thể không hoạt động cho đến khi đồng bộ xong.</string>
     <string name="syncing_your_library">Đang đồng bộ thư viện của bạn…</string>
     <string name="collapse_section">Thu gọn mục</string>
     <string name="expand_section">Mở rộng mục</string>
-    </resources>
+        <string name="recently_added">Mới thêm gần đây</string>
+    <string name="recently_downloaded">Mới tải xuống gần đây</string>
+    <string name="artist_page_load_error">Không thể tải trang nghệ sĩ.</string>
+    <string name="update_action_install_update">Cài đặt bản cập nhật</string>
+    <string name="update_state_starting_download">Đang bắt đầu tải xuống…</string>
+    <string name="update_download_ready_title">Bản cập nhật đã sẵn sàng! StarSound %1$s</string>
+    <string name="update_download_ready_description">StarSound sẽ khởi động lại để cài đặt bản cập nhật.</string>
+    <string name="update_ready_toast">Bản cập nhật đã sẵn sàng! StarSound sẽ khởi động lại để cài đặt.</string>
+    <string name="update_permission_required_toast">Bản cập nhật đã sẵn sàng! Cho phép StarSound cài đặt bản cập nhật trong phần Cài đặt Android.</string>
+    <string name="update_size_unknown">Không rõ dung lượng</string>
+    <string name="update_roaming_title">Có bản cập nhật</string>
+    <string name="update_roaming_message">Đã có StarSound %1$s (%2$s). Bạn đang dùng dữ liệu di động khi chuyển vùng, có thể phát sinh phí.</string>
+    <string name="update_roaming_question">Tải xuống ngay không?</string>
+    <string name="update_roaming_download_now">Tải xuống ngay</string>
+    <string name="update_roaming_wait_wifi">Chờ kết nối Wi-Fi</string>
+    <string name="update_home_title">Đã có phiên bản mới</string>
+    <string name="update_home_version">Đã có StarSound %s</string>
+    <string name="update_home_downloading">Đang tải xuống…</string>
+    <string name="iride_backup_screen_title">Bản sao lưu StarSound</string>
+    <string name="iride_save_copy">Lưu bản sao lưu StarSound</string>
+    <string name="iride_load_copy">Khôi phục bản sao lưu</string>
+    <string name="iride_backup_notice">Để chuyển dữ liệu sang điện thoại khác, cần có bản sao lưu thiết bị Android.</string>
+    <string name="iride_choose_backup">Chọn bản sao lưu</string>
+    <string name="iride_choose_file">Tìm bản sao lưu</string>
+    <string name="iride_no_backups">Không tìm thấy bản sao lưu nào trên thiết bị này.</string>
+    <string name="track_favorite_saved">Đã đánh dấu yêu thích</string>
+    <string name="track_favorite_not_saved">Chưa đánh dấu yêu thích</string>
+    <string name="track_download_status_not_downloaded">Chưa tải xuống</string>
+    <string name="track_download_status_queued">Đang chờ tải xuống</string>
+    <string name="track_download_status_downloading">Đang tải xuống</string>
+    <string name="track_download_status_downloaded">Đã tải xuống</string>
+    <string name="track_download_status_failed">Tải xuống thất bại</string>
+    <string name="track_download_status_removing">Đang xóa bản tải xuống</string>
+    <string name="eq_preset_standard">Trung tính</string>
+    <string name="eq_preset_custom">Tùy chỉnh</string>
+    <string name="eq_desc_standard">Âm thanh trung tính, không làm đổi màu âm</string>
+    <string name="eq_desc_balanced">Âm trầm đầy đặn, âm cao sáng hơn nhưng vẫn dịu</string>
+    <string name="eq_desc_more_bass">Âm trầm mạnh và chắc hơn</string>
+    <string name="eq_desc_more_treble">Âm cao sáng hơn, chi tiết rõ hơn</string>
+    <string name="eq_desc_voice">Làm giọng hát rõ và nổi bật hơn</string>
+    <string name="eq_desc_custom">Đường cong âm thanh do bạn tùy chỉnh</string>
+    <string name="eq_preset_modified">đã chỉnh sửa</string>
+    <string name="eq_help_title">Cách sử dụng</string>
+    <string name="eq_help_drag">Kéo thanh trượt lên hoặc xuống để tăng hoặc giảm dải âm tương ứng. Chạm vào con số phía trên thanh trượt để nhập giá trị chính xác.</string>
+    <string name="eq_help_exact">“Đặt lại dải tần” đưa dải đã chọn về 0, đồng thời khôi phục tần số, Q và độ lợi ban đầu.</string>
+    <string name="eq_help_q">Q xác định độ rộng của dải tần: dải rộng ảnh hưởng cả các tần số lân cận, dải hẹp tác động chính xác hơn.</string>
+    <string name="eq_help_reset_style">Chạm lại kiểu đang chọn để khôi phục mọi giá trị ban đầu.</string>
+    <string name="reconnect">Kết nối lại</string>
+    <string name="diagnostic_copy_log">Sao chép nhật ký chẩn đoán</string>
+    <string name="ai_fast_integration_title">Thiết lập Gemini nhanh</string>
+    <string name="ai_fast_integration_body">Dùng Gemini để dịch và sử dụng các tính năng AI khác. Google có hạn mức miễn phí với giới hạn sử dụng có thể thay đổi.</string>
+    <string name="ai_fast_integration_step_1">Mở Google AI Studio và đăng nhập.</string>
+    <string name="ai_fast_integration_step_2">Chọn hoặc tạo dự án, rồi chọn “Tạo khóa API”.</string>
+    <string name="ai_fast_integration_step_3">Sao chép khóa rồi dán vào bên dưới.</string>
+    <string name="ai_fast_integration_open_google">Mở Google AI Studio</string>
+    <string name="ai_fast_integration_key_label">Khóa API Gemini</string>
+    <string name="ai_fast_integration_key_placeholder">Dán khóa vào đây</string>
+    <string name="ai_fast_integration_key_hint">Mã này cho phép StarSound dùng Gemini thông qua dự án Google bạn đã chọn.</string>
+    <string name="ai_fast_integration_checking">Đang kiểm tra khóa…</string>
+    <string name="ai_fast_integration_connected">Đã kết nối Gemini</string>
+    <string name="ai_fast_integration_verified">Đã kết nối · mô hình %1$s</string>
+    <string name="ai_fast_integration_failed">Khóa không hợp lệ hoặc dịch vụ không phản hồi. Hãy kiểm tra khóa rồi thử lại.</string>
+    <string name="ai_fast_integration_retry">Thử lại</string>
+    <string name="ai_advanced_settings">Cài đặt nâng cao</string>
+    <string name="ai_hide_advanced_settings">Ẩn cài đặt nâng cao</string>
+    <string name="crash_restarting">Đang khởi động lại StarSound…</string>
+    <string name="crash_report_copied">Đã sao chép báo cáo sự cố</string>
+    <string name="home_app_version">Phiên bản ứng dụng %1$s</string>
+    <string name="clear_search_on_open">Xóa nội dung tìm kiếm</string>
+    <string name="settings_storage_title">Bộ nhớ và dung lượng lưu trữ</string>
+    <string name="sync_youtube_account">Đồng bộ tài khoản YouTube</string>
+    <string name="youtube_account_synced">Đã đồng bộ tài khoản YouTube</string>
+    <string name="youtube_account_sync_desc">Đồng bộ danh sách phát, bài hát yêu thích và lịch sử nghe.</string>
+    <string name="spotify_import_playlists">Nhập danh sách phát từ Spotify</string>
+    <string name="reduced_folio_mode">Chế độ tiết kiệm tài nguyên</string>
+    <string name="reduced_folio_mode_desc">Dùng hiệu ứng mờ đơn giản, bỏ làm mờ nền Trang chủ, giới hạn tải trước ảnh bìa và làm tối hiệu ứng mở MP3</string>
+    <string name="reduced_folio_mode_low_end_desc">Được đề xuất cho thiết bị này. Tắt chế độ có thể khiến hiệu ứng hình ảnh bị giật.</string>
+    <string name="update_interstitial_whats_new">Có gì mới</string>
+    <string name="adv_home_settings_title">Trang chủ nâng cao</string>
+    <string name="adv_home_settings_desc">Trang chủ gọn gàng, yên dịu hơn với gợi ý theo tâm trạng và lựa chọn mỗi ngày. Tắt để quay lại giao diện Trang chủ cũ.</string>
+    <string name="adv_feelings_question">Hôm nay bạn cảm thấy thế nào?</string>
+    <string name="adv_feeling_energy">Tràn đầy năng lượng</string>
+    <string name="adv_feeling_chill">Thư giãn</string>
+    <string name="adv_feeling_focus">Tập trung</string>
+    <string name="adv_feeling_nostalgia">Hoài niệm</string>
+    <string name="adv_feeling_party">Tiệc tùng</string>
+    <string name="adv_feeling_surprise">Làm tôi bất ngờ</string>
+    <string name="adv_thread_section">Nghe tiếp</string>
+    <string name="adv_daily_pick">Gợi ý hôm nay</string>
+    <string name="adv_all_news">Tất cả bản phát hành mới</string>
+    <string name="adv_badge_new">Mới</string>
+    <string name="adv_badge_rotation">Nghe đi nghe lại</string>
+    <string name="adv_badge_foryou">Dành cho bạn</string>
+    <string name="adv_badge_trending">Thịnh hành</string>
+    <string name="adv_badge_radio">Radio</string>
+    <string name="iride_monthly_drop_home_title">StarSound có bản cập nhật mới!</string>
+    <string name="iride_monthly_drop_title">Có gì mới trong %1$s</string>
+    <plurals name="iride_monthly_drop_changes">
+        <item quantity="other">%d thay đổi</item>
+    </plurals>
+    <string name="iride_monthly_drop_tap_to_read">Xem nội dung mới</string>
+    <string name="iride_monthly_drop_settings_section">Cập nhật hàng tháng</string>
+    <string name="iride_monthly_drop_guide_title">Cách hoạt động của bản cập nhật hàng tháng</string>
+    <string name="iride_monthly_drop_guide_subtitle">Giải thích về bản cập nhật hàng tháng</string>
+    <string name="iride_monthly_drop_guide_schedule_title">Khi nào tính năng mới xuất hiện</string>
+    <string name="iride_monthly_drop_guide_schedule">Tính năng hàng tháng có thể được đưa vào bản cập nhật trước ngày phát hành. Tính năng sẽ hoạt động lúc 00:00 ngày đầu tháng theo giờ địa phương trên điện thoại.</string>
+    <string name="iride_monthly_drop_guide_fixes_title">Bản sửa lỗi khẩn cấp</string>
+    <string name="iride_monthly_drop_guide_fixes">Các bản sửa lỗi nghiêm trọng và bảo mật quan trọng có thể được phát hành ngay khi sẵn sàng.</string>
+    <string name="iride_monthly_drop_guide_download_title">Tải bản cập nhật</string>
+    <string name="iride_monthly_drop_guide_download">StarSound tự động tải bản cập nhật qua Wi-Fi hoặc dữ liệu di động khi bạn ở quốc gia thường dùng. Nếu phát hiện dữ liệu di động đang chuyển vùng, StarSound sẽ hỏi trước khi tải.</string>
+    <string name="iride_monthly_drop_guide_install">Khi bản tải xuống sẵn sàng, Android có thể yêu cầu bạn xác nhận cài đặt. StarSound sẽ khởi động lại trong lúc cài đặt bản cập nhật.</string>
+    <string name="playlist_set_image">Đặt ảnh</string>
+    <string name="playlist_change_image">Đổi ảnh</string>
+    <string name="playlist_image_failed">Không thể nhập ảnh này. Hãy chọn ảnh khác.</string>
+    <string name="iride_search_top_results">Kết quả hàng đầu</string>
+    <string name="update_download_from_github">Tải xuống từ GitHub</string>
+    <string name="update_install_open_failed">Không thể mở trình cài đặt Android.</string>
+</resources>

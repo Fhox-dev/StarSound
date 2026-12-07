@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="connected_users_count">
+        <item quantity="one">%1$d verbundener Benutzer</item>
+        <item quantity="other">%1$d verbundene Benutzer</item>
+    </plurals>
+    <string name="top_playlist_with_count">Meine Top %1$d</string>
+    <string name="alarm_disabled_at">%1$s (deaktiviert)</string>
+    <string name="music_import_coming_soon">%1$s · Bald verfügbar</string>
+    <string name="ai_translation_label">Übersetzung:</string>
+    <string name="ai_transcription_label">Transkription:</string>
+    <string name="ai_deepl_api_key">DeepL-API-Schlüssel</string>
+    <string name="reverie_brand_title">StarSound / %1$s</string>
+    <string name="generating_image_please_wait">Bild wird erstellt …\nBitte warten</string>
+    <string name="join_request_denied_reason">Beitrittsanfrage abgelehnt: %1$s</string>
+    <string name="listen_together_removed_by_host">Vom Gastgeber entfernt</string>
+    <string name="listen_together_rejected_by_host">Vom Gastgeber abgelehnt</string>
+    <string name="listen_together_invite_link">Link zum gemeinsamen Hören</string>
+    <string name="ai_no_compatible_gemini_model">Kein kompatibles Gemini-Modell verfügbar</string>
+    <string name="clipboard_lyrics_image">Songtextbild</string>
+    <string name="clipboard_debug_info">Debug-Informationen</string>
+    <string name="clipboard_iride_log">StarSound-Protokoll</string>
+</resources>

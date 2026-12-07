@@ -77,9 +77,7 @@ constructor(
                                         is DateAgo.Other -> ChronoUnit.DAYS.between(dateAgo.date, today)
                                     }
                                 },
-                            ).mapValues { entry ->
-                                entry.value.distinctBy { it.song.id }
-                            }
+                            )
                     }
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
 

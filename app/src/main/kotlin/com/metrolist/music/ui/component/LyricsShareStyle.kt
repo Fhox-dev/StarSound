@@ -14,8 +14,8 @@ internal object LyricsShareStyle {
     const val ArtistSize = 52f
     const val LineSpacing = 1.08f
     const val FooterGap = 56f
-    const val LogoHeight = 74f
-    const val LogoWidth = 320f
+    const val LogoHeight = 120f
+    const val LogoWidth = 400f
 
     fun textSize(text: String): Float = when {
         text.length < 80 -> 128f

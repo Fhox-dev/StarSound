@@ -5,20 +5,24 @@
 
 package com.metrolist.music.data.remote
 
+import com.metrolist.innertube.OfflineNetwork
+
 import com.metrolist.music.extensions.parseAlbumReleaseDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.text.Normalizer
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class MusicBrainzRepository @Inject constructor() {
-    private val userAgent = "Metrolist/1.0 (https://github.com/mostafaalagamy/Metrolist)"
+    private val userAgent = "StarSound/1.0 (https://github.com/Fhox006/Iride)"
 
     suspend fun getAlbumReleaseDate(
         albumTitle: String,
@@ -44,11 +48,11 @@ class MusicBrainzRepository @Inject constructor() {
                 val rgTitle = rg.optString("title")
                 val rgDate = rg.optString("first-release-date")
                 val rgMbid = rg.optString("id")
-                if (!rgTitle.equals(albumTitle, ignoreCase = true)) continue
+                if (normalizeCatalogName(rgTitle) != normalizeCatalogName(albumTitle)) continue
                 val artistCredit = rg.optJSONArray("artist-credit")
                 if (artistName != null && artistCredit != null && artistCredit.length() > 0) {
                     val firstArtist = artistCredit.getJSONObject(0).optJSONObject("artist")?.optString("name")
-                    if (firstArtist != null && !firstArtist.equals(artistName, ignoreCase = true)) {
+                    if (firstArtist != null && normalizeCatalogName(firstArtist) != normalizeCatalogName(artistName)) {
                         continue
                     }
                 }
@@ -95,7 +99,7 @@ class MusicBrainzRepository @Inject constructor() {
         MusicBrainzRequestThrottle.awaitTurn()
         var connection: HttpURLConnection? = null
         return try {
-            connection = url.openConnection() as HttpURLConnection
+            connection = OfflineNetwork.openConnection(url)
             connection.requestMethod = "GET"
             connection.setRequestProperty("User-Agent", userAgent)
             connection.setRequestProperty("Accept", "application/json")
@@ -110,11 +114,16 @@ class MusicBrainzRepository @Inject constructor() {
         } catch (e: Exception) {
             null
         } finally {
-            connection?.disconnect()
+            connection?.let(OfflineNetwork::closeConnection)
         }
     }
 
     private fun isBetterDate(newDate: String, oldDate: String): Boolean {
         return newDate.length > oldDate.length || (newDate.length == oldDate.length && newDate < oldDate)
     }
+
+    private fun normalizeCatalogName(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFKD)
+        .replace(Regex("\\p{M}"), "")
+        .lowercase(Locale.ROOT)
+        .replace(Regex("[^\\p{L}\\p{N}]"), "")
 }

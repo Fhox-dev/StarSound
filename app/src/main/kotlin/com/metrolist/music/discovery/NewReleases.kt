@@ -397,7 +397,10 @@ internal object NewReleaseSelection {
                 shelves += NewReleaseSection(id, subject, claim(selected))
             }
         }
-        val countryName = Locale.Builder().setRegion(country.uppercase(Locale.ROOT)).build().getDisplayCountry(Locale.ENGLISH)
+        val region = country.uppercase(Locale.ROOT).takeIf { it.matches(Regex("[A-Z]{2}")) }
+            ?: Locale.getDefault().country.takeIf { it.matches(Regex("[A-Z]{2}")) }
+            ?: "US"
+        val countryName = Locale.Builder().setRegion(region).build().getDisplayCountry(Locale.ENGLISH)
         fun local(item: NewRelease): Boolean = NewReleaseCatalog.artistNames(item).any { it in profile.localChartArtists }
         shelf("eps", "", albums.filter { it.kind == NewReleaseKind.EP })
         shelf("local", countryName, albums.filter(::local))

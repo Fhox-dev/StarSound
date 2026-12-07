@@ -257,7 +257,7 @@ fun YouTubeSelectionSongMenu(
                                     },
                                     icon = {
                                         Icon(
-                                            painter = painterResource(R.drawable.offline),
+                                            painter = painterResource(R.drawable.track_downloaded),
                                             contentDescription = null,
                                         )
                                     },
@@ -290,7 +290,7 @@ fun YouTubeSelectionSongMenu(
                                     },
                                     icon = {
                                         Icon(
-                                            painter = painterResource(R.drawable.download),
+                                            painter = painterResource(R.drawable.track_download),
                                             contentDescription = null,
                                         )
                                     },
@@ -340,23 +340,7 @@ fun YouTubeSelectionSongMenu(
                                     songSelection.forEach { song ->
                                         val metadata = song.toMediaMetadata()
                                         if ((!allLiked && !metadata.liked) || allLiked) {
-                                            insert(metadata)
-                                            val songEntity =
-                                                com.metrolist.music.db.entities.SongEntity(
-                                                    id = metadata.id,
-                                                    title = metadata.title,
-                                                    duration = metadata.duration,
-                                                    thumbnailUrl = metadata.thumbnailUrl,
-                                                    albumId = metadata.album?.id,
-                                                    albumName = metadata.album?.title,
-                                                    liked = !metadata.liked,
-                                                    totalPlayTime = 0,
-                                                    inLibrary = metadata.inLibrary,
-                                                    isLocal = false,
-                                                    libraryAddToken = metadata.libraryAddToken,
-                                                    libraryRemoveToken = metadata.libraryRemoveToken,
-                                                )
-                                            update(songEntity)
+                                            val songEntity = toggleSongLike(metadata.toSongEntity(), metadata)
                                             syncUtils.likeSong(songEntity)
                                         }
                                     }

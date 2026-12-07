@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="connected_users_count">
+        <item quantity="one">%1$d उपयोगकर्ता जुड़ा</item>
+        <item quantity="other">%1$d उपयोगकर्ता जुड़े</item>
+    </plurals>
+    <string name="top_playlist_with_count">मेरे टॉप %1$d गाने</string>
+    <string name="alarm_disabled_at">%1$s (बंद)</string>
+    <string name="music_import_coming_soon">%1$s · जल्द उपलब्ध होगा</string>
+    <string name="ai_translation_label">अनुवाद:</string>
+    <string name="ai_transcription_label">प्रतिलेखन:</string>
+    <string name="ai_deepl_api_key">DeepL API कुंजी</string>
+    <string name="reverie_brand_title">StarSound / %1$s</string>
+    <string name="generating_image_please_wait">छवि बनाई जा रही है…\nकृपया प्रतीक्षा करें</string>
+    <string name="join_request_denied_reason">जुड़ने का अनुरोध अस्वीकार किया गया: %1$s</string>
+    <string name="listen_together_removed_by_host">होस्ट ने आपको कमरे से हटा दिया</string>
+    <string name="listen_together_rejected_by_host">होस्ट ने आपका अनुरोध अस्वीकार कर दिया</string>
+    <string name="listen_together_invite_link">साथ में सुनने का लिंक</string>
+    <string name="ai_no_compatible_gemini_model">कोई संगत Gemini मॉडल उपलब्ध नहीं है</string>
+    <string name="clipboard_lyrics_image">बोलों की छवि</string>
+    <string name="clipboard_debug_info">डिबग जानकारी</string>
+    <string name="clipboard_iride_log">StarSound लॉग</string>
+</resources>

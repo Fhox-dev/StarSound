@@ -5,12 +5,15 @@
 
 package com.metrolist.music.utils
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import com.metrolist.music.BuildConfig
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -33,23 +36,15 @@ data class ReleaseAsset(
 )
 
 object Updater {
-    private val client = HttpClient(OkHttp)
+    private val client = HttpClient(OfflineAwareOkHttp)
+    private val _availableUpdate = MutableStateFlow<ReleaseInfo?>(null)
+    val availableUpdate = _availableUpdate.asStateFlow()
     var lastCheckTime = -1L
         private set
     private var cachedReleaseInfo: ReleaseInfo? = null
     private var cachedAllReleases: List<ReleaseInfo> = emptyList()
     const val CHECK_INTERVAL_MILLIS = 2 * 60 * 60 * 1000L
     private const val GITHUB_API_BASE = "https://api.github.com/repos/Fhox006/Iride"
-
-    /**
-     * TEST-ONLY override for the silent update announcement. While true, checks report an
-     * update as available even when the installed build is current (the real latest release
-     * is used, so background download and install work end to end), and the announcement
-     * screen ignores the per-version dismissal memory so it can be exercised repeatedly.
-     * Set to false once the flow has been verified.
-     */
-    @Volatile
-    var FORCE_UPDATE_ANNOUNCEMENT_FOR_TESTING: Boolean = false
 
     /**
      * Compares two version strings.
@@ -269,9 +264,9 @@ object Updater {
             runCatching {
                 val releases = getAllReleases(forceRefresh = forceRefresh).getOrThrow()
                 releases
-                    .filter { it.assets.isNotEmpty() }
+                    .filter { getDownloadUrlForCurrentVariant(it) != null }
                     .maxWithOrNull { a, b -> compareVersions(a.tagName, b.tagName) }
-                    ?: throw IllegalStateException("No valid release with APK assets found")
+                    ?: throw IllegalStateException("No compatible Iride APK found")
             }
         }
 
@@ -283,18 +278,22 @@ object Updater {
                 val releaseInfo =
                     if (!shouldFetch && cachedAllReleases.isNotEmpty()) {
                         cachedAllReleases
-                            .filter { it.assets.isNotEmpty() }
+                            .filter { getDownloadUrlForCurrentVariant(it) != null }
                             .maxWithOrNull { a, b -> compareVersions(a.tagName, b.tagName) }
                     } else {
                         getLatestAvailableReleaseIncludingPrerelease(forceRefresh = true).getOrThrow()
                     }
 
-                if (releaseInfo == null) return@runCatching null to false
+                if (releaseInfo == null) {
+                    _availableUpdate.value = null
+                    return@runCatching null to false
+                }
 
                 cachedReleaseInfo = releaseInfo
                 lastCheckTime = System.currentTimeMillis()
 
                 val hasUpdate = isUpdateAvailable(BuildConfig.VERSION_NAME, releaseInfo.tagName)
+                _availableUpdate.value = releaseInfo.takeIf { hasUpdate }
                 releaseInfo to hasUpdate
             }
         }

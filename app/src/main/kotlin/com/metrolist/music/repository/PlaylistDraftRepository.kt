@@ -1,5 +1,11 @@
 package com.metrolist.music.repository
 
+import android.content.ContentResolver
+import android.content.Context
+import android.content.Intent
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.provider.OpenableColumns
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.WatchEndpoint
@@ -11,12 +17,16 @@ import com.metrolist.music.db.entities.Song
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.utils.SyncUtils
+import com.metrolist.music.utils.localAudioUri
+import com.metrolist.music.utils.toLocalAudioId
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Semaphore
@@ -25,16 +35,94 @@ import timber.log.Timber
 import java.time.LocalDateTime
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 import javax.inject.Inject
 
 /** Bounded, per-draft caches keep selecting and removing songs free of repeat requests. */
 class PlaylistDraftRepository @Inject constructor(
     private val database: MusicDatabase,
     private val syncUtils: SyncUtils,
+    @ApplicationContext private val context: Context,
 ) {
     private val searchCache = LinkedHashMap<String, List<MediaMetadata>>()
     private val radioCache = LinkedHashMap<String, List<MediaMetadata>>()
     private val localIds = mutableSetOf<String>()
+
+    val deviceSongs = database.localSongs().map { songs ->
+        songs.sortedBy { it.title.lowercase() }.map { it.toMediaMetadata() }
+    }
+
+    suspend fun importDeviceSongs(uris: List<Uri>): Boolean = withContext(Dispatchers.IO) {
+        var failed = false
+        for (uri in uris.distinct()) {
+            try {
+                check(uri.scheme == ContentResolver.SCHEME_CONTENT)
+                val id = uri.toLocalAudioId()
+                val resolver = context.contentResolver
+                val existing = database.song(id).first()
+                resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                if (existing?.song?.thumbnailUrl?.isNotBlank() == true) {
+                    continue
+                }
+                val retriever = MediaMetadataRetriever()
+                val (metadata, embeddedPicture) = try {
+                    retriever.setDataSource(context, uri)
+                    check(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes")
+                    val title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+                        ?.takeIf { it.isNotBlank() }
+                        ?: resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                        ?: uri.lastPathSegment.orEmpty()
+                    val artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                        ?.takeIf { it.isNotBlank() }
+                    val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                        ?.toLongOrNull()?.div(1000)?.toInt() ?: -1
+                    MediaMetadata(
+                        id,
+                        title,
+                        listOfNotNull(artist?.let { MediaMetadata.Artist(null, it) }),
+                        duration,
+                    ) to retriever.embeddedPicture?.copyOf()
+                } finally {
+                    retriever.release()
+                }
+                val artworkUri = embeddedPicture?.let { saveEmbeddedArtwork(uri, it) }
+                if (existing == null) {
+                    database.withTransaction {
+                        insert(metadata.copy(thumbnailUrl = artworkUri)) {
+                            it.copy(isLocal = true, inLibrary = LocalDateTime.now())
+                        }
+                    }
+                } else if (artworkUri != null) {
+                    database.query {
+                        upsert(existing.song.copy(thumbnailUrl = artworkUri))
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Timber.w(error, "Could not import audio file")
+                failed = true
+            }
+        }
+        failed
+    }
+
+    private fun saveEmbeddedArtwork(audioUri: Uri, bytes: ByteArray): String? = runCatching {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(audioUri.toString().toByteArray())
+            .joinToString("") { byte -> (byte.toInt() and 0xff).toString(16).padStart(2, '0') }
+        val directory = context.filesDir.resolve(LOCAL_ARTWORK_DIRECTORY).apply { mkdirs() }
+        val artwork = directory.resolve("$digest.jpg")
+        artwork.outputStream().buffered().use { it.write(bytes) }
+        Uri.fromFile(artwork).toString()
+    }.onFailure { error ->
+        Timber.w(error, "Could not save embedded audio artwork")
+    }.getOrNull()
+
+    companion object {
+        const val LOCAL_ARTWORK_DIRECTORY = "local-audio-artwork"
+    }
 
     fun clear() {
         searchCache.clear()
@@ -110,7 +198,7 @@ class PlaylistDraftRepository @Inject constructor(
     }
 
     suspend fun related(seed: MediaMetadata): List<MediaMetadata>? {
-        if (seed.id in localIds) return emptyList()
+        if (seed.id in localIds || seed.id.localAudioUri() != null) return emptyList()
         return cached(radioCache, seed.id) {
             YouTube.next(WatchEndpoint(videoId = seed.id)).getOrThrow().items
                 .filterNot { it.isEpisode }.map { it.toMediaMetadata() }
@@ -200,7 +288,7 @@ class PlaylistDraftRepository @Inject constructor(
                         insert(song)
                         insert(PlaylistSongMap(playlistId = playlist.id, songId = song.id, position = position++))
                     }
-                    updatePlaylistLastUpdated(playlist.id)
+                    if (pending.isNotEmpty()) updatePlaylistLastUpdated(playlist.id)
                     if (playlist.browseId != null && pending.isNotEmpty()) {
                         // A process exit during upload must not let remote sync discard local additions.
                         pausePlaylistAutoSync(playlist.id)

@@ -10,8 +10,12 @@ internal object AlbumOtherVersionsCache {
 
     fun get(albumId: String): List<AlbumItem>? = cache.get(albumId)
 
+    fun put(albumId: String, versions: List<AlbumItem>) {
+        cache.put(albumId, versions)
+    }
+
     suspend fun fetch(albumId: String): List<AlbumItem>? {
         cache.get(albumId)?.let { return it }
-        return YouTube.album(albumId).getOrNull()?.otherVersions?.also { cache.put(albumId, it) }
+        return YouTube.album(albumId).getOrNull()?.otherVersions?.also { put(albumId, it) }
     }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_support_artist">ادعم الفنان بشراء هذا الألبوم.</string>
+    <string name="album_find_on_amazon">ابحث عن هذا الألبوم على Amazon</string>
+    <string name="album_amazon_unavailable">تعذّر فتح Amazon.</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_support_artist">Bu albümü satın alarak sanatçıya destek ol.</string>
+    <string name="album_find_on_amazon">Bu albümü Amazon’da ara</string>
+    <string name="album_amazon_unavailable">Amazon açılamadı.</string>
+</resources>

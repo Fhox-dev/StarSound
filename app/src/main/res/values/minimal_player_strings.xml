@@ -1,0 +1,13 @@
+<resources>
+    <string name="minimal_edit_dial" translatable="false">Edit dial</string>
+    <string name="minimal_player_theme">Player theme</string>
+    <string name="minimal_player_new">Minimal</string>
+    <string name="minimal_player_legacy">Classic player</string>
+    <string name="minimal_player_gradient_background">Gradient player background</string>
+    <string name="minimal_player_gradient_background_desc">Use the album gradient shown on the player menu</string>
+    <string name="minimal_fullscreen">Full screen</string>
+    <string name="minimal_exit_fullscreen">Exit full screen</string>
+    <string name="minimal_radio">Radio</string>
+    <string name="advanced_mp3_background">Advanced Background MP3</string>
+    <string name="advanced_mp3_background_desc">Let the background follow the cover as you swipe between songs.</string>
+</resources>

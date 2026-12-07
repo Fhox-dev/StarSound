@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navigation_continue_anyway">ดำเนินการต่อ</string>
+    <string name="navigation_choice_title">คุณแน่ใจเหรอ?</string>
+    <string name="navigation_choice_heart">ทำด้วยใจโดยนักออกแบบ</string>
+    <string name="navigation_choice_motion">การเคลื่อนไหวและรายละเอียดบางอย่างต้องใช้ท่าทางสัมผัส</string>
+    <string name="navigation_choice_support">การนำทางด้วยปุ่มมีการสนับสนุนที่จำกัด</string>
+    <string name="navigation_choice_alternatives">ทางเลือกฟรี หากคุณต้องการ</string>
+    <string name="navigation_choice_confirm">ฉันยังต้องการใช้ StarSound</string>
+    <string name="navigation_choice_close">ปิด</string>
+    <string name="navigation_choice_save_failed">ไม่สามารถบันทึกได้ โปรดลองอีกครั้ง</string>
+    <string name="navigation_choice_browser_failed">ไม่มีเบราว์เซอร์ที่ใช้งานได้</string>
+    <string name="navigation_choice_open_repository">เปิด %1$s บน GitHub</string>
+</resources>

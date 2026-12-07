@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,6 +39,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -67,8 +69,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.toSize
 import com.metrolist.music.ui.screens.Screens
+import com.metrolist.music.ui.player.irideMp3ShellScale
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.FolioShape
 import com.metrolist.music.ui.utils.rememberReducedMotion
@@ -80,6 +82,15 @@ import kotlinx.coroutines.launch
 
 val FloatingBottomNavigationHeight = IrideBottomDockTouchTargetSize + IrideMiniPlayerContentInset * 2
 private val BottomDockSelectionInset = 2.dp
+private val BottomNavigationCornerRadius = IrideFolio.ControlsCornerRadius
+private val BottomNavigationPanelShape = FolioShape(
+    bottomEnd = BottomNavigationCornerRadius,
+    bottomStart = BottomNavigationCornerRadius,
+)
+private val BottomNavigationSelectionContour = FolioShape(
+    bottomEnd = IrideBottomDockCornerRadius,
+    bottomStart = IrideBottomDockCornerRadius,
+)
 
 @Composable
 fun FloatingBottomNavigation(
@@ -89,6 +100,7 @@ fun FloatingBottomNavigation(
     visible: Boolean = true,
     modifier: Modifier = Modifier,
     contentColor: Color = Color.White,
+    expansionProgress: Float = 0f,
 ) {
     if (navigationItems.isEmpty()) return
     val activeScreen = navigationItems.firstOrNull {
@@ -108,6 +120,8 @@ fun FloatingBottomNavigation(
     val dockMotion = LocalIrideBottomDockMotion.current
     val layoutDirection = LocalLayoutDirection.current
     val isRtl = layoutDirection == LayoutDirection.Rtl
+    val expansion = iridePlayerExpansionPhase(expansionProgress)
+    val contentScale = irideMp3ShellScale(expansionProgress) / 0.85f
     val coroutineScope = rememberCoroutineScope()
     val currentOnItemClick by rememberUpdatedState(onItemClick)
     var navigationJob by remember { mutableStateOf<Job?>(null) }
@@ -151,23 +165,12 @@ fun FloatingBottomNavigation(
     )
     // Keep selection while hidden without leaving pointer targets above the expanded player.
     if (!visible) return
-    var panelBounds by remember { mutableStateOf<Rect?>(null) }
-    val cornerInfo = rememberDeviceCornerInfo()
-    val panelShape = rememberDeviceMatchedBottomPanelShape(
-        horizontalPadding = IrideFolio.HorizontalPadding,
-        additionalBottomSpacing = 0.dp,
-        topRadius = 0.dp,
-        panelBoundsOnScreen = panelBounds,
-        fallbackBottomRadius = IrideFolio.ControlsCornerRadius,
-        cornerInfo = cornerInfo,
-    )
+    val panelShape = BottomNavigationPanelShape
     BoxWithConstraints(
         modifier = modifier
-            .irideBottomDockBounds()
+            .fillMaxWidth()
+            .padding(horizontal = irideBottomDockHorizontalInset() * (1f - expansion))
             .height(FloatingBottomNavigationHeight)
-            .onGloballyPositioned {
-                panelBounds = Rect(it.positionOnScreen(), it.size.toSize())
-            }
             .clip(panelShape)
             .padding(IrideMiniPlayerContentInset)
             .selectableGroup()
@@ -247,8 +250,8 @@ fun FloatingBottomNavigation(
         val contentInsetPx = with(density) { IrideMiniPlayerContentInset.roundToPx().toFloat() }
         val selectionRadius = IrideFolio.ControlsCornerRadius - IrideMiniPlayerContentInset - BottomDockSelectionInset
         val contentHeightPx = with(density) { maxHeight.roundToPx().toFloat() }
-        val selectionClip = remember(panelShape, contentWidthPx, contentHeightPx, contentInsetPx, indicatorInsetPx, layoutDirection, density) {
-            val outline = panelShape.createOutline(
+        val selectionClip = remember(contentWidthPx, contentHeightPx, contentInsetPx, indicatorInsetPx, layoutDirection, density) {
+            val outline = BottomNavigationSelectionContour.createOutline(
                 Size(contentWidthPx + contentInsetPx * 2, contentHeightPx + contentInsetPx * 2),
                 layoutDirection,
                 density,
@@ -260,8 +263,7 @@ fun FloatingBottomNavigation(
                     is Outline.Rectangle -> addRect(outline.rect)
                 }
             }
-            // Removing an inward half-stroke produces a parallel contour, including for the
-            // display's noncircular corners. Reducing both ellipse radii would vary the gap.
+            // Offset the backdrop's continuous bottom corners by the same gap as its straight edges.
             outlinePath.parallelInset(contentInsetPx + indicatorInsetPx).apply {
                 translate(Offset(-contentInsetPx, -contentInsetPx))
             }
@@ -274,14 +276,7 @@ fun FloatingBottomNavigation(
             (tabEdges[toIndex] - tabEdges[fromIndex]) * fraction + indicatorInsetPx
         val indicatorEnd = tabEdges[fromIndex + 1] +
             (tabEdges[toIndex + 1] - tabEdges[fromIndex + 1]) * fraction - indicatorInsetPx
-        val startCornerMatch = (1f - position).coerceIn(0f, 1f)
-        val endCornerMatch = (position - (navigationItems.lastIndex - 1)).coerceIn(0f, 1f)
-        val indicatorShape = FolioShape(
-            topStart = selectionRadius,
-            topEnd = selectionRadius,
-            bottomStart = selectionRadius * (1f - startCornerMatch),
-            bottomEnd = selectionRadius * (1f - endCornerMatch),
-        )
+        val indicatorShape = FolioShape(selectionRadius)
         Canvas(Modifier.fillMaxSize()) {
             // The shared inset contour keeps a constant gap at either outer corner, including
             // during a tab slide. Inner corners retain the regular selection rounding.
@@ -316,6 +311,7 @@ fun FloatingBottomNavigation(
                         maskEnd = if (showActiveContent) {
                             if (isRtl) buttonWidth - maskStart else maskEnd
                         } else 0f,
+                        contentScale = contentScale,
                         onItemClick = { screen, selected -> selectScreen(screen, selected, false) },
                         contentColor = contentColor,
                     )
@@ -344,6 +340,7 @@ private fun NavigationButton(
     contentColor: Color,
     maskStart: Float,
     maskEnd: Float,
+    contentScale: Float,
     modifier: Modifier = Modifier,
 ) {
     val currentSelected by rememberUpdatedState(selected)
@@ -365,6 +362,7 @@ private fun NavigationButton(
             screen = screen,
             active = false,
             color = contentColor.copy(alpha = contentColor.alpha * 0.72f),
+            contentScale = contentScale,
             modifier = Modifier.drawWithContent {
                 if (maskEnd > maskStart) {
                     if (maskStart > 0f) clipRect(right = maskStart) { this@drawWithContent.drawContent() }
@@ -378,6 +376,7 @@ private fun NavigationButton(
             screen = screen,
             active = true,
             color = contentColor,
+            contentScale = contentScale,
             modifier = Modifier.drawWithContent {
                 if (maskEnd > maskStart) {
                     clipRect(left = maskStart, right = maskEnd) { this@drawWithContent.drawContent() }
@@ -392,12 +391,20 @@ private fun NavigationButtonContent(
     screen: Screens,
     active: Boolean,
     color: Color,
+    contentScale: Float,
     modifier: Modifier = Modifier,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-        modifier = modifier.fillMaxSize().padding(horizontal = 4.dp).clearAndSetSemantics { },
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = contentScale
+                scaleY = contentScale
+            }
+            .fillMaxSize()
+            .padding(horizontal = 4.dp)
+            .clearAndSetSemantics { },
     ) {
         Icon(
             painter = painterResource(if (active) screen.iconIdActive else screen.iconIdInactive),
@@ -428,20 +435,36 @@ internal fun Modifier.frostedNavigationSurface(
     observeBackdrop: Boolean = false,
     backdropOpacity: Float = 1f,
     opaqueBackground: Boolean = true,
+    lowPerformanceSurface: Color? = null,
+    lowPerformanceSurfaceAlpha: Float = 1f,
 ): Modifier = composed {
+    val lightweightMode by rememberLightweightFolioMode()
     var position by remember { mutableStateOf(Offset.Zero) }
     val revealPaint = remember { Paint() }
     val density = LocalDensity.current.density
-    val grain = remember(density) { irideGrainBrush(density) }
+    val grain = remember(density, lightweightMode) {
+        if (lightweightMode) null else irideGrainBrush(density)
+    }
     this
-        .onGloballyPositioned { position = it.positionOnScreen() }
+        .then(
+            if (lightweightMode) Modifier
+            else Modifier.onGloballyPositioned { position = it.positionOnScreen() },
+        )
         .clip(shape)
         // The observer must share the blur's clipped layer. Invalidating a node outside this
         // clip only replays the inner cached layer, which can still contain the unblurred fallback.
-        .then(if (observeBackdrop) Modifier.observeFrostBackdrop(backdrop) else Modifier)
+        .then(if (observeBackdrop && !lightweightMode) Modifier.observeFrostBackdrop(backdrop) else Modifier)
         .drawBehind {
+            if (lightweightMode && lowPerformanceSurface != null) {
+                drawRect(lowPerformanceSurface.copy(alpha = lowPerformanceSurfaceAlpha.coerceIn(0f, 1f)))
+                return@drawBehind
+            }
             val reveal = progress.coerceIn(0f, 1f)
             if (reveal <= 0f) return@drawBehind
+            if (lightweightMode) {
+                drawRect(surface, alpha = reveal * (surfaceAlpha ?: IrideFolio.FrostedFallbackOpacity))
+                return@drawBehind
+            }
             val backdropReady = backdrop != null && backdrop.content.size.width > 0 &&
                 backdrop.content.size.height > 0
             if (backdropReady) {
@@ -472,7 +495,7 @@ internal fun Modifier.frostedNavigationSurface(
                 // Sample in the same coordinates as the backdrop, not the moving control's local
                 // origin. Scrolling/dragging reveals another part of the field beneath the clip.
                 val sampleOffset = position - backdrop.positionOnScreen
-                drawIrideSurfaceGrain(grain, reveal * IrideFolio.SurfaceGrainOpacity, sampleOffset)
+                drawIrideSurfaceGrain(grain!!, reveal * IrideFolio.SurfaceGrainOpacity, sampleOffset)
             }
         }
 }

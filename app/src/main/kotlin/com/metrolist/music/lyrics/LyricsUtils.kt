@@ -448,37 +448,11 @@ object LyricsUtils {
             RICH_SYNC_WORD_REGEX.containsMatchIn(line)
         }
 
-        val entries = if (isRichSync) {
+        return if (isRichSync) {
             parseRichSyncLyrics(lines)
         } else {
             parseStandardLyrics(lines)
         }
-
-        return entries.map { entry ->
-            entry.words?.let { entry.copy(words = normalizeWordTimings(it)) } ?: entry
-        }
-    }
-
-    /**
-     * Makes word-by-word highlighting flow continuously within a line: each word's end time
-     * is stretched to meet the next word's start time, unless the real gap exceeds 1s (a
-     * deliberate pause), in which case the word instead gets a minimum 0.5s duration.
-     */
-    private fun normalizeWordTimings(words: List<WordTimestamp>): List<WordTimestamp> {
-        if (words.size < 2) return words
-        val result = words.toMutableList()
-        for (i in 0 until result.size - 1) {
-            val current = result[i]
-            val next = result[i + 1]
-            val gap = next.startTime - current.endTime
-            result[i] = if (gap <= 1.0) {
-                current.copy(endTime = maxOf(current.endTime, next.startTime))
-            } else {
-                val minEnd = current.startTime + 0.5
-                if (current.endTime < minEnd) current.copy(endTime = minEnd) else current
-            }
-        }
-        return result
     }
 
     /**
@@ -607,21 +581,17 @@ object LyricsUtils {
             val hasTrailingSpace = rawText.endsWith(" ")
             val words = rawText.trim().split(WHITESPACE_RUN_REGEX).filter { it.isNotBlank() }
 
-            val nextTimestamp: Double
-            val nextLineTime: Double?
-
-            if (index < wordMatches.size - 1) {
+            val nextTimestamp = if (index < wordMatches.size - 1) {
                 val nextMatch = wordMatches[index + 1]
                 val nextMin = nextMatch.groupValues[1].toLongOrNull() ?: 0L
                 val nextSec = nextMatch.groupValues[2].toLongOrNull() ?: 0L
                 val nextFrac = nextMatch.groupValues[3].toLongOrNull() ?: 0L
                 val nextFracPart = if (nextMatch.groupValues[3].length == 3) nextFrac / 1000.0 else nextFrac / 100.0
-                nextTimestamp = nextMin * 60.0 + nextSec + nextFracPart
-                nextLineTime = null
+                nextMin * 60.0 + nextSec + nextFracPart
             } else {
-                nextLineTime = getNextLineStartTime(currentIndex, allLines)
-                nextTimestamp = trailingEndTime ?: nextLineTime ?: (startTimeSeconds + 0.5)
-            }
+                trailingEndTime ?: getNextLineStartTime(currentIndex, allLines)
+                    ?.takeIf { it > startTimeSeconds } ?: (startTimeSeconds + 0.5)
+            }.coerceAtLeast(startTimeSeconds)
 
             words.forEachIndexed { wordIndex, word ->
                 val isLastWordInGroup = wordIndex == words.lastIndex
@@ -630,10 +600,8 @@ object LyricsUtils {
                 val wordStartTime = startTimeSeconds + (nextTimestamp - startTimeSeconds) * wordIndex / words.size
                 val wordEndTime = if (!isLastWordInGroup) {
                     startTimeSeconds + (nextTimestamp - startTimeSeconds) * (wordIndex + 1) / words.size
-                } else if (!isLastWordOverall) {
-                    nextTimestamp
                 } else {
-                    trailingEndTime ?: nextLineTime ?: (startTimeSeconds + 0.5)
+                    nextTimestamp
                 }
 
                 val wordHasTrailingSpace = if (!isLastWordInGroup) {
@@ -729,8 +697,8 @@ object LyricsUtils {
                 val parts = wordData.split(":")
                 if (parts.size >= 3) {
                     val text = parts.dropLast(2).joinToString(":")
-                    val startTime = parts[parts.size - 2].toDoubleOrNull() ?: 0.0
-                    val endTime = parts[parts.size - 1].toDoubleOrNull() ?: 0.0
+                    val startTime = parts[parts.size - 2].toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0
+                    val endTime = parts[parts.size - 1].toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0
                     val isLast = wordData == data.split("|").last()
                     WordTimestamp(
                         text = text,
@@ -791,8 +759,8 @@ object LyricsUtils {
 
     /**
      * Returns the set of line indices that are currently active (being sung).
-     * A line is active if playback position >= line.time AND position < line end time.
-     * Line end time = the last word's endTime if word timings exist, otherwise the next line's start time.
+     * A line is active from its timestamp through its last sung word.
+     * Lines without word timings stay active until the next line starts.
      * This supports simultaneous singers whose lines overlap in time.
      */
     fun findActiveLineIndices(
@@ -806,11 +774,7 @@ object LyricsUtils {
             val line = lines[index]
             if (line.time > position) break
 
-            val lineEndMs: Long = if (!line.words.isNullOrEmpty()) {
-                (line.words.last().endTime * 1000).toLong()
-            } else {
-                if (index + 1 < lines.size) lines[index + 1].time else Long.MAX_VALUE
-            }
+            val lineEndMs = line.sungEndMs ?: lines.getOrNull(index + 1)?.time ?: Long.MAX_VALUE
 
             if (position <= lineEndMs) {
                 active.add(index)

@@ -10,11 +10,19 @@ import kotlin.math.roundToInt
 internal fun IrideMp3DisplayLayout(
     expansion: Float,
     modifier: Modifier = Modifier,
+    reserveFooterWhenVisible: Boolean = false,
+    controlsOpacity: Float = 1f,
     content: @Composable () -> Unit,
 ) {
     Layout(content = content, modifier = modifier) { measurables, constraints ->
         val footer = measurables[1].measure(constraints.copy(minHeight = 0))
-        val reservedHeight = (footer.height * (1f - expansion)).roundToInt()
+        val reservedFraction =
+            if (reserveFooterWhenVisible) {
+                1f - expansion * (1f - controlsOpacity.coerceIn(0f, 1f))
+            } else {
+                1f - expansion
+            }
+        val reservedHeight = (footer.height * reservedFraction).roundToInt()
         val viewportHeight = (constraints.maxHeight - reservedHeight).coerceAtLeast(0)
         val viewport =
             measurables[0].measure(

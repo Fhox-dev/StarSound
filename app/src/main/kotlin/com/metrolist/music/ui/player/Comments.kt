@@ -32,12 +32,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,16 +59,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.metrolist.innertube.pages.CommentItem
 import com.metrolist.innertube.pages.CommentSortOrder
-import com.metrolist.innertube.utils.parseCookieString
 import com.metrolist.music.R
-import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.utils.rememberPreference
+import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.viewmodels.CommentsStatus
 import com.metrolist.music.viewmodels.CommentsViewModel
 import com.metrolist.music.ui.component.IrideFolio
 import com.metrolist.music.ui.component.LocalArtworkContentColor
 import com.metrolist.music.ui.component.IrideFolioPrimaryIconButton
 import com.metrolist.music.ui.component.IrideFolioChoiceButton
+import com.metrolist.music.ui.component.NowPlayingStaticHeader
 import com.metrolist.music.ui.component.irideFolioGestures
 import com.metrolist.music.ui.component.rubberBandOverscroll
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
@@ -80,6 +79,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 fun CommentsPanel(
     mediaId: String?,
     onClose: () -> Unit,
+    showHeader: Boolean = true,
     textButtonColor: Color,
     iconButtonColor: Color,
     modifier: Modifier = Modifier,
@@ -89,22 +89,17 @@ fun CommentsPanel(
     val status by commentsViewModel.status.collectAsStateWithLifecycle()
     val comments by commentsViewModel.comments.collectAsStateWithLifecycle()
     val isLoadingMore by commentsViewModel.isLoadingMore.collectAsStateWithLifecycle()
-    val isPosting by commentsViewModel.isPosting.collectAsStateWithLifecycle()
-    val postError by commentsViewModel.postError.collectAsStateWithLifecycle()
-    val createCommentParams by commentsViewModel.createCommentParams.collectAsStateWithLifecycle()
-    val count by commentsViewModel.commentsCountText.collectAsStateWithLifecycle()
     val sortOrder by commentsViewModel.sortOrder.collectAsStateWithLifecycle()
     val moreFailed by commentsViewModel.moreFailed.collectAsStateWithLifecycle()
     val replies by commentsViewModel.replies.collectAsStateWithLifecycle()
     val availableSortOrders by commentsViewModel.availableSortOrders.collectAsStateWithLifecycle()
+    val playerConnection = LocalPlayerConnection.current
+    val mediaMetadata by playerConnection?.mediaMetadata?.collectAsState()
+        ?: remember { mutableStateOf(null) }
 
-    val (innerTubeCookie) = rememberPreference(InnerTubeCookieKey, "")
-    val isLoggedIn = remember(innerTubeCookie) { "SAPISID" in parseCookieString(innerTubeCookie) }
-
-    var commentText by rememberSaveable(mediaId) { mutableStateOf("") }
     val lazyListState = rememberLazyListState()
 
-    LaunchedEffect(mediaId, innerTubeCookie) {
+    LaunchedEffect(mediaId) {
         mediaId?.let { commentsViewModel.loadComments(it, force = true) }
     }
     LaunchedEffect(mediaId, sortOrder) { lazyListState.scrollToItem(0) }
@@ -134,21 +129,22 @@ fun CommentsPanel(
             )
         ) {
             Column(modifier = modifier.fillMaxSize().imePadding()) {
-                IridePlayerPanelHeader(
-                    title = stringResource(R.string.comments),
-                    subtitle = count,
-                    onClose = onClose,
-                    textColor = textButtonColor,
-                    textScale = textScale,
-                )
+                if (showHeader) {
+                    IridePlayerPanelHeader(
+                        stringResource(R.string.comments),
+                        onClose,
+                        textColor = textButtonColor,
+                        textScale = textScale,
+                    )
+                }
                 if (availableSortOrders.isNotEmpty() &&
                     (status == CommentsStatus.Loaded || status == CommentsStatus.Empty)) {
                     val sortScroll = rememberScrollState()
                     Row(
                         Modifier.fillMaxWidth().rubberBandOverscroll(Orientation.Horizontal, sortScroll)
                             .horizontalScroll(sortScroll, overscrollEffect = null)
-                            .padding(horizontal = 8.dp * textScale, vertical = 4.dp * textScale),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            .padding(horizontal = 12.dp * textScale, vertical = 10.dp * textScale),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         CommentSortOrder.entries.forEach { order ->
                             IrideFolioChoiceButton(
@@ -166,7 +162,6 @@ fun CommentsPanel(
                         }
                     }
                 }
-                HorizontalDivider(color = textButtonColor.copy(alpha = .12f))
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     when (if (mediaId == null) CommentsStatus.Empty else status) {
                         CommentsStatus.Loading -> {
@@ -204,12 +199,14 @@ fun CommentsPanel(
                         }
 
                         else -> {
-                            LazyColumn(
-                                state = lazyListState,
-                                modifier = Modifier.fillMaxSize().irideFolioGestures(lazyListState),
-                                overscrollEffect = null,
-                                contentPadding = PaddingValues(vertical = 4.dp * textScale),
-                            ) {
+                            Box(Modifier.fillMaxSize()) {
+                                LazyColumn(
+                                    state = lazyListState,
+                                    modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp * textScale)
+                                        .irideFolioGestures(lazyListState),
+                                    overscrollEffect = null,
+                                    contentPadding = PaddingValues(vertical = 8.dp * textScale),
+                                ) {
                                 items(comments, key = { it.id }) { comment ->
                                     CommentRow(
                                         comment = comment,
@@ -221,7 +218,7 @@ fun CommentsPanel(
                                     )
                                     val thread = replies[comment.id]
                                     if (thread?.open == true) {
-                                        Column(Modifier.padding(start = 24.dp * textScale)) {
+                                        Column(Modifier.padding(start = 28.dp * textScale)) {
                                             thread.comments.forEach { reply ->
                                                 androidx.compose.runtime.key(reply.id) {
                                                     CommentRow(comment = reply, textColor = textButtonColor, textScale = textScale)
@@ -270,47 +267,12 @@ fun CommentsPanel(
                                         )
                                     }
                                 }
+                                }
                             }
                         }
                     }
                 }
 
-                if (mediaId != null && isLoggedIn && createCommentParams != null &&
-                    (status == CommentsStatus.Loaded || status == CommentsStatus.Empty)) {
-                    CommentComposeBar(
-                        text = commentText,
-                        onTextChange = { commentText = it },
-                        onSend = {
-                            commentsViewModel.postComment(commentText) {
-                                commentText = ""
-                            }
-                        },
-                        isPosting = isPosting,
-                        textButtonColor = textButtonColor,
-                        iconButtonColor = iconButtonColor,
-                        textScale = textScale,
-                    )
-                    if (postError) {
-                        Text(
-                            text = stringResource(id = R.string.comments_post_failed),
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = (11 * textScale).sp,
-                            lineHeight = (15 * textScale).sp,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-                        )
-                    }
-                } else if (!isLoggedIn) {
-                    Text(
-                        text = stringResource(id = R.string.comments_sign_in_to_comment),
-                        color = textButtonColor.copy(alpha = 0.6f),
-                        fontSize = (11 * textScale).sp,
-                        lineHeight = (15 * textScale).sp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp * textScale, vertical = 8.dp * textScale),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    )
-                }
             }
         }
     }
@@ -328,12 +290,12 @@ private fun CommentRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp * textScale, vertical = 8.dp * textScale),
-        horizontalArrangement = Arrangement.spacedBy(8.dp * textScale),
+            .padding(horizontal = 12.dp * textScale, vertical = 12.dp * textScale),
+        horizontalArrangement = Arrangement.spacedBy(10.dp * textScale),
     ) {
         Box(
             modifier = Modifier
-                .size(28.dp * textScale)
+                .size(32.dp * textScale)
                 .clip(FolioShape(7.dp * textScale))
                 .background(textColor.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center,
@@ -344,7 +306,7 @@ private fun CommentRow(
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(28.dp * textScale)
+                        .size(32.dp * textScale)
                         .clip(FolioShape(7.dp * textScale)),
                 )
             } else {
@@ -388,14 +350,14 @@ private fun CommentRow(
                 maxLines = if (expanded) Int.MAX_VALUE else 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .padding(top = 2.dp)
+                    .padding(top = 4.dp)
                     .clickable { expanded = !expanded },
             )
 
             if (!comment.likeCountText.isNullOrBlank() || comment.replyCount > 0 || onReplies != null) {
                 Row(
                     modifier = Modifier.padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val likeCountText = comment.likeCountText
@@ -439,13 +401,12 @@ private fun CommentComposeBar(
     onSend: () -> Unit,
     isPosting: Boolean,
     textButtonColor: Color,
-    iconButtonColor: Color,
     textScale: Float,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp * textScale, vertical = 6.dp * textScale),
+            .padding(horizontal = 12.dp * textScale, vertical = 10.dp * textScale),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -489,7 +450,7 @@ private fun CommentComposeBar(
                 CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp,
-                    color = iconButtonColor,
+                    color = LocalContentColor.current,
                 )
             } else {
                 Icon(

@@ -238,7 +238,7 @@ fun LyricsImageCard(
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Image(
-                    painterResource(R.drawable.lyrics_share_wordmark), null,
+                    painterResource(R.drawable.starsound_wordmark), null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(
                         width = (LyricsShareStyle.LogoWidth * scale).dp,

@@ -8,8 +8,9 @@
 // Adapted for Iride from ArchiveTune; upstream implementation retained (2026-10-25).
 package com.metrolist.music.ai
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -36,7 +37,7 @@ object AiTextService {
     private const val GeminiBaseEndpoint = "https://generativelanguage.googleapis.com/v1beta"
 
     private val client =
-        HttpClient(OkHttp) {
+        HttpClient(OfflineAwareOkHttp) {
             engine {
                 config {
                     connectTimeout(20, TimeUnit.SECONDS)

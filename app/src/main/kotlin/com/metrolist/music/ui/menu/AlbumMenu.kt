@@ -7,7 +7,9 @@ import androidx.compose.foundation.shape.CircleShape
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.Configuration
-import android.widget.Toast
+import android.os.Handler
+import android.os.Looper
+import com.metrolist.music.ui.component.IrideFolioToast as Toast
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -59,6 +61,7 @@ import com.metrolist.music.LocalDatabase
 import com.metrolist.music.LocalDownloadUtil
 import com.metrolist.music.LocalListenTogetherManager
 import com.metrolist.music.LocalPlayerConnection
+import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
 import com.metrolist.music.constants.AdvancedModeKey
 import com.metrolist.music.constants.ListItemHeight
@@ -82,21 +85,35 @@ import com.metrolist.music.utils.getExportFileUri
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.utils.saveToPublicDocuments
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import com.metrolist.music.utils.reportException
 
+private fun showAlbumMenuToast(context: android.content.Context, message: Int) {
+    Handler(Looper.getMainLooper()).post {
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    }
+}
+
 @SuppressLint("MutableCollectionMutableState")
 @Composable
-fun AlbumMenu(originalAlbum: Album, navController: NavController, onDismiss: () -> Unit) {
+fun AlbumMenu(
+    originalAlbum: Album,
+    navController: NavController,
+    onDismiss: () -> Unit,
+    loadOnlineTracks: Boolean = false,
+) {
     val context = LocalContext.current
     val database = LocalDatabase.current
     val downloadUtil = LocalDownloadUtil.current
     val playerConnection = LocalPlayerConnection.current ?: return
     val listenTogetherManager = LocalListenTogetherManager.current
+    val accountFavorites = LocalSyncUtils.current.accountFavorites
     val isGuest = listenTogetherManager?.isInRoom == true && !listenTogetherManager.isHost
     val scope = rememberMenuActionScope()
-    val libraryAlbum by database.album(originalAlbum.id).collectAsState(initial = originalAlbum)
+    val libraryAlbum by database.album(originalAlbum.id)
+        .collectAsState(initial = originalAlbum.takeUnless { loadOnlineTracks })
     val album = libraryAlbum ?: originalAlbum
     val currentArtistId = navController.currentBackStackEntry?.arguments?.getString("artistId")
     val homeArtistId =
@@ -106,12 +123,30 @@ fun AlbumMenu(originalAlbum: Album, navController: NavController, onDismiss: () 
     val menuArtists = album.artists.filter { it.id != currentArtistId && it.id != homeArtistId }
     var songs by remember(album.id) { mutableStateOf(emptyList<Song>()) }
     var songsResolved by remember(album.id) { mutableStateOf(false) }
+    var otherVersions by remember(album.id) {
+        mutableStateOf(AlbumOtherVersionsCache.get(album.id).orEmpty())
+    }
 
     val coroutineScope = rememberMenuActionScope()
 
-    LaunchedEffect(album.id) {
+    LaunchedEffect(album.id, loadOnlineTracks) {
         try {
-            database.albumSongs(album.id).collect {
+            val albumSongs = database.albumSongs(album.id)
+            if (loadOnlineTracks && !album.album.isLocal && !album.album.isUploaded && albumSongs.first().isEmpty()) {
+                YouTube.album(album.id)
+                    .onSuccess { page ->
+                        database.withTransaction { insert(page) }
+                        AlbumOtherVersionsCache.put(album.id, page.otherVersions)
+                        otherVersions = page.otherVersions
+                    }
+                    .onFailure { error ->
+                        if (error is CancellationException) throw error
+                        reportException(error)
+                    }
+            } else {
+                launch { AlbumOtherVersionsCache.fetch(album.id)?.let { otherVersions = it } }
+            }
+            albumSongs.collect {
                 songs = it
                 songsResolved = true
             }
@@ -121,13 +156,6 @@ fun AlbumMenu(originalAlbum: Album, navController: NavController, onDismiss: () 
             songsResolved = true
             reportException(error)
         }
-    }
-
-    var otherVersions by remember(album.id) {
-        mutableStateOf(AlbumOtherVersionsCache.get(album.id).orEmpty())
-    }
-    LaunchedEffect(album.id) {
-        AlbumOtherVersionsCache.fetch(album.id)?.let { otherVersions = it }
     }
 
     var downloadState by remember { mutableIntStateOf(STATE_STOPPED) }
@@ -271,7 +299,7 @@ fun AlbumMenu(originalAlbum: Album, navController: NavController, onDismiss: () 
                     title = { Text(text = stringResource(R.string.remove_download)) },
                     icon = {
                         Icon(
-                            painter = painterResource(R.drawable.offline),
+                            painter = painterResource(R.drawable.track_downloaded),
                             contentDescription = null,
                         )
                     },
@@ -319,7 +347,7 @@ fun AlbumMenu(originalAlbum: Album, navController: NavController, onDismiss: () 
                     description = { Text(text = stringResource(R.string.download_desc)) },
                     icon = {
                         Icon(
-                            painter = painterResource(R.drawable.download),
+                            painter = painterResource(R.drawable.track_download),
                             contentDescription = null,
                         )
                     },
@@ -396,7 +424,11 @@ fun AlbumMenu(originalAlbum: Album, navController: NavController, onDismiss: () 
                     add(
                         folioLibraryAction(
                             saved = album.album.bookmarkedAt != null,
-                            onClick = { database.query { update(album.album.toggleLike()) } },
+                            onClick = {
+                                coroutineScope.launch {
+                                    accountFavorites.toggleAlbumFavorite(album.album)
+                                }
+                            },
                         )
                     )
                     if (menuArtists.isNotEmpty())
@@ -492,7 +524,7 @@ fun AlbumMenu(originalAlbum: Album, navController: NavController, onDismiss: () 
                                         scope.launch(Dispatchers.IO) {
                                             YouTube.album(album.id).onSuccess {
                                                 database.transaction {
-                                                    update(album.album, it, album.artists)
+                                                    update(album.album, it)
                                                 }
                                             }
                                         }
@@ -502,7 +534,9 @@ fun AlbumMenu(originalAlbum: Album, navController: NavController, onDismiss: () 
                         )
                 }
                 .map { action ->
-                    if (
+                    if (loadOnlineTracks && action.actionId == R.string.add_to_library && libraryAlbum == null) {
+                        action.copy(readiness = if (songsResolved) MenuActionReadiness.Unavailable else MenuActionReadiness.Pending)
+                    } else if (
                         action.actionId in
                                 setOf(
                                     R.string.play_next,
@@ -575,7 +609,7 @@ fun AlbumMenu(originalAlbum: Album, navController: NavController, onDismiss: () 
                         context.startActivity(Intent.createChooser(shareIntent, exportPlaylistStr))
                     }
                     .onFailure {
-                        Toast.makeText(context, R.string.export_failed, Toast.LENGTH_SHORT).show()
+                        showAlbumMenuToast(context, R.string.export_failed)
                     }
                 showExportDialog = false
             },
@@ -614,16 +648,14 @@ fun AlbumMenu(originalAlbum: Album, navController: NavController, onDismiss: () 
                         val save = saveToPublicDocuments(context, file, mimeType)
                         save
                             .onSuccess {
-                                Toast.makeText(context, R.string.export_success, Toast.LENGTH_SHORT)
-                                    .show()
+                                showAlbumMenuToast(context, R.string.export_success)
                             }
                             .onFailure {
-                                Toast.makeText(context, R.string.export_failed, Toast.LENGTH_SHORT)
-                                    .show()
+                                showAlbumMenuToast(context, R.string.export_failed)
                             }
                     }
                     .onFailure {
-                        Toast.makeText(context, R.string.export_failed, Toast.LENGTH_SHORT).show()
+                        showAlbumMenuToast(context, R.string.export_failed)
                     }
                 showExportDialog = false
             },

@@ -55,16 +55,25 @@ fun IrideFolioPlaylistPicker(
     var query by remember { mutableStateOf(TextFieldValue()) }
     val focus = remember { FocusRequester() }
     val listState = rememberLazyListState()
-    val editable = remember(playlists) {
-        playlists.filter { it.playlist.isEditable }.sortedWith(
+    val editableById = remember(playlists) {
+        playlists.filter { it.playlist.isEditable }.associateBy { it.id }
+    }
+    // Saving updates lastUpdateTime while the picker is still open.
+    val orderedIds = remember(editableById.keys) {
+        editableById.values.sortedWith(
             compareByDescending<Playlist> { it.playlist.lastUpdateTime ?: it.playlist.createdAt }
                 .thenBy(String.CASE_INSENSITIVE_ORDER) { it.playlist.name },
-        )
+        ).map { it.id }
     }
-    val visible = remember(editable, query.text) {
-        editable.filter { it.playlist.name.contains(query.text.trim(), ignoreCase = true) }
+    val visible = remember(editableById, orderedIds, query.text) {
+        val search = query.text.trim()
+        orderedIds.mapNotNull(editableById::get)
+            .filter { it.playlist.name.contains(search, ignoreCase = true) }
     }
-    IrideFolioDialog(onDismissRequest = { if (!busy) onDismiss() }) {
+    IrideFolioDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        backGestureEnabled = !busy,
+    ) {
         Column(
             Modifier.heightIn(max = IrideFolio.PlaylistPickerMaxHeight)
                 .imePadding()
@@ -108,7 +117,7 @@ fun IrideFolioPlaylistPicker(
                 Spacer(Modifier.size(IrideFolio.DialogActionSpacing))
                 Text(stringResource(R.string.playlist_draft_title))
             }
-            if (editable.size > 6) {
+            if (editableById.size > 6) {
                 IrideFolioCollectionSearchBox(
                     query = query,
                     onQueryChange = { if (!busy) query = it },
@@ -148,13 +157,14 @@ fun IrideFolioPlaylistPicker(
                         },
                         thumbnailContent = {
                             PlaylistThumbnail(
-                                thumbnails = playlist.thumbnails,
+                                title = playlist.title,
+                                thumbnailUrl = playlist.playlist.thumbnailUrl,
+                                thumbnails = playlist.songThumbnails.filterNotNull(),
+                                hasItems = playlist.songCount > 0 || (playlist.playlist.remoteSongCount ?: 0) > 0,
+                                playlistId = playlist.playlist.browseId ?: playlist.id,
                                 size = ListThumbnailSize,
                                 shape = SquircleShape(ThumbnailCornerRadius, cornerSmoothing = 0.5f),
                                 softBorder = true,
-                                placeHolder = {
-                                    Icon(painterResource(R.drawable.queue_music), null, Modifier.size(ListThumbnailSize / 2))
-                                },
                             )
                         },
                         trailingContent = {

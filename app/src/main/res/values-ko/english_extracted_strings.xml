@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="connected_users_count">
+        <item quantity="one">%1$d명 연결됨</item>
+        <item quantity="other">%1$d명 연결됨</item>
+    </plurals>
+    <string name="top_playlist_with_count">내 인기곡 TOP %1$d</string>
+    <string name="alarm_disabled_at">%1$s (사용 안 함)</string>
+    <string name="music_import_coming_soon">%1$s · 곧 제공 예정</string>
+    <string name="ai_translation_label">번역:</string>
+    <string name="ai_transcription_label">발음 표기:</string>
+    <string name="ai_deepl_api_key">DeepL API 키</string>
+    <string name="reverie_brand_title">StarSound / %1$s</string>
+    <string name="generating_image_please_wait">이미지를 만드는 중…\n잠시만 기다려 주세요</string>
+    <string name="join_request_denied_reason">참여 요청이 거부됨: %1$s</string>
+    <string name="listen_together_removed_by_host">호스트가 방에서 내보냈습니다</string>
+    <string name="listen_together_rejected_by_host">호스트가 거절했습니다</string>
+    <string name="listen_together_invite_link">함께 듣기 초대 링크</string>
+    <string name="ai_no_compatible_gemini_model">호환되는 Gemini 모델을 찾을 수 없습니다</string>
+    <string name="clipboard_lyrics_image">가사 이미지</string>
+    <string name="clipboard_debug_info">디버그 정보</string>
+    <string name="clipboard_iride_log">StarSound 로그</string>
+</resources>

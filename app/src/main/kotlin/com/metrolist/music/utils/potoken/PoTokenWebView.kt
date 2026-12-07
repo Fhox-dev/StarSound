@@ -1,5 +1,7 @@
 package com.metrolist.music.utils.potoken
 
+import com.metrolist.innertube.respectOfflineMode
+
 import android.content.Context
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
@@ -311,7 +313,7 @@ class PoTokenWebView private constructor(
                 "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.3"
         private const val JS_INTERFACE = "PoTokenWebView"
 
-        private val httpClient = OkHttpClient.Builder()
+        private val httpClient = OkHttpClient.Builder().respectOfflineMode()
             .proxy(YouTube.proxy)
             .build()
 

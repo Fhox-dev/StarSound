@@ -1,6 +1,7 @@
 package com.metrolist.music.viewmodels
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -34,7 +35,9 @@ data class PlaylistDraftState(
     val existingSongs: List<MediaMetadata> = emptyList(),
     val addingToPlaylist: Boolean = false,
     val suggestions: List<MediaMetadata> = emptyList(),
-    val showingSelection: Boolean = false,
+    val section: PlaylistDraftSection = PlaylistDraftSection.DISCOVER,
+    val importing: Boolean = false,
+    val importFailed: Boolean = false,
     val loading: Boolean = false,
     val preparing: Boolean = true,
     val saving: Boolean = false,
@@ -44,6 +47,8 @@ data class PlaylistDraftState(
 )
 
 enum class PlaylistDraftError { INITIAL_SONGS, SAVE }
+
+enum class PlaylistDraftSection { DISCOVER, IMPORT, TRACKS }
 
 @HiltViewModel
 class PlaylistCreationViewModel @Inject constructor(
@@ -59,13 +64,17 @@ class PlaylistCreationViewModel @Inject constructor(
             name = savedState["name"] ?: "",
             query = savedState["query"] ?: "",
             songs = savedState.get<ArrayList<MediaMetadata>>("songs").orEmpty(),
-            showingSelection = savedState["selection"] ?: false,
+            section = savedState.get<String>("section")?.let(PlaylistDraftSection::valueOf)
+                ?: if (savedState.get<Boolean>("selection") == true) PlaylistDraftSection.TRACKS
+                else PlaylistDraftSection.DISCOVER,
         ),
     )
     val state = _state.asStateFlow()
+    val deviceSongs = repository.deviceSongs
     private var initialized = false
     private var preparationJob: Job? = null
     private var discoveryJob: Job? = null
+    private var importJob: Job? = null
     private var page = 0
     private var targetPlaylist: PlaylistEntity? = null
 
@@ -110,40 +119,50 @@ class PlaylistCreationViewModel @Inject constructor(
         savedState["name"] = draft.name
         savedState["query"] = draft.query
         savedState["songs"] = ArrayList(draft.songs)
-        savedState["selection"] = draft.showingSelection
+        savedState["section"] = draft.section.name
     }
 
     fun setName(name: String) {
         if (_state.value.saving || _state.value.addingToPlaylist) return
         _state.update { it.copy(name = name.take(120)) }
         persist()
-        page = 0
-        if (_state.value.query.isBlank() && _state.value.songs.isEmpty()) discover(debounce = true)
     }
 
     fun setQuery(query: String) {
         if (_state.value.saving) return
-        _state.update { it.copy(query = query, showingSelection = false, suggestions = emptyList()) }
+        _state.update { it.copy(query = query, suggestions = emptyList()) }
         persist()
         page = 0
         discover(debounce = true)
     }
 
-    fun showSelection(selected: Boolean) {
-        _state.update { it.copy(showingSelection = selected) }
+    fun showSection(section: PlaylistDraftSection) {
+        _state.update { it.copy(section = section) }
         persist()
+    }
+
+    fun importDeviceSongs(uris: List<Uri>) {
+        if (uris.isEmpty() || _state.value.importing || _state.value.saving) return
+        _state.update { it.copy(importing = true, importFailed = false) }
+        importJob = viewModelScope.launch {
+            val failed = repository.importDeviceSongs(uris)
+            _state.update { it.copy(importing = false, importFailed = failed) }
+        }
     }
 
     fun toggle(song: MediaMetadata) {
         if (_state.value.saving || _state.value.preparing) return
         _state.update { draft ->
-            draft.copy(songs = if (draft.songs.any { it.id == song.id }) {
+            val songs = if (draft.songs.any { it.id == song.id }) {
                 draft.songs.filterNot { it.id == song.id }
-            } else draft.songs + song)
+            } else draft.songs + song
+            draft.copy(
+                songs = songs,
+                // Keep discovery results stable; adding a suggestion removes only that row.
+                suggestions = draft.suggestions.filterNot { it.id == song.id },
+            )
         }
         persist()
-        page = 0
-        if (_state.value.query.isBlank()) discover(debounce = true)
     }
 
     fun refresh() {
@@ -162,7 +181,6 @@ class PlaylistCreationViewModel @Inject constructor(
                 if (debounce) delay(500)
                 val query = draft.query.trim()
                 val local = repository.localSongs(query).filterNot { it.id in existingIds }
-                _state.update { it.copy(suggestions = playlistDraftRecommendations(local, allSongs, draft.name, page)) }
                 var unavailable = false
                 val remote = if (query.isNotEmpty()) {
                     repository.search(query).also { unavailable = it == null }.orEmpty()
@@ -180,10 +198,14 @@ class PlaylistCreationViewModel @Inject constructor(
                 } else if (draft.name.trim().length >= 3) {
                     repository.search(draft.name.trim()).also { unavailable = it == null }.orEmpty()
                 } else emptyList()
-                _state.update {
-                    it.copy(
-                        suggestions = if (query.isNotEmpty()) (local + remote).filterNot { song -> song.id in existingIds }.distinctBy { song -> song.id }
-                        else playlistDraftRecommendations(remote + local, allSongs, draft.name, page),
+                _state.update { current ->
+                    val selectedIds = current.songs.mapTo(mutableSetOf()) { it.id }
+                    current.copy(
+                        suggestions = if (query.isNotEmpty()) (local + remote)
+                            .filterNot { song -> song.id in existingIds || song.id in selectedIds }
+                            .distinctBy { song -> song.id }
+                        else playlistDraftRecommendations(remote + local, allSongs, draft.name, page)
+                            .filterNot { song -> song.id in selectedIds },
                         unavailable = unavailable,
                         loading = false,
                     )
@@ -199,7 +221,9 @@ class PlaylistCreationViewModel @Inject constructor(
 
     fun create(allowSyncing: Boolean, defaultName: String) {
         val draft = _state.value
-        if (draft.saving || draft.preparing || draft.error == PlaylistDraftError.INITIAL_SONGS || draft.created != null) return
+        if (draft.saving || draft.preparing || draft.importing ||
+            draft.error == PlaylistDraftError.INITIAL_SONGS || draft.created != null
+        ) return
         if (targetPlaylist != null && draft.songs.isEmpty()) return
         _state.update { it.copy(saving = true, error = null) }
         discoveryJob?.cancel()
@@ -225,6 +249,7 @@ class PlaylistCreationViewModel @Inject constructor(
         if (_state.value.saving) return
         preparationJob?.cancel()
         discoveryJob?.cancel()
+        importJob?.cancel()
         initialized = false
         page = 0
         targetPlaylist = null

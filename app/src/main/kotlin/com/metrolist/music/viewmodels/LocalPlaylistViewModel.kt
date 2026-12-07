@@ -9,6 +9,7 @@ import android.content.Context
 import android.util.LruCache
 import com.metrolist.music.db.entities.Playlist
 import com.metrolist.music.utils.get
+import com.metrolist.music.utils.spotify.account.AccountFavorites
 import kotlinx.coroutines.flow.onEach
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -43,6 +44,7 @@ constructor(
     @ApplicationContext context: Context,
     private val database: MusicDatabase,
     savedStateHandle: SavedStateHandle,
+    accountFavorites: AccountFavorites,
 ) : ViewModel() {
     private data class SongsKey(
         val id: String, val sortType: String, val descending: Boolean, val hideVideos: Boolean,
@@ -54,6 +56,10 @@ constructor(
     }
 
     val playlistId = savedStateHandle.get<String>("playlistId")!!
+
+    init {
+        viewModelScope.launch { accountFavorites.loadSpotifyPlaylist(playlistId) }
+    }
     val playlist =
         database
             .playlist(playlistId)

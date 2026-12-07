@@ -8,14 +8,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import com.metrolist.music.ui.theme.FolioShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.metrolist.music.ui.theme.FolioShape
 import com.metrolist.music.ui.component.shimmer.ListItemPlaceHolder
 import com.metrolist.music.ui.component.shimmer.ShimmerHost
 
@@ -27,6 +28,7 @@ fun IrideFolioSectionSkeleton(
     mosaic: Boolean = false,
     controls: Boolean = false,
     hero: Boolean = false,
+    songRows: Int = 4,
 ) {
     Column(Modifier.fillMaxWidth()) {
         ShimmerHost(showGradient = false) {
@@ -56,21 +58,19 @@ fun IrideFolioSectionSkeleton(
             }
             if (controls) Spacer(Modifier.height(40.dp))
             if (songs) {
-                repeat(4) {
+                repeat(songRows.coerceIn(1, 4)) {
                     ListItemPlaceHolder(
                         Modifier.padding(horizontal = IrideFolio.HorizontalPadding - 4.dp)
                     )
                 }
                 Spacer(Modifier.height(IrideFolio.ShelfPagerFooterHeight))
             } else if (hero) {
-                Box(
-                    Modifier.fillMaxWidth()
+                ArtworkPlaceholder(
+                    modifier = Modifier.fillMaxWidth()
                         .padding(horizontal = IrideFolio.HorizontalPadding)
                         .height(148.dp)
-                        .background(
-                            MaterialTheme.colorScheme.surfaceContainerHighest,
-                            FolioShape(12.dp),
-                        )
+                        .clip(FolioShape(12.dp)),
+                    backgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 )
                 Spacer(Modifier.height(IrideFolio.ShelfPagerFooterHeight))
             }

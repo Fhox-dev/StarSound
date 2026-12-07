@@ -64,6 +64,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import androidx.compose.foundation.selection.selectableGroup
 
 data class GenreSongInfo(
     val id: String,
@@ -144,8 +145,8 @@ fun rememberGenreFilter(songs: List<GenreSongInfo>, cacheKey: String? = null): G
             return@LaunchedEffect
         }
 
-        delay(INITIAL_PILL_RENDER_DELAY_MS)
         isLoading = true
+        delay(INITIAL_PILL_RENDER_DELAY_MS)
         val semaphore = Semaphore(4)
         val fetchJob =
             launch {
@@ -186,9 +187,10 @@ fun rememberGenreFilter(songs: List<GenreSongInfo>, cacheKey: String? = null): G
 fun GenrePillsRow(
     state: GenreFilterState,
     modifier: Modifier = Modifier,
+    showLoadingPlaceholder: Boolean = false,
 ) {
     val genres = state.sortedGenres
-    val showPlaceholder = genres.size <= 1 && state.isLoading
+    val showPlaceholder = genres.size <= 1 && (state.isLoading || showLoadingPlaceholder)
 
     AnimatedVisibility(
         visible = genres.size > 1 || showPlaceholder,
@@ -198,15 +200,14 @@ fun GenrePillsRow(
     ) {
         if (genres.size > 1) {
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp),
+                modifier = Modifier.selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = IrideFolio.HorizontalPadding),
             ) {
                 items(genres, key = { it }) { genre ->
-                    val selected = state.selectedGenre == genre
-
-                    UnderlinePill(
-                        text = genre,
-                        selected = selected,
+                    IrideFolioFilter(
+                        label = genre,
+                        selected = state.selectedGenre == genre,
                         onClick = { state.onSelect(genre) },
                     )
                 }
@@ -217,16 +218,7 @@ fun GenrePillsRow(
     }
 }
 
-/**
- * Monospace pill with an underline that grows/shrinks with the text width instead of a filled
- * background — the "sottolineato" pill look used across New Iride UI filter rows (genre pills
- * here, queue-mode pills in IrideMp3Player). Kept as a standalone composable so both call sites
- * share one visual instead of drifting apart.
- *
- * Selection changes are spring-animated (text color/weight glow and underline fade+grow) so this
- * matches the smooth feel of the other New Iride UI selector, [IrideSegmentedToggle] — previously
- * this snapped instantly with no animation at all.
- */
+/** Compact underline selector for the player queue. */
 @Composable
 fun UnderlinePill(
     text: String,
@@ -296,7 +288,7 @@ private fun GenrePillsPlaceholder(modifier: Modifier = Modifier) {
     LazyRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(horizontal = IrideFolio.HorizontalPadding),
     ) {
         items(listOf(56.dp, 84.dp, 68.dp)) { width ->
             Box(

@@ -47,9 +47,7 @@ fun BottomSheetPage(
     background: Color =
         MaterialTheme.colorScheme.surfaceColorAtElevation(NavigationBarDefaults.Elevation),
 ) {
-    if (state.isVisible) {
-        IrideFolioDialog(onDismissRequest = state::dismiss) {
-            Column(modifier = modifier.fillMaxWidth().padding(16.dp)) { state.content(this) }
-        }
+    IrideFolioDialog(onDismissRequest = state::dismiss, visible = state.isVisible) {
+        Column(modifier = modifier.fillMaxWidth().padding(16.dp)) { state.content(this) }
     }
 }

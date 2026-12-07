@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="connected_users_count">
+        <item quantity="one">%1$d bağlı kullanıcı</item>
+        <item quantity="other">%1$d bağlı kullanıcı</item>
+    </plurals>
+    <string name="top_playlist_with_count">En çok dinlediğim %1$d şarkı</string>
+    <string name="alarm_disabled_at">%1$s (devre dışı)</string>
+    <string name="music_import_coming_soon">%1$s · Yakında</string>
+    <string name="ai_translation_label">Çeviri:</string>
+    <string name="ai_transcription_label">Transkripsiyon:</string>
+    <string name="ai_deepl_api_key">DeepL API anahtarı</string>
+    <string name="reverie_brand_title">StarSound / %1$s</string>
+    <string name="generating_image_please_wait">Görsel oluşturuluyor…\nLütfen bekleyin</string>
+    <string name="join_request_denied_reason">Katılma isteği reddedildi: %1$s</string>
+    <string name="listen_together_removed_by_host">Oda sahibi tarafından odadan çıkarıldınız</string>
+    <string name="listen_together_rejected_by_host">Oda sahibi katılma isteğinizi reddetti</string>
+    <string name="listen_together_invite_link">Birlikte dinleme bağlantısı</string>
+    <string name="ai_no_compatible_gemini_model">Uyumlu Gemini modeli bulunamadı</string>
+    <string name="clipboard_lyrics_image">Şarkı sözü görseli</string>
+    <string name="clipboard_debug_info">Hata ayıklama bilgileri</string>
+    <string name="clipboard_iride_log">StarSound günlük kaydı</string>
+</resources>

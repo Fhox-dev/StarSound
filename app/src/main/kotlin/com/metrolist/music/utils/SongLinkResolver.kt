@@ -5,11 +5,12 @@
 
 package com.metrolist.music.utils
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
+import com.metrolist.music.ui.component.IrideFolioToast as Toast
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
@@ -32,7 +33,7 @@ enum class SharePlatform(val odesliKey: String) {
  * using the Odesli (song.link) public API.
  */
 object SongLinkResolver {
-    private val client = HttpClient(OkHttp)
+    private val client = HttpClient(OfflineAwareOkHttp)
     private const val API_URL = "https://api.song.link/v1-alpha.1/links"
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

@@ -1,29 +1,42 @@
 package com.metrolist.music.ui.component
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.FocusState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.R
-import com.metrolist.music.ui.theme.strokeCard
+import com.metrolist.music.ui.utils.pressScale
 
 /** Collection searches use Folio's fixed corners and borderless surface. */
 @Composable
@@ -35,7 +48,7 @@ fun IrideFolioCollectionSearchBox(
     onFocusChanged: (FocusState) -> Unit,
     onSearch: () -> Unit,
     onClear: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.padding(horizontal = IrideFolio.HorizontalPadding, vertical = 8.dp),
 ) {
     IrideSearchBox(
         query = query,
@@ -46,8 +59,6 @@ fun IrideFolioCollectionSearchBox(
         onSearch = onSearch,
         onClear = onClear,
         modifier = modifier,
-        showBorder = false,
-        cornerRadius = IrideFolio.CollectionSearchCornerRadius,
     )
 }
 
@@ -58,7 +69,7 @@ data class IrideFolioCollectionAction(
     val onClick: () -> Unit,
     val enabled: Boolean = true,
     val loading: Boolean = false,
-    val pressEffect: IridePressEffect = IridePressEffect.None,
+    val pressEffect: IridePressEffect = IridePressEffect.Punch,
 )
 
 @Composable
@@ -69,37 +80,31 @@ fun IrideFolioCollectionControlPanel(
     trailingAction: IrideFolioCollectionAction? = null,
     modifier: Modifier = Modifier,
     playEnabled: Boolean = true,
+    pressedScale: Float = IrideFolio.CollectionPressedScale,
 ) {
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
-            modifier = Modifier
-                .clip(IrideFolio.CollectionPanelShape)
-                .border(
-                    IrideFolio.CollectionPanelBorderWidth,
-                    MaterialTheme.colorScheme.strokeCard.copy(alpha = IrideFolio.CollectionPanelBorderOpacity),
-                    IrideFolio.CollectionPanelShape,
-                )
-                .padding(
-                    horizontal = IrideFolio.CollectionPanelHorizontalPadding,
-                    vertical = IrideFolio.CollectionPanelVerticalPadding,
-                ),
+            modifier = Modifier.padding(vertical = IrideFolio.CollectionPanelVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(IrideFolio.CollectionPanelButtonSpacing),
         ) {
-            IrideFolioCollectionActionButton(leadingAction)
-            IrideFolioCollectionPlayButton(onPlayClick, isPlaying, playEnabled)
-            trailingAction?.let { IrideFolioCollectionActionButton(it) }
+            IrideFolioCollectionActionButton(leadingAction, pressedScale)
+            IrideFolioCollectionPlayButton(onPlayClick, isPlaying, playEnabled, pressedScale)
+            trailingAction?.let { IrideFolioCollectionActionButton(it, pressedScale) }
         }
     }
 }
 
 @Composable
-private fun IrideFolioCollectionActionButton(action: IrideFolioCollectionAction) {
+private fun IrideFolioCollectionActionButton(
+    action: IrideFolioCollectionAction,
+    pressedScale: Float,
+) {
     Box(
         modifier = Modifier.size(IrideFolio.CollectionActionTouchTargetSize),
         contentAlignment = Alignment.Center,
     ) {
-        IrideFolioSecondaryIconButton(action)
+        IrideFolioSecondaryIconButton(action, pressedScale)
     }
 }
 
@@ -108,18 +113,47 @@ private fun IrideFolioCollectionPlayButton(
     onClick: () -> Unit,
     isPlaying: Boolean,
     enabled: Boolean,
+    pressedScale: Float,
 ) {
-    IrideFolioPrimaryIconButton(
-        onClick = onClick,
-        size = IrideFolio.CollectionPlaySize,
-        enabled = enabled,
-    ) {
-        Icon(
-            painter = painterResource(if (isPlaying) IrideFolio.CollectionPauseIcon else IrideFolio.CollectionPlayIcon),
-            contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
-            modifier = Modifier
-                .size(IrideFolio.CollectionPlayIconSize)
-                .offset(x = if (isPlaying) 0.dp else IrideFolio.CollectionPlayIconOffset),
-        )
-    }
+    val icon = painterResource(if (isPlaying) IrideFolio.CollectionPauseIcon else IrideFolio.CollectionPlayIcon)
+    val label = stringResource(if (isPlaying) R.string.pause else R.string.play)
+    val interactions = remember { MutableInteractionSource() }
+    val punchAnimation = rememberIridePunchAnimation(IrideFolio.CollectionPlayPunchScale)
+    Box(
+        Modifier
+            .size(IrideFolio.CollectionPlaySize)
+            .iridePunchScale(punchAnimation)
+            .pressScale(interactions, pressedScale = pressedScale)
+            .clip(IrideFolio.CollectionButtonShape)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithCache {
+                val edge = IrideFolio.CollectionPlayIconSize.toPx()
+                val iconSize = Size(edge, edge)
+                val left = (size.width - edge) / 2f +
+                    if (isPlaying) 0f else IrideFolio.CollectionPlayIconOffset.toPx()
+                val top = (size.height - edge) / 2f
+                val maskBounds = Rect(Offset(left, top), iconSize)
+                val mask = Paint().apply { blendMode = BlendMode.DstOut }
+                onDrawWithContent {
+                    drawContent()
+                    drawIntoCanvas { canvas ->
+                        canvas.saveLayer(maskBounds, mask)
+                        translate(left, top) { with(icon) { draw(iconSize) } }
+                        canvas.restore()
+                    }
+                }
+            }
+            .background(Color.White.copy(alpha = if (enabled) 1f else IrideFolio.ButtonDisabledOpacity))
+            .semantics { contentDescription = label }
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = {
+                    punchAnimation.play()
+                    onClick()
+                },
+            ),
+    )
 }

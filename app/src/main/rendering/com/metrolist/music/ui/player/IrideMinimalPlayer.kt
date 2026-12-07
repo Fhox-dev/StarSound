@@ -1,0 +1,1102 @@
+package com.metrolist.music.ui.player
+
+import androidx.compose.ui.graphics.toArgb
+import com.metrolist.music.ui.component.artistPortraitFadeIntoBackground
+import com.metrolist.music.ui.component.artistPortraitFadeIntoPlayerControls
+import com.metrolist.music.ui.component.artistPortraitFinish
+import com.metrolist.music.ui.component.irideArtistArtworkTint
+import com.metrolist.music.ui.component.readableArtistArtworkPigment
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.navigation.NavController
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.metrolist.music.R
+import com.metrolist.music.LocalPlayerConnection
+import com.metrolist.music.constants.AdvancedMp3BackgroundKey
+import com.metrolist.music.constants.MinimalPlayerGradientBackgroundKey
+import com.metrolist.music.constants.PlayerCoverGradientKey
+import com.metrolist.music.ui.component.LocalBottomSheetPageState
+import com.metrolist.music.ui.component.LocalMenuState
+import com.metrolist.music.ui.component.IrideMiniPlayerHeight
+import com.metrolist.music.ui.component.IrideExpansionMotion
+import com.metrolist.music.ui.component.FloatingBottomNavigationHeight
+import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.IrideFolioCompactControls
+import com.metrolist.music.ui.component.IrideFolioMenuButton
+import com.metrolist.music.ui.component.IrideOutlineIconButton
+import com.metrolist.music.ui.component.IridePressEffect
+import com.metrolist.music.ui.component.FrostBackdrop
+import com.metrolist.music.ui.component.frostedNavigationSurface
+import com.metrolist.music.ui.component.irideBottomDockHorizontalInset
+import com.metrolist.music.ui.component.irideFolioPanelBorder
+import com.metrolist.music.ui.component.recordFrostBackdrop
+import com.metrolist.music.ui.component.rememberFrostBackdrop
+import com.metrolist.music.ui.component.invalidateFrostOnChanges
+import com.metrolist.music.ui.component.rememberDeviceMatchedBottomPanelShape
+import com.metrolist.music.ui.component.iridePlayerExpansionPhase
+import com.metrolist.music.ui.component.iridePlayerPanelCornerRadius
+import com.metrolist.music.ui.component.rememberLightweightFolioMode
+import com.metrolist.music.ui.menu.PlayerMenu
+import com.metrolist.music.ui.menu.LyricsMenu
+import com.metrolist.music.ui.screens.Screens
+import com.metrolist.music.ui.utils.ShowMediaInfo
+import com.metrolist.music.ui.utils.ShowOffsetDialog
+import com.metrolist.music.utils.rememberPreference
+import com.metrolist.music.viewmodels.LyricsViewModel
+import com.metrolist.music.models.MediaMetadata
+import com.metrolist.music.ui.theme.DmSansFontFamily
+import com.metrolist.music.ui.theme.FolioShape
+import com.metrolist.music.ui.utils.rememberReducedMotion
+import com.metrolist.music.ui.utils.IrideMotion
+import com.metrolist.music.utils.makeTimeString
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun IrideMinimalPlayer(
+    track: MediaMetadata,
+    page: IrideMp3Page,
+    onPageChange: (IrideMp3Page) -> Unit,
+    cover: String?,
+    backgroundTint: Color,
+    sheetProgress: Float,
+    position: () -> Long,
+    duration: Long,
+    isPlaying: Boolean,
+    isFavorite: Boolean,
+    isGuest: Boolean,
+    isMuted: Boolean,
+    isShuffleActive: Boolean,
+    repeatMode: Int,
+    onPlayPause: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onFavorite: () -> Unit,
+    onRadio: () -> Unit,
+    onShuffle: () -> Unit,
+    onRepeat: () -> Unit,
+    onArtistClick: (String) -> Unit,
+    onArtistSearch: (String) -> Unit,
+    onSeek: (Float) -> Unit,
+    onClose: () -> Unit,
+    playerBottomSheetState: com.metrolist.music.ui.component.BottomSheetState,
+    navController: NavController,
+    onDismiss: (() -> Unit)? = null,
+    dockMorphEnabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val lightweightMode by rememberLightweightFolioMode()
+    val systemReducedMotion = rememberReducedMotion()
+    val reducedMotion = systemReducedMotion || lightweightMode
+    val minimalGradient by rememberPreference(MinimalPlayerGradientBackgroundKey, false)
+    val advancedBackground by rememberPreference(AdvancedMp3BackgroundKey, false)
+    val gradientPlayerBackground = minimalGradient || advancedBackground
+    val backgroundPager = if (advancedBackground) remember { Mp3BackgroundPager() } else null
+    val artworkReveal = irideMp3ArtworkReveal(sheetProgress)
+    val showCoverGradient = gradientPlayerBackground && artworkReveal > 0f
+    val menuOpen = page == IrideMp3Page.Menu
+    var selectedMenuItem by rememberSaveable { mutableIntStateOf(0) }
+    var immersive by remember { mutableStateOf(false) }
+    var videoLandscape by remember { mutableStateOf(false) }
+    val landscapeVideo = page == IrideMp3Page.Video && videoLandscape
+    val landscapeProgress by animateFloatAsState(
+        targetValue = if (landscapeVideo) 1f else 0f,
+        animationSpec = if (reducedMotion) snap() else tween(IrideMotion.Short, easing = IrideMotion.EaseOutQuart),
+        label = "minimalPlayerLandscapeVideo",
+    )
+    val portraitChrome = 1f - landscapeProgress
+    var dragFraction by remember(track.id) { mutableStateOf<Float?>(null) }
+    val scrubExpansion by animateFloatAsState(
+        targetValue = if (dragFraction == null) 0f else 1f,
+        animationSpec = if (reducedMotion) snap() else tween(220, easing = MinimalScrubEasing),
+        label = "minimalPlayerScrub",
+    )
+    val playerConnection = LocalPlayerConnection.current
+    val menuState = LocalMenuState.current
+    val playerMenuOpen = menuState.isVisible
+    val bottomSheetPageState = LocalBottomSheetPageState.current
+    val currentSong = playerConnection?.currentSong?.collectAsState(initial = null)?.value
+    val currentLyrics = playerConnection?.currentLyrics?.collectAsState(initial = null)?.value
+    LaunchedEffect(playerConnection, page, track.id) {
+        if (page == IrideMp3Page.Video) {
+            playerConnection?.videoPlayback?.enterVideoMode(track)
+        }
+    }
+    val lyricsViewModel: LyricsViewModel = hiltViewModel()
+    val unavailableLyricsMediaId by lyricsViewModel.unavailableLyricsMediaId.collectAsState()
+    val showLyricsEntry = unavailableLyricsMediaId != track.id
+    val dockExpansionPhase = iridePlayerExpansionPhase(sheetProgress)
+    val shellHorizontalInset = if (dockMorphEnabled) {
+        irideBottomDockHorizontalInset() * (1f - dockExpansionPhase)
+    } else 0.dp
+    val dockBottomSpacing =
+        (playerBottomSheetState.collapsedBound - IrideMiniPlayerHeight - FloatingBottomNavigationHeight)
+            .coerceAtLeast(0.dp)
+    val pillBottomSpacing = dockBottomSpacing * (1f - dockExpansionPhase)
+    val pillBottom = playerBottomSheetState.value - pillBottomSpacing
+    val pillMask = rememberDeviceMatchedBottomPanelShape(
+        horizontalPadding = shellHorizontalInset,
+        additionalBottomSpacing = 0.dp,
+        topRadius = iridePlayerPanelCornerRadius(sheetProgress),
+        bottomSpacing = pillBottomSpacing,
+        simpleOutline = true,
+    )
+    val playerShellLayoutDirection = LocalLayoutDirection.current
+    val categories =
+        listOf(
+            IrideMp3Page.NowPlaying,
+            IrideMp3Page.Queue,
+            IrideMp3Page.Video,
+            IrideMp3Page.Lyrics,
+            IrideMp3Page.FindSimilar,
+            IrideMp3Page.Comments,
+        )
+    val availableMenuIndices = IrideMp3MenuOrder.filter { index ->
+        index in categories.indices && (showLyricsEntry || categories[index] != IrideMp3Page.Lyrics)
+    }
+    val queueControls = remember { IrideMp3QueueControls() }
+    val lyricsControls = remember { com.metrolist.music.ui.component.LyricsPillController() }
+    val lyricsControlsTimeout = LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(
+        LYRICS_CONTROLS_TIMEOUT_MS, containsIcons = true, containsText = true, containsControls = true,
+    ) ?: LYRICS_CONTROLS_TIMEOUT_MS
+    var lyricsPanelVisible by remember(track.id) { mutableStateOf(true) }
+    var lyricsPanelTouching by remember(track.id) { mutableStateOf(false) }
+    var keepLyricsPanelVisible by remember(track.id) { mutableStateOf(false) }
+    var lyricsPanelInteraction by remember(track.id) { mutableIntStateOf(0) }
+    val revealLyricsPanel: () -> Unit = {
+        lyricsPanelVisible = true
+        lyricsPanelInteraction++
+    }
+    val latestRevealLyricsPanel by rememberUpdatedState(revealLyricsPanel)
+
+    LaunchedEffect(availableMenuIndices) {
+        if (selectedMenuItem !in availableMenuIndices) {
+            selectedMenuItem = availableMenuIndices.first()
+        }
+    }
+
+    LaunchedEffect(track.id, page) {
+        lyricsPanelVisible = true
+        if (page != IrideMp3Page.Lyrics) keepLyricsPanelVisible = false
+        else lyricsPanelInteraction++
+    }
+    LaunchedEffect(page, isPlaying) {
+        if (page == IrideMp3Page.Lyrics && !isPlaying) revealLyricsPanel()
+    }
+    LaunchedEffect(
+        page,
+        lyricsPanelVisible,
+        lyricsPanelInteraction,
+        lyricsPanelTouching,
+        keepLyricsPanelVisible,
+        playerMenuOpen,
+        isPlaying,
+        playerBottomSheetState.isExpanded,
+        lyricsControlsTimeout,
+    ) {
+        if (
+            page != IrideMp3Page.Lyrics ||
+                !playerBottomSheetState.isExpanded ||
+                !isPlaying
+        ) {
+            return@LaunchedEffect
+        }
+        if (lyricsPanelVisible && !lyricsPanelTouching && !keepLyricsPanelVisible && !playerMenuOpen) {
+            delay(lyricsControlsTimeout)
+            lyricsPanelVisible = false
+        }
+    }
+
+    val openPlayerMenu: () -> Unit = {
+        menuState.show(anchored = true) {
+            PlayerMenu(
+                mediaMetadata = track,
+                navController = navController,
+                playerBottomSheetState = playerBottomSheetState,
+                showDissolve = true,
+                minimalPlayerMenu = true,
+                onShowDetailsDialog = {
+                    bottomSheetPageState.show { ShowMediaInfo(track.id) }
+                },
+                onDismiss = menuState::dismiss,
+                onReturnToPlayer = {
+                    onPageChange(IrideMp3Page.NowPlaying)
+                    bottomSheetPageState.dismiss()
+                    playerBottomSheetState.expandSoft()
+                },
+                onShowQueue = { onPageChange(IrideMp3Page.Queue) },
+                onShowVideo = { onPageChange(IrideMp3Page.Video) },
+                onShowLyrics = { onPageChange(IrideMp3Page.Lyrics) },
+                onFindSimilar = {
+                    val query =
+                        (listOf(track.title) + track.artists.map { it.name }).joinToString(" ")
+                    playerBottomSheetState.collapseSoft()
+                    navController.navigate(Screens.Search.route) { launchSingleTop = true }
+                    navController.currentBackStackEntry?.savedStateHandle?.set(
+                        "playerSearchQuery",
+                        query,
+                    )
+                },
+                onShowComments = { onPageChange(IrideMp3Page.Comments) },
+                isFullscreen = immersive,
+                onToggleFullscreen = { immersive = !immersive },
+                onClosePlayer = {
+                    bottomSheetPageState.dismiss()
+                    onClose()
+                },
+            )
+        }
+    }
+
+    val openMenu: () -> Unit = {
+        categories.indexOf(page).takeIf { it >= 0 }?.let { selectedMenuItem = it }
+        onPageChange(IrideMp3Page.Menu)
+    }
+
+    fun moveMenuSelection(direction: Int) {
+        val current = availableMenuIndices.indexOf(selectedMenuItem).coerceAtLeast(0)
+        selectedMenuItem =
+            availableMenuIndices[(current + direction + availableMenuIndices.size) % availableMenuIndices.size]
+    }
+
+    fun selectMenuItem(index: Int) {
+        if (index !in availableMenuIndices) return
+        selectedMenuItem = index
+        if (categories[index] == IrideMp3Page.FindSimilar) {
+            playerBottomSheetState.collapseSoft()
+            navController.navigate(Screens.Search.route) { launchSingleTop = true }
+            navController.currentBackStackEntry?.savedStateHandle?.set(
+                "playerSearchQuery",
+                (listOf(track.title) + track.artists.map { it.name }).joinToString(" "),
+            )
+        } else {
+            onPageChange(categories[index])
+        }
+    }
+
+    val showLyricsOptions: () -> Unit = {
+        menuState.show(anchored = true) {
+            LyricsMenu(
+                lyricsProvider = { currentLyrics },
+                songProvider = { currentSong?.song },
+                mediaMetadataProvider = { track },
+                onDismiss = menuState::dismiss,
+                onShowOffsetDialog = {
+                    bottomSheetPageState.show {
+                        ShowOffsetDialog(songProvider = { currentSong?.song })
+                    }
+                },
+            )
+        }
+    }
+
+    if (page == IrideMp3Page.Video) {
+        DisposableEffect(playerConnection) {
+            onDispose { playerConnection?.videoPlayback?.leaveVideoMode() }
+        }
+    }
+    BackHandler(enabled = !playerMenuOpen && (page != IrideMp3Page.NowPlaying || immersive)) {
+        if (page == IrideMp3Page.Menu) {
+            onPageChange(IrideMp3Page.NowPlaying)
+        } else if (page != IrideMp3Page.NowPlaying) {
+            openMenu()
+        } else {
+            immersive = false
+        }
+    }
+    val hideSystemBars = immersive || landscapeVideo
+    DisposableEffect(context, hideSystemBars) {
+        val window = (context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        val previousBehavior = controller?.systemBarsBehavior
+        if (hideSystemBars && controller != null) {
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            if (hideSystemBars && controller != null) {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+                previousBehavior?.let { controller.systemBarsBehavior = it }
+            }
+        }
+    }
+
+    val showArtwork = page == IrideMp3Page.NowPlaying
+    val pageTransition = updateTransition(page, label = "minimalMp3Page")
+    // Compose retains the last segment after its animations finish.
+    val artworkFlight = !reducedMotion &&
+        (pageTransition.currentState != page || pageTransition.isRunning) &&
+        pageTransition.segment.isArtworkFlight()
+    val menuProgress = pageTransition.animateFloat(
+        transitionSpec = {
+            if (!reducedMotion && isArtworkFlight()) {
+                IrideExpansionMotion.menuFlightSpec(opening = targetState != IrideMp3Page.NowPlaying)
+            } else {
+                snap()
+            }
+        },
+        label = "minimalPlayerMenu",
+    ) { if (it == IrideMp3Page.NowPlaying) 0f else 1f }
+    val menuContentAlpha = if (artworkFlight) IrideExpansionMotion.menuContentAlpha(menuProgress.value) else 1f
+    val compactHeaderAlpha = pageTransition.animateFloat(
+        transitionSpec = { if (reducedMotion) snap() else tween(IrideMotion.Short) },
+        label = "minimalPlayerTrackHeader",
+    ) { if (it == IrideMp3Page.NowPlaying) 0f else 1f }
+    val artworkClip = Modifier.graphicsLayer {
+        val radius = 8.dp * menuProgress.value
+        shape = FolioShape(radius)
+        clip = radius > 0.dp
+    }
+    val panelAlpha by animateFloatAsState(
+        targetValue = if (showArtwork) 0f else 1f,
+        animationSpec = if (reducedMotion) snap() else tween(IrideMotion.Short, easing = IrideMotion.EaseOutQuart),
+        label = "minimalPlayerPanelBackground",
+    )
+    val expandedBackgroundTint by animateColorAsState(
+        targetValue =
+            if (sheetProgress >= 1f) backgroundTint
+            else IrideMp3BackgroundColor,
+        animationSpec = tween(IrideMotion.Short, easing = IrideMotion.EaseOutQuart),
+        label = "minimalPlayerExpandedBackgroundTint",
+    )
+    val artworkFinish = if (gradientPlayerBackground) {
+        Modifier.artistPortraitFadeIntoBackground(
+            fadeStart = .76f,
+            fadeEnd = .98f,
+            opacity = { 1f - menuProgress.value },
+        )
+    } else {
+        Modifier.artistPortraitFinish(
+            expandedBackgroundTint,
+            fadeStart = .76f,
+            fadeEnd = .98f,
+            drawBottomStroke = false,
+            opacity = { 1f - menuProgress.value },
+        )
+    }
+    val lyricsPanelOpacity by animateFloatAsState(
+        targetValue = if (page == IrideMp3Page.Lyrics && !lyricsPanelVisible) 0f else 1f,
+        animationSpec = if (reducedMotion) snap() else lyricsControlsFade,
+        label = "minimalPlayerLyricsPanelOpacity",
+    )
+    val playbackControlsDescription = stringResource(R.string.mp3_playback_controls)
+    var controlsPanelHeightPx by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val menuBottomInset = with(density) { controlsPanelHeightPx.toDp() }
+    val controlsBackdrop = if (lightweightMode) null else rememberFrostBackdrop(
+        blurredScale = .65f,
+        stableBlur = true,
+    )
+    val trackActions: @Composable () -> Unit = {
+        MinimalTrackActions(isFavorite, playerMenuOpen, controlsBackdrop, onFavorite, openPlayerMenu)
+    }
+    val showArtist: (String) -> Unit = {
+        immersive = false
+        onArtistClick(it)
+    }
+    val searchArtist: (String) -> Unit = {
+        immersive = false
+        onArtistSearch(it)
+    }
+    SharedTransitionLayout(
+        modifier = modifier.fillMaxSize()
+            .drawWithContent {
+                if (!dockMorphEnabled) {
+                    drawContent()
+                    return@drawWithContent
+                }
+                val inset = shellHorizontalInset.toPx().coerceIn(0f, size.width / 2f)
+                val outline = pillMask.createOutline(
+                    Size(size.width - 2f * inset, pillBottom.toPx().coerceIn(0f, size.height)),
+                    playerShellLayoutDirection,
+                    this,
+                )
+                val mask = Path().apply {
+                    addOutline(outline)
+                    translate(Offset(inset, 0f))
+                }
+                clipPath(mask) { this@drawWithContent.drawContent() }
+            },
+    ) {
+        val sharedTrack = this
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val artworkScale = if (dockMorphEnabled && maxWidth > 0.dp) {
+                ((maxWidth - shellHorizontalInset * 2) / maxWidth).coerceIn(0f, 1f)
+            } else 1f
+            val safeTop = WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility)
+                .asPaddingValues().calculateTopPadding()
+            val wheelSize = minOf(maxWidth * 0.535f, maxHeight * 0.29f, 226.dp)
+            val bottomSpacing = minOf(maxHeight * 0.033f, 34.dp)
+            val menuTopSpacing = maxOf(32.dp, safeTop + 8.dp)
+            val menuScreenWidth = (maxWidth - IrideMp3FrameHorizontalPadding * 2).coerceAtLeast(0.dp)
+            val menuTextScale = (menuScreenWidth / 360.dp).coerceIn(.90f, 1.1f)
+            val compactArtworkSize = (maxWidth * .164f).coerceIn(48.dp, 68.dp)
+            val compactHeaderTop = (maxHeight * .1075f - menuTopSpacing - 1.dp).coerceAtLeast(0.dp)
+            val finish = irideMp3ShellFinish(sheetProgress)
+            val scale = irideMp3ShellScale(sheetProgress)
+            val deviceTop = IrideMiniPlayerHeight * (1f - finish)
+            val sharedArtworkEnabled = !reducedMotion && playerBottomSheetState.isExpanded
+            val animateTrackChanges = !systemReducedMotion && playerBottomSheetState.isExpanded && !artworkFlight
+            val artworkAlignment = BiasAlignment(0f, -1f + menuProgress.value)
+            val chromeOverlay = if (artworkFlight) with(sharedTrack) {
+                Modifier.renderInSharedTransitionScopeOverlay(zIndexInOverlay = 2f)
+            } else Modifier
+
+            // Both controls sample the composited artwork and background below the player chrome.
+            Box(
+                Modifier.matchParentSize().recordFrostBackdrop(
+                    controlsBackdrop,
+                    enabled = (controlsBackdrop?.recordingRequests ?: 0) > 0,
+                ),
+            ) {
+                if (!dockMorphEnabled) {
+                    Box(
+                        Modifier.matchParentSize()
+                            .background(if (showCoverGradient) IrideMp3BackgroundColor else expandedBackgroundTint),
+                    )
+                }
+                if (gradientPlayerBackground || !showArtwork || panelAlpha > 0f) {
+                    Box(
+                        Modifier.matchParentSize().padding(horizontal = shellHorizontalInset)
+                            .invalidateFrostOnChanges { panelAlpha }
+                            .graphicsLayer { alpha = if (gradientPlayerBackground) artworkReveal else panelAlpha }
+                            .then(
+                                if (gradientPlayerBackground) Modifier else Modifier.background(IrideMp3BackgroundColor),
+                            ),
+                    ) {
+                        Mp3LyricsGradient(
+                            track,
+                            visible = if (gradientPlayerBackground) showCoverGradient else !showArtwork || panelAlpha > 0f,
+                            artworkUrl = cover,
+                            backgroundPager = backgroundPager,
+                            renderScale = .5f,
+                        )
+                    }
+                }
+                if (landscapeProgress > 0f) {
+                    Box(
+                        Modifier.matchParentSize()
+                            .invalidateFrostOnChanges { landscapeProgress }
+                            .graphicsLayer { alpha = landscapeProgress }
+                            .background(Color.Black),
+                    )
+                }
+                pageTransition.AnimatedVisibility(
+                    visible = { it == IrideMp3Page.NowPlaying },
+                    modifier = Modifier.fillMaxWidth().fillMaxHeight(.66f),
+                    enter = EnterTransition.None,
+                    exit = ExitTransition.None,
+                ) {
+                    IridePlayerCovers(
+                        metadata = track,
+                        currentArtwork = cover,
+                        duration = duration,
+                        shape = RectangleShape,
+                        playing = isPlaying,
+                        allowMotion = showArtwork && !artworkFlight && !reducedMotion && playerBottomSheetState.isExpanded,
+                        allowDrift = false,
+                        allowSwipe = showArtwork && !isGuest && playerBottomSheetState.isExpanded,
+                        playerBottomSheetState = playerBottomSheetState,
+                        onDismiss = onDismiss,
+                        backgroundPager = backgroundPager,
+                        animateTrackChanges = showArtwork && animateTrackChanges,
+                        parallaxEnabled = !systemReducedMotion,
+                        alignment = artworkAlignment,
+                        modifier = Modifier.fillMaxSize()
+                            .invalidateFrostOnChanges { menuProgress.value }
+                            .then(sharedTrack.sharedArtwork(this, sharedArtworkEnabled))
+                            .graphicsLayer {
+                                scaleX = artworkScale
+                                scaleY = artworkScale
+                                transformOrigin = TransformOrigin(0.5f, 0f)
+                                alpha = artworkReveal
+                            }
+                            .then(artworkClip)
+                            .then(artworkFinish),
+                    )
+                }
+            }
+
+            Box(
+                Modifier.fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(0.5f, 0f)
+                        translationY = deviceTop.toPx()
+                    }
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing
+                            .union(WindowInsets.navigationBarsIgnoringVisibility)
+                            .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                    )
+                    .padding(bottom = bottomSpacing * portraitChrome),
+            ) {
+                Column(
+                    Modifier.fillMaxSize()
+                        .padding(
+                            top = menuTopSpacing * portraitChrome,
+                            start = IrideMp3FrameHorizontalPadding * portraitChrome,
+                            end = IrideMp3FrameHorizontalPadding * portraitChrome,
+                        ),
+                ) {
+                    pageTransition.AnimatedVisibility(
+                        visible = { it != IrideMp3Page.NowPlaying },
+                        enter = EnterTransition.None,
+                        exit = if (reducedMotion) ExitTransition.None else minimalPageExit,
+                    ) {
+                        if (portraitChrome > 0f) {
+                            IrideMinimalTrackHeader(
+                                track = track,
+                                artworkUrl = cover ?: track.thumbnailUrl,
+                                artworkSize = compactArtworkSize,
+                                artworkAlignment = artworkAlignment,
+                                animateTrackChanges = animateTrackChanges,
+                                topPadding = compactHeaderTop + 1.dp,
+                                modifier = Modifier.layout { measurable, constraints ->
+                                    val header = measurable.measure(constraints)
+                                    layout(header.width, (header.height * portraitChrome).roundToInt()) {
+                                        header.placeRelative(0, 0)
+                                    }
+                                },
+                                artworkModifier = sharedTrack.sharedArtwork(
+                                    this,
+                                    sharedArtworkEnabled,
+                                ).then(artworkClip).then(artworkFinish).graphicsLayer { alpha = portraitChrome },
+                                chromeModifier = chromeOverlay.graphicsLayer { alpha = compactHeaderAlpha.value * portraitChrome },
+                                selected = menuOpen && selectedMenuItem == 0,
+                                onClick = { selectMenuItem(0) },
+                                actions = trackActions,
+                            )
+                        }
+                    }
+
+                    pageTransition.AnimatedContent(
+                        modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
+                        transitionSpec = {
+                            if (reducedMotion) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else if (isArtworkFlight()) {
+                                EnterTransition.None togetherWith
+                                    if (targetState == IrideMp3Page.NowPlaying) minimalPageExit else ExitTransition.None
+                            } else {
+                                fadeIn(tween(IrideMotion.Short, easing = IrideMotion.EaseOutQuart)) togetherWith
+                                    fadeOut(tween(IrideMotion.Short, easing = IrideMotion.EaseOutQuart))
+                            }
+                        },
+                    ) { displayedPage ->
+                        val pageModifier = when (displayedPage) {
+                            IrideMp3Page.Menu, IrideMp3Page.Queue -> Modifier.padding(bottom = menuBottomInset)
+                            IrideMp3Page.Video -> if (portraitChrome == 0f) Modifier else
+                                Modifier.artistPortraitFadeIntoPlayerControls(
+                                    controlsHeightPx = controlsPanelHeightPx,
+                                    fadeHeightPx = controlsPanelHeightPx * .25f,
+                                    opacity = { portraitChrome },
+                                )
+                            IrideMp3Page.Lyrics, IrideMp3Page.Comments -> Modifier.artistPortraitFadeIntoPlayerControls(
+                                controlsHeightPx = controlsPanelHeightPx,
+                                fadeHeightPx = controlsPanelHeightPx * .25f,
+                                opacity = { lyricsPanelOpacity },
+                            )
+                            else -> Modifier
+                        }
+                        Box(
+                            Modifier.fillMaxSize().then(pageModifier).graphicsLayer {
+                                alpha = if (artworkFlight && !showArtwork) menuContentAlpha else 1f
+                            },
+                        ) {
+                            when (displayedPage) {
+                                IrideMp3Page.NowPlaying,
+                                IrideMp3Page.ListenTogether,
+                                IrideMp3Page.FindSimilar -> Unit
+                                IrideMp3Page.Menu -> IrideMp3Menu(
+                                    mediaMetadata = track,
+                                    remaining = 0L,
+                                    selectedItem = selectedMenuItem,
+                                    textScale = menuTextScale,
+                                    availableIndices = availableMenuIndices,
+                                    onSelect = ::selectMenuItem,
+                                    minimal = true,
+                                    minimalArtworkSize = compactArtworkSize,
+                                    modifier = Modifier.padding(top = 8.dp),
+                                )
+                                IrideMp3Page.Queue -> IrideMp3Queue(
+                                    controls = queueControls,
+                                    remaining = 0L,
+                                    isGuest = isGuest,
+                                    sheetState = playerBottomSheetState,
+                                    navController = navController,
+                                    onNowPlaying = { onPageChange(IrideMp3Page.NowPlaying) },
+                                    textScale = menuTextScale,
+                                    showCurrentTrackHeader = false,
+                                )
+                                IrideMp3Page.Video -> IrideMp3Video(
+                                    metadata = track,
+                                    duration = duration,
+                                    isPlaying = isPlaying,
+                                    isGuest = isGuest,
+                                    onSeek = onSeek,
+                                    fullscreen = immersive,
+                                    onToggleControls = { immersive = !immersive },
+                                    morphing = false,
+                                    usePlayerBackground = true,
+                                    onLandscapeChanged = { videoLandscape = it },
+                                    perceivedCenterOffset = .1f * portraitChrome,
+                                )
+                                IrideMp3Page.Lyrics -> Box(
+                                    Modifier.fillMaxSize().pointerInput(track.id) {
+                                        awaitEachGesture {
+                                            val down = awaitFirstDown(
+                                                requireUnconsumed = false,
+                                                pass = PointerEventPass.Initial,
+                                            )
+                                            var isTap = true
+                                            lyricsPanelTouching = true
+                                            try {
+                                                do {
+                                                    val event = awaitPointerEvent(PointerEventPass.Final)
+                                                    val change = event.changes.firstOrNull() ?: break
+                                                    if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                                        isTap = false
+                                                    }
+                                                } while (event.changes.any { it.pressed })
+                                                if (isTap) latestRevealLyricsPanel()
+                                                else lyricsPanelInteraction++
+                                            } finally {
+                                                lyricsPanelTouching = false
+                                            }
+                                        }
+                                    },
+                                ) {
+                                    IrideMp3Lyrics(
+                                        position = position(),
+                                        controller = lyricsControls,
+                                        expansion = 0f,
+                                        controlsOpacity = lyricsPanelOpacity,
+                                        onOptions = showLyricsOptions,
+                                        onKeepControlsVisible = { keepLyricsPanelVisible = it },
+                                        onInteraction = revealLyricsPanel,
+                                        usePlayerBackground = true,
+                                        fullscreen = !lyricsPanelVisible,
+                                    )
+                                }
+                                IrideMp3Page.Comments -> CommentsPanel(
+                                    mediaId = track.id,
+                                    onClose = openMenu,
+                                    textButtonColor = Color.White,
+                                    iconButtonColor = Color.White,
+                                    textScale = menuTextScale,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (portraitChrome > 0f) {
+                    Box(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                            .then(chromeOverlay)
+                            .graphicsLayer { alpha = portraitChrome },
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .graphicsLayer { alpha = lyricsPanelOpacity }
+                                .then(
+                                    if (page == IrideMp3Page.Lyrics && !lyricsPanelVisible) {
+                                        Modifier.clearAndSetSemantics {}
+                                    } else Modifier,
+                                )
+                                .padding(horizontal = IrideMp3FrameHorizontalPadding),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            if (showArtwork || artworkFlight) {
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 45.dp)
+                                        .graphicsLayer { alpha = artworkReveal * (1f - compactHeaderAlpha.value) },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    MinimalTrackInfo(track, false, showArtist, searchArtist, Modifier.weight(1f))
+                                    trackActions()
+                                }
+                            }
+                            Column(
+                                Modifier.onSizeChanged { controlsPanelHeightPx = it.height },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                key(track.id) {
+                                    IrideMp3Progress(
+                                        position = position,
+                                        duration = duration,
+                                        dragFraction = dragFraction,
+                                        enabled = !isGuest,
+                                        onDragFraction = { dragFraction = it },
+                                        onSeek = onSeek,
+                                        touchTargetHeight = 24.dp,
+                                        minimalExpansion = scrubExpansion,
+                                    )
+                                }
+                                Row(
+                                    Modifier.fillMaxWidth().offset(y = 3.dp * scrubExpansion),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    val readTime = { dragFraction?.let { (duration * it).toLong() } ?: position() }
+                                    MinimalTime(readTime, scrubExpansion)
+                                    MinimalTime({ duration - readTime() }, scrubExpansion, remaining = true)
+                                }
+                                Box(Modifier.padding(top = 12.dp)) {
+                                    IrideClickWheel(
+                                        isPlaying = isPlaying,
+                                        isShuffleActive = isShuffleActive,
+                                        repeatMode = repeatMode,
+                                        isMenuOpen = menuOpen,
+                                        onMenuClick = openMenu,
+                                        onMoveUp = { moveMenuSelection(-1) },
+                                        onMoveDown = { moveMenuSelection(1) },
+                                        isListenTogetherGuest = isGuest,
+                                        isMuted = isMuted,
+                                        onPlayPauseClick = onPlayPause,
+                                        onPreviousClick = onPrevious,
+                                        onNextClick = onNext,
+                                        onRadioClick = onRadio,
+                                        onShuffleClick = onShuffle,
+                                        onRepeatClick = onRepeat,
+                                        onCenterClick = {
+                                            if (menuOpen) selectMenuItem(selectedMenuItem) else onPlayPause()
+                                        },
+                                        wheelSize = wheelSize,
+                                        minimal = true,
+                                        minimalBackdrop = controlsBackdrop,
+                                    )
+                                }
+                            }
+                        }
+                        if (page == IrideMp3Page.Lyrics && !lyricsPanelVisible) {
+                            Box(
+                                Modifier.matchParentSize().semantics {
+                                    contentDescription = playbackControlsDescription
+                                    onClick {
+                                        latestRevealLyricsPanel()
+                                        true
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IrideMinimalTrackHeader(
+    track: MediaMetadata,
+    artworkUrl: String?,
+    artworkSize: Dp,
+    artworkAlignment: Alignment,
+    animateTrackChanges: Boolean,
+    topPadding: Dp,
+    artworkModifier: Modifier,
+    chromeModifier: Modifier,
+    selected: Boolean,
+    onClick: () -> Unit,
+    actions: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.fillMaxWidth()
+            .padding(top = topPadding, bottom = 8.dp)
+            .selectable(selected = selected, role = Role.Button, onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IridePlayerCovers(
+            metadata = track,
+            currentArtwork = artworkUrl,
+            duration = 0L,
+            shape = RectangleShape,
+            playing = false,
+            allowMotion = false,
+            allowSwipe = false,
+            animateTrackChanges = animateTrackChanges,
+            alignment = artworkAlignment,
+            modifier = Modifier.size(artworkSize).then(artworkModifier)
+                .clickable(role = Role.Button, onClick = onClick),
+        )
+        val returnToArtwork: (String) -> Unit = { onClick() }
+        MinimalTrackInfo(track, true, returnToArtwork, returnToArtwork, Modifier.weight(1f).then(chromeModifier))
+        Box(chromeModifier) { actions() }
+    }
+}
+
+@Composable
+private fun MinimalTrackInfo(
+    track: MediaMetadata,
+    compact: Boolean,
+    onArtistClick: (String) -> Unit,
+    onArtistSearch: (String) -> Unit,
+    modifier: Modifier,
+) {
+    Column(modifier) {
+        Text(
+            text = track.title,
+            color = Color.White,
+            fontFamily = DmSansFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = if (compact) 17.sp else 21.sp,
+            lineHeight = if (compact) 21.sp else 26.sp,
+            maxLines = 1,
+            overflow = if (compact) TextOverflow.Clip else TextOverflow.Ellipsis,
+            modifier = if (compact) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1_000) else Modifier,
+        )
+        IrideArtistText(
+            mediaMetadata = track,
+            color = MinimalSecondary,
+            fontFamily = DmSansFontFamily,
+            fontSize = if (compact) 14.sp else 16.sp,
+            lineHeight = if (compact) 18.sp else 22.sp,
+            onArtistClick = onArtistClick,
+            onArtistSearch = onArtistSearch,
+        )
+    }
+}
+
+@Composable
+internal fun Modifier.irideMinimalPlayerControlSurface(backdrop: FrostBackdrop?, shape: Shape): Modifier =
+    frostedNavigationSurface(
+        backdrop = backdrop,
+        surface = Color.White,
+        shape = shape,
+        surfaceAlpha = .09f,
+        observeBackdrop = true,
+        backdropOpacity = .75f,
+        opaqueBackground = false,
+    ).irideFolioPanelBorder(shape)
+
+@Composable
+private fun MinimalTrackActions(
+    isFavorite: Boolean,
+    optionsOpen: Boolean,
+    backdrop: FrostBackdrop?,
+    onFavorite: () -> Unit,
+    onMore: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.irideMinimalPlayerControlSurface(backdrop, IrideFolio.ControlsShape).padding(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IrideFolioCompactControls(normalizeHeaderActionIcons = true) {
+            CompositionLocalProvider(
+                LocalMinimumInteractiveComponentSize provides 0.dp,
+                LocalRippleConfiguration provides null,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IrideOutlineIconButton(
+                        onClick = onFavorite,
+                        icon = if (isFavorite) R.drawable.ic_widget_star_nav else R.drawable.ic_widget_star_outline_nav,
+                        contentDescription = stringResource(
+                            if (isFavorite) R.string.mp3_remove_favorite else R.string.mp3_add_favorite,
+                        ),
+                        tint = Color.White,
+                        size = IrideFolio.ControlsTouchTargetSize,
+                        iconSize = 20.dp,
+                        pressEffect = IridePressEffect.Punch,
+                    )
+                    IrideFolioMenuButton(
+                        expanded = optionsOpen,
+                        onClick = onMore,
+                        modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.more_vert),
+                            contentDescription = stringResource(R.string.mp3_more),
+                            tint = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun Transition.Segment<IrideMp3Page>.isArtworkFlight(): Boolean =
+    (initialState == IrideMp3Page.NowPlaying) != (targetState == IrideMp3Page.NowPlaying)
+
+private val minimalPageExit = fadeOut(tween(durationMillis = 140, delayMillis = 170, easing = IrideMotion.EaseOutQuart))
+
+@Composable
+private fun SharedTransitionScope.sharedArtwork(
+    visibility: AnimatedVisibilityScope,
+    enabled: Boolean,
+): Modifier {
+    if (!enabled) return Modifier
+    return Modifier.sharedElement(
+        sharedContentState = rememberSharedContentState("minimalPlayerArtwork"),
+        animatedVisibilityScope = visibility,
+        boundsTransform = { from, to ->
+            IrideExpansionMotion.menuFlightSpec(opening = to.height < from.height)
+        },
+        zIndexInOverlay = 1f,
+    )
+}
+
+@Composable
+internal fun rememberIrideMinimalPlayerTint(url: String?, fallbackUrl: String? = null): Color {
+    val context = LocalContext.current
+    val useCoverGradient by rememberPreference(PlayerCoverGradientKey, true)
+    var tintArgb by rememberSaveable { mutableIntStateOf(Color.Black.toArgb()) }
+    LaunchedEffect(url, fallbackUrl, useCoverGradient, context) {
+        if (!useCoverGradient) {
+            tintArgb = Color.Black.toArgb()
+            return@LaunchedEffect
+        }
+        val bitmap = loadPlayerArtworkBitmap(context, url, fallbackUrl) ?: return@LaunchedEffect
+        val extractedArgb = withContext(Dispatchers.Default) {
+            runCatching { readableArtistArtworkPigment(bitmap.irideArtistArtworkTint(1f).toArgb()) }.getOrNull()
+        } ?: return@LaunchedEffect
+        tintArgb = extractedArgb
+    }
+    return animateColorAsState(
+        targetValue = Color(tintArgb),
+        animationSpec = tween(700),
+        label = "minimalPlayerBackgroundTint",
+    ).value
+}
+
+@Composable
+private fun MinimalTime(position: () -> Long, scrubExpansion: Float, remaining: Boolean = false) {
+    val anchoredRight = remaining != (LocalLayoutDirection.current == LayoutDirection.Rtl)
+    Text(
+        (if (remaining) "-" else "") + makeTimeString(position().coerceAtLeast(0)),
+        style = MaterialTheme.typography.labelSmall,
+        fontFamily = DmSansFontFamily,
+        fontWeight = FontWeight.Medium,
+        color = lerp(MinimalSecondary, Color.White, scrubExpansion),
+        modifier = Modifier.graphicsLayer {
+            val scale = 1f + .28f * scrubExpansion
+            scaleX = scale
+            scaleY = scale
+            translationX = MinimalProgressSideExpansion.toPx() * scrubExpansion * if (anchoredRight) 1f else -1f
+            transformOrigin = TransformOrigin(if (anchoredRight) 1f else 0f, 0f)
+        },
+    )
+}
+
+private val MinimalSecondary = Color.White.copy(alpha = 0.56f)
+private val MinimalScrubEasing = CubicBezierEasing(0.5f, 0.2f, 0.4f, 1f)
+

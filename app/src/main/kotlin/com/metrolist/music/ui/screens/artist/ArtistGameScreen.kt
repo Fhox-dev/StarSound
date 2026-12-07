@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.CircleShape
 
 
 import com.metrolist.music.ui.component.IrideFolioPrimaryButton
+import com.metrolist.music.ui.component.SHOW_FOLIO_TOP_END_EXTRAS
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
@@ -28,8 +29,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import com.metrolist.music.ui.theme.FolioShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
@@ -158,7 +159,7 @@ fun ArtistGameScreen(
                     )
             }
 
-            if (uiState is GameUiState.Playing) {
+            if (SHOW_FOLIO_TOP_END_EXTRAS && uiState is GameUiState.Playing) {
                 Text(
                     text = formatTime(viewModel.elapsedMs),
                     style =
@@ -229,7 +230,6 @@ private fun ReadyContent(
         modifier =
             Modifier.fillMaxSize()
                 .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 32.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -358,7 +358,7 @@ private fun ReadyContent(
         ) {
             if (state.preparing) {
                 CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.background,
+                    color = LocalContentColor.current,
                     modifier = Modifier.size(20.dp),
                     strokeWidth = 2.dp,
                 )

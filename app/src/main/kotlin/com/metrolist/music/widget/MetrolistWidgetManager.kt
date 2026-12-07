@@ -18,6 +18,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.os.Bundle
 import android.widget.RemoteViews
+import com.metrolist.music.utils.OfflineArtwork
 import coil3.ImageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
@@ -38,7 +39,7 @@ class MetrolistWidgetManager @Inject constructor(
     private val database: MusicDatabase
 ) {
     private val imageLoader by lazy {
-        ImageLoader.Builder(context)
+        OfflineArtwork.configure(ImageLoader.Builder(context), context)
             .crossfade(false)
             .build()
     }
@@ -191,7 +192,7 @@ class MetrolistWidgetManager @Inject constructor(
             val roundedAlbumArt = getRoundedCornerBitmap(albumArt, 48f)
             views.setImageViewBitmap(R.id.widget_album_art, roundedAlbumArt)
         } else {
-            views.setImageViewBitmap(R.id.widget_album_art, getRoundedDefaultIcon(48f))
+            views.setImageViewResource(R.id.widget_album_art, R.drawable.widget_player_default_art)
         }
 
         val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
@@ -282,7 +283,7 @@ class MetrolistWidgetManager @Inject constructor(
             val roundedAlbumArt = getRoundedCornerBitmap(albumArt, 48f)
             views.setImageViewBitmap(R.id.widget_compact_album_art, roundedAlbumArt)
         } else {
-            views.setImageViewBitmap(R.id.widget_compact_album_art, getRoundedDefaultIcon(48f))
+            views.setImageViewResource(R.id.widget_compact_album_art, R.drawable.widget_player_default_art)
         }
 
         val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause_low else R.drawable.ic_widget_play_low
@@ -310,7 +311,7 @@ class MetrolistWidgetManager @Inject constructor(
             val roundedAlbumArt = getRoundedCornerBitmap(albumArt, 48f)
             views.setImageViewBitmap(R.id.widget_wide_album_art, roundedAlbumArt)
         } else {
-            views.setImageViewBitmap(R.id.widget_wide_album_art, getRoundedDefaultIcon(48f))
+            views.setImageViewResource(R.id.widget_wide_album_art, R.drawable.widget_player_default_art)
         }
 
         val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause_low else R.drawable.ic_widget_play_low
@@ -336,7 +337,7 @@ class MetrolistWidgetManager @Inject constructor(
         if (circularAlbumArt != null) {
             views.setImageViewBitmap(R.id.widget_turntable_album_art, circularAlbumArt)
         } else {
-            views.setImageViewBitmap(R.id.widget_turntable_album_art, getCircularDefaultIcon())
+            views.setImageViewResource(R.id.widget_turntable_album_art, R.drawable.widget_turntable_default_art)
         }
 
         val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause_secondary else R.drawable.ic_widget_play_secondary
@@ -349,25 +350,6 @@ class MetrolistWidgetManager @Inject constructor(
 
         return views
     }
-    private fun getCircularDefaultIcon(): Bitmap {
-        val drawable = context.packageManager.getApplicationIcon(context.packageName)
-        val size = 300
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        drawable.setBounds(0, 0, size, size)
-        drawable.draw(canvas)
-        return getCircularBitmap(bitmap)
-    }
-    private fun getRoundedDefaultIcon(cornerRadius: Float): Bitmap {
-        val drawable = context.packageManager.getApplicationIcon(context.packageName)
-        val size = 300
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        drawable.setBounds(0, 0, size, size)
-        drawable.draw(canvas)
-        return getRoundedCornerBitmap(bitmap, cornerRadius)
-    }
-
     private fun getOpenAppIntent(): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
         return PendingIntent.getActivity(

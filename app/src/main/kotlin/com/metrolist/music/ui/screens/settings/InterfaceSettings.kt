@@ -23,26 +23,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
+import com.metrolist.music.constants.AdvancedMp3BackgroundKey
 import com.metrolist.music.constants.DefaultOpenTabKey
 import com.metrolist.music.constants.GestureNavigationKey
-import com.metrolist.music.constants.EnableHighRefreshRateKey
 import com.metrolist.music.constants.HideDurationForStandardSongsKey
 import com.metrolist.music.constants.MainTopGradientKey
+import com.metrolist.music.constants.MinimalPlayerGradientBackgroundKey
 import com.metrolist.music.constants.PlayerBackgroundStyle
 import com.metrolist.music.constants.PlayerBackgroundStyleKey
-import com.metrolist.music.constants.ShowFeaturedArtistsInTopSongsKey
-import com.metrolist.music.constants.SwipeToRemoveSongKey
-import com.metrolist.music.constants.SwipeToSongKey
+import com.metrolist.music.constants.ReducedFolioModeKey
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.EnumDialog
 import com.metrolist.music.ui.component.gestureNavigationEnabled
@@ -52,9 +53,15 @@ import com.metrolist.music.ui.component.IrideSwitch
 import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.component.TopScreenGradientBackground
+import com.metrolist.music.ui.component.rememberFolioDeviceProfile
+import com.metrolist.music.ui.screens.setManualFolioMode
+import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+
+internal const val INTERFACE_SETTINGS_ROUTE = "settings/interface"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,17 +86,21 @@ fun InterfaceSettings(
     val (defaultOpenTab, onDefaultOpenTabChange) =
         rememberEnumPreference(DefaultOpenTabKey, defaultValue = NavigationTab.HOME)
     val (gestureNavigation, onGestureNavigationChange) = rememberPreference(GestureNavigationKey, defaultValue = true)
-    val (swipeToSong, onSwipeToSongChange) = rememberPreference(SwipeToSongKey, defaultValue = true)
-    val (swipeToRemoveSong, onSwipeToRemoveSongChange) =
-        rememberPreference(SwipeToRemoveSongKey, defaultValue = true)
     val (hideDurationForStandard, onHideDurationForStandardChange) =
         rememberPreference(HideDurationForStandardSongsKey, defaultValue = true)
-    val (showFeaturedArtistsInTopSongs, onShowFeaturedArtistsInTopSongsChange) =
-        rememberPreference(ShowFeaturedArtistsInTopSongsKey, defaultValue = true)
-    val (enableHighRefreshRate, onEnableHighRefreshRateChange) =
-        rememberPreference(EnableHighRefreshRateKey, defaultValue = true)
+    val folioDevice = rememberFolioDeviceProfile()
+    val folioLightweightEntrances by
+        rememberPreference(ReducedFolioModeKey, folioDevice.defaultLightweightMode)
+    val scope = rememberCoroutineScope()
+    fun onFolioLightweightEntrancesChange(enabled: Boolean) {
+        scope.launch { activity.dataStore.edit { it.setManualFolioMode(enabled) } }
+    }
 
     var showDefaultOpenTabDialog by remember { mutableStateOf(false) }
+    val (minimalPlayerGradientBackground, onMinimalPlayerGradientBackgroundChange) =
+        rememberPreference(MinimalPlayerGradientBackgroundKey, false)
+    val (advancedMp3Background, onAdvancedMp3BackgroundChange) =
+        rememberPreference(AdvancedMp3BackgroundKey, false)
 
     if (showDefaultOpenTabDialog) {
         EnumDialog(
@@ -135,6 +146,35 @@ fun InterfaceSettings(
                     .padding(horizontal = 16.dp)
             ) {
                 Material3SettingsGroup(
+                    title = stringResource(R.string.settings_section_player),
+                    items = listOf(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.gradient),
+                            title = { Text(stringResource(R.string.minimal_player_gradient_background)) },
+                            description = { Text(stringResource(R.string.minimal_player_gradient_background_desc)) },
+                            trailingContent = {
+                                IrideSwitch(
+                                    checked = minimalPlayerGradientBackground,
+                                    onCheckedChange = onMinimalPlayerGradientBackgroundChange,
+                                )
+                            },
+                            onClick = {
+                                onMinimalPlayerGradientBackgroundChange(!minimalPlayerGradientBackground)
+                            },
+                        ),
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.swipe),
+                            title = { Text(stringResource(R.string.advanced_mp3_background)) },
+                            description = { Text(stringResource(R.string.advanced_mp3_background_desc)) },
+                            trailingContent = {
+                                IrideSwitch(checked = advancedMp3Background, onCheckedChange = onAdvancedMp3BackgroundChange)
+                            },
+                            onClick = { onAdvancedMp3BackgroundChange(!advancedMp3Background) },
+                        ),
+                    ),
+                )
+                Spacer(Modifier.height(16.dp))
+                Material3SettingsGroup(
                     title = stringResource(R.string.settings_section_navigation),
                     items =
                         listOf(
@@ -170,56 +210,6 @@ fun InterfaceSettings(
                     items =
                         listOf(
                             Material3SettingsItem(
-                                icon = painterResource(R.drawable.swipe),
-                                title = { Text(stringResource(R.string.swipe_song_to_add_title)) },
-                                description = { Text(stringResource(R.string.swipe_song_to_add)) },
-                                trailingContent = {
-                                    IrideSwitch(
-                                        checked = swipeToSong,
-                                        onCheckedChange = onSwipeToSongChange,
-                                        thumbContent = {
-                                            Icon(
-                                                painter =
-                                                    painterResource(
-                                                        if (swipeToSong) R.drawable.check
-                                                        else R.drawable.close
-                                                    ),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(SwitchDefaults.IconSize),
-                                            )
-                                        },
-                                    )
-                                },
-                                onClick = { onSwipeToSongChange(!swipeToSong) },
-                            ),
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.swipe),
-                                title = {
-                                    Text(stringResource(R.string.swipe_song_to_remove_title))
-                                },
-                                description = {
-                                    Text(stringResource(R.string.swipe_song_to_remove))
-                                },
-                                trailingContent = {
-                                    IrideSwitch(
-                                        checked = swipeToRemoveSong,
-                                        onCheckedChange = onSwipeToRemoveSongChange,
-                                        thumbContent = {
-                                            Icon(
-                                                painter =
-                                                    painterResource(
-                                                        if (swipeToRemoveSong) R.drawable.check
-                                                        else R.drawable.close
-                                                    ),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(SwitchDefaults.IconSize),
-                                            )
-                                        },
-                                    )
-                                },
-                                onClick = { onSwipeToRemoveSongChange(!swipeToRemoveSong) },
-                            ),
-                            Material3SettingsItem(
                                 icon = painterResource(R.drawable.timer),
                                 title = {
                                     Text(stringResource(R.string.hide_duration_standard_songs))
@@ -250,65 +240,23 @@ fun InterfaceSettings(
                                 },
                             ),
                             Material3SettingsItem(
-                                icon = painterResource(R.drawable.group),
-                                title = {
-                                    Text(
-                                        stringResource(R.string.show_featured_artists_in_top_songs)
-                                    )
-                                },
-                                description = {
-                                    Text(
-                                        stringResource(
-                                            R.string.show_featured_artists_in_top_songs_desc
-                                        )
-                                    )
-                                },
-                                trailingContent = {
-                                    IrideSwitch(
-                                        checked = showFeaturedArtistsInTopSongs,
-                                        onCheckedChange = onShowFeaturedArtistsInTopSongsChange,
-                                        thumbContent = {
-                                            Icon(
-                                                painter =
-                                                    painterResource(
-                                                        if (showFeaturedArtistsInTopSongs)
-                                                            R.drawable.check
-                                                        else R.drawable.close
-                                                    ),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(SwitchDefaults.IconSize),
-                                            )
-                                        },
-                                    )
-                                },
-                                onClick = {
-                                    onShowFeaturedArtistsInTopSongsChange(
-                                        !showFeaturedArtistsInTopSongs
-                                    )
-                                },
-                            ),
-                            Material3SettingsItem(
                                 icon = painterResource(R.drawable.speed),
-                                title = { Text(stringResource(R.string.enable_high_refresh_rate)) },
+                                title = { Text(stringResource(R.string.reduced_folio_mode)) },
+                                description = {
+                                    Text(stringResource(
+                                        if (folioDevice.recommendedLowPowerMode) R.string.reduced_folio_mode_low_end_desc
+                                        else R.string.reduced_folio_mode_desc,
+                                    ))
+                                },
                                 trailingContent = {
                                     IrideSwitch(
-                                        checked = enableHighRefreshRate,
-                                        onCheckedChange = onEnableHighRefreshRateChange,
-                                        thumbContent = {
-                                            Icon(
-                                                painter =
-                                                    painterResource(
-                                                        if (enableHighRefreshRate) R.drawable.check
-                                                        else R.drawable.close
-                                                    ),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(SwitchDefaults.IconSize),
-                                            )
-                                        },
+                                        checked = folioDevice.lightweight(folioLightweightEntrances),
+                                        onCheckedChange = ::onFolioLightweightEntrancesChange,
                                     )
                                 },
-                                onClick = { onEnableHighRefreshRateChange(!enableHighRefreshRate) },
+                                onClick = { onFolioLightweightEntrancesChange(!folioLightweightEntrances) },
                             ),
+                            launcherIconSettingsItem(activity),
                         ),
                 )
 

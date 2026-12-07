@@ -53,7 +53,8 @@ import com.metrolist.music.ui.component.IrideSegmentedToggle
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.YouTubeGridItem
 import com.metrolist.music.ui.component.shimmer.GridItemPlaceHolder
-import com.metrolist.music.ui.menu.YouTubeAlbumMenu
+import com.metrolist.music.db.entities.toAlbumEntity
+import com.metrolist.music.ui.menu.AlbumMenu
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
@@ -202,8 +203,9 @@ fun ArtistDiscographyScreen(
                                     onClick = { navController.navigate("album/${album.id}") },
                                     onLongClick = {
                                         menuState.show(anchored = true) {
-                                            YouTubeAlbumMenu(
-                                                albumItem = album,
+                                            AlbumMenu(
+                                                originalAlbum = album.toAlbumEntity(),
+                                                loadOnlineTracks = true,
                                                 navController = navController,
                                                 onDismiss = menuState::dismiss,
                                             )

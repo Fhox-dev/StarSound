@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="connected_users_count">
+        <item quantity="zero">%1$d مستخدم متصل</item>
+        <item quantity="one">%1$d مستخدم متصل</item>
+        <item quantity="two">%1$d مستخدمان متصلان</item>
+        <item quantity="few">%1$d مستخدمين متصلين</item>
+        <item quantity="many">%1$d مستخدمًا متصلًا</item>
+        <item quantity="other">%1$d مستخدم متصل</item>
+    </plurals>
+    <string name="top_playlist_with_count">أفضل %1$d أغنية لديّ</string>
+    <string name="alarm_disabled_at">%1$s (معطّل)</string>
+    <string name="music_import_coming_soon">%1$s · قريبًا</string>
+    <string name="ai_translation_label">الترجمة:</string>
+    <string name="ai_transcription_label">التفريغ النصي:</string>
+    <string name="ai_deepl_api_key">مفتاح DeepL API</string>
+    <string name="reverie_brand_title">StarSound / %1$s</string>
+    <string name="generating_image_please_wait">جارٍ إنشاء الصورة…\nيرجى الانتظار</string>
+    <string name="join_request_denied_reason">سبب رفض طلب الانضمام: %1$s</string>
+    <string name="listen_together_removed_by_host">أزالك المضيف من الغرفة</string>
+    <string name="listen_together_rejected_by_host">رفض المضيف الطلب</string>
+    <string name="listen_together_invite_link">رابط الاستماع معًا</string>
+    <string name="ai_no_compatible_gemini_model">لا يتوفر نموذج Gemini متوافق.</string>
+    <string name="clipboard_lyrics_image">صورة كلمات الأغنية</string>
+    <string name="clipboard_debug_info">معلومات التصحيح</string>
+    <string name="clipboard_iride_log">سجل StarSound</string>
+</resources>

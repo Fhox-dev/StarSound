@@ -25,6 +25,38 @@ internal object SearchGenrePersonalization {
     val listeningScoresKey = stringPreferencesKey("search_genre_listening_scores")
     val tapScoresKey = stringPreferencesKey("search_genre_tap_scores")
 
+    /** Fixed editorial order for the search landing page; no listening or tap history involved. */
+    val featured = listOf(
+        "Pop" to "pop",
+        "Rap" to "rap",
+        "Rock" to "rock",
+        "R&B" to "soul",
+        "Latin" to "latin",
+        "Electronic" to "electronic",
+        "K-Pop" to "pop",
+        "Reggaeton" to "latin",
+        "Country" to "country",
+        "Dance" to "electronic",
+        "Indie" to "indie",
+        "Metal" to "metal",
+        "Jazz" to "jazz",
+        "Classical" to "classical",
+        "Afrobeats" to "world",
+        "House" to "house",
+        "Soul" to "soul",
+        "EDM" to "electronic",
+        "Techno" to "techno",
+        "Reggae" to "reggae",
+        "Folk" to "folk",
+        "Punk" to "punk",
+        "Blues" to "blues",
+        "Gospel" to "soul",
+        "Trap" to "rap",
+        "Drill" to "rap",
+        "Dance-Pop" to "pop",
+        "Phonk" to "rap",
+    ).map { (name, family) -> SearchGenre(name, family) }
+
     val catalog = listOf(
         "Pop" to "pop", "Rap" to "rap", "Rock" to "rock", "R&B" to "soul",
         "Electronic" to "electronic", "Dance" to "electronic", "EDM" to "electronic",

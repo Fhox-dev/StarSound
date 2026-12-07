@@ -84,7 +84,7 @@ fun MusicImportScreen(navController: NavController) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             listOf(R.string.music_import_soundcloud, R.string.music_import_deezer, R.string.music_import_tidal).forEach { name ->
                 IrideFolioSecondaryButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(name) + " · " + stringResource(R.string.music_import_soon))
+                    Text(stringResource(R.string.music_import_coming_soon, stringResource(name)))
                 }
             }
         }

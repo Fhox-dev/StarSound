@@ -5,13 +5,14 @@
 
 package com.metrolist.music.lyrics
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import android.content.Context
 import com.metrolist.music.constants.EnableLyricsPlus
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.get
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
@@ -49,7 +50,7 @@ object LyricsPlusProvider : LyricsProvider {
     )
 
     private val client by lazy {
-        HttpClient(OkHttp) {
+        HttpClient(OfflineAwareOkHttp) {
             install(ContentNegotiation) {
                 json(
                     Json {

@@ -6,14 +6,13 @@
 package com.metrolist.music
 
 import com.metrolist.music.ui.component.IrideFolioDialog
+import com.metrolist.music.ui.component.IrideFolioToastHost
+import com.metrolist.music.ui.component.IrideFolioToast
 
 import android.annotation.SuppressLint
-import android.app.DownloadManager
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.ServiceConnection
 import android.os.Build
 import android.os.Bundle
@@ -25,13 +24,20 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import com.metrolist.music.ui.component.IrideArtistNavigationTransitions
+import com.metrolist.music.ui.component.IrideExpansionMotion
+import com.metrolist.music.ui.component.isIrideArtworkDetailPage
+import com.metrolist.music.ui.component.isIrideLibrarySectionPage
+import com.metrolist.music.ui.component.rememberLightweightFolioMode
 import com.metrolist.music.ui.component.LocalArtistPortraitNavigation
+import com.metrolist.music.ui.component.usesSimpleSearchSectionMotion
 import com.metrolist.music.ui.component.LocalCollectionExpansionNavigation
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -50,21 +56,27 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -88,10 +100,8 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
-import kotlinx.coroutines.isActive
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -102,6 +112,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.animation.core.animateFloatAsState
@@ -122,6 +133,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAny
+import kotlin.math.roundToInt
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
@@ -137,7 +149,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.coroutineScope
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -151,9 +165,11 @@ import coil3.toBitmap
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.WatchEndpoint
+import com.metrolist.innertube.OfflineNetwork
+import com.metrolist.music.constants.OfflineModeKey
 import com.metrolist.music.constants.AppBarHeight
 import com.metrolist.music.constants.AppLanguageKey
-import com.metrolist.music.constants.CheckForUpdatesKey
+import com.metrolist.music.constants.FullyTranslatedAppLanguageNames
 import com.metrolist.music.constants.DarkModeKey
 import com.metrolist.music.constants.DefaultOpenTabKey
 import com.metrolist.music.constants.DisableScreenshotKey
@@ -161,9 +177,10 @@ import com.metrolist.music.constants.DynamicThemeKey
 import com.metrolist.music.constants.EnableHighRefreshRateKey
 import com.metrolist.music.constants.DataSyncIdKey
 import com.metrolist.music.constants.InnerTubeCookieKey
+import com.metrolist.music.constants.LauncherIconReturnKey
 import com.metrolist.music.constants.OnboardingCompletedKey
 import com.metrolist.music.constants.LastUpdateCheckKey
-import com.metrolist.music.constants.   PendingUpdateNotesKey
+import com.metrolist.music.constants.PendingUpdateNotesKey
 import com.metrolist.music.constants.PendingUpdateTagKey
 import com.metrolist.music.constants.PendingUpdateVersionNameKey
 import com.metrolist.music.constants.PlayerAnchorKey
@@ -173,23 +190,21 @@ import com.metrolist.music.constants.LyricsProviderOrderKey
 import com.metrolist.music.constants.MiniPlayerHeight
 import com.metrolist.music.constants.NavigationBarHeight
 import com.metrolist.music.constants.PauseListenHistoryKey
-import com.metrolist.music.constants.PauseSearchHistoryKey
 import com.metrolist.music.constants.PreferredLyricsProvider
 import com.metrolist.music.constants.PreferredLyricsProviderKey
 import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.constants.PlayerBackgroundStyle
 import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.constants.PureBlackKey
+import com.metrolist.music.constants.ReducedFolioModeKey
 import com.metrolist.music.constants.SYSTEM_DEFAULT
 import com.metrolist.music.constants.SelectedThemeColorKey
 import com.metrolist.music.constants.SimpMusicMigrationDoneKey
 import com.metrolist.music.constants.CompactTopNavigationBarKey
 import com.metrolist.music.constants.StopMusicOnTaskClearKey
-import com.metrolist.music.constants.UpdateAnnouncementDismissedTagKey
 import com.metrolist.music.constants.LastSessionEndedAtKey
 import com.metrolist.music.constants.VisitorDataKey
 import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.SearchHistory
 import com.metrolist.music.extensions.toEnum
 import com.metrolist.music.lyrics.LyricsProviderRegistry
 import com.metrolist.music.models.toMediaMetadata
@@ -215,16 +230,18 @@ import com.metrolist.music.ui.component.FloatingBottomNavigation
 import com.metrolist.music.ui.component.FloatingBottomNavigationHeight
 import com.metrolist.music.ui.component.FrostedPlayerNavigationBackdrop
 import com.metrolist.music.ui.component.iridePlayerExpansionPhase
+import com.metrolist.music.ui.component.iridePlayerDockBottomSpacing
 import com.metrolist.music.ui.component.LocalIrideBottomDockMotion
 import com.metrolist.music.ui.component.rememberIrideBottomDockMotion
-import com.metrolist.music.ui.component.irideBottomDockEdgeInset
+import com.metrolist.music.ui.component.irideBottomDockBottomInset
+import com.metrolist.music.ui.component.irideBottomDockHorizontalInset
+import com.metrolist.music.ui.component.IrideMp3TopPeekFraction
 import com.metrolist.music.ui.component.rememberFrostBackdrop
 import com.metrolist.music.ui.component.recordFrostBackdrop
 import com.metrolist.music.ui.component.invalidateFrostOnChanges
 import com.metrolist.music.ui.component.LocalScreenFrostBackground
 import com.metrolist.music.ui.component.IrideMiniPlayerHeight
 import com.metrolist.music.ui.component.IrideMiniPlayerNavigationSpacing
-import com.metrolist.music.ui.component.UpdateInterstitialScreen
 import com.metrolist.music.ui.component.BottomSheetMenu
 import com.metrolist.music.ui.component.BottomSheetPage
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
@@ -240,10 +257,15 @@ import com.metrolist.music.ui.component.shimmer.ShimmerTheme
 import com.metrolist.music.ui.menu.YouTubeSongMenu
 import com.metrolist.music.ui.player.BottomSheetPlayer
 import com.metrolist.music.ui.player.IrideMp3PlayerHandle
+import com.metrolist.music.ui.player.irideMp3NavigationAlpha
 import com.metrolist.music.ui.player.IrideBridgeState
 import com.metrolist.music.ui.screens.Screens
+import com.metrolist.music.ui.screens.ACCOUNT_SIGN_IN_ROUTE
 import com.metrolist.music.ui.screens.NavigationBuilder
+import com.metrolist.music.ui.screens.LocalHomeScrollSample
+import com.metrolist.music.ui.screens.rememberHomeScrollPerformance
 import com.metrolist.music.ui.screens.settings.DarkMode
+import com.metrolist.music.ui.screens.settings.INTERFACE_SETTINGS_ROUTE
 import com.metrolist.music.ui.screens.settings.NavigationTab
 import com.metrolist.music.ui.theme.ColorSaver
 import com.metrolist.music.ui.theme.DefaultThemeColor
@@ -254,8 +276,9 @@ import com.metrolist.music.ui.utils.appBarScrollBehavior
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.ui.utils.resetHeightOffset
+import com.metrolist.music.utils.IconUtils
+import com.metrolist.music.utils.LauncherIcon
 import com.metrolist.music.utils.SyncUtils
-import com.metrolist.music.utils.UpdateDownloadState
 import com.metrolist.music.utils.UpdateDownloader
 import com.metrolist.music.utils.Updater
 import com.metrolist.music.utils.dataStore
@@ -264,12 +287,14 @@ import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.utils.reportException
 import com.metrolist.music.utils.setAppLocale
+import com.metrolist.music.ui.utils.prefetchThumbnails
 import com.metrolist.music.viewmodels.HomeViewModel
 import com.metrolist.music.viewmodels.SharedContentViewModel
 import com.valentinilk.shimmer.LocalShimmerTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -279,12 +304,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.IOException
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.Locale
 import javax.inject.Inject
 
-@Suppress("DEPRECATION", "ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     companion object {
@@ -293,12 +318,11 @@ class MainActivity : ComponentActivity() {
         const val ACTION_RECOGNITION = "com.metrolist.music.action.RECOGNITION"
         const val EXTRA_AUTO_START_RECOGNITION = "auto_start_recognition"
         private const val FIRST_FRAME_HOLD_TIMEOUT_MS = 200L
+        private var hasStartedOpeningReveal = false
 
         /** Reopening after at least this long counts as a fresh session, not a quick app switch. */
         private const val COLD_SESSION_GAP_MS = 8L * 60 * 60 * 1000
 
-        /** Cap on the changelog excerpt persisted for the update announcement screen. */
-        private const val MAX_PENDING_UPDATE_NOTES_LENGTH = 2500
     }
 
     @Inject
@@ -315,12 +339,12 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var navController: NavHostController
     private var pendingIntent: Intent? = null
-    private var latestVersionName by mutableStateOf(BuildConfig.VERSION_NAME)
 
     private var playerConnection: PlayerConnection? = null
     private var playerConnectionSnapshot by mutableStateOf<PlayerConnection?>(null)
+    private var hasResumedOnce = false
     private var isServiceBound = false
-    private var updateDownloadReceiver: BroadcastReceiver? = null
+    private var playerConnectionRetry: Job? = null
 
     private val serviceConnection =
         object : ServiceConnection {
@@ -328,6 +352,7 @@ class MainActivity : ComponentActivity() {
                 name: ComponentName?,
                 service: IBinder?,
             ) {
+                playerConnectionRetry?.cancel()
                 if (service is MusicBinder) {
                     try {
                         playerConnection = PlayerConnection(this@MainActivity, service, database, lifecycleScope)
@@ -336,7 +361,7 @@ class MainActivity : ComponentActivity() {
                         listenTogetherManager.setPlayerConnection(playerConnection)
                     } catch (e: Exception) {
                         Timber.tag("MainActivity").e(e, "Failed to create PlayerConnection")
-                        lifecycleScope.launch {
+                        playerConnectionRetry = lifecycleScope.launch {
                             delay(500)
                             try {
                                 playerConnection = PlayerConnection(this@MainActivity, service, database, lifecycleScope)
@@ -351,12 +376,34 @@ class MainActivity : ComponentActivity() {
             }
 
             override fun onServiceDisconnected(name: ComponentName?) {
-                listenTogetherManager.setPlayerConnection(null)
-                playerConnection?.dispose()
-                playerConnection = null
-                playerConnectionSnapshot = null
+                clearPlayerConnection()
+            }
+
+            override fun onBindingDied(name: ComponentName?) {
+                safeUnbindService("onBindingDied()")
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    bindPlaybackService()
+                }
             }
         }
+
+    private fun clearPlayerConnection() {
+        playerConnectionRetry?.cancel()
+        playerConnectionRetry = null
+        listenTogetherManager.setPlayerConnection(null)
+        playerConnection?.dispose()
+        playerConnection = null
+        playerConnectionSnapshot = null
+    }
+
+    private fun bindPlaybackService() {
+        if (isServiceBound) return
+        isServiceBound = bindService(
+            Intent(this, MusicService::class.java),
+            serviceConnection,
+            BIND_AUTO_CREATE,
+        )
+    }
 
     private fun safeUnbindService(source: String) {
         if (!isServiceBound) return
@@ -366,32 +413,8 @@ class MainActivity : ComponentActivity() {
             Timber.tag("MainActivity").w(e, "Service was not bound when attempting to unbind in $source")
         } finally {
             isServiceBound = false
-            listenTogetherManager.setPlayerConnection(null)
-            playerConnection?.dispose()
-            playerConnection = null
-            playerConnectionSnapshot = null
+            clearPlayerConnection()
         }
-    }
-
-    private fun registerUpdateDownloadReceiver() {
-        updateDownloadReceiver =
-            object : BroadcastReceiver() {
-                override fun onReceive(
-                    context: Context?,
-                    intent: Intent?,
-                ) {
-                    val downloadId = intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) ?: return
-                    if (UpdateDownloader.onDownloadCompleted(this@MainActivity, downloadId)) {
-                        UpdateDownloader.promptInstall(this@MainActivity)
-                    }
-                }
-            }
-        ContextCompat.registerReceiver(
-            this,
-            updateDownloadReceiver,
-            IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
     }
 
     override fun onStart() {
@@ -407,14 +430,7 @@ class MainActivity : ComponentActivity() {
                 startService(Intent(this, MusicService::class.java))
             }
         }
-        if (!isServiceBound) {
-            bindService(
-                Intent(this, MusicService::class.java),
-                serviceConnection,
-                BIND_AUTO_CREATE,
-            )
-            isServiceBound = true
-        }
+        bindPlaybackService()
     }
 
     override fun onStop() {
@@ -423,6 +439,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        val refreshCloudPlaylists = hasResumedOnce
+        hasResumedOnce = true
         lifecycleScope.launch {
             val prefs = dataStore.data.first()
             val cookie = prefs[InnerTubeCookieKey]
@@ -446,16 +464,14 @@ class MainActivity : ComponentActivity() {
                 (visitorData != null && YouTube.visitorData == null)) {
                 (application as App).initializeSettings()
             }
+
+            if (refreshCloudPlaylists) syncUtils.tryAutoSync()
         }
     }
 
     private fun persistableAnchor(anchor: Int): Int = persistablePlayerAnchor(anchor)
 
     override fun onDestroy() {
-        updateDownloadReceiver?.let {
-            runCatching { unregisterReceiver(it) }
-        }
-        updateDownloadReceiver = null
         if (isFinishing) {
             listenTogetherManager.disconnect()
             val anchor = persistableAnchor(App.playerAnchorCache)
@@ -505,11 +521,11 @@ class MainActivity : ComponentActivity() {
         }
         // Light theme is hidden while ForceDarkTheme is on: always boot with the dark splash.
         if (!ForceDarkTheme && !useDark && !pureBlackPreferred) {
-            setTheme(R.style.Theme_Metrolist_Splash_Light)
+            setTheme(R.style.Theme_StarSound_Splash_Light)
         } else {
-            setTheme(R.style.Theme_Metrolist_Splash)
+            setTheme(R.style.Theme_StarSound_Splash)
         }
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_LTR
@@ -517,15 +533,11 @@ class MainActivity : ComponentActivity() {
 
         listenTogetherManager.initialize()
 
-        if (BuildConfig.UPDATER_AVAILABLE) {
-            UpdateDownloader.cleanupStaleDownloads(this)
-            registerUpdateDownloadReceiver()
-        }
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             val locale =
                 dataStore[AppLanguageKey]
-                    ?.takeUnless { it == SYSTEM_DEFAULT }
+                    ?.takeIf { it in FullyTranslatedAppLanguageNames }
                     ?.let { Locale.forLanguageTag(it) }
                     ?: Locale.getDefault()
             setAppLocale(this, locale)
@@ -548,16 +560,19 @@ class MainActivity : ComponentActivity() {
         }
 
         holdFirstFrameUntilReady()
-
         setContent {
             IrideApp(
-                latestVersionName = latestVersionName,
-                onLatestVersionNameChange = { latestVersionName = it },
                 playerConnection = playerConnectionSnapshot,
                 database = database,
                 downloadUtil = downloadUtil,
                 syncUtils = syncUtils,
             )
+        }
+        // A task can restore saved state on the first launch of a new process.
+        val lowCapacityMode = dataStore[ReducedFolioModeKey] == true ||
+            getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true
+        if (!lowCapacityMode && (savedInstanceState == null || !hasStartedOpeningReveal)) {
+            hasStartedOpeningReveal = splash.installOpeningReveal(findViewById(android.R.id.content))
         }
     }
 
@@ -596,141 +611,40 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun isColdSessionLaunch(): Boolean {
-        val endedAt = dataStore[LastSessionEndedAtKey] ?: return true
-        return System.currentTimeMillis() - endedAt >= COLD_SESSION_GAP_MS
-    }
-
     @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
-    @OptIn(ExperimentalMaterial3Api::class)
+    @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
     @Composable
     private fun IrideApp(
-        latestVersionName: String,
-        onLatestVersionNameChange: (String) -> Unit,
         playerConnection: PlayerConnection?,
         database: MusicDatabase,
         downloadUtil: DownloadUtil,
         syncUtils: SyncUtils,
     ) {
-        val checkForUpdates by rememberPreference(CheckForUpdatesKey, defaultValue = true)
-
-        // Single silent update check per launch (cache-aware). When a compatible update is
-        // found the APK is downloaded in the background and its metadata persisted; nothing
-        // is shown during this session — the announcement interstitial surfaces on the NEXT
-        // launch, driven purely by the persisted state so it renders instantly, offline too.
-        // The Settings badge keeps working off latestVersionName.
+        val onboardingCompleted by rememberPreference(OnboardingCompletedKey, defaultValue = false)
         if (BuildConfig.UPDATER_AVAILABLE) {
-            LaunchedEffect(checkForUpdates) {
-                if (!checkForUpdates) {
-                    onLatestVersionNameChange(BuildConfig.VERSION_NAME)
-                    return@LaunchedEffect
-                }
-
-                delay(20_000)
-
-                val lastCheckAt = withContext(Dispatchers.IO) { dataStore.get(LastUpdateCheckKey, 0L) }
-                if (System.currentTimeMillis() - lastCheckAt <= Updater.CHECK_INTERVAL_MILLIS) {
-                    onLatestVersionNameChange(BuildConfig.VERSION_NAME)
-                    return@LaunchedEffect
-                }
-
-                withContext(Dispatchers.IO) {
-                    Updater.checkForAnyUpdate(forceRefresh = false)
-                        .onSuccess { result ->
-                            val (releaseInfo, hasUpdate) = result
+            LaunchedEffect(Unit) {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    delay(5_000)
+                    Updater.checkForAnyUpdate()
+                        .onSuccess { (_, hasUpdate) ->
                             dataStore.edit { prefs ->
                                 prefs[LastUpdateCheckKey] = System.currentTimeMillis()
-                            }
-                            val info = releaseInfo
-                            if (info == null) {
-                                onLatestVersionNameChange(BuildConfig.VERSION_NAME)
-                                return@onSuccess
-                            }
-                            onLatestVersionNameChange(info.versionName)
-
-                            val tag = info.tagName
-                            val forceTest = Updater.FORCE_UPDATE_ANNOUNCEMENT_FOR_TESTING
-                            // The test flag runs BEFORE the version comparison: while it is on
-                            // the announcement fires against the real latest release even when
-                            // this build is already current (that comparison would otherwise
-                            // bail first and nothing could ever be exercised).
-                            if (!forceTest && Updater.compareVersions(BuildConfig.VERSION_NAME, tag) >= 0) {
-                                // Genuinely up to date: clear any leftover announcement state
-                                // from an install that already happened.
-                                dataStore.edit { prefs ->
+                                if (!hasUpdate) {
                                     prefs.remove(PendingUpdateTagKey)
                                     prefs.remove(PendingUpdateVersionNameKey)
                                     prefs.remove(PendingUpdateNotesKey)
                                 }
-                                return@onSuccess
                             }
-
-                            val effectiveHasUpdate = hasUpdate || forceTest
-                            if (!effectiveHasUpdate) return@onSuccess
-
-                            val downloadUrl =
-                                Updater.getDownloadUrlForCurrentVariant(info)
-                            if (downloadUrl == null) {
-                                Timber.tag("UpdateAnnouncement")
-                                    .w("Release %s has no APK asset for arch/variant", tag)
-                                return@onSuccess
-                            }
-                            if (!(dataStore[OnboardingCompletedKey] ?: false)) return@onSuccess
-
-                            val pendingTag = dataStore[PendingUpdateTagKey]
-                            if (pendingTag != tag) {
-                                Timber.tag("UpdateAnnouncement")
-                                    .i("Pending update %s (%s), starting silent download", info.versionName, tag)
-                                dataStore.edit { prefs ->
-                                    prefs[PendingUpdateTagKey] = tag
-                                    prefs[PendingUpdateVersionNameKey] = info.versionName
-                                    prefs[PendingUpdateNotesKey] = info.description.take(MAX_PENDING_UPDATE_NOTES_LENGTH)
-                                }
-                                UpdateDownloader.enqueueUpdate(
-                                    applicationContext,
-                                    downloadUrl,
-                                    info.versionName,
-                                )
-                            } else when (UpdateDownloader.queryDownloadState(applicationContext)) {
-                                // Same version already announced: only re-kick a download that
-                                // failed on a previous launch; a completed or running one is left alone.
-                                is UpdateDownloadState.Failed -> {
-                                    Timber.tag("UpdateAnnouncement")
-                                        .w("Previous download of %s failed, retrying", tag)
-                                    UpdateDownloader.enqueueUpdate(
-                                        applicationContext,
-                                        downloadUrl,
-                                        info.versionName,
-                                    )
-                                }
-                                else -> Unit
+                            if (!hasUpdate) {
+                                UpdateDownloader.discardObsoleteDownload(applicationContext)
                             }
                         }
                         .onFailure {
-                            Timber.tag("UpdateAnnouncement").w(it, "Silent update check failed")
+                            Timber.tag("Updater").w(it, "Automatic update check failed")
                         }
                 }
             }
         }
-
-        // Full-screen "update ready" gate for this launch. Computed once, synchronously, from
-        // persisted state: no network involved, so the wall replaces the app immediately even
-        // before the check above completes. It only fires when a previous launch already
-        // detected and downloaded the update. The test flag bypasses BOTH the version
-        // comparison and the dismissed-version memory, so the announcement can be exercised
-        // repeatedly against the real latest release.
-        val showUpdateGateInitially = remember {
-            BuildConfig.UPDATER_AVAILABLE &&
-                isColdSessionLaunch() &&
-                (dataStore[OnboardingCompletedKey] ?: false) && run {
-                    val tag = dataStore[PendingUpdateTagKey]
-                    tag != null &&
-                        (Updater.FORCE_UPDATE_ANNOUNCEMENT_FOR_TESTING ||
-                            (Updater.compareVersions(BuildConfig.VERSION_NAME, tag) < 0 &&
-                                tag != dataStore[UpdateAnnouncementDismissedTagKey]))
-                }
-        }
-        var showUpdateInterstitial by rememberSaveable { mutableStateOf(showUpdateGateInitially) }
 
         val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
         val enableHighRefreshRate by rememberPreference(EnableHighRefreshRateKey, defaultValue = true)
@@ -740,7 +654,17 @@ class MainActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val layoutParams = window.attributes
                 if (enableHighRefreshRate) {
-                    layoutParams.preferredDisplayModeId = 0
+                    val display = window.windowManager.defaultDisplay
+                    val currentMode = display.mode
+                    val modes = display.supportedModes
+                    val highestRefreshMode = modes
+                        .filter {
+                            it.physicalWidth == currentMode.physicalWidth &&
+                                it.physicalHeight == currentMode.physicalHeight
+                        }
+                        .maxByOrNull { it.refreshRate }
+                        ?: modes.maxByOrNull { it.refreshRate }
+                    layoutParams.preferredDisplayModeId = highestRefreshMode?.modeId ?: 0
                 } else {
                     val modes = window.windowManager.defaultDisplay.supportedModes
                     val mode60 =
@@ -755,7 +679,8 @@ class MainActivity : ComponentActivity() {
             } else {
                 val params = window.attributes
                 if (enableHighRefreshRate) {
-                    params.preferredRefreshRate = 0f
+                    params.preferredRefreshRate =
+                        window.windowManager.defaultDisplay.supportedModes.maxOfOrNull { it.refreshRate } ?: 0f
                 } else {
                     params.preferredRefreshRate = 60f
                 }
@@ -865,6 +790,7 @@ class MainActivity : ComponentActivity() {
             themeColor = themeColor,
         ) {
             val systemNavigationMode by com.metrolist.music.utils.rememberSystemNavigationMode()
+            val homeScrollPerformance = rememberHomeScrollPerformance(window)
             BoxWithConstraints(
                 modifier =
                     Modifier
@@ -872,14 +798,18 @@ class MainActivity : ComponentActivity() {
                         .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface),
             ) {
                 val density = LocalDensity.current
+                val lightweightFolioMode by rememberLightweightFolioMode()
                 val configuration = LocalWindowInfo.current
                 val cutoutInsets = WindowInsets.displayCutout
                 val windowsInsets = WindowInsets.systemBars
                 val insetLayoutKey = "${resources.configuration.orientation}_${density.density}"
-                val liveBottomInsetPx = windowsInsets.getBottom(density)
+                // System-bar visibility may resize the content window while the activity is
+                // backgrounded. Keep player anchors stable until orientation or width changes.
+                val playerViewportHeight = remember(insetLayoutKey, maxWidth) { maxHeight }
+                val liveBottomInsetPx = WindowInsets.navigationBarsIgnoringVisibility.getBottom(density)
                 val rootInsets = androidx.core.view.ViewCompat.getRootWindowInsets(window.decorView)
                 val bottomInsetPx = if (liveBottomInsetPx > 0) liveBottomInsetPx else {
-                    rootInsets?.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())?.bottom
+                    rootInsets?.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom
                         ?: MiniPlayerSnapshotStore.bottomInsetPx(insetLayoutKey)
                 }
                 val bottomInset = with(density) { bottomInsetPx.toDp() }
@@ -915,6 +845,26 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val homeViewModel: HomeViewModel = hiltViewModel()
+                LaunchedEffect(homeViewModel) {
+                    if (onboardingCompleted) return@LaunchedEffect
+
+                    homeViewModel.warmOnboardingHome()
+                    val initialHomePage = homeViewModel.homePage.first { it != null }
+                        ?: return@LaunchedEffect
+                    val initialArtworkUrls = initialHomePage.sections
+                        .asSequence()
+                        .flatMap { section -> section.items.asSequence() }
+                        .mapNotNull { item -> item.thumbnail }
+                        .distinct()
+                        .take(24)
+                        .toList()
+
+                    prefetchThumbnails(
+                        context = this@MainActivity,
+                        urls = initialArtworkUrls,
+                        count = 24,
+                    )
+                }
                 val sharedContentViewModel: SharedContentViewModel = hiltViewModel()
                 val accountImageUrl by homeViewModel.accountImageUrl.collectAsState()
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -922,8 +872,12 @@ class MainActivity : ComponentActivity() {
 
                 val (listenTogetherInTopBar) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
                 val (compactTopNavigationBar) = rememberPreference(CompactTopNavigationBarKey, defaultValue = true)
+                val offlineMode by rememberPreference(OfflineModeKey, false)
+                val initiallyOffline = remember { offlineMode }
+                val libraryFilter = rememberSaveable { mutableStateOf(true) }
                 val navigationItems =
-                    remember(listenTogetherInTopBar) {
+                    remember(listenTogetherInTopBar, offlineMode) {
+                        if (offlineMode) return@remember listOf(Screens.Library)
                         val filtered = Screens.MainScreens.filter {
                             it != Screens.ListenTogether || !listenTogetherInTopBar
                         }
@@ -931,12 +885,15 @@ class MainActivity : ComponentActivity() {
                             when (screen) {
                                 Screens.Home -> 0
                                 Screens.Library -> 1
-                                Screens.Account -> 2
-                                Screens.Search -> 3
+                                Screens.Search -> 2
+                                Screens.Account -> 3
                                 else -> 4
                             }
                         }
                     }
+                val navigationBarItems = remember(navigationItems) {
+                    navigationItems.filterNot { it == Screens.Account }
+                }
                 val composeNavigator = remember(navController) {
                     navController.navigatorProvider.getNavigator<ComposeNavigator>("composable")
                 }
@@ -946,6 +903,35 @@ class MainActivity : ComponentActivity() {
                     composeNavigator.backStack.collectAsState().value
                 } else {
                     emptyList()
+                }
+                LaunchedEffect(offlineMode, navBackStackEntry) {
+                    if (!offlineMode || !composeNavigator.isAttached) return@LaunchedEffect
+                    val entry = navBackStackEntry ?: return@LaunchedEffect
+                    val route = entry.destination.route
+                    // Keep settings open while switching modes. Rebase the stack after leaving them.
+                    if (route == "settings" || route?.startsWith("settings/") == true) {
+                        return@LaunchedEffect
+                    }
+                    val allowedOffline = when (route) {
+                        Screens.Library.route, Screens.Account.route,
+                        "library_albums_offline", "library_playlists_offline", "library_songs_offline" -> true
+                        "album/{albumId}?offline={offline}",
+                        "local_playlist/{playlistId}?offline={offline}",
+                        "online_playlist/{playlistId}?offline={offline}" ->
+                            entry.arguments?.getBoolean("offline") == true
+                        "auto_playlist/{playlist}?offline={offline}" ->
+                            entry.arguments?.getString("playlist") == "all_tracks" &&
+                                entry.arguments?.getBoolean("offline") == true
+                        else -> false
+                    }
+                    val libraryRoot = composeNavigator.backStack.value.firstOrNull()?.destination?.route ==
+                        Screens.Library.route
+                    if (!allowedOffline || !libraryRoot) {
+                        navController.navigate(Screens.Library.route) {
+                            popUpTo(navController.graph.id) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
                 }
                 val activeNavigationRoute = navigationBackStack.lastOrNull { entry ->
                     navigationItems.any { it.route == entry.destination.route }
@@ -984,25 +970,22 @@ class MainActivity : ComponentActivity() {
                             if (searchQuery.isNotEmpty()) {
                                 navController.navigate("search/${URLEncoder.encode(searchQuery, "UTF-8")}")
 
-                                if (dataStore[PauseSearchHistoryKey] != true) {
-                                    lifecycleScope.launch(Dispatchers.IO) {
-                                        database.query {
-                                            insert(SearchHistory(query = searchQuery))
-                                        }
-                                    }
-                                }
                             }
                         }
                     }
 
+                val onboardingCompleted = remember { dataStore[OnboardingCompletedKey] ?: false }
                 val currentRoute by remember {
-                    derivedStateOf { navBackStackEntry?.destination?.route }
+                    derivedStateOf { navBackStackEntry?.destination?.route ?: "onboarding".takeUnless { onboardingCompleted } }
                 }
 
                 val isFullscreenStory = currentRoute == "wrapped" || currentRoute?.startsWith("reverie/") == true
+                val isAccountSignIn = currentRoute == ACCOUNT_SIGN_IN_ROUTE
+                val showPlayerAndNavigation = !isFullscreenStory && currentRoute != "onboarding" && !isAccountSignIn
                 val inSearchScreen by remember {
                     derivedStateOf { currentRoute?.startsWith("search/") == true }
                 }
+                val hideSearchDockForIme = WindowInsets.ime.getBottom(density) > 0
                 val isTopLevelRoute by remember {
                     derivedStateOf {
                         currentRoute == null ||
@@ -1015,11 +998,17 @@ class MainActivity : ComponentActivity() {
                 val showRail = false
 
                 val curtainMode = !showRail
+                val legacyPlayer = false
 
                 val topGradientAlpha = if (mainTopGradientEnabled) 1f else 0f
 
-                val playerTopPeek = if (curtainMode) maxHeight * 0.14f else 0.dp
-                val dockEdgeInset = irideBottomDockEdgeInset()
+                val classicTopPeek = if (curtainMode) playerViewportHeight * IrideMp3TopPeekFraction else 0.dp
+                val playerTopPeek = if (legacyPlayer) classicTopPeek else 0.dp
+                val playerScreenHeight = maxHeight
+                val bottomDockInset = maxOf(
+                    irideBottomDockBottomInset(),
+                    with(density) { WindowInsets.navigationBarsIgnoringVisibility.getBottom(this).toDp() },
+                )
                 val playerReady = topGradientMediaMetadata != null
                 val playerDockFraction by animateFloatAsState(
                     targetValue = if (playerReady) 1f else 0f,
@@ -1033,13 +1022,13 @@ class MainActivity : ComponentActivity() {
                     rememberBottomSheetState(
                         dismissedBound = 0.dp,
                         initialAnchor = persistableAnchor(App.playerAnchorCache),
-                        collapsedBound = (if (curtainMode) dockEdgeInset else bottomInset) + when {
+                        collapsedBound = (if (curtainMode) bottomDockInset else bottomInset) + when {
                             curtainMode -> FloatingBottomNavigationHeight +
                                 (IrideMiniPlayerHeight + IrideMiniPlayerNavigationSpacing) * if (playerReady) 1f else 0f
                             !showRail -> MiniPlayerHeight + FloatingPillBottomSpacing
                             else -> MiniPlayerHeight
                         },
-                        expandedBound = maxHeight - playerTopPeek,
+                        expandedBound = playerViewportHeight - playerTopPeek,
                         preventDismissDrag = curtainMode,
                         onAnchorPersist = { anchor ->
                             App.setPlayerAnchorCache(anchor)
@@ -1052,8 +1041,13 @@ class MainActivity : ComponentActivity() {
                 val playerCoversSystemBars by remember(playerBottomSheetState) {
                     derivedStateOf { playerBottomSheetState.progress >= 0.95f }
                 }
-                LaunchedEffect(useDarkTheme, playerCoversSystemBars, isFullscreenStory) {
-                    setSystemBarAppearance(useDarkTheme || playerCoversSystemBars || isFullscreenStory)
+                val useDarkSystemBarAppearance = useDarkTheme ||
+                    (showPlayerAndNavigation && playerCoversSystemBars) || isFullscreenStory
+                LaunchedEffect(useDarkSystemBarAppearance, systemNavigationMode) {
+                    setSystemBarAppearance(
+                        useDarkSystemBarAppearance,
+                        lightNavigationIcons = systemNavigationMode == com.metrolist.music.utils.SystemNavigationMode.ThreeButtons,
+                    )
                 }
 
                 val lifecycleOwner = LocalLifecycleOwner.current
@@ -1077,14 +1071,13 @@ class MainActivity : ComponentActivity() {
                 val irideBridgeState = remember { IrideBridgeState() }
 
                 val playerAwareWindowInsets =
-                    remember(bottomInset, dockEdgeInset, showRail, isTopLevelRoute, curtainActive, playerBottomSheetState.isDismissed) {
-                        var bottom = bottomInset
-                        if (curtainActive) {
-                            bottom = playerBottomSheetState.collapsedBound + 6.dp
-                        } else if (!showRail) {
-                            bottom += MiniPlayerHeight + FloatingPillBottomSpacing
-                        } else {
-                            if (!playerBottomSheetState.isDismissed) bottom += MiniPlayerHeight
+                    remember(bottomInset, bottomDockInset, showRail, isTopLevelRoute, curtainActive, playerBottomSheetState.isDismissed, isAccountSignIn) {
+                        val bottom = when {
+                            isAccountSignIn -> bottomInset
+                            curtainActive -> playerBottomSheetState.collapsedBound + 6.dp
+                            !showRail -> bottomInset + MiniPlayerHeight + FloatingPillBottomSpacing
+                            !playerBottomSheetState.isDismissed -> bottomInset + MiniPlayerHeight
+                            else -> bottomInset
                         }
                         windowsInsets
                             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
@@ -1165,15 +1158,12 @@ class MainActivity : ComponentActivity() {
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 LaunchedEffect(Unit) {
-                    val initialPendingIntent = pendingIntent
-                    if (initialPendingIntent != null) {
-                        handleRecognitionIntent(initialPendingIntent, navController)
-                        handleDeepLinkIntent(initialPendingIntent, navController)
-                        pendingIntent = null
-                    } else {
-                        handleRecognitionIntent(intent, navController)
-                        handleDeepLinkIntent(intent, navController)
-                    }
+                    val launchIntent = pendingIntent ?: intent
+                    pendingIntent = null
+                    val openedFromLauncher = launchIntent.action == Intent.ACTION_MAIN
+                    handleRecognitionIntent(launchIntent, navController)
+                    handleDeepLinkIntent(launchIntent, navController)
+                    restoreLauncherIconSettings(navController, openedFromLauncher)
                 }
 
                 DisposableEffect(Unit) {
@@ -1181,6 +1171,9 @@ class MainActivity : ComponentActivity() {
                         Consumer<Intent> { intent ->
                             handleRecognitionIntent(intent, navController)
                             handleDeepLinkIntent(intent, navController)
+                            if (intent.action == Intent.ACTION_MAIN) {
+                                coroutineScope.launch { restoreLauncherIconSettings(navController, openedFromLauncher = true) }
+                            }
                         }
 
                     addOnNewIntentListener(listener)
@@ -1220,7 +1213,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                     launchSingleTop = true
-                                    restoreState = true
+                                    restoreState = !offlineMode
                                 }
                             }
                             coroutineScope.launch { topAppBarScrollBehavior.state.resetHeightOffset() }
@@ -1238,7 +1231,6 @@ class MainActivity : ComponentActivity() {
                 }
                 val navigationBackdrop = rememberFrostBackdrop(
                     blurredScale = 0.5f,
-                    rasterizeContent = true,
                     stableBlur = true,
                 )
                 val songMenuState = LocalMenuState.current
@@ -1256,8 +1248,8 @@ class MainActivity : ComponentActivity() {
                     captureOnly = true,
                 )
                 // Cache the small blur steps instead of allocating a native effect on each animation frame.
-                val playerPageBlurEffects = remember(density.density) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val playerPageBlurEffects = remember(density.density, lightweightFolioMode) {
+                    if (!lightweightFolioMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         List(21) { step ->
                             if (step == 0) null else {
                                 val radius = with(density) { 5.dp.toPx() } * step / 20f
@@ -1269,15 +1261,17 @@ class MainActivity : ComponentActivity() {
                     } else emptyList()
                 }
                 val folioDragOverlay = remember { com.metrolist.music.ui.component.IrideFolioDragOverlayState() }
+                val onboardingLaunchReveal = remember { com.metrolist.music.ui.screens.OnboardingLaunchReveal() }
                 var artistTransitionTouchLocked by remember { mutableStateOf(false) }
-                val folioPressIndication = com.metrolist.music.ui.component.rememberIrideFolioPressIndication()
+                var artistTransitionBackLocked by remember { mutableStateOf(false) }
 
                 var topGradientScrimColor by remember {
                     mutableStateOf(Color.Black)
                 }
                 CompositionLocalProvider(
                     com.metrolist.music.ui.screens.LocalSystemNavigationMode provides systemNavigationMode,
-                    com.metrolist.music.ui.component.LocalIrideFolioPressIndication provides folioPressIndication,
+                    LocalHomeScrollSample provides homeScrollPerformance.sample,
+                    com.metrolist.music.ui.screens.LocalOnboardingLaunchReveal provides onboardingLaunchReveal,
                     androidx.compose.foundation.LocalOverscrollFactory provides null,
                     com.metrolist.music.ui.component.LocalFolioDragOverlay provides folioDragOverlay,
                     LocalDatabase provides database,
@@ -1296,15 +1290,47 @@ class MainActivity : ComponentActivity() {
                     LocalFloatingPanelAppearance provides floatingPanelAppearance,
                     LocalIrideBottomDockMotion provides rememberIrideBottomDockMotion(),
                 ) {
-                    val playerScreenHeight = maxHeight
-                    val floatingNavigationAlpha by remember(playerBottomSheetState, irideBridgeState) {
+                    val safeDrawing = WindowInsets.safeDrawing.asPaddingValues()
+                    val playerSafeBottom = safeDrawing.calculateBottomPadding()
+                    val playerLayoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+                    val playerSafeWidth = (maxWidth - safeDrawing.calculateLeftPadding(playerLayoutDirection) -
+                        safeDrawing.calculateRightPadding(playerLayoutDirection)).coerceAtLeast(0.dp)
+                    val dockHorizontalInset = irideBottomDockHorizontalInset()
+                    val floatingNavigationAlpha by remember(
+                        playerBottomSheetState, legacyPlayer, irideBridgeState, playerSafeWidth,
+                        playerSafeBottom, dockHorizontalInset, playerTopPeek,
+                    ) {
                         derivedStateOf {
-                            if (playerBottomSheetState.isCollapsed || playerBottomSheetState.isDismissed) 1f
-                            else irideBridgeState.miniPlayerAlpha
+                            when {
+                                playerBottomSheetState.isCollapsed || playerBottomSheetState.isDismissed -> 1f
+                                playerBottomSheetState.isExpanded || irideBridgeState.mp3FullscreenActive -> 0f
+                                legacyPlayer -> irideBridgeState.miniPlayerAlpha
+                                else -> {
+                                    val progress = playerBottomSheetState.progress
+                                    val dockFraction = 1f - iridePlayerExpansionPhase(progress)
+                                    val panelWidth = (playerSafeWidth - dockHorizontalInset * 2 * dockFraction)
+                                        .coerceAtLeast(0.dp)
+                                    irideMp3NavigationAlpha(
+                                        progress = progress,
+                                        pillBottom = playerBottomSheetState.value - playerTopPeek * progress -
+                                            (playerBottomSheetState.collapsedBound - IrideMiniPlayerHeight -
+                                                FloatingBottomNavigationHeight).coerceAtLeast(0.dp) * dockFraction,
+                                        panelWidth = panelWidth,
+                                        panelHeight = playerBottomSheetState.expandedBound - playerTopPeek,
+                                        bottomInset = playerSafeBottom,
+                                        miniPlayerHeight = IrideMiniPlayerHeight,
+                                    )
+                                }
+                            }
                         }
                     }
-                    val floatingNavigationVisible = !isFullscreenStory &&
-                        currentRoute != "onboarding" && floatingNavigationAlpha > 0f
+                    val dockNavigationHeight = bottomDockInset + FloatingBottomNavigationHeight
+                    val dockClearance = dockNavigationHeight * floatingNavigationAlpha
+                    val navigationOffset = if (curtainActive && legacyPlayer) dockNavigationHeight - dockClearance else 0.dp
+                    val dockContentColor = floatingPanelAppearance.contentColor
+                    val movingSheetHeight = playerBottomSheetState.value
+                    val showBottomDock = showPlayerAndNavigation && !hideSearchDockForIme
+                    val floatingNavigationVisible = showBottomDock && floatingNavigationAlpha > 0f
 
                     // Capture the visible page, player and navigation before drawing any song menu.
                     Box(
@@ -1324,22 +1350,29 @@ class MainActivity : ComponentActivity() {
                                     folioDragOverlay.progress
                                 }
                                 .graphicsLayer {
-                                    val playerProgress = if (curtainActive && !isFullscreenStory && currentRoute != "onboarding") {
+                                    val playerProgress = if (curtainActive && showPlayerAndNavigation) {
                                         iridePlayerExpansionPhase(playerBottomSheetState.progress)
                                     } else 0f
                                     val progress = maxOf(playerProgress, folioDragOverlay.progress)
-                                    renderEffect = playerPageBlurEffects.getOrNull((progress * 20f).toInt())
-                                    alpha = 1f - 0.14f * progress
+                                    renderEffect = if (lightweightFolioMode) null else {
+                                        playerPageBlurEffects.getOrNull((progress * 20f).toInt())
+                                    }
+                                    alpha = if (lightweightFolioMode) 1f else 1f - 0.14f * progress
                                 }
-                                .recordFrostBackdrop(navigationBackdrop, trackScroll = true)
+                                .recordFrostBackdrop(
+                                    navigationBackdrop,
+                                    enabled = (navigationBackdrop?.recordingRequests ?: 0) > 0,
+                                    trackScroll = true,
+                                )
                         ) {
                             Scaffold(
                                 snackbarHost = { SnackbarHost(snackbarHostState) },
                                 // Folio pages own their transparent title and controls.
                                 topBar = {},
                                 bottomBar = {
-                                    if (!curtainMode && !isFullscreenStory && currentRoute != "onboarding" && !playerBottomSheetState.isDismissed) {
+                                    if (!curtainMode && showBottomDock && !playerBottomSheetState.isDismissed) {
                                         BottomSheetPlayer(
+                                            minimalPlayer = !legacyPlayer,
                                             state = playerBottomSheetState,
                                             navController = navController,
                                             pureBlack = pureBlack,
@@ -1360,9 +1393,9 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
 
-                                    if (showRail && !isFullscreenStory && currentRoute != "onboarding") {
+                                    if (showRail && showPlayerAndNavigation) {
                                         AppNavigationRail(
-                                            navigationItems = navigationItems,
+                                            navigationItems = navigationBarItems,
                                             currentRoute = activeNavigationRoute ?: currentRoute,
                                             onItemClick = onNavItemClick,
                                             pureBlack = pureBlack,
@@ -1377,6 +1410,9 @@ class MainActivity : ComponentActivity() {
                                         Box(
                                             Modifier.fillMaxSize()
                                                 .background(Color.Black)
+                                                // A completed predictive-back pop can leave this retained
+                                                // capture displaying its pre-gesture frame until scroll invalidates it.
+                                                .invalidateFrostOnChanges { navBackStackEntry?.id }
                                                 .recordFrostBackdrop(pageBackgroundBackdrop),
                                         ) {
                                             TopScreenGradientBackground(
@@ -1390,25 +1426,149 @@ class MainActivity : ComponentActivity() {
                                             )
                                         }
 
-                                        val onboardingCompleted = remember { dataStore[OnboardingCompletedKey] ?: false }
-
                                         fun topLevelIndex(route: String?) = navigationItems.indexOfFirst { it.route == route }
-
                                         val navAnimationsEnabled = !rememberReducedMotion()
                                         val navEnterDuration = if (navAnimationsEnabled) IrideMotion.Short else 0
-                                        val navExitDuration = if (navAnimationsEnabled) IrideMotion.Quick else 0
+                                        val navExitDuration = if (navAnimationsEnabled) 100 else 0
+                                        val topLevelFadeDuration = if (navAnimationsEnabled) 180 else 0
+                                        val navForwardOffset = with(density) { 40.dp.roundToPx() }
+                                        val lightweightDetailEnterEasing = remember { CubicBezierEasing(0.33f, 0f, 0.25f, 1f) }
+                                        val lightweightDetailExitEasing = remember { CubicBezierEasing(0.34f, 0f, 0.46f, 1f) }
 
                                         IrideArtistNavigationTransitions(
                                             navController,
-                                            onTouchLockChanged = { artistTransitionTouchLocked = it },
+                                            onTransitionLockChanged = { touchLocked, backLocked ->
+                                                artistTransitionTouchLocked = touchLocked
+                                                artistTransitionBackLocked = backLocked
+                                            },
                                         ) {
                                             val portraitNavigation = LocalArtistPortraitNavigation.current
                                             val collectionNavigation = LocalCollectionExpansionNavigation.current
+                                            fun AnimatedContentTransitionScope<NavBackStackEntry>.hasArtworkTransition(): Boolean =
+                                                portraitNavigation?.isPair(initialState, targetState) == true ||
+                                                    collectionNavigation?.isPair(initialState, targetState) == true
+
+                                            fun AnimatedContentTransitionScope<NavBackStackEntry>.isDetailTransition(): Boolean =
+                                                navAnimationsEnabled &&
+                                                    initialState.destination.route != "onboarding" &&
+                                                    targetState.destination.route != "onboarding" &&
+                                                    (initialState.isIrideArtworkDetailPage() || targetState.isIrideArtworkDetailPage())
+
+                                            fun AnimatedContentTransitionScope<NavBackStackEntry>.isLibrarySectionTransition(): Boolean =
+                                                navAnimationsEnabled &&
+                                                    initialState.destination.route != "onboarding" &&
+                                                    targetState.destination.route != "onboarding" &&
+                                                    (initialState.isIrideLibrarySectionPage() || targetState.isIrideLibrarySectionPage())
+
+                                            fun AnimatedContentTransitionScope<NavBackStackEntry>.pageEnter(pop: Boolean): EnterTransition {
+                                                val outgoing = initialState
+                                                val incoming = targetState
+                                                if (hasArtworkTransition()) return EnterTransition.None
+
+                                                val currentRouteIndex = topLevelIndex(incoming.destination.route)
+                                                val previousRouteIndex = topLevelIndex(outgoing.destination.route)
+                                                if (currentRouteIndex != -1 && previousRouteIndex != -1) {
+                                                    return fadeIn(
+                                                        tween(
+                                                            topLevelFadeDuration,
+                                                            easing = IrideMotion.EaseOutQuart,
+                                                        ),
+                                                    )
+                                                }
+                                                val librarySectionTransition = isLibrarySectionTransition()
+                                                val crossfade = isDetailTransition() || librarySectionTransition
+                                                val simpleSearch = usesSimpleSearchSectionMotion(initialState, targetState)
+                                                val duration = if (crossfade) 225 else navEnterDuration - navExitDuration
+                                                val delay = if (crossfade) 0 else navExitDuration
+                                                val easing = when {
+                                                    crossfade && lightweightFolioMode -> lightweightDetailEnterEasing
+                                                    crossfade -> IrideExpansionMotion.OpeningEasing
+                                                    else -> IrideMotion.EaseOutExpo
+                                                }
+                                                val fade = fadeIn(tween(duration, delayMillis = delay, easing = easing))
+                                                if (!navAnimationsEnabled ||
+                                                    incoming.destination.route == "onboarding" ||
+                                                    outgoing.destination.route == "onboarding" ||
+                                                    (crossfade && ((!lightweightFolioMode && !simpleSearch) || librarySectionTransition))
+                                                ) return fade
+
+                                                val offset = if (simpleSearch) {
+                                                    if (pop) -navForwardOffset else navForwardOffset
+                                                } else if (pop) {
+                                                    if (previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex) {
+                                                        navForwardOffset
+                                                    } else {
+                                                        -navForwardOffset
+                                                    }
+                                                } else if (currentRouteIndex == -1 || currentRouteIndex > previousRouteIndex) {
+                                                    navForwardOffset
+                                                } else {
+                                                    -navForwardOffset
+                                                }
+                                                return fade + slideInHorizontally(
+                                                    tween(
+                                                        duration,
+                                                        delayMillis = delay,
+                                                        easing = easing,
+                                                    ),
+                                                ) { offset }
+                                            }
+
+                                            fun AnimatedContentTransitionScope<NavBackStackEntry>.pageExit(pop: Boolean): ExitTransition {
+                                                val outgoing = initialState
+                                                val incoming = targetState
+                                                if (hasArtworkTransition()) return ExitTransition.None
+
+                                                val currentRouteIndex = topLevelIndex(outgoing.destination.route)
+                                                val targetRouteIndex = topLevelIndex(incoming.destination.route)
+                                                if (currentRouteIndex != -1 && targetRouteIndex != -1) {
+                                                    return fadeOut(
+                                                        tween(
+                                                            topLevelFadeDuration,
+                                                            easing = IrideMotion.EaseOutQuart,
+                                                        ),
+                                                    )
+                                                }
+                                                val librarySectionTransition = isLibrarySectionTransition()
+                                                val crossfade = isDetailTransition() || librarySectionTransition
+                                                val simpleSearch = usesSimpleSearchSectionMotion(initialState, targetState)
+                                                val duration = if (crossfade) 190 else navExitDuration
+                                                val easing = when {
+                                                    crossfade && lightweightFolioMode -> lightweightDetailExitEasing
+                                                    crossfade -> IrideExpansionMotion.ClosingEasing
+                                                    else -> IrideMotion.EaseOutQuart
+                                                }
+                                                val fade = fadeOut(tween(duration, easing = easing))
+                                                if (!navAnimationsEnabled ||
+                                                    outgoing.destination.route == "onboarding" ||
+                                                    incoming.destination.route == "onboarding" ||
+                                                    (crossfade && ((!lightweightFolioMode && !simpleSearch) || librarySectionTransition))
+                                                ) return fade
+
+                                                val offset = if (simpleSearch) {
+                                                    if (pop) navForwardOffset else -navForwardOffset
+                                                } else if (pop) {
+                                                    if (currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex) {
+                                                        -navForwardOffset
+                                                    } else {
+                                                        navForwardOffset
+                                                    }
+                                                } else if (targetRouteIndex == -1 || targetRouteIndex > currentRouteIndex) {
+                                                    -navForwardOffset
+                                                } else {
+                                                    navForwardOffset
+                                                }
+                                                return fade + slideOutHorizontally(
+                                                    tween(duration, easing = easing),
+                                                ) { offset }
+                                            }
                                             NavHost(
                                                 navController = navController,
                                                 startDestination =
                                                     if (!onboardingCompleted) {
                                                         "onboarding"
+                                                    } else if (initiallyOffline) {
+                                                        Screens.Library.route
                                                     } else {
                                                         when (tabOpenedFromShortcut ?: defaultOpenTab) {
                                                             NavigationTab.HOME -> Screens.Home
@@ -1416,120 +1576,62 @@ class MainActivity : ComponentActivity() {
                                                             else -> Screens.Home
                                                         }.route
                                                     },
-                                                enterTransition = {
-                                                    val currentRouteIndex = topLevelIndex(targetState.destination.route)
-                                                    val previousRouteIndex = topLevelIndex(initialState.destination.route)
-
-                                                    if (portraitNavigation?.isPair(initialState, targetState) == true || collectionNavigation?.isPair(initialState, targetState) == true) {
-                                                        EnterTransition.None
-                                                    } else if (initialState.destination.route == Screens.Home.route && targetState.destination.route?.startsWith("artist/{artistId}?") == true) {
-                                                        if (targetState.arguments?.getString("portraitSource") != null) EnterTransition.None
-                                                        else fadeIn(tween(navEnterDuration, easing = IrideMotion.EaseOutExpo))
-                                                    } else if (currentRouteIndex != -1 && previousRouteIndex != -1) {
-                                                        fadeIn(tween(navEnterDuration, easing = IrideMotion.EaseOutExpo))
-                                                    } else if (currentRouteIndex == -1 || currentRouteIndex > previousRouteIndex) {
-                                                        slideInHorizontally(tween(navEnterDuration, easing = IrideMotion.EaseOutExpo)) { it / 8 } +
-                                                            fadeIn(tween(navEnterDuration, easing = IrideMotion.EaseOutExpo))
-                                                    } else {
-                                                        slideInHorizontally(tween(navEnterDuration, easing = IrideMotion.EaseOutExpo)) { -it / 8 } +
-                                                            fadeIn(tween(navEnterDuration, easing = IrideMotion.EaseOutExpo))
-                                                    }
-                                                },
-                                                exitTransition = {
-                                                    val currentRouteIndex = topLevelIndex(initialState.destination.route)
-                                                    val targetRouteIndex = topLevelIndex(targetState.destination.route)
-
-                                                    if (portraitNavigation?.isPair(initialState, targetState) == true || collectionNavigation?.isPair(initialState, targetState) == true) {
-                                                        ExitTransition.None
-                                                    } else if (initialState.destination.route == Screens.Home.route && targetState.destination.route?.startsWith("artist/{artistId}?") == true) {
-                                                        if (targetState.arguments?.getString("portraitSource") != null) ExitTransition.None
-                                                        else fadeOut(tween(navExitDuration, easing = IrideMotion.EaseOutQuart))
-                                                    } else if (currentRouteIndex != -1 && targetRouteIndex != -1) {
-                                                        fadeOut(tween(navExitDuration, easing = IrideMotion.EaseOutQuart))
-                                                    } else if (targetRouteIndex == -1 || targetRouteIndex > currentRouteIndex) {
-                                                        slideOutHorizontally(tween(navExitDuration, easing = IrideMotion.EaseOutQuart)) { -it / 8 } +
-                                                            fadeOut(tween(navExitDuration, easing = IrideMotion.EaseOutQuart))
-                                                    } else {
-                                                        slideOutHorizontally(tween(navExitDuration, easing = IrideMotion.EaseOutQuart)) { it / 8 } +
-                                                            fadeOut(tween(navExitDuration, easing = IrideMotion.EaseOutQuart))
-                                                    }
-                                                },
-                                                popEnterTransition = {
-                                                    val currentRouteIndex = topLevelIndex(targetState.destination.route)
-                                                    val previousRouteIndex = topLevelIndex(initialState.destination.route)
-
-                                                    if (portraitNavigation?.isPair(initialState, targetState) == true || collectionNavigation?.isPair(initialState, targetState) == true) {
-                                                        EnterTransition.None
-                                                    } else if (targetState.destination.route == Screens.Home.route && initialState.destination.route?.startsWith("artist/{artistId}?") == true) {
-                                                        if (initialState.arguments?.getString("portraitSource") != null) EnterTransition.None
-                                                        else fadeIn(tween(navEnterDuration, easing = IrideMotion.EaseOutExpo))
-                                                    } else if (currentRouteIndex != -1 && previousRouteIndex != -1) {
-                                                        fadeIn(tween(navEnterDuration, easing = IrideMotion.EaseOutExpo))
-                                                    } else if (previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex) {
-                                                        slideInHorizontally(tween(navEnterDuration, easing = IrideMotion.EaseOutExpo)) { it / 8 } +
-                                                            fadeIn(tween(navEnterDuration, easing = IrideMotion.EaseOutExpo))
-                                                    } else {
-                                                        slideInHorizontally(tween(navEnterDuration, easing = IrideMotion.EaseOutExpo)) { -it / 8 } +
-                                                            fadeIn(tween(navEnterDuration, easing = IrideMotion.EaseOutExpo))
-                                                    }
-                                                },
-                                                popExitTransition = {
-                                                    val currentRouteIndex = topLevelIndex(initialState.destination.route)
-                                                    val targetRouteIndex = topLevelIndex(targetState.destination.route)
-
-                                                    if (portraitNavigation?.isPair(initialState, targetState) == true || collectionNavigation?.isPair(initialState, targetState) == true) {
-                                                        ExitTransition.None
-                                                    } else if (targetState.destination.route == Screens.Home.route && initialState.destination.route?.startsWith("artist/{artistId}?") == true) {
-                                                        if (initialState.arguments?.getString("portraitSource") != null) ExitTransition.None
-                                                        else fadeOut(tween(navExitDuration, easing = IrideMotion.EaseOutQuart))
-                                                    } else if (currentRouteIndex != -1 && targetRouteIndex != -1) {
-                                                        fadeOut(tween(navExitDuration, easing = IrideMotion.EaseOutQuart))
-                                                    } else if (currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex) {
-                                                        slideOutHorizontally(tween(navExitDuration, easing = IrideMotion.EaseOutQuart)) { -it / 8 } +
-                                                            fadeOut(tween(navExitDuration, easing = IrideMotion.EaseOutQuart))
-                                                    } else {
-                                                        slideOutHorizontally(tween(navExitDuration, easing = IrideMotion.EaseOutQuart)) { it / 8 } +
-                                                            fadeOut(tween(navExitDuration, easing = IrideMotion.EaseOutQuart))
-                                                    }
-                                                },
+                                                enterTransition = { pageEnter(pop = false) },
+                                                exitTransition = { pageExit(pop = false) },
+                                                popEnterTransition = { pageEnter(pop = true) },
+                                                popExitTransition = { pageExit(pop = true) },
                                                 modifier = Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
                                             ) {
                                                 NavigationBuilder(
                                                     navController = navController,
                                                     scrollBehavior = topAppBarScrollBehavior,
-                                                    latestVersionName = latestVersionName,
                                                     activity = this@MainActivity,
                                                     snackbarHostState = snackbarHostState,
+                                                    libraryFilter = libraryFilter,
+                                                    homeViewModel = homeViewModel,
                                                 )
                                             }
                                         }
                                     }
                                 }
                             }
+                            if (lightweightFolioMode && curtainActive && showBottomDock) {
+                                Box(
+                                    Modifier.fillMaxSize()
+                                        .graphicsLayer {
+                                            alpha = iridePlayerExpansionPhase(playerBottomSheetState.progress)
+                                        }
+                                        .background(Color.Black),
+                                )
+                            }
                         }
 
                         // One surface contains the player row, divider and all navigation tabs.
-                        if (curtainActive && !isFullscreenStory && currentRoute != "onboarding") {
+                        if (curtainActive && showBottomDock) {
                             FrostedPlayerNavigationBackdrop(
-                                collapsedHeight = dockEdgeInset + collapsedDockHeight,
+                                collapsedHeight = bottomDockInset + collapsedDockHeight,
                                 panelHeight = if (playerBottomSheetState.isCollapsed || playerBottomSheetState.isDismissed) {
-                                    dockEdgeInset + collapsedDockHeight
-                                } else playerBottomSheetState.value,
+                                    bottomDockInset + collapsedDockHeight
+                                } else {
+                                    movingSheetHeight
+                                },
                                 expansion = playerBottomSheetState.progress,
                                 dividerAlpha = floatingNavigationAlpha * playerDockFraction,
                                 playerVisibility = playerDockFraction,
                                 backdrop = navigationBackdrop,
-                                contentColor = floatingPanelAppearance.contentColor,
+                                contentColor = dockContentColor,
                                 backgroundColor = floatingPanelAppearance.backgroundColor,
                                 surfaceAlpha = floatingPanelAppearance.surfaceAlpha,
+                                navigationOffset = navigationOffset,
+                                minimalPlayer = !legacyPlayer,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter),
                             )
                         }
 
 
-                        if (curtainActive && !isFullscreenStory && currentRoute != "onboarding") {
-                            if (playerBottomSheetState.progress > 0f) {
+                        if (curtainActive && showBottomDock) {
+                            if (legacyPlayer && playerBottomSheetState.progress > 0f && !irideBridgeState.mp3FullscreenActive) {
                                 val closePlayerDescription = stringResource(R.string.mp3_close)
                                 Box(
                                     modifier = Modifier.fillMaxWidth().height(playerTopPeek)
@@ -1548,38 +1650,49 @@ class MainActivity : ComponentActivity() {
                             }
                             if (playerDockFraction > 0f) {
                                 BottomSheetPlayer(
+                                    minimalPlayer = !legacyPlayer,
                                     state = playerBottomSheetState,
                                     navController = navController,
                                     pureBlack = pureBlack,
                                     showPeekContent = showRail,
                                     bridgeState = irideBridgeState,
                                     expandedTopInset = playerTopPeek,
+                                    dockNavigationClearance = if (legacyPlayer) dockNavigationHeight - navigationOffset else dockClearance,
+                                    dockNavigationAlpha = floatingNavigationAlpha,
                                     modifier = Modifier.graphicsLayer { alpha = playerDockFraction },
                                 )
                             }
-                            IrideMp3PlayerHandle(
-                                state = playerBottomSheetState,
-                                screenHeight = playerScreenHeight,
-                                isExpandable = topGradientMediaMetadata != null,
-                                contentColor = floatingPanelAppearance.contentColor,
-                                handleAlpha = ((playerBottomSheetState.progress - 0.65f) / 0.3f).coerceIn(0f, 1f),
-                            )
+                            if (legacyPlayer && !irideBridgeState.mp3FullscreenActive) {
+                                IrideMp3PlayerHandle(
+                                    state = playerBottomSheetState,
+                                    screenHeight = playerScreenHeight + (playerBottomSheetState.value - movingSheetHeight),
+                                    isExpandable = topGradientMediaMetadata != null,
+                                    contentColor = floatingPanelAppearance.contentColor,
+                                    handleAlpha = ((playerBottomSheetState.progress - 0.65f) / 0.3f).coerceIn(0f, 1f),
+                                )
+                            }
                         }
 
                         // Navigation stays above the collapsed player's touch layer; menus stay above both.
                         if (currentRoute != "onboarding") {
                             FloatingBottomNavigation(
-                                navigationItems = navigationItems,
+                                navigationItems = navigationBarItems,
                                 currentRoute = activeNavigationRoute ?: currentRoute,
                                 onItemClick = onNavItemClick,
-                                contentColor = floatingPanelAppearance.contentColor,
+                                contentColor = dockContentColor,
                                 visible = floatingNavigationVisible,
+                                expansionProgress = playerBottomSheetState.progress,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .padding(bottom = dockEdgeInset)
+                                    .padding(
+                                        bottom = if (curtainActive && !legacyPlayer) {
+                                            iridePlayerDockBottomSpacing(bottomDockInset, playerBottomSheetState.progress)
+                                        } else bottomDockInset,
+                                    )
                                     .height(FloatingBottomNavigationHeight)
                                     .graphicsLayer {
                                         alpha = floatingNavigationAlpha
+                                        translationY = navigationOffset.toPx()
                                     },
                             )
                         }
@@ -1591,7 +1704,7 @@ class MainActivity : ComponentActivity() {
                     val songMenuFooterHeight = if (floatingNavigationVisible) {
                         maxOf(
                             playerFooterHeight,
-                            dockEdgeInset + FloatingBottomNavigationHeight,
+                            bottomDockInset + FloatingBottomNavigationHeight,
                         )
                     } else playerFooterHeight
                     CompositionLocalProvider(
@@ -1627,21 +1740,11 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    if (showUpdateInterstitial) {
-                        UpdateInterstitialScreen(
-                            onDismiss = {
-                                showUpdateInterstitial = false
-                                lifecycleScope.launch(Dispatchers.IO) {
-                                    val tag = dataStore[PendingUpdateTagKey] ?: return@launch
-                                    dataStore.edit { it[UpdateAnnouncementDismissedTagKey] = tag }
-                                }
-                            },
-                        )
-                    }
-
                     DebugBubble()
                     if (artistTransitionTouchLocked) {
-                        androidx.activity.compose.BackHandler { }
+                        if (artistTransitionBackLocked) {
+                            androidx.activity.compose.BackHandler { }
+                        }
                         Box(
                             Modifier.fillMaxSize().pointerInput(Unit) {
                                 awaitPointerEventScope {
@@ -1652,9 +1755,59 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     }
+                    if (systemNavigationMode == com.metrolist.music.utils.SystemNavigationMode.ThreeButtons) {
+                        val navigationBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(navigationBarHeight + 32.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to Color.Transparent,
+                                        0.5f to Color.Black.copy(alpha = 0.82f),
+                                        1f to Color.Black,
+                                    ),
+                                ),
+                        )
+                    }
+
+                        if (currentRoute != "onboarding" && !isFullscreenStory) {
+                            IrideFolioToastHost(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = bottomDockInset + collapsedDockHeight + 16.dp),
+                            )
+                        }
+                        com.metrolist.music.ui.screens.OnboardingLaunchOverlay(onboardingLaunchReveal, currentRoute)
                 }
             }
-            com.metrolist.music.ui.screens.DeviceExperienceGate(systemNavigationMode)
+            com.metrolist.music.ui.screens.DeviceExperienceGate(systemNavigationMode, homeScrollPerformance.showNotice)
+        }
+    }
+
+    private suspend fun restoreLauncherIconSettings(
+        navController: NavHostController,
+        openedFromLauncher: Boolean,
+    ) {
+        try {
+            val pendingIcon = dataStore.data.first()[LauncherIconReturnKey] ?: return
+            val currentRoute = navController.currentBackStackEntryFlow.first().destination.route
+            val alreadyShowingInterface = currentRoute == INTERFACE_SETTINGS_ROUTE
+            if (!alreadyShowingInterface && (!openedFromLauncher || currentRoute == "onboarding")) return
+
+            val icon = LauncherIcon.fromSavedName(pendingIcon)
+            if (!alreadyShowingInterface && icon != null && IconUtils.isActive(this, icon)) {
+                navController.navigate("settings") { launchSingleTop = true }
+                navController.navigate(INTERFACE_SETTINGS_ROUTE)
+            }
+            dataStore.edit { preferences ->
+                if (preferences[LauncherIconReturnKey] == pendingIcon) {
+                    preferences.remove(LauncherIconReturnKey)
+                }
+            }
+        } catch (error: IOException) {
+            Timber.w(error, "Could not restore appearance settings after changing the launcher icon")
         }
     }
 
@@ -1666,7 +1819,7 @@ class MainActivity : ComponentActivity() {
         intent: Intent,
         navController: NavHostController,
     ) {
-        if (intent.action != ACTION_RECOGNITION) return
+        if (OfflineNetwork.enabled.value || intent.action != ACTION_RECOGNITION) return
         val autoStart = intent.getBooleanExtra(EXTRA_AUTO_START_RECOGNITION, false)
         intent.action = null
         intent.removeExtra(EXTRA_AUTO_START_RECOGNITION)
@@ -1679,6 +1832,7 @@ class MainActivity : ComponentActivity() {
         intent: Intent,
         navController: NavHostController,
     ) {
+        if (OfflineNetwork.enabled.value) return
         val uri = intent.data ?: intent.extras?.getString(Intent.EXTRA_TEXT)?.toUri() ?: return
         intent.data = null
         intent.removeExtra(Intent.EXTRA_TEXT)
@@ -1785,10 +1939,10 @@ class MainActivity : ComponentActivity() {
     }
 
     @SuppressLint("ObsoleteSdkInt")
-    private fun setSystemBarAppearance(isDark: Boolean) {
+    private fun setSystemBarAppearance(isDark: Boolean, lightNavigationIcons: Boolean = false) {
         WindowCompat.getInsetsController(window, window.decorView.rootView).apply {
             isAppearanceLightStatusBars = !isDark
-            isAppearanceLightNavigationBars = !isDark
+            isAppearanceLightNavigationBars = !lightNavigationIcons && !isDark
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
             window.statusBarColor = (if (isDark) Color.Transparent else Color.Black.copy(alpha = 0.2f)).toArgb()

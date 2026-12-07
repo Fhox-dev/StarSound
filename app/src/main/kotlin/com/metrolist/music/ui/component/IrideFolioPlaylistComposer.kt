@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
@@ -17,6 +15,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,6 +49,7 @@ import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.utils.makeTimeString
 import com.metrolist.music.viewmodels.PlaylistDraftError
+import com.metrolist.music.viewmodels.PlaylistDraftSection
 import com.metrolist.music.viewmodels.PlaylistDraftState
 import sv.lib.squircleshape.SquircleShape
 
@@ -57,24 +57,34 @@ import sv.lib.squircleshape.SquircleShape
 @Composable
 fun IrideFolioPlaylistComposer(
     draft: PlaylistDraftState,
-    onDismiss: () -> Unit,
+    deviceSongs: List<MediaMetadata>,
     onNameChange: (String) -> Unit,
     onQueryChange: (String) -> Unit,
-    onSelectionChange: (Boolean) -> Unit,
+    onSectionChange: (PlaylistDraftSection) -> Unit,
+    onImport: () -> Unit,
     onToggleSong: (MediaMetadata) -> Unit,
-    onRefresh: () -> Unit,
     onRetrySeeds: () -> Unit,
     onCreate: () -> Unit,
+    playlistId: String? = null,
+    playlistThumbnailUrl: String? = null,
 ) {
     val focus = LocalFocusManager.current
     val searchFocus = remember { FocusRequester() }
     val listState = rememberLazyListState()
     var query by remember { mutableStateOf(TextFieldValue(draft.query)) }
     val selectedIds = remember(draft.songs) { draft.songs.map { it.id }.toSet() }
-    val tracks = if (draft.showingSelection) draft.songs else draft.suggestions
+    val discovering = draft.section == PlaylistDraftSection.DISCOVER
+    val tracks = when (draft.section) {
+        PlaylistDraftSection.DISCOVER -> draft.suggestions
+        PlaylistDraftSection.IMPORT -> deviceSongs
+        PlaylistDraftSection.TRACKS -> draft.songs
+    }
+    val busy = draft.preparing ||
+        (discovering && draft.loading) ||
+        (draft.section == PlaylistDraftSection.IMPORT && draft.importing)
+    val existingIds = remember(draft.existingSongs) { draft.existingSongs.map { it.id }.toSet() }
     val selectedLabel = pluralStringResource(R.plurals.playlist_draft_tracks, draft.songs.size, draft.songs.size)
     val allSongs = remember(draft.existingSongs, draft.songs) { draft.existingSongs + draft.songs }
-    val thumbnails = remember(allSongs) { allSongs.asSequence().mapNotNull { it.thumbnailUrl }.distinct().take(4).toList() }
     val duration = remember(allSongs) { allSongs.sumOf { it.duration.coerceAtLeast(0).toLong() } }
     val totalLabel = pluralStringResource(R.plurals.playlist_draft_tracks, allSongs.size, allSongs.size)
 
@@ -83,34 +93,28 @@ fun IrideFolioPlaylistComposer(
         state = listState,
         showTopBar = true,
         bottomPadding = IrideFolio.PlaylistDraftSectionGap,
-        navigationIcon = {
-            IrideOutlineIconButton(
-                onClick = onDismiss,
-                icon = R.drawable.close,
-                contentDescription = stringResource(R.string.playlist_draft_close),
-                enabled = !draft.saving,
-            )
-        },
         actions = {
-            val saveLabel = stringResource(when {
-                draft.saving -> R.string.playlist_draft_saving
-                draft.addingToPlaylist -> R.string.playlist_draft_add
-                else -> R.string.playlist_draft_create
-            })
-            IrideFolioPrimaryIconButton(
-                onClick = { focus.clearFocus(); onCreate() },
-                size = IrideFolio.ControlSurfaceSize,
-                enabled = !draft.preparing && !draft.saving && draft.error != PlaylistDraftError.INITIAL_SONGS &&
-                    (!draft.addingToPlaylist || draft.songs.isNotEmpty()),
-            ) {
-                if (draft.saving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(IrideFolio.CollectionActionIconSize).semantics { contentDescription = saveLabel },
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.background,
-                    )
-                } else {
-                    Icon(painterResource(R.drawable.check), saveLabel, Modifier.size(IrideFolio.CollectionActionIconSize))
+            if (!draft.addingToPlaylist || draft.songs.isNotEmpty()) {
+                val saveLabel = stringResource(when {
+                    draft.saving -> R.string.playlist_draft_saving
+                    draft.addingToPlaylist -> R.string.playlist_draft_add
+                    else -> R.string.playlist_draft_create
+                })
+                IrideFolioPrimaryIconButton(
+                    onClick = { focus.clearFocus(); onCreate() },
+                    size = IrideFolio.ControlSurfaceSize,
+                    enabled = !draft.preparing && !draft.saving && !draft.importing &&
+                        draft.error != PlaylistDraftError.INITIAL_SONGS,
+                ) {
+                    if (draft.saving) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(IrideFolio.CollectionActionIconSize).semantics { contentDescription = saveLabel },
+                            strokeWidth = 2.dp,
+                            color = LocalContentColor.current,
+                        )
+                    } else {
+                        Icon(painterResource(R.drawable.check), saveLabel, Modifier.size(IrideFolio.CollectionActionIconSize))
+                    }
                 }
             }
         },
@@ -125,17 +129,14 @@ fun IrideFolioPlaylistComposer(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PlaylistThumbnail(
-                    thumbnails = thumbnails,
+                    title = draft.name,
                     size = IrideFolio.PlaylistDraftArtworkSize,
                     shape = IrideFolio.PlaylistDraftArtworkShape,
-                    placeHolder = {
-                        Icon(
-                            painterResource(R.drawable.queue_music),
-                            contentDescription = null,
-                            modifier = Modifier.size(IrideFolio.CollectionPlayIconSize),
-                            tint = MaterialTheme.colorScheme.textSecondary,
-                        )
-                    },
+                    thumbnailUrl = playlistThumbnailUrl,
+                    thumbnails = allSongs.mapNotNull { it.thumbnailUrl },
+                    hasItems = allSongs.isNotEmpty(),
+                    playlistId = playlistId,
+                    showBadge = false,
                     softBorder = true,
                 )
                 Column(
@@ -159,8 +160,8 @@ fun IrideFolioPlaylistComposer(
                         textStyle = nameStyle,
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.textPrimary),
                         modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        keyboardActions = KeyboardActions(onNext = { searchFocus.requestFocus() }),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                         decorationBox = { field ->
                             Box {
                                 if (draft.name.isEmpty()) {
@@ -184,69 +185,88 @@ fun IrideFolioPlaylistComposer(
                 }
             }
         }
-        item(key = "draft_search") {
-            IrideFolioCollectionSearchBox(
-                query = query,
-                onQueryChange = {
-                    if (!draft.saving) {
-                        query = it
-                        onQueryChange(it.text)
-                    }
-                },
-                placeholderText = stringResource(R.string.playlist_draft_search),
-                focusRequester = searchFocus,
-                onFocusChanged = {},
-                onSearch = { focus.clearFocus() },
-                onClear = {
-                    if (!draft.saving) {
-                        query = TextFieldValue()
-                        onQueryChange("")
-                    }
-                },
-                modifier = Modifier.padding(horizontal = IrideFolio.HorizontalPadding),
-            )
-        }
         item(key = "draft_sections") {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth().padding(
                     horizontal = IrideFolio.HorizontalPadding,
                     vertical = IrideFolio.DialogSectionSpacing,
                 ),
-                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(IrideFolio.DialogActionSpacing),
+                verticalArrangement = Arrangement.spacedBy(IrideFolio.DialogActionSpacing),
             ) {
-                FlowRow(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(IrideFolio.DialogActionSpacing),
-                    verticalArrangement = Arrangement.spacedBy(IrideFolio.DialogActionSpacing),
-                ) {
+                PlaylistDraftSection.entries.forEach { section ->
                     IrideFolioChoiceButton(
-                        selected = !draft.showingSelection,
-                        onClick = { onSelectionChange(false) },
+                        selected = draft.section == section,
+                        onClick = {
+                            focus.clearFocus()
+                            onSectionChange(section)
+                        },
+                        modifier = Modifier.align(Alignment.CenterVertically),
                         enabled = !draft.saving,
-                        compact = true,
-                    ) { Text(stringResource(R.string.playlist_draft_discover)) }
-                    IrideFolioChoiceButton(
-                        selected = draft.showingSelection,
-                        onClick = { onSelectionChange(true) },
-                        enabled = !draft.saving,
-                        compact = true,
-                    ) { Text(selectedLabel) }
+                    ) {
+                        Text(when (section) {
+                            PlaylistDraftSection.DISCOVER -> stringResource(R.string.playlist_draft_discover)
+                            PlaylistDraftSection.IMPORT -> stringResource(R.string.playlist_draft_import)
+                            PlaylistDraftSection.TRACKS -> selectedLabel
+                        })
+                    }
                 }
-                if (draft.loading || draft.preparing) {
+                if (draft.preparing || (discovering && draft.loading)) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(IrideFolio.ShelfSelectorIconSize),
+                        modifier = Modifier.align(Alignment.CenterVertically).size(IrideFolio.ShelfSelectorIconSize),
                         strokeWidth = 2.dp,
                         color = MaterialTheme.colorScheme.textSecondary,
                     )
-                } else if (!draft.showingSelection && draft.query.isBlank()) {
-                    IrideOutlineIconButton(
-                        onClick = onRefresh,
-                        icon = R.drawable.refresh,
-                        contentDescription = stringResource(R.string.playlist_draft_refresh),
-                        enabled = !draft.saving,
-                        iconSize = IrideFolio.ShelfSelectorIconSize,
+                }
+            }
+        }
+        if (discovering) {
+            item(key = "draft_search") {
+                IrideSearchBox(
+                    query = query,
+                    onQueryChange = {
+                        if (!draft.saving) {
+                            query = it
+                            onQueryChange(it.text)
+                        }
+                    },
+                    placeholderText = stringResource(R.string.playlist_draft_search),
+                    focusRequester = searchFocus,
+                    onFocusChanged = {},
+                    onSearch = { focus.clearFocus() },
+                    onClear = {
+                        if (!draft.saving) {
+                            query = TextFieldValue()
+                            onQueryChange("")
+                        }
+                    },
+                    modifier = Modifier.padding(horizontal = IrideFolio.HorizontalPadding),
+                )
+            }
+        }
+        if (draft.section == PlaylistDraftSection.IMPORT) {
+            item(key = "draft_import") {
+                IrideFolioPrimaryButton(
+                    onClick = onImport,
+                    enabled = !draft.saving && !busy,
+                    prominent = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = IrideFolio.HorizontalPadding),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.library_music_outlined),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(end = IrideFolio.DialogActionSpacing)
+                            .size(IrideFolio.ShelfSelectorIconSize),
                     )
+                    Text(stringResource(if (draft.importing) R.string.playlist_draft_importing else R.string.playlist_draft_import_music))
+                }
+            }
+            if (draft.importFailed) {
+                item(key = "draft_import_error") {
+                    IrideFolioDraftMessage(stringResource(R.string.playlist_draft_import_failed))
                 }
             }
         }
@@ -261,25 +281,26 @@ fun IrideFolioPlaylistComposer(
                 )
             }
         }
-        if (!draft.showingSelection && draft.unavailable) {
+        if (discovering && draft.unavailable) {
             item(key = "draft_network") {
-                IrideFolioDraftMessage(stringResource(R.string.playlist_draft_offline), onRefresh)
+                IrideFolioDraftMessage(stringResource(R.string.playlist_draft_offline))
             }
         }
         items(tracks, key = { "draft_song_${it.id}" }) { song ->
             IrideFolioDraftSong(
                 song = song,
-                selected = song.id in selectedIds,
-                enabled = !draft.saving && !draft.preparing,
+                selected = song.id in selectedIds || song.id in existingIds,
+                enabled = !draft.saving && !draft.preparing && song.id !in existingIds,
                 onToggle = { onToggleSong(song) },
             )
         }
-        if (tracks.isEmpty() && !draft.loading && !draft.preparing && draft.error == null) {
+        if (tracks.isEmpty() && !busy && draft.error == null) {
             item(key = "draft_empty") {
                 IrideFolioDraftMessage(
                     stringResource(
                         when {
-                            draft.showingSelection -> R.string.playlist_draft_empty_selection
+                            draft.section == PlaylistDraftSection.TRACKS -> R.string.playlist_draft_empty_selection
+                            draft.section == PlaylistDraftSection.IMPORT -> R.string.playlist_draft_empty_local
                             draft.query.isNotBlank() -> R.string.playlist_draft_no_results
                             else -> R.string.playlist_draft_start
                         },

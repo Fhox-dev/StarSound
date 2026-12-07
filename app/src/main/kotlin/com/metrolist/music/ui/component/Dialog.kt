@@ -68,9 +68,10 @@ fun DefaultDialog(
     buttons: (@Composable RowScope.() -> Unit)? = null,
     horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
     properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
+    visible: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    IrideFolioDialog(onDismissRequest = onDismiss, properties = properties) {
+    IrideFolioDialog(onDismissRequest = onDismiss, properties = properties, visible = visible) {
         Column(
             horizontalAlignment = horizontalAlignment,
             modifier = modifier.padding(IrideFolio.DialogContentPadding),
@@ -91,8 +92,11 @@ fun DefaultDialog(
             if (buttons != null) {
                 Spacer(Modifier.height(IrideFolio.DialogActionsTopSpacing))
                 FlowRow(
-                    modifier = Modifier.align(Alignment.End),
-                    horizontalArrangement = Arrangement.spacedBy(IrideFolio.DialogActionSpacing),
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        IrideFolio.DialogActionSpacing,
+                        Alignment.CenterHorizontally,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(IrideFolio.DialogActionSpacing),
                 ) { buttons() }
             }

@@ -18,6 +18,7 @@ import androidx.media3.exoplayer.offline.DownloadNotificationHelper
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.PlatformScheduler
 import androidx.media3.exoplayer.scheduler.Scheduler
+import com.metrolist.innertube.OfflineNetwork
 import com.metrolist.music.R
 import com.metrolist.music.constants.OptionalNotificationsEnabled
 import dagger.hilt.android.AndroidEntryPoint
@@ -41,7 +42,9 @@ class ExoDownloadService : DownloadService(
                 downloadManager.removeDownload(download.request.id)
             }
         }
-        return super.onStartCommand(intent, flags, startId)
+        val result = super.onStartCommand(intent, flags, startId)
+        if (OfflineNetwork.enabled.value) downloadManager.pauseDownloads()
+        return result
     }
 
     override fun getDownloadManager() = downloadUtil.downloadManager

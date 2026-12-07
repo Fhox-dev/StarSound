@@ -45,6 +45,7 @@ import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.AlbumItem
+import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.LocalDatabase
 import com.metrolist.music.LocalDownloadUtil
 import com.metrolist.music.LocalListenTogetherManager
@@ -75,6 +76,7 @@ import com.metrolist.music.ui.component.MenuActionReadiness
 fun YouTubeAlbumMenu(albumItem: AlbumItem, navController: NavController, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val database = LocalDatabase.current
+    val accountFavorites = LocalSyncUtils.current.accountFavorites
     val downloadUtil = LocalDownloadUtil.current
     val playerConnection = LocalPlayerConnection.current ?: return
     val listenTogetherManager = LocalListenTogetherManager.current
@@ -319,7 +321,7 @@ fun YouTubeAlbumMenu(albumItem: AlbumItem, navController: NavController, onDismi
                                         },
                                         icon = {
                                             Icon(
-                                                painter = painterResource(R.drawable.offline),
+                                                painter = painterResource(R.drawable.track_downloaded),
                                                 contentDescription = null,
                                             )
                                         },
@@ -376,7 +378,7 @@ fun YouTubeAlbumMenu(albumItem: AlbumItem, navController: NavController, onDismi
                                         },
                                         icon = {
                                             Icon(
-                                                painter = painterResource(R.drawable.download),
+                                                painter = painterResource(R.drawable.track_download),
                                                 contentDescription = null,
                                             )
                                         },
@@ -445,7 +447,7 @@ fun YouTubeAlbumMenu(albumItem: AlbumItem, navController: NavController, onDismi
                         folioLibraryAction(
                             saved = album?.album?.bookmarkedAt != null,
                             onClick = {
-                                database.query { album?.album?.toggleLike()?.let(::update) }
+                                coroutineScope.launch { album?.album?.let { accountFavorites.toggleAlbumFavorite(it) } }
                             },
                         )
                     )

@@ -5,6 +5,8 @@
 
 package com.metrolist.music.utils
 
+import com.metrolist.innertube.respectOfflineMode
+
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.util.Log
@@ -44,7 +46,7 @@ object YTPlayerUtils {
     private const val logTag = "YTPlayerUtils"
     private const val TAG = "YTPlayerUtils"
 
-    private val httpClient = OkHttpClient.Builder()
+    private val httpClient = OkHttpClient.Builder().respectOfflineMode()
         .proxy(YouTube.proxy)
         .build()
 
@@ -72,6 +74,9 @@ object YTPlayerUtils {
         val format: PlayerResponse.StreamingData.Format,
         val streamUrl: String,
         val streamExpiresInSeconds: Int,
+        val requestHeaders: Map<String, String> = emptyMap(),
+        val rangeBytes: Long? = null,
+        val meloProfile: String? = null,
     )
     /**
      * Custom player response intended to use for playback.
@@ -84,6 +89,7 @@ object YTPlayerUtils {
         audioQuality: AudioQuality,
         connectivityManager: ConnectivityManager,
         skipValidation: Boolean = false,
+        validationClient: OkHttpClient? = null,
     ): Result<PlaybackData> = runCatching {
         Timber.tag(TAG).d("=== PLAYER RESPONSE FOR PLAYBACK ===")
         Timber.tag(TAG).d("videoId: $videoId")
@@ -300,7 +306,7 @@ object YTPlayerUtils {
                         break@clientLoop
                     }
 
-                    if (validateStatus(streamUrl)) {
+                    if (validateStatus(streamUrl, validationClient ?: httpClient)) {
                         kotlinx.coroutines.currentCoroutineContext().ensureActive()
                         Timber.tag(logTag).d("Stream validated successfully with client: ${currentClient.clientName}")
                         Timber.tag(TAG).i("Playback: client=${currentClient.clientName}, videoId=$videoId")
@@ -380,7 +386,7 @@ object YTPlayerUtils {
             .onFailure { Timber.tag(logTag).e(it, "Failed to fetch metadata") }
     }
 
-    private fun validateStatus(url: String): Boolean {
+    private fun validateStatus(url: String, client: OkHttpClient): Boolean {
         Timber.tag(logTag).d("Validating stream URL status")
         try {
             val requestBuilder = okhttp3.Request.Builder()
@@ -391,7 +397,7 @@ object YTPlayerUtils {
                 requestBuilder.addHeader("Cookie", cookie)
             }
 
-            httpClient.newCall(requestBuilder.build()).execute().use { response ->
+            client.newCall(requestBuilder.build()).execute().use { response ->
                 val isSuccessful = response.isSuccessful
                 Timber.tag(logTag).d("Stream URL validation result: ${if (isSuccessful) "Success" else "Failed"} (${response.code})")
                 return isSuccessful
@@ -533,9 +539,9 @@ object YTPlayerUtils {
         )
     }
 
-    private fun validateStatusMuzza(url: String): Int {
+    private fun validateStatusMuzza(url: String, client: OkHttpClient): Int {
         return try {
-            val response = httpClient.newCall(
+            val response = client.newCall(
                 okhttp3.Request.Builder().head().url(url).build()
             ).execute()
             val code = response.code
@@ -552,6 +558,8 @@ object YTPlayerUtils {
         playlistId: String? = null,
         audioQuality: AudioQuality,
         connectivityManager: ConnectivityManager,
+        validationClient: OkHttpClient? = null,
+        skipValidation: Boolean = false,
     ): Result<PlaybackData> = runCatching {
         val signatureTimestamp = getSignatureTimestampMuzzaOrNull(videoId)
         val sessionId = YouTube.visitorData
@@ -599,7 +607,14 @@ object YTPlayerUtils {
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     val candidateUrl = resolveExtractedUrl(candidate, videoId) ?: continue
                     val privatelyOwned = response.videoDetails?.musicVideoType == "MUSIC_VIDEO_TYPE_PRIVATELY_OWNED_TRACK"
-                    val validationCode = if (privatelyOwned) 200 else validateStatusMuzza(candidateUrl)
+                    if (skipValidation && clientIndex == -1) {
+                        format = candidate
+                        streamUrl = candidateUrl
+                        streamExpiresInSeconds = expiresInSeconds
+                        attemptLog.append("${client.clientName}: itag=${candidate.itag} selected without URL preflight\n")
+                        break@clientLoop
+                    }
+                    val validationCode = if (privatelyOwned) 200 else validateStatusMuzza(candidateUrl, validationClient ?: httpClient)
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     if (validationCode in 200..299) {
                         format = candidate

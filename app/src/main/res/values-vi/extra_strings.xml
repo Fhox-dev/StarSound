@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_tracks_from">Từ %1$s</string>
+    <string name="folio_videos_for_you">Nổi bật</string>
+    <string name="folio_artist_video_aspect">Thoáng nhìn vào thế giới của họ</string>
+    <string name="navigation_continue_anyway">Vẫn tiếp tục</string>
+    <string name="navigation_choice_title">Bạn có chắc không?</string>
+    <string name="navigation_choice_heart">Được một nhà thiết kế tạo nên bằng cả tâm huyết.</string>
+    <string name="navigation_choice_motion">Một số hiệu ứng và chi tiết cần thao tác cử chỉ.</string>
+    <string name="navigation_choice_support">Điều hướng bằng nút chỉ được hỗ trợ một phần.</string>
+    <string name="navigation_choice_alternatives">Có những lựa chọn miễn phí khác nếu bạn thích.</string>
+    <string name="navigation_choice_confirm">Tôi vẫn muốn dùng StarSound</string>
+    <string name="navigation_choice_close">Đóng</string>
+    <string name="navigation_choice_save_failed">Không thể lưu. Vui lòng thử lại.</string>
+    <string name="navigation_choice_browser_failed">Không có trình duyệt khả dụng.</string>
+    <string name="navigation_choice_open_repository">Mở %1$s trên GitHub</string>
+    <string name="offline_mode">Chế độ ngoại tuyến</string>
+    <string name="all_tracks_offline">Tất cả bài hát</string>
+    <string name="images">Hình ảnh</string>
+    <string name="temporary_songs">Bài hát tạm thời</string>
+    <string name="free_up_space">Giải phóng dung lượng</string>
+    <string name="delete_downloads">Xóa bài hát đã tải xuống</string>
+    <string name="clear_temporary_songs">Xóa bài hát tạm thời</string>
+    <string name="space_used">Đã dùng %s</string>
+    <plurals name="connected_users_count">
+        <item quantity="other">Có %1$d người dùng đang kết nối</item>
+    </plurals>
+    <string name="top_playlist_with_count">Top %1$d của tôi</string>
+    <string name="alarm_disabled_at">%1$s (đã tắt)</string>
+    <string name="music_import_coming_soon">%1$s · Sắp ra mắt</string>
+    <string name="ai_translation_label">Bản dịch:</string>
+    <string name="ai_transcription_label">Bản chép lời:</string>
+    <string name="ai_deepl_api_key">Khóa API DeepL</string>
+    <string name="reverie_brand_title">StarSound / %1$s</string>
+    <string name="generating_image_please_wait">Đang tạo hình ảnh…\nVui lòng chờ</string>
+    <string name="join_request_denied_reason">Yêu cầu tham gia bị từ chối: %1$s</string>
+    <string name="listen_together_removed_by_host">Chủ phòng đã mời bạn rời khỏi phòng</string>
+    <string name="listen_together_rejected_by_host">Chủ phòng đã từ chối yêu cầu của bạn</string>
+    <string name="listen_together_invite_link">Liên kết mời Nghe cùng nhau</string>
+    <string name="ai_no_compatible_gemini_model">Không có mô hình Gemini tương thích</string>
+    <string name="clipboard_lyrics_image">Ảnh lời bài hát</string>
+    <string name="clipboard_debug_info">Thông tin gỡ lỗi</string>
+    <string name="clipboard_iride_log">Nhật ký StarSound</string>
+</resources>

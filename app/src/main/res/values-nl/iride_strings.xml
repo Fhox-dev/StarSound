@@ -1,47 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="local_history">Lokaal</string>
-    <string name="remote_history">Afstandsbediening</string>
+    <string name="remote_history">Extern</string>
 
     <string name="charts">Hitlijsten</string>
     <string name="back_button_desc">Terug</string>
     <string name="album_cover_desc">Albumhoes</string>
-    <string name="top_music_videos">Beste muziek videos</string>
-    <string name="trending">Trending</string>
-    <string name="parsed_from_link">Verwerkt vanuit link</string>
+    <string name="top_music_videos">Populairste muziekvideo’s</string>
+    <string name="trending">Populair</string>
+    <string name="parsed_from_link">Ingelezen via link</string>
 
     <string name="weeks">Weken</string>
     <string name="months">Maanden</string>
     <string name="years">Jaren</string>
     <string name="continuous">Voortdurend</string>
 
-    <string name="liked">Nummers die je leuk vindt</string>
+    <string name="liked">Favoriete nummers</string>
     <string name="starred">Favoriete nummers</string>
     <string name="offline">Gedownload</string>
     <string name="downloads">Downloads</string>
-    <string name="my_top">Meest geluisterd</string>
+    <string name="my_top">Mijn toplijst</string>
     <string name="weekly_most_playlist_name">Top van de week</string>
     <string name="monthly_most_playlist_name">Top van de maand</string>
-    <string name="cached_playlist">Gecached</string>
+    <string name="cached_playlist">Tijdelijke downloads</string>
     <string name="uploaded_playlist">Geüpload</string>
     <string name="filter_uploaded">Geüpload</string>
-    <string name="sync_playlist">Playlist synchroniseren</string>
-    <string name="sync_disabled">Synchroniseren uitgeschakeld</string>
-    <string name="allows_for_sync_witch_youtube">Opmerking: Dit activeert synchronisatie met YouTube Music. Dit kan later NIET worden gewijzigd.</string>
-    <string name="generating_image">Afbeelding genereren</string>
-    <string name="please_wait">Een ogenblik geduld</string>
+    <string name="sync_playlist">Afspeellijst synchroniseren</string>
+    <string name="sync_disabled">Synchronisatie uitgeschakeld</string>
+    <string name="allows_for_sync_witch_youtube">Let op: deze optie schakelt synchronisatie met YouTube Music in. Dit kun je later niet meer wijzigen.</string>
+    <string name="generating_image">Afbeelding genereren…</string>
+    <string name="please_wait">Even geduld</string>
     <string name="cancel">Annuleren</string>
     <string name="enable">Inschakelen</string>
     <string name="share_lyrics">Songtekst delen</string>
     <string name="share_as_text">Delen als tekst</string>
-    <string name="max_selection_limit">Max. selectie limiet</string>
-    <string name="share_selected">Deel geselecteerden</string>
+    <string name="max_selection_limit">Maximaal aantal items bereikt</string>
+    <string name="share_selected">Selectie delen</string>
     <string name="customize_colors">Kleuren personaliseren</string>
     <string name="text_color">Tekstkleur</string>
     <string name="secondary_text_color">Secundaire tekstkleur</string>
     <string name="background_color">Achtergrondkleur</string>
 
-    <string name="remove_from_cache">Verwijder van cache</string>
+    <string name="remove_from_cache">Uit cache verwijderen</string>
 
     <!-- Artist discography -->
     <string name="view_discography">Discografie bekijken</string>
@@ -56,38 +56,38 @@
     <string name="about_artist">Over</string>
     <string name="show_more">Meer tonen</string>
     <string name="show_less">Minder tonen</string>
-    <string name="artist_page_settings">Artiesten pagina</string>
-    <string name="show_artist_description">Artiesten beschrijving tonen</string>
+    <string name="artist_page_settings">Artiestenpagina</string>
+    <string name="show_artist_description">Artiestbeschrijving tonen</string>
     <string name="show_artist_subscriber_count">Aantal abonnees tonen</string>
     <string name="show_artist_monthly_listeners">Maandelijkse luisteraars tonen</string>
 
     <!-- Menu descriptions -->
     <string name="download_playlist_desc">Alle nummers downloaden voor offline afspelen</string>
-    <string name="remove_download_playlist_desc">Verwijder alle gedownloaden nummers van deze afspeellijst</string>
-    <string name="download_in_progress_desc">Downloaden wordt uitgevoerd</string>
-    <string name="share_playlist_desc">Deel afspeellijst</string>
-    <string name="delete_playlist_desc">Afspeellijst verwijderen</string>
-    <string name="sync_playlist_desc">Synchroniseer afspeellijst met YouTube Music</string>
+    <string name="remove_download_playlist_desc">Alle gedownloade nummers uit deze afspeellijst verwijderen</string>
+    <string name="download_in_progress_desc">Er wordt een download uitgevoerd</string>
+    <string name="share_playlist_desc">Deze afspeellijst met anderen delen</string>
+    <string name="delete_playlist_desc">Deze afspeellijst permanent verwijderen</string>
+    <string name="sync_playlist_desc">Deze afspeellijst synchroniseren met YouTube Music</string>
     <string name="reorder">Herschikken</string>
     <string name="reorder_desc">Sleep nummers om een eigen volgorde in te stellen</string>
     <string name="menu">Menu</string>
     <string name="copy_link">Kopieer link</string>
     <string name="select">Alles selecteren</string>
-    <string name="like_all">Alles leuk vinden</string>
-    <string name="dislike_all">Alles niet leuk vinden</string>
+    <string name="like_all">Alles als favoriet markeren</string>
+    <string name="dislike_all">Alles uit favorieten verwijderen</string>
     <string name="sort_by_last_updated">Datum gewijzigd</string>
     <string name="link_copied">Link gekopieerd naar het klembord</string>
-    <string name="starting_radio">Radio starten</string>
-    <string name="now_playing">Nu afspelen</string>
+    <string name="starting_radio">Radio wordt gestart…</string>
+    <string name="now_playing">Nu aan het afspelen</string>
 
     <string name="lyrics">Songtekst</string>
     <string name="close">Afsluiten</string>
-    <string name="hide_player_thumbnail">Verberg album afbeelding in speler</string>
-    <string name="hide_player_thumbnail_desc">Vervang album afbeelding met de app logo in de speler</string>
+    <string name="hide_player_thumbnail">Albumafbeelding in speler verbergen</string>
+    <string name="hide_player_thumbnail_desc">De albumafbeelding in de speler vervangen door het app-logo</string>
     <string name="crop_album_art">Albumhoes bijsnijden</string>
     <string name="crop_album_art_desc">Dwing een vierkante beeldverhouding door videominiaturen bij te snijden</string>
 
-    <string name="already_in_playlist">Al in afspeellijst:</string>
+    <string name="already_in_playlist">Staat al in afspeellijst: </string>
 
         <plurals name="n_time">
         <item quantity="one">%d keer</item>
@@ -96,22 +96,22 @@
 
     <string name="seek_forward_dynamic">+%1$d seconden vooruit</string>
     <string name="seek_backward_dynamic">-%1$d seconden achteruit</string>
-    <string name="seek_seconds_addup">Muziek progressief doorzoeken</string>
-    <string name="seek_seconds_addup_description">voegt 5 seconden toe bij elke skip</string>
+    <string name="seek_seconds_addup">Stapsgewijs vooruitspoelen</string>
+    <string name="seek_seconds_addup_description">Bij elke keer vooruitspoelen 5 seconden extra toevoegen</string>
 
-    <string name="similar_content">Gelijkaardige inhoud</string>
+    <string name="similar_content">Vergelijkbare muziek</string>
 
     <string name="share_as_image">Delen als afbeelding</string>
-    <string name="copy_as_image">Kopiëren als afbeelding</string>
+    <string name="copy_as_image">Afbeelding kopiëren</string>
     <string name="player_background_style">Speler achtergrond stijl</string>
     <string name="player_background_solid">Kleur</string>
     <string name="follow_theme">Volg thema</string>
-    <string name="gradient">Gradient</string>
+    <string name="gradient">Kleurverloop</string>
     <string name="animated_gradient">Geanimeerde kleurovergang</string>
     <string name="better_animated_gradient">Betere geanimeerde kleurovergang</string>
     <string name="better_gradient_smooth_transition">Vloeiende achtergrondovergang</string>
     <string name="better_gradient_smooth_transition_desc">Vloeiende overgang tussen albumkleuren bij het overslaan van een nummer</string>
-    <string name="player_background_blur">Vervagen</string>
+    <string name="player_background_blur">Vervaging</string>
     <string name="player_buttons_style">Kleuren spelerknoppen</string>
     <string name="default_style">Standaard</string>
     <string name="primary_color_style">Primaire kleur</string>
@@ -121,38 +121,38 @@
     <string name="restart_required">Herstart vereist!</string>
     <string name="density_restart_message">De wijziging van de weergavedichtheid wordt pas toegepast na het herstarten van de app. Nu herstarten?</string>
     <string name="wavy">Golvend</string>
-    <string name="enable_swipe_thumbnail">Vegen om lied te veranderen</string>
+    <string name="enable_swipe_thumbnail">Vegen om van nummer te wisselen</string>
     <string name="thumbnail_carousel_mode">Carrouselmodus voor miniaturen</string>
     <string name="thumbnail_carousel_mode_desc">Toon vorige/volgende hoezen die aan de zijkanten zichtbaar zijn, met een veeganimatie</string>
-    <string name="swipe_song_to_add_title">Veeg om aan wachtrij toe te voegen</string>
-    <string name="swipe_song_to_add">Naar links vegen om lied in de afspeellijst te zetten of naar rechts om als volgende te spelen</string>
+    <string name="swipe_song_to_add_title">Vegen om aan wachtrij toe te voegen</string>
+    <string name="swipe_song_to_add">Veeg naar links om het nummer aan de wachtrij toe te voegen of naar rechts om het als volgende af te spelen</string>
     <string name="swipe_song_to_remove_title">Veeg om te verwijderen</string>
-    <string name="swipe_song_to_remove">Swipe nummer om het van de afspeellijst te verwijderen</string>
+    <string name="swipe_song_to_remove">Veeg over een nummer om het uit de afspeellijst te verwijderen</string>
     <string name="lyrics_click_change">Naar tekst springen bij klikken</string>
     <string name="lyrics_from_provider">Songteksten van %s</string>
-    <string name="lyrics_auto_scroll">Automatisch songtekst scrollen</string>
+    <string name="lyrics_auto_scroll">Songteksten automatisch scrollen</string>
     <string name="hide_status_bar_fullscreen">Statusbalk verbergen in volledig scherm</string>
     <string name="hide_status_bar_fullscreen_desc">Verberg de statusbalk wanneer de volledig-schermodus voor songteksten actief is</string>
     <string name="show_interval_indicator">Intervalindicator tonen</string>
     <string name="show_interval_indicator_desc">Toont een voortgangsbalk tijdens lange instrumentale passages</string>
-    <string name="respect_agent_positioning">Positie van zangers respecteren</string>
-    <string name="respect_agent_positioning_desc">Lijn songteksten uit op basis van de rol van de zanger (bijv. achtergrondzang)</string>
-    <string name="lyrics_glow_effect">Gloeiende songtekst</string>
-    <string name="lyrics_glow_effect_desc">Voegt gloeiende animatie en stuiter effecten toe aan actieve songtekst</string>
-    <string name="lyrics_animation_style">Woord-voor-woord animatie stijl</string>
+    <string name="respect_agent_positioning">Zangrollen respecteren</string>
+    <string name="respect_agent_positioning_desc">Songteksten uitlijnen op basis van de zangrol, bijvoorbeeld achtergrondzang</string>
+    <string name="lyrics_glow_effect">Gloei-effect voor songteksten inschakelen</string>
+    <string name="lyrics_glow_effect_desc">De actieve songtekstregel laten oplichten en bewegen</string>
+    <string name="lyrics_animation_style">Animatiestijl voor songteksten</string>
     <string name="lyrics_animation_none">Geen</string>
     <string name="lyrics_animation_fade">Vervagen</string>
     <string name="lyrics_animation_glow">Gloed</string>
     <string name="lyrics_animation_slide">Schuiven</string>
     <string name="lyrics_animation_karaoke">Karaoke</string>
     <string name="lyrics_animation_apple">Apple Music-stijl</string>
-    <string name="lyrics_text_size">Songtekst lettergrootte</string>
-    <string name="lyrics_line_spacing">Songtekst regel afstand</string>
+    <string name="lyrics_text_size">Tekengrootte van songteksten</string>
+    <string name="lyrics_line_spacing">Regelafstand van songteksten</string>
     <string name="enable_lrclib_desc">Door de community beheerde database met gesynchroniseerde songteksten</string>
-    <string name="enable_kugou_desc">Haalt songteksten op van KuGou, een populair Chinees muziekplatform</string>
+    <string name="enable_kugou_desc">KuGou als songtekstbron inschakelen</string>
     <string name="youtube_music_lyrics_note">LET OP: Songteksten van YouTube Music worden automatisch weergegeven als geen andere bron beschikbaar is. Deze zijn meestal niet gesynchroniseerd</string>
     <string name="enable_better_lyrics">Better Lyrics</string>
-    <string name="enable_better_lyrics_desc">Gebruik de Better Lyrics provider voor woord-voor-woord gesynchroniseerde songtekst</string>
+    <string name="enable_better_lyrics_desc">Gesynchroniseerde songteksten per lettergreep, ideaal voor karaoke</string>
     <string name="enable_better_lyrics_unison">Better Lyrics Unison inschakelen</string>
     <string name="enable_better_lyrics_unison_desc">Per woord gesynchroniseerde songteksten, Unison-engine</string>
     <string name="enable_better_lyrics_sillaba">Better Lyrics Sillaba inschakelen</string>
@@ -161,20 +161,20 @@
     <string name="enable_paxsenix_desc">Hoogwaardige gesynchroniseerde songteksten van de Paxsenix API</string>
     <string name="enable_lyricsplus">LyricsPlus inschakelen</string>
     <string name="enable_lyricsplus_desc">Gesynchroniseerde songteksten uit meerdere bronnen</string>
-    <string name="lyrics_provider_selection">Providerselectie</string>
-    <string name="lyrics_provider_selection_desc">Kies welke songtekst-providers zijn ingeschakeld</string>
+    <string name="lyrics_provider_selection">Songtekstbronnen</string>
+    <string name="lyrics_provider_selection_desc">Kies welke songtekstbronnen zijn ingeschakeld</string>
     <string name="auto_scroll">Synchroniseren</string>
-    <string name="slim">Dun</string>
+    <string name="slim">Compact</string>
     <string name="slim_navbar">Compacte hoofdnavigatiebalk</string>
-    <string name="auto_playlists">Automatische playlists</string>
-    <string name="show_liked_playlist">\"Nummers die je leuk vindt\" tonen</string>
-    <string name="show_downloaded_playlist">\"Gedownload\" tonen</string>
-    <string name="show_top_playlist">\"Meest geluisterd\" tonen</string>
-    <string name="show_cached_playlist">\"Gecached\" tonen</string>
-    <string name="enable_song_cache">Nummercache inschakelen</string>
+    <string name="auto_playlists">Automatische StarSound-afspeellijsten</string>
+    <string name="show_liked_playlist">Afspeellijst ‘Favoriete nummers’ tonen</string>
+    <string name="show_downloaded_playlist">Afspeellijst ‘Gedownload’ tonen</string>
+    <string name="show_top_playlist">Afspeellijst ‘Meest geluisterd’ tonen</string>
+    <string name="show_cached_playlist">Afspeellijst ‘Tijdelijke downloads’ tonen</string>
+    <string name="enable_song_cache">Tijdelijke nummers opslaan</string>
     <string name="enable_song_cache_desc">Slaat nummers automatisch op in de cache voor sneller afspelen later</string>
-    <string name="show_uploaded_playlist">\"Geupload\" tonen</string>
-    <string name="shuffle_playlist_first">Eerst afspeellijst of album in willekeurige volgorde</string>
+    <string name="show_uploaded_playlist">Afspeellijst ‘Geüpload’ tonen</string>
+    <string name="shuffle_playlist_first">Afspeellijst of album eerst in willekeurige volgorde afspelen</string>
     <string name="shuffle_playlist_first_desc">Speel bij willekeurig afspelen eerst alle nummers uit de huidige afspeellijst of het album af voordat er wordt doorgegaan met vergelijkbare content</string>
     <string name="prevent_duplicate_tracks_in_queue">Dubbele nummers in wachtrij voorkomen</string>
     <string name="prevent_duplicate_tracks_in_queue_desc">Wanneer je een nummer toevoegt dat al in de wachtrij staat, wordt het vanaf zijn vorige positie verplaatst in plaats van opnieuw toegevoegd</string>
@@ -183,13 +183,13 @@
     <string name="skip_silence_instant">Stilte direct overslaan</string>
     <string name="skip_silence_instant_desc">Spoel tijdens stille momenten vooruit in plaats van het afspelen te versnellen</string>
 
-    <string name="advanced_login">Login met token</string>
-    <string name="token_hidden">Klik om token te tonen</string>
-    <string name="token_shown">Klik opnieuw om te kopiëren of te wijzigen</string>
+    <string name="advanced_login">Aanmelden met token</string>
+    <string name="token_hidden">Tik om token te tonen</string>
+    <string name="token_shown">Tik nogmaals om te kopiëren of te bewerken</string>
     <string name="token_adv_login_description">Dit is een GEAVANCEERDE inlogmethode. In plaats van het webportaal te gebruiken, kun je je inlogtoken rechtstreeks invoeren of bijwerken. Dit kan handig zijn om je snel op meerdere apparaten aan te melden. Tokens in een onbekend formaat worden geweigerd</string>
     <string name="yt_sync">Account automatisch synchroniseren</string>
-    <string name="settings_section_sync_data">Synchronisatie &amp; gegevens</string>
-    <string name="auto_sync">Auto-sync</string>
+    <string name="settings_section_sync_data">Synchronisatie en gegevens</string>
+    <string name="auto_sync">Automatisch synchroniseren</string>
     <string name="more_content">Meer inhoud</string>
     <string name="other_content">Overige content</string>
     <string name="show_token">Token tonen</string>
@@ -198,21 +198,21 @@
     <string name="sort_descending">Aflopend sorteren</string>
 
     <!-- Playlist cover edit -->
-    <string name="edit_playlist_cover">Afspeellijst omslag aanpassen</string>
+    <string name="edit_playlist_cover">Afspeellijstomslag bewerken</string>
     <string name="edit_playlist_cover_note">Opmerking: Je account moet aan een telefoonnummer gekoppeld zijn en geverifieerd zijn op YouTube Music om de afspeellijstcover te kunnen wijzigen.</string>
-    <string name="edit_playlist_cover_note_wait">Aanpassen van omslag kan enkele momenten duren.</string>
+    <string name="edit_playlist_cover_note_wait">De nieuwe omslag verschijnt mogelijk pas na enkele ogenblikken in je afspeellijst.</string>
     <string name="choose_from_library">Uit bibliotheek kiezen</string>
     <string name="remove_custom_image">Verwijder aangepaste afbeelding</string>
 
     <!-- General -->
     <string name="general">Algemeen</string>
     <string name="proxy">Proxy</string>
-    <string name="default_lib_chips">Verander standaard bibliotheek chip</string>
+    <string name="default_lib_chips">Standaardbibliotheekfilter wijzigen</string>
     <string name="set_quick_picks">Snelle keuzes instellen</string>
     <string name="last_song_listened">Gebaseerd op laatst geluisterd nummer</string>
-    <string name="app_language">App taal</string>
-    <string name="lyrics_provider_priority">Prioriteit van songtekst-providers</string>
-    <string name="lyrics_provider_priority_desc">Sleep om providers te herordenen op voorkeur. Een hogere positie betekent een hogere prioriteit</string>
+    <string name="app_language">App-taal</string>
+    <string name="lyrics_provider_priority">Prioriteit van songtekstbronnen</string>
+    <string name="lyrics_provider_priority_desc">Sleep bronnen om de volgorde te wijzigen. Hoger in de lijst betekent hogere prioriteit.</string>
     <string name="experimental_lyrics">Experimentele songteksten</string>
     <string name="experimental_lyrics_desc">Schakel de nieuwe experimentele songtekstcomponent in met verbeterde animaties en prestaties</string>
     <string name="experimental_lyrics_beta_title">Experimentele functie</string>
@@ -243,22 +243,22 @@
     <string name="export_option_share">Delen</string>
     <string name="export_option_save">Opslaan in Documenten</string>
 
-    <string name="auto_download_on_like">Automatisch downloaden bij het liken</string>
-    <string name="auto_download_on_like_desc">Download automatisch nummers die je leuk vindt</string>
+    <string name="auto_download_on_like">Automatisch downloaden bij favoriet markeren</string>
+    <string name="auto_download_on_like_desc">Download nummers automatisch zodra je ze als favoriet markeert.</string>
 
     <string name="swipe_sensitivity">Mini speler swipe gevoeligheid</string>
     <string name="sensitivity_percentage">%1$d%%</string>
 
-    <string name="clear_song_cache_dialog">Weet je zeker dat je alle gecached nummers wilt wissen?</string>
-    <string name="clear_image_cache_dialog">Weet je zeker dat je gecached afbeeldingen wilt wissen?</string>
-    <string name="clear_downloads_dialog">Weet je zeker dat je alle downloads wilt wissen?</string>
+    <string name="clear_song_cache_dialog">Tijdelijke nummers wissen? Ze worden zo nodig opnieuw gedownload.</string>
+    <string name="clear_image_cache_dialog">Afbeeldingen worden automatisch beheerd.</string>
+    <string name="clear_downloads_dialog">Alle gedownloade nummers verwijderen?</string>
 
     <string name="disable">Uitschakelen</string>
 
     <string name="not_logged_in_youtube">Niet op YouTube ingelogd</string>
 
     <string name="default_links">Open ondersteunde links</string>
-    <string name="open_app_settings_error">Kon app instellingen niet openen</string>
+    <string name="open_app_settings_error">Kan de app-instellingen niet openen</string>
     <string name="changelog_empty">Geen wijzigingslogboeken beschikbaar</string>
     <string name="github_releases_url">https://github.com/IrideGroup/Iride/releases</string>
     <string name="list_bullet">•</string>
@@ -274,7 +274,7 @@
     <string name="view_changelog">Wijzigingslogboek bekijken</string>
     <string name="failed_to_check_updates">Controleren op updates mislukt: %s</string>
     <string name="update_dialog_title_new_version">Nieuwe versie beschikbaar</string>
-    <string name="update_dialog_version_available">Iride %s is beschikbaar.</string>
+    <string name="update_dialog_version_available">StarSound %s is beschikbaar.</string>
     <string name="update_dialog_experimental_build">Deze build kan experimenteel zijn.</string>
     <string name="update_dialog_no_compatible_package">Er is geen compatibel pakket gevonden voor deze build.</string>
     <string name="update_dialog_back">Terug</string>
@@ -283,7 +283,7 @@
     <string name="update_action_retry">Opnieuw proberen</string>
     <string name="update_state_downloading_percent">Downloaden… %d%%</string>
     <string name="update_state_ready_to_install">Update gedownload — tik om te installeren</string>
-    <string name="update_permission_explanation">Om de update te installeren, geef je Iride op het volgende scherm toestemming om apps te installeren.</string>
+    <string name="update_permission_explanation">Om de update te installeren, geef je StarSound op het volgende scherm toestemming om apps te installeren.</string>
     <string name="update_action_allow">Toestaan</string>
     <string name="update_download_started">Download van update gestart</string>
     <string name="update_download_failed">Kon de update niet downloaden</string>
@@ -296,7 +296,7 @@
     <string name="past_week">Afgelopen week</string>
     <string name="past_month">Afgelopen maand</string>
     <string name="past_year">Afgelopen jaar</string>
-    <string name="top_length">Meest geluisterd lengte</string>
+    <string name="top_length">Aantal nummers in je toplijst</string>
     <string name="history_duration">Geschiedenis duur</string>
     <string name="information">Informatie</string>
     <string name="description">Omschrijving</string>
@@ -304,7 +304,7 @@
     <string name="duration">Duur</string>
     <string name="views">Weergaven</string>
     <string name="likes">Vind-ik-leuks</string>
-    <string name="dislikes">Niet leuk</string>
+    <string name="dislikes">Vind-ik-niet-leuks</string>
     <string name="subscribe">Abonneer</string>
     <string name="subscribed">Geabonneerd</string>
         <plurals name="seconds">
@@ -473,46 +473,46 @@
     <string name="password">Wachtwoord</string>
 
     <!-- Last.fm -->
-    <string name="lastfm_integration">Last.fm Integratie</string>
-    <string name="enable_scrobbling">Scrobbling aanzetten</string>
-    <string name="lastfm_now_playing">Now Playing-status verzenden</string>
-    <string name="last_fm_send_likes">Gelikete en niet-gelikete nummers synchroniseren</string>
-    <string name="last_fm_send_likes_description">Markeer nummers op Last.fm als geliked of niet-geliked wanneer je ze in Iride leuk of niet leuk vindt</string>
+    <string name="lastfm_integration">Last.fm koppelen</string>
+    <string name="enable_scrobbling">Luisterbeurten registreren</string>
+    <string name="lastfm_now_playing">Huidig nummer doorgeven</string>
+    <string name="last_fm_send_likes">Favorieten synchroniseren</string>
+    <string name="last_fm_send_likes_description">Nummers in Last.fm als favoriet markeren of daaruit verwijderen wanneer je dit ook in StarSound doet</string>
     <string name="logging_in">Inloggen…</string>
 
-    <string name="scrobbling_configuration">Scrobbling Configuratie</string>
-    <string name="scrobble_min_track_duration">Scrobble nummers langer dan (seconden)</string>
-    <string name="scrobble_delay_percent">Scrobble-vertraging (percentage)</string>
-    <string name="scrobble_delay_minutes">Scrobble-vertraging (minuten)</string>
+    <string name="scrobbling_configuration">Instellingen voor luisterregistratie</string>
+    <string name="scrobble_min_track_duration">Nummers registreren vanaf (seconden)</string>
+    <string name="scrobble_delay_percent">Vertraging bij registratie (percentage)</string>
+    <string name="scrobble_delay_minutes">Vertraging bij registratie (minuten)</string>
     <string name="hide_video_songs">Video nummers verbergen</string>
     <string name="square_video_thumbnail">Vierkante videominiaturen</string>
     <string name="square_video_thumbnail_desc">Snij videominiaturen bij tot een vierkante beeldverhouding</string>
     <string name="hide_youtube_shorts">YouTube Shorts verbergen</string>
 
-    <string name="details_desc">Nummer informatie</string>
-    <string name="edit_desc">Titel of artiest veranderen</string>
-    <string name="start_radio_desc">Start een radio op basis van dit item</string>
-    <string name="play_next_desc">Voeg toe aan het begin van je wachtrij</string>
-    <string name="add_to_queue_desc">Voeg toe aan het einde van je wachtrij</string>
-    <string name="add_to_library_desc">Opslaan in bibliotheek</string>
+    <string name="details_desc">Gegevens van het nummer bekijken</string>
+    <string name="edit_desc">Titel of artiest bewerken</string>
+    <string name="start_radio_desc">Een radio starten op basis van dit item</string>
+    <string name="play_next_desc">Als volgende in de wachtrij afspelen</string>
+    <string name="add_to_queue_desc">Aan het einde van de wachtrij toevoegen</string>
+    <string name="add_to_library_desc">Aan je bibliotheek toevoegen</string>
     <string name="download_desc">Beschikbaar maken voor offline afspelen</string>
     <string name="add_to_playlist_desc">Toevoegen aan afspeellijst</string>
     <string name="refetch_desc">Opnieuw YouTube Music metadata ophalen</string>
     <string name="share_desc">Deel een link naar dit item</string>
     <string name="delete_desc">Dit item permanent verwijderen</string>
-    <string name="lyrics_edit_desc">Bewerk de songtekst handmatig</string>
-    <string name="lyrics_refetch_desc">Haal nieuwe songteksten op bij providers</string>
-    <string name="lyrics_search_desc">Zoek songteksten op titel en artiest</string>
+    <string name="lyrics_edit_desc">Songtekst handmatig bewerken</string>
+    <string name="lyrics_refetch_desc">Nieuwe songteksten ophalen van songtekstbronnen</string>
+    <string name="lyrics_search_desc">Songteksten zoeken op titel en artiest</string>
     <string name="lyrics_copy_desc">Kopieer alle songteksten naar het klembord</string>
-    <string name="advanced_desc">Nummer tempo en toonhoogte aanpassen</string>
-    <string name="repeat_one">Eén herhalen</string>
+    <string name="advanced_desc">Tempo en toonhoogte van het nummer aanpassen</string>
+    <string name="repeat_one">Eén nummer herhalen</string>
     <string name="repeat_one_desc">Herstart dit nummer oneindig, speel nooit een ander</string>
     <string name="night_mode">Nachtmodus</string>
-    <string name="equalizer_desc">Audio equalizer aanpassen</string>
+    <string name="equalizer_desc">De audio-equalizer openen</string>
     <string name="enable_dynamic_icon">Dynamisch app pictogram</string>
     <string name="mini_player">Mini-speler</string>
-    <string name="pure_black_mini_player">OLED mini-speler</string>
-    <string name="mini_player_background_style">Achtergrondstijl van mini-speler</string>
+    <string name="pure_black_mini_player">Volledig zwarte minispeler</string>
+    <string name="mini_player_background_style">Achtergrondstijl van de minispeler</string>
     <string name="transparent">Transparant</string>
     <string name="mini_player_background_not_available">Niet beschikbaar wanneer het nieuwe ontwerp van de mini-speler is uitgeschakeld</string>
     <string name="cache_size_warning_title">Even wachten!</string>
@@ -531,13 +531,13 @@
     <string name="wrapped_total_albums_subtitle">unieke albums!</string>
     <string name="wrapped_top_album_title">Je topalbum is</string>
     <string name="wrapped_playlist_ready">Je persoonlijke afspeellijst is klaar!</string>
-    <string name="wrapped_top_5_albums_title">Je top 5-albums</string>
+    <string name="wrapped_top_5_albums_title">Je 5 meest beluisterde albums</string>
     <string name="wrapped_album_listening_time">Je hebt %d minuten naar dit album geluisterd!</string>
     <string name="wrapped_album_listening_time_minutes">%d minuten</string>
     <string name="wrapped_no_data">Geen gegevens beschikbaar</string>
-    <string name="wrapped_top_5_artists_title">Je topartiesten van het jaar</string>
+    <string name="wrapped_top_5_artists_title">Je meest beluisterde artiesten van dit jaar</string>
     <string name="wrapped_artist_listening_time">%d minuten</string>
-    <string name="wrapped_top_5_songs_title">Je topnummers van het jaar</string>
+    <string name="wrapped_top_5_songs_title">Je meest beluisterde nummers van dit jaar</string>
     <string name="wrapped_top_song_album_art_content_description">Albumhoes</string>
     <string name="wrapped_top_artist_title">Je topartiest van het jaar is</string>
     <string name="wrapped_top_artist_image_content_description">Afbeelding van topartiest</string>
@@ -548,17 +548,17 @@
     <string name="wrapped_total_artists_subtitle">unieke artiesten!</string>
     <string name="wrapped_total_songs_title">Je hebt geluisterd naar</string>
     <string name="wrapped_total_songs_subtitle">unieke nummers!</string>
-    <string name="wrapped_intro_title">IRIDE</string>
+    <string name="wrapped_intro_title">StarSound</string>
     <string name="wrapped_intro_subtitle">het is tijd om te zien waarnaar je dit hele jaar hebt geluisterd…</string>
     <string name="wrapped_intro_button">laten we gaan!</string>
-    <string name="wrapped_logo_content_description">Iride-logo</string>
+    <string name="wrapped_logo_content_description">StarSound-logo</string>
     <string name="wrapped_year">2025</string>
     <string name="wrapped_ready_title">JE WRAPPED IS KLAAR!</string>
     <string name="wrapped_ready_subtitle">Tijd om te zien wat je dit hele jaar geweldig vond…</string>
     <string name="wrapped_thank_you">Bedankt voor het luisteren!</string>
-    <string name="wrapped_special_thanks">Speciale dank aan MO Agamy voor het maken van Iride</string>
+    <string name="wrapped_special_thanks">Speciale dank aan MO Agamy voor het maken van StarSound</string>
     <string name="wrapped_close">Wrapped sluiten</string>
-    <string name="wrapped_playlist_title">Jouw Wrapped van %s</string>
+    <string name="wrapped_playlist_title">Jouw jaaroverzicht van %s</string>
     <string name="wrapped_create_playlist">Afspeellijst maken</string>
     <string name="wrapped_playlist_saved">Afspeellijst opgeslagen</string>
 
@@ -585,37 +585,37 @@
     <string name="error_eq_apply_failed">Toepassen van equalizerprofiel mislukt: %1$s</string>
 
     <!-- Parametric equalizer editor -->
-    <string name="eq_editor_subtitle">Shape the sound for every output device</string>
-    <string name="eq_master_enable">Enable equalizer</string>
-    <string name="eq_output_source">Output</string>
-    <string name="eq_device_speaker">Phone speaker</string>
-    <string name="eq_device_wired">Wired headphones</string>
-    <string name="eq_device_unknown">Audio output</string>
-    <string name="eq_save_for_device">Save for this device</string>
-    <string name="eq_saved_for_device">Linked to %1$s</string>
-    <string name="eq_manage_devices">Saved devices</string>
-    <string name="eq_no_saved_devices">No linked devices yet</string>
-    <string name="eq_unbind_device">Remove link</string>
-    <string name="eq_unbind_done">Device link removed</string>
-    <string name="eq_preset_balanced">Balanced</string>
-    <string name="eq_preset_more_bass">More bass</string>
-    <string name="eq_preset_more_treble">More treble</string>
-    <string name="eq_preset_voice">Vocal</string>
+    <string name="eq_editor_subtitle">Sleep de schuifregelaars om het geluid af te stemmen.</string>
+    <string name="eq_master_enable">Equalizer inschakelen</string>
+    <string name="eq_output_source">Uitvoer</string>
+    <string name="eq_device_speaker">Telefoonluidspreker</string>
+    <string name="eq_device_wired">Bedrade hoofdtelefoon</string>
+    <string name="eq_device_unknown">Audio-uitvoer</string>
+    <string name="eq_save_for_device">Voor dit apparaat opslaan</string>
+    <string name="eq_saved_for_device">Gekoppeld aan %1$s</string>
+    <string name="eq_manage_devices">Opgeslagen apparaten</string>
+    <string name="eq_no_saved_devices">Nog geen gekoppelde apparaten</string>
+    <string name="eq_unbind_device">Koppeling verwijderen</string>
+    <string name="eq_unbind_done">Apparaatkoppeling verwijderd</string>
+    <string name="eq_preset_balanced">Gebalanceerd</string>
+    <string name="eq_preset_more_bass">Meer bas</string>
+    <string name="eq_preset_more_treble">Meer hoge tonen</string>
+    <string name="eq_preset_voice">Stem</string>
     <string name="eq_selected_band_label">Band %1$d · %2$s · Q %3$s</string>
-    <string name="eq_frequency">Frequency</string>
+    <string name="eq_frequency">Frequentie</string>
     <string name="eq_q_factor">Q</string>
-    <string name="eq_bass_enhance">Bass enhance</string>
-    <string name="eq_bass_enhance_desc">Low-shelf boost around 90 Hz</string>
-    <string name="eq_transient_title">Duration</string>
-    <string name="eq_transient_desc">Full bass only on short transients: sustained low frequencies are softened. Great for low-quality devices that need punchy bass without constant rumble.</string>
-    <string name="eq_advanced_options">Advanced options</string>
-    <string name="eq_exact_gain_title">Exact gain</string>
-    <string name="eq_reset_band">Reset band</string>
-    <string name="eq_profile_saved">Equalizer saved</string>
-    <string name="queue_empty">Queue is empty</string>
-    <string name="queue_history_title">History</string>
+    <string name="eq_bass_enhance">Basversterking</string>
+    <string name="eq_bass_enhance_desc">Versterkt de bas rond 90 Hz</string>
+    <string name="eq_transient_title">Duur</string>
+    <string name="eq_transient_desc">Meer bas bij korte pieken, terwijl aanhoudende lage tonen beheerst blijven. Geschikt voor apparaten die extra kracht nodig hebben zonder voortdurend dreunende bas.</string>
+    <string name="eq_advanced_options">Geavanceerde opties</string>
+    <string name="eq_exact_gain_title">Exacte versterking</string>
+    <string name="eq_reset_band">Band herstellen</string>
+    <string name="eq_profile_saved">Equalizer opgeslagen</string>
+    <string name="queue_empty">De wachtrij is leeg</string>
+    <string name="queue_history_title">Geschiedenis</string>
     <string name="queue_radio_section_title">Radio</string>
-    <string name="queue_radio_section_subtitle">These songs come from the radio</string>
+    <string name="queue_radio_section_subtitle">Deze nummers komen van de radio</string>
 
     <!-- Hardcoded strings -->
     <string name="found_in_settings_content">Te vinden in Instellingen &gt; Inhoud</string>
@@ -623,7 +623,7 @@
     <string name="plays">keer afgespeeld</string>
     <string name="casting_to">Casten naar %s</string>
     <string name="progress_percent">Vooruitgang %s%%</string>
-    <string name="listening_to_metrolist">Luistert naar Iride</string>
+    <string name="listening_to_metrolist">Luistert naar StarSound</string>
     <string name="open">Openen</string>
     <string name="failed_to_create_image">Aanmaken van afbeelding mislukt: %s</string>
     <string name="copied_title">Titel gekopieerd</string>
@@ -642,15 +642,15 @@
     <!-- Widget strings -->
     <string name="album_art">Albumhoes</string>
     <string name="no_song_playing">Er speelt geen nummer</string>
-    <string name="tap_to_open">Tik om Iride te openen</string>
+    <string name="tap_to_open">Tik om StarSound te openen</string>
     <string name="previous">Vorige</string>
     <string name="play_pause">Afspelen/Pauzeer</string>
     <string name="next">Volgende</string>
-    <string name="like">Leuk</string>
+    <string name="like">Als favoriet markeren</string>
     <string name="not_playing">Er speelt geen nummer</string>
-    <string name="tap_to_play">Tik om Iride te openen</string>
+    <string name="tap_to_play">Tik om StarSound te openen</string>
     <string name="widget_description">Muziekspeler-widget met afspeelbediening</string>
-    <string name="turntable_widget_description">Ronde muziekwidget met bediening voor afspelen en leuk vinden</string>
+    <string name="turntable_widget_description">Ronde muziekwidget met knoppen om af te spelen en nummers als favoriet te markeren</string>
     <string name="widget_music_player">Muziekspeler</string>
     <string name="widget_turntable">Draaitafel</string>
 
@@ -676,7 +676,7 @@
 
     <!-- Listen Together -->
     <string name="together">Samen</string>
-    <string name="listen_together">Luister Samen</string>
+    <string name="listen_together">Samen luisteren</string>
     <string name="listen_together_server_url">Server-URL</string>
     <string name="listen_together_choose_server">Server kiezen</string>
     <string name="listen_together_custom_server">Aangepaste server</string>
@@ -706,16 +706,16 @@
     <string name="listen_together_auto_approval_suggestions_desc">Keur nummervoorstellen van gasten automatisch goed en zet ze in de wachtrij</string>
     <string name="listen_together_sync_volume">Hostvolume synchroniseren</string>
     <string name="listen_together_sync_volume_desc">Gasten nemen het volumeniveau van de host over</string>
-    <string name="listen_together_in_top_bar">Luister Samen in de bovenbalk</string>
-    <string name="listen_together_in_top_bar_desc">Toon Luister Samen in de bovenste appbalk in plaats van in de navigatiebalk</string>
+    <string name="listen_together_in_top_bar">Samen luisteren in de bovenbalk</string>
+    <string name="listen_together_in_top_bar_desc">Samen luisteren tonen in de bovenbalk in plaats van de navigatiebalk</string>
     <string name="listen_together_description">Luister in realtime samen met je vrienden naar muziek. Maak een ruimte aan als host of sluit je aan bij een bestaande ruimte met een code</string>
     <string name="listen_together_background_disconnect_note">LET OP: De verbinding kan worden verbroken als je een ruimte maakt terwijl er geen muziek speelt en vervolgens naar een andere app overschakelt</string>
-    <string name="listen_together_not_configured">Luister Samen is niet ingesteld. Configureer de server-URL in: Luister Samen &gt; Instellingen &gt; Server-URL</string>
+    <string name="listen_together_not_configured">Samen luisteren is niet ingesteld. Stel de server-URL in via: Samen luisteren &gt; Instellingen &gt; Server-URL</string>
     <string name="listen_together_suggestion_received">%1$s stelde %2$s voor</string>
     <string name="listen_together_suggestion_sent">Voorstel naar host verzonden!</string>
     <string name="listen_together_join_request_notification">%1$s wil deelnemen aan de ruimte</string>
-    <string name="listen_together_notification_channel_name">Luister Samen</string>
-    <string name="listen_together_notification_channel_desc">Meldingen voor Luister Samen-gebeurtenissen</string>
+    <string name="listen_together_notification_channel_name">Samen luisteren</string>
+    <string name="listen_together_notification_channel_desc">Meldingen over gebeurtenissen bij Samen luisteren</string>
     <string name="listen_together_room_created">Ruimte gemaakt: %s</string>
     <string name="listen_together_cannot_edit_username_in_room">De gebruikersnaam kan niet worden gewijzigd terwijl je in een ruimte bent</string>
     <string name="waiting_for_approval">Wachten op goedkeuring van de host…</string>
@@ -771,7 +771,7 @@
     <string name="ai_lyrics_translation">AI-vertaling van songteksten</string>
     <string name="ai_translating_lyrics">Songteksten worden vertaald…</string>
     <string name="ai_lyrics_translated">Songteksten vertaald</string>
-    <string name="ai_provider">Provider</string>
+    <string name="ai_provider">Aanbieder</string>
     <string name="ai_base_url">Basis-URL</string>
     <string name="ai_api_key">API-sleutel</string>
     <string name="ai_model">Model</string>
@@ -814,7 +814,7 @@
     <string name="crash_description">Er is een onverwachte fout opgetreden. Deel het crashrapport om ons te helpen het probleem op te lossen</string>
     <string name="crash_share_logs">Logboeken delen</string>
     <string name="crash_share_title">Crashrapport delen</string>
-    <string name="crash_report_subject">Iride-crashrapport</string>
+    <string name="crash_report_subject">StarSound-crashrapport</string>
     <string name="crash_close">Sluiten</string>
     <string name="crash_no_log">Geen crashlogboek beschikbaar</string>
 
@@ -879,7 +879,7 @@
     <string name="clear_recognition_history_confirm">Weet je zeker dat je alle herkenningsgeschiedenis wilt wissen?</string>
     <string name="delete_from_history">Verwijderen uit geschiedenis</string>
     <string name="re_listen">Opnieuw beluisteren</string>
-    <string name="play_on_app">Afspelen in Iride</string>
+    <string name="play_on_app">Afspelen in StarSound</string>
     <string name="qs_tile_music_recognizer">Muziek herkennen</string>
     <string name="recognition_notification_channel_name">Muziekherkenning</string>
     <string name="recognition_notification_channel_desc">Toont een melding tijdens het identificeren van een nummer via snelle instellingen</string>
@@ -887,7 +887,7 @@
     <string name="recognition_notification_processing">Identificeren…</string>
     <string name="recognition_notification_no_match">Geen overeenkomst gevonden</string>
     <string name="recognition_notification_failed">Herkenning mislukt</string>
-    <string name="listen_on_metrolist">Beluisteren in Iride</string>
+    <string name="listen_on_metrolist">Beluisteren in StarSound</string>
 
     <!-- CSV Import Strings -->
     <string name="map_csv_columns">CSV-kolommen koppelen</string>
@@ -921,9 +921,9 @@
     <string name="discord_rpc_preview">Rich Presence-voorbeeld</string>
     <string name="discord_presence">Aanwezigheid</string>
     <string name="discord_connect_description">Meld je aan met Discord om te delen wat je aan het luisteren bent</string>
-    <string name="discord_playing_metrolist">Speelt Iride</string>
-    <string name="discord_watching_metrolist">Kijkt naar Iride</string>
-    <string name="discord_competing_metrolist">Doet mee aan Iride</string>
+    <string name="discord_playing_metrolist">Speelt StarSound</string>
+    <string name="discord_watching_metrolist">Kijkt naar StarSound</string>
+    <string name="discord_competing_metrolist">Doet mee aan StarSound</string>
     <string name="discord_activity_name">Activiteitsnaam</string>
     <string name="discord_activity_name_description">Aangepaste naam voor de activiteit. Laat leeg om de standaardnaam te gebruiken</string>
     <string name="discord_advanced_mode">Geavanceerde modus</string>
@@ -958,7 +958,7 @@
 
     <!-- Credits / About Screen -->
     <string name="credits_lead_developer">Hoofdontwikkelaar</string>
-    <string name="about_creator_role">Maker van Iride</string>
+    <string name="about_creator_role">Maker van StarSound</string>
     <string name="about_release_badge">Eerste release binnenkort</string>
     <string name="credits_special_thanks">Speciale dank</string>
     <string name="credits_collaborator">Medewerker</string>
@@ -976,8 +976,8 @@
     <string name="app_version_info">%1$s • %2$s</string>
     <string name="like_what_i_do">Waardeer je wat ik doe?</string>
     <string name="buy_mo_a_coffee">Trakteer me op een koffie!</string>
-    <string name="community_and_info">Community &amp; Info</string>
-    <string name="metrolist">IRIDE</string>
+    <string name="community_and_info">Community en informatie</string>
+    <string name="metrolist">StarSound</string>
     <string name="wanna_play_favorite_song">Wil je zijn of haar favoriete nummer afspelen?</string>
     <string name="yeah">Ja!</string>
     <string name="stands_with_palestine">Dit project staat achter Palestina 🇵🇸</string>
@@ -1076,12 +1076,12 @@
     <string name="settings_appearance_interface_desc">Tabbladen, startscherm en bibliotheekstandaarden</string>
     <string name="settings_appearance_player_desc">Speler, minispeler en schuifregelaar</string>
     <string name="settings_appearance_lyrics_desc">Weergave, animaties en scrollen</string>
-    <string name="settings_playback_desc">Audiokwaliteit, crossfade en gedrag</string>
+    <string name="settings_playback_desc">Audiokwaliteit, crossfade en afspelen</string>
     <string name="settings_content_desc">Taal, filters en ontdekking</string>
-    <string name="settings_ai_desc">Songtekstvertaling en AI-providers</string>
-    <string name="settings_integrations_desc">Discord, Last.fm en Listen Together</string>
+    <string name="settings_ai_desc">Songteksten vertalen en AI-aanbieders</string>
+    <string name="settings_integrations_desc">Discord, Last.fm en Samen luisteren</string>
     <string name="settings_privacy_desc">Luistergeschiedenis en beveiliging</string>
-    <string name="settings_storage_desc">Downloads, cache en back-up</string>
+    <string name="settings_storage_desc">Beheer downloads, cache en opslagruimte</string>
     <string name="settings_system_desc">Credits, licentie en versie</string>
     <string name="settings_account_desc">Aanmelden, synchronisatie, statistieken en privacy</string>
     <string name="android_auto_settings_desc">Zichtbare secties en afspeellijsten</string>
@@ -1107,7 +1107,7 @@
     <!-- News screen -->
     <string name="compact_top_navigation_bar">Compacte bovenbalk</string>
     <string name="compact_top_navigation_bar_desc">Start en Bibliotheek als tekst links, Zoeken en je profielfoto als pictogrammen rechts. Schakel uit om terug te keren naar de klassieke balk waarin elk tabblad volledig wordt weergegeven</string>
-    <string name="iride_animations">Iride-animaties</string>
+    <string name="iride_animations">StarSound-animaties</string>
     <string name="iride_animations_desc">Typmachine-titels, parallax en overgangen bij het openen. Schakel uit als de app hapert</string>
     <string name="player_auto_hide_top_panel">Terugpaneel automatisch verbergen</string>
     <string name="player_auto_hide_top_panel_desc">Laat het bovenste terug-naar-app-paneel vervagen na 5 s inactiviteit in de uitgeklapte speler. Scroll omlaag om het weer te tonen</string>
@@ -1159,28 +1159,28 @@
     <string name="no_favorite_albums_to_download">Geen favoriete albums om te downloaden</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_welcome_tagline">Music you can feel and see.\nA complete sensory experience — not just sound, but visual emotion.</string>
-    <string name="onboarding_get_started">Get Started</string>
-    <string name="onboarding_notifications_title">Stay Updated</string>
-    <string name="onboarding_notifications_desc">Notifications let you know when music is playing and control the player directly from the lock screen.</string>
-    <string name="onboarding_notifications_enable">Enable Notifications</string>
-    <string name="onboarding_notifications_skip">No Thanks</string>
-    <string name="onboarding_login_title">Connect Your Account</string>
-    <string name="onboarding_login_desc">Sign in with your YouTube account to sync playlists, liked songs and listening history.</string>
-    <string name="onboarding_login_cta">Sign in with YouTube</string>
-    <string name="onboarding_login_skip">Continue Without Account</string>
+    <string name="onboarding_welcome_tagline">Muziek die je voelt en ziet.\nEen complete zintuiglijke ervaring: niet alleen geluid, maar ook beeld.</string>
+    <string name="onboarding_get_started">Aan de slag</string>
+    <string name="onboarding_notifications_title">Blijf op de hoogte</string>
+    <string name="onboarding_notifications_desc">Meldingen laten zien wanneer muziek wordt afgespeeld en laten je de speler vanaf het vergrendelscherm bedienen.</string>
+    <string name="onboarding_notifications_enable">Meldingen inschakelen</string>
+    <string name="onboarding_notifications_skip">Nee, bedankt</string>
+    <string name="onboarding_login_title">Je account koppelen</string>
+    <string name="onboarding_login_desc">Meld je aan met je YouTube-account om afspeellijsten, favoriete nummers en luistergeschiedenis te synchroniseren.</string>
+    <string name="onboarding_login_cta">Aanmelden bij YouTube</string>
+    <string name="onboarding_login_skip">Doorgaan zonder account</string>
 
     <!-- Update announcement interstitial -->
-    <string name="update_interstitial_title">New update ready</string>
-    <string name="update_interstitial_version">Version %1$s</string>
-    <string name="update_interstitial_update_now">Update now</string>
-    <string name="update_interstitial_not_now">Not now</string>
+    <string name="update_interstitial_title">Nieuwe update klaar</string>
+    <string name="update_interstitial_version">Versie %1$s</string>
+    <string name="update_interstitial_update_now">Nu bijwerken</string>
+    <string name="update_interstitial_not_now">Niet nu</string>
     <string name="update_interstitial_enable_install_desc">Android requires a one-time permission to install this update. Enable \"Allow from this source\" on the next screen, then come back.</string>
-    <string name="update_interstitial_enable_install">Allow installation</string>
-    <string name="update_interstitial_preparing">Finishing preparation…</string>
+    <string name="update_interstitial_enable_install">Installatie toestaan</string>
+    <string name="update_interstitial_preparing">Installatie voorbereiden…</string>
 
     <!-- About -->
-    <string name="about_check_updates">Check for updates</string>
+    <string name="about_check_updates">Updates controleren</string>
 
     <!-- Extra keys -->
 <string name="new_player_design">Nieuw speler ontwerp</string>

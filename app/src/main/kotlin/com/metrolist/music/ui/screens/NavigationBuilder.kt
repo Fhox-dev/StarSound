@@ -6,13 +6,16 @@ package com.metrolist.music.ui.screens
 
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
 import com.metrolist.music.ui.component.LocalAnimatedVisibilityScope
 import com.metrolist.music.ui.component.CollectionExpansionPage
@@ -64,6 +67,7 @@ import com.metrolist.music.ui.screens.settings.DarkMode
 import com.metrolist.music.ui.theme.ForceDarkTheme
 import com.metrolist.music.ui.screens.settings.DiscordLoginScreen
 import com.metrolist.music.ui.screens.settings.InterfaceSettings
+import com.metrolist.music.ui.screens.settings.INTERFACE_SETTINGS_ROUTE
 import com.metrolist.music.ui.screens.settings.PlayerSettings
 import com.metrolist.music.ui.screens.settings.MyAccountScreen
 import com.metrolist.music.ui.screens.settings.NotesScreen
@@ -83,23 +87,27 @@ import com.metrolist.music.ui.screens.IrideScreen
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import kotlinx.coroutines.delay
+import com.metrolist.music.viewmodels.HomeViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 fun NavGraphBuilder.NavigationBuilder(
     navController: NavHostController,
     scrollBehavior: TopAppBarScrollBehavior,
-    latestVersionName: String,
     activity: Activity,
     snackbarHostState: SnackbarHostState,
+    libraryFilter: MutableState<Boolean>,
+    homeViewModel: HomeViewModel,
 ) {
     portraitComposable("onboarding") {
-        OnboardingScreen(navController = navController)
+        OnboardingScreen(navController = navController, homeViewModel = homeViewModel)
     }
 
     portraitComposable(Screens.Home.route) {
-        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
-            HomeScreen(navController = navController, snackbarHostState = snackbarHostState)
-        }
+        HomeScreen(
+            navController = navController,
+            snackbarHostState = snackbarHostState,
+            viewModel = homeViewModel,
+        )
     }
 
     portraitComposable(
@@ -125,7 +133,7 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(Screens.Library.route) {
-        LibraryScreen(navController)
+        LibraryScreen(navController, libraryFilter = libraryFilter)
     }
 
     portraitComposable(Screens.ListenTogether.route) {
@@ -211,10 +219,13 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(
-        route = "album/{albumId}",
-        arguments = listOf(navArgument("albumId") { type = NavType.StringType })
-    ) {
-        AlbumScreen(navController)
+        route = "album/{albumId}?offline={offline}",
+        arguments = listOf(
+            navArgument("albumId") { type = NavType.StringType },
+            navArgument("offline") { type = NavType.BoolType; defaultValue = false },
+        )
+    ) { backStackEntry ->
+        AlbumScreen(navController, isOffline = backStackEntry.arguments?.getBoolean("offline") == true)
     }
 
     portraitComposable(
@@ -298,10 +309,13 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(
-        route = "online_playlist/{playlistId}",
-        arguments = listOf(navArgument("playlistId") { type = NavType.StringType })
-    ) {
-        OnlinePlaylistScreen(navController)
+        route = "online_playlist/{playlistId}?offline={offline}",
+        arguments = listOf(
+            navArgument("playlistId") { type = NavType.StringType },
+            navArgument("offline") { type = NavType.BoolType; defaultValue = false },
+        )
+    ) { backStackEntry ->
+        OnlinePlaylistScreen(navController, isOffline = backStackEntry.arguments?.getBoolean("offline") == true)
     }
 
     portraitComposable(
@@ -312,29 +326,29 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(
-        route = "local_playlist/{playlistId}",
-        arguments = listOf(navArgument("playlistId") { type = NavType.StringType })
+        route = "local_playlist/{playlistId}?offline={offline}",
+        arguments = listOf(
+            navArgument("playlistId") { type = NavType.StringType },
+            navArgument("offline") { type = NavType.BoolType; defaultValue = false },
+        )
     ) { backStackEntry ->
         val market = ChartPlaylistIdentity.market(backStackEntry.arguments?.getString("playlistId").orEmpty())
         if (market == null) {
-            LocalPlaylistScreen(navController)
+            LocalPlaylistScreen(navController, isOffline = backStackEntry.arguments?.getBoolean("offline") == true)
         } else {
-            LaunchedEffect(backStackEntry.id) {
-                if (navController.currentBackStackEntry == backStackEntry) {
-                    navController.navigate("new_releases_chart/${market.code}") {
-                        popUpTo(backStackEntry.destination.id) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
-            }
+            // Keep the same back-stack entry that owns the selected playlist artwork.
+            DailyChartScreen(navController, englishTitle = true)
         }
     }
 
     portraitComposable(
-        route = "auto_playlist/{playlist}",
-        arguments = listOf(navArgument("playlist") { type = NavType.StringType })
-    ) {
-        AutoPlaylistScreen(navController)
+        route = "auto_playlist/{playlist}?offline={offline}",
+        arguments = listOf(
+            navArgument("playlist") { type = NavType.StringType },
+            navArgument("offline") { type = NavType.BoolType; defaultValue = false },
+        )
+    ) { backStackEntry ->
+        AutoPlaylistScreen(navController, isOffline = backStackEntry.arguments?.getBoolean("offline") == true)
     }
 
     portraitComposable(
@@ -362,11 +376,20 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable("settings") {
-        SettingsScreen(navController, latestVersionName, activity, snackbarHostState)
+        SettingsScreen(navController)
     }
 
     portraitComposable("settings/my_account") {
         MyAccountScreen(navController)
+    }
+
+    portraitComposable(ACCOUNT_SIGN_IN_ROUTE) {
+        OnboardingAccountPage(
+            onContinue = { navController.popBackStack() },
+            enabled = true,
+            saveFailed = false,
+            modifier = Modifier.safeDrawingPadding(),
+        )
     }
 
     portraitComposable("music_import") {
@@ -377,7 +400,7 @@ fun NavGraphBuilder.NavigationBuilder(
         AppleMusicImportScreen(navController)
     }
 
-    portraitComposable("settings/interface") {
+    portraitComposable(INTERFACE_SETTINGS_ROUTE) {
         InterfaceSettings(navController, activity)
     }
 
@@ -439,6 +462,10 @@ fun NavGraphBuilder.NavigationBuilder(
 
     portraitComposable("settings/about") {
         AboutScreen(navController)
+    }
+
+    portraitComposable(IrideMonthlyDropRoute) {
+        IrideMonthlyDropScreen(navController)
     }
 
     portraitComposable("settings/equalizer") {

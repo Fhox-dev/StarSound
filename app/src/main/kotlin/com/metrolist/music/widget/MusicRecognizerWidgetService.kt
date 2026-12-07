@@ -20,6 +20,7 @@ import android.graphics.Shader
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import com.metrolist.music.utils.OfflineArtwork
 import coil3.ImageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
@@ -68,7 +69,7 @@ class MusicRecognizerWidgetService : Service() {
     private var pulseJob: Job? = null
 
     private val imageLoader by lazy {
-        ImageLoader.Builder(this).crossfade(false).build()
+        OfflineArtwork.configure(ImageLoader.Builder(this), this).crossfade(false).build()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

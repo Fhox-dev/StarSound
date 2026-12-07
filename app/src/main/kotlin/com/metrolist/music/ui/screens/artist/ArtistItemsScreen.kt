@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -30,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -56,6 +54,7 @@ import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageLayout
 import com.metrolist.music.ui.component.LibrarySortRow
 import com.metrolist.music.ui.component.SongMenuIconButton
+import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.IrideFolio
 import com.metrolist.music.ui.component.YouTubeGridItem
@@ -63,7 +62,8 @@ import com.metrolist.music.ui.component.YouTubeListItem
 import com.metrolist.music.ui.component.shimmer.GridItemPlaceHolder
 import com.metrolist.music.ui.component.shimmer.ListItemPlaceHolder
 import com.metrolist.music.ui.component.shimmer.ShimmerHost
-import com.metrolist.music.ui.menu.YouTubeAlbumMenu
+import com.metrolist.music.db.entities.toAlbumEntity
+import com.metrolist.music.ui.menu.AlbumMenu
 import com.metrolist.music.ui.menu.YouTubeArtistMenu
 import com.metrolist.music.ui.menu.YouTubePlaylistMenu
 import com.metrolist.music.ui.menu.YouTubeSongMenu
@@ -229,8 +229,9 @@ fun ArtistItemsScreen(
                                             }
 
                                             is AlbumItem -> {
-                                                YouTubeAlbumMenu(
-                                                    albumItem = item,
+                                                AlbumMenu(
+                                                    originalAlbum = item.toAlbumEntity(),
+                                                    loadOnlineTracks = true,
                                                     navController = navController,
                                                     onDismiss = menuState::dismiss,
                                                 )
@@ -270,10 +271,7 @@ fun ArtistItemsScreen(
                                     }
                                 }
                             ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.more_vert),
-                                    contentDescription = null,
-                                )
+                                TrackOverflowIcon()
                             }
                         },
                         modifier =
@@ -426,8 +424,9 @@ fun ArtistItemsScreen(
                                                 }
 
                                                 is AlbumItem -> {
-                                                    YouTubeAlbumMenu(
-                                                        albumItem = item,
+                                                    AlbumMenu(
+                                                        originalAlbum = item.toAlbumEntity(),
+                                                        loadOnlineTracks = true,
                                                         navController = navController,
                                                         onDismiss = menuState::dismiss,
                                                     )

@@ -13,10 +13,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.metrolist.music.R
@@ -26,6 +29,7 @@ import com.metrolist.music.R
 internal fun IrideFolioPlayerPanel(
     expansion: Float,
     opacity: Float,
+    revealOnPageTap: Boolean,
     bottomInset: Dp,
     onReveal: () -> Unit,
     transportHeight: Dp,
@@ -54,6 +58,13 @@ internal fun IrideFolioPlayerPanel(
                 .graphicsLayer { alpha = opacity }
                 .clip(panelShape)
                 .background(Color.Black.copy(alpha = expansion))
+                .then(if (opacity > 0f) Modifier.pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent(PointerEventPass.Main).changes.forEach { it.consume() }
+                        }
+                    }
+                } else Modifier)
                 .padding(horizontal = IrideFolio.PlayerDisplayInset * expansion)
                 .padding(bottom = bottomInset * expansion)
         ) {
@@ -73,12 +84,21 @@ internal fun IrideFolioPlayerPanel(
         if (opacity < 0.5f)
             Box(
                 Modifier.matchParentSize()
-                    .semantics { contentDescription = controlsLabel }
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onReveal,
-                    )
+                    .semantics {
+                        contentDescription = controlsLabel
+                        if (revealOnPageTap) onClick {
+                            onReveal()
+                            true
+                        }
+                    }
+                    .then(
+                        if (revealOnPageTap) Modifier
+                        else Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onReveal,
+                        ),
+                    ),
             )
     }
 }

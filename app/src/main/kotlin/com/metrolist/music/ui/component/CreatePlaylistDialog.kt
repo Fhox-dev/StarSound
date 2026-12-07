@@ -4,10 +4,14 @@
  */
 package com.metrolist.music.ui.component
 
-import android.widget.Toast
+import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -32,6 +36,14 @@ fun CreatePlaylistDialog(
     val draftKey = rememberSaveable { UUID.randomUUID().toString() }
     val viewModel = hiltViewModel<PlaylistCreationViewModel>()
     val draft by viewModel.state.collectAsStateWithLifecycle()
+    val deviceSongs by viewModel.deviceSongs.collectAsStateWithLifecycle(emptyList())
+    val audioContract = remember {
+        object : ActivityResultContracts.OpenMultipleDocuments() {
+            override fun createIntent(context: Context, input: Array<String>): Intent =
+                super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+        }
+    }
+    val audioPicker = rememberLauncherForActivityResult(audioContract, viewModel::importDeviceSongs)
     val context = LocalContext.current
     val defaultName = stringResource(R.string.playlist_draft_title)
 
@@ -59,14 +71,16 @@ fun CreatePlaylistDialog(
     IrideFolioEditorDialog(onDismiss = ::dismiss, dismissEnabled = !draft.saving) {
         IrideFolioPlaylistComposer(
             draft = draft,
-            onDismiss = ::dismiss,
+            deviceSongs = deviceSongs,
             onNameChange = viewModel::setName,
             onQueryChange = viewModel::setQuery,
-            onSelectionChange = viewModel::showSelection,
+            onSectionChange = viewModel::showSection,
+            onImport = { audioPicker.launch(arrayOf("audio/*")) },
             onToggleSong = viewModel::toggle,
-            onRefresh = viewModel::refresh,
             onRetrySeeds = ::initialize,
             onCreate = { viewModel.create(allowSyncing, defaultName) },
+            playlistId = targetPlaylist?.browseId ?: targetPlaylist?.id,
+            playlistThumbnailUrl = targetPlaylist?.thumbnailUrl,
         )
     }
 }

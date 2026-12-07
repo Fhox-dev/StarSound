@@ -359,9 +359,7 @@ object YouTube {
 
             return@runCatching AlbumPage(
                 album = albumItem,
-                songs = if (withSongs) albumSongs(
-                    playlistId, albumItem
-                ).getOrThrow() else emptyList(),
+                songs = if (withSongs) albumSongs(playlistId, albumItem).getOrThrow() else emptyList(),
                 otherVersions = shelves.first,
                 similarAlbums = shelves.second,
             )
@@ -397,19 +395,7 @@ object YouTube {
             )
         }
         val songs = AlbumPage.getPlaylistSongs(response, albumItem).toMutableList()
-        fun playlistContinuation(page: BrowseResponse): String? {
-            val sections = (page.contents?.singleColumnBrowseResultsRenderer?.tabs
-                ?: page.contents?.twoColumnBrowseResultsRenderer?.tabs)
-                ?.flatMap { it?.tabRenderer?.content?.sectionListRenderer?.contents.orEmpty() }
-                .orEmpty() + page.contents?.twoColumnBrowseResultsRenderer
-                ?.secondaryContents?.sectionListRenderer?.contents.orEmpty() +
-                page.contents?.sectionListRenderer?.contents.orEmpty()
-            return sections.firstNotNullOfOrNull { section ->
-                section.musicPlaylistShelfRenderer?.continuations?.getContinuation()
-                    ?: section.musicShelfRenderer?.continuations?.getContinuation()
-            }
-        }
-        var continuation = playlistContinuation(response)
+        var continuation = AlbumPage.getPlaylistContinuation(response)
         val seenContinuations = mutableSetOf<String>()
         var requestCount = 0
         val maxRequests = 50
@@ -423,9 +409,16 @@ object YouTube {
                 client = WEB_REMIX,
                 continuation = continuation,
             ).body<BrowseResponse>()
-            songs += response.onResponseReceivedActions?.firstOrNull()?.appendContinuationItemsAction?.continuationItems?.getItems()?.mapNotNull {
+            val nextSongs = response.onResponseReceivedActions?.firstOrNull()?.appendContinuationItemsAction?.continuationItems?.getItems()?.mapNotNull {
                 AlbumPage.getSong(it, album)
             }.orEmpty()
+            val prefixOverlap = songs.size.takeIf { it <= nextSongs.size &&
+                songs.map { song -> song.id } == nextSongs.take(songs.size).map { song -> song.id }
+            } ?: 0
+            val pageOverlap = (minOf(songs.size, nextSongs.size) downTo 1).firstOrNull { count ->
+                songs.takeLast(count).map { song -> song.id } == nextSongs.take(count).map { song -> song.id }
+            } ?: 0
+            songs += nextSongs.drop(maxOf(prefixOverlap, pageOverlap))
             continuation = response.continuationContents?.musicPlaylistShelfContinuation?.continuations?.getContinuation()
         }
         songs

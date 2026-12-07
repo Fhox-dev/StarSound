@@ -1,0 +1,16 @@
+<resources>
+    <string name="account_sync_title">Servizi e priorit&#224;</string>
+    <string name="account_sync_priority_hint">Trascina le schede per cambiare ordine. La priorit&#224; automatica resta attiva finch&#233; non le riordini.</string>
+    <string name="account_sync_primary">Priorità 1</string>
+    <string name="account_sync_secondary">Priorità 2</string>
+    <string name="account_sync_automatic">Priorità automatica</string>
+    <string name="account_sync_spotify">Spotify</string>
+    <string name="account_sync_youtube">YouTube Music</string>
+    <string name="account_sync_spotify_connected">Aggiorna preferiti</string>
+    <string name="account_sync_spotify_login">Collega</string>
+    <string name="account_sync_youtube_connected">Sincronizza libreria</string>
+    <string name="account_sync_youtube_login">Accedi</string>
+    <string name="sync_spotify_account">Sincronizza account Spotify</string>
+    <string name="account_sync_reorder">Riordina account</string>
+    <string name="account_signed_in">Accesso eseguito</string>
+</resources>

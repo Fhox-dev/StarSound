@@ -5,6 +5,8 @@
 
 package com.metrolist.music.lyrics
 
+import com.metrolist.innertube.respectOfflineMode
+
 import android.content.Context
 import com.atilika.kuromoji.dict.CharacterDefinitions
 import com.atilika.kuromoji.dict.ConnectionCosts
@@ -61,7 +63,7 @@ object JapaneseDictManager {
     @Volatile
     private var appContext: Context? = null
 
-    private val httpClient = OkHttpClient()
+    private val httpClient = OkHttpClient.Builder().respectOfflineMode().build()
 
     private val availabilityCache = AtomicBoolean(false)
     private val availabilityChecked = AtomicBoolean(false)

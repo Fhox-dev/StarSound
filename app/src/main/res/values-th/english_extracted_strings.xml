@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="connected_users_count">
+        <item quantity="other">ผู้ใช้ที่เชื่อมต่อ %1$d คน</item>
+    </plurals>
+    <string name="top_playlist_with_count">เพลงที่ฟังบ่อย %1$d รายการ</string>
+    <string name="alarm_disabled_at">%1$s (ปิดใช้งาน)</string>
+    <string name="music_import_coming_soon">%1$s · เร็ว ๆ นี้</string>
+    <string name="ai_translation_label">การแปล:</string>
+    <string name="ai_transcription_label">การถอดเสียง:</string>
+    <string name="ai_deepl_api_key">คีย์ API ของ DeepL</string>
+    <string name="reverie_brand_title">StarSound / %1$s</string>
+    <string name="generating_image_please_wait">กำลังสร้างภาพ…\nโปรดรอสักครู่</string>
+    <string name="join_request_denied_reason">คำขอเข้าร่วมถูกปฏิเสธ: %1$s</string>
+    <string name="listen_together_removed_by_host">โฮสต์นำคุณออกจากห้องแล้ว</string>
+    <string name="listen_together_rejected_by_host">โฮสต์ปฏิเสธคำขอเข้าร่วม</string>
+    <string name="listen_together_invite_link">ลิงก์เชิญฟังเพลงร่วมกัน</string>
+    <string name="ai_no_compatible_gemini_model">ไม่มีโมเดล Gemini ที่รองรับ</string>
+    <string name="clipboard_lyrics_image">ภาพเนื้อเพลง</string>
+    <string name="clipboard_debug_info">ข้อมูลการแก้ปัญหา</string>
+    <string name="clipboard_iride_log">บันทึก StarSound</string>
+</resources>

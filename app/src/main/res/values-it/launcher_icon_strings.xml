@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_icon_title">Icona dell’app</string>
+    <string name="launcher_icon_black">Nero</string>
+    <string name="launcher_icon_white">Bianco, icona nera</string>
+    <string name="launcher_icon_original_variant">Stella originale, %1$s</string>
+    <string name="launcher_icon_error">Impossibile cambiare l’icona dell’app.</string>
+    <string name="launcher_icon_silver">Grigio sfumato</string>
+    <string name="launcher_icon_graphite">Grigio</string>
+    <string name="launcher_icon_orange">Arancione</string>
+    <string name="launcher_icon_coral">Pesca</string>
+    <string name="launcher_icon_lilac">Viola scuro</string>
+    <string name="launcher_icon_blue">Blu</string>
+    <string name="launcher_icon_sage">Salvia</string>
+</resources>

@@ -1,0 +1,18 @@
+<resources>
+    <string name="account_sync_title">Services &amp; priority</string>
+    <string name="account_sync_priority_hint">Drag service cards to change order. Automatic priority stays active until you reorder them.</string>
+    <string name="account_sync_primary">Priority 1</string>
+    <string name="account_sync_secondary">Priority 2</string>
+    <string name="account_sync_automatic">Automatic priority</string>
+    <string name="account_sync_spotify">Spotify</string>
+    <string name="account_sync_youtube">YouTube Music</string>
+    <string name="account_sync_spotify_connected">Refresh favorites</string>
+    <string name="account_sync_spotify_login">Connect</string>
+    <string name="account_sync_youtube_connected">Sync library</string>
+    <string name="account_sync_youtube_login">Sign in</string>
+    <string name="sync_spotify_account">Sync Spotify account</string>
+    <string name="account_sync_reorder">Reorder account</string>
+    <string name="account_signed_in">Signed in</string>
+    <string name="library_sync_in_progress">Sync in progress</string>
+    <string name="playlist_data_from_youtube_music">Data from YouTube Music</string>
+</resources>

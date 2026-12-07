@@ -44,6 +44,7 @@ import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.IrideFolio
 import com.metrolist.music.ui.component.IrideFolioFrostedButton
 import com.metrolist.music.ui.component.irideFolioPlayerArtworkRequest
+import com.metrolist.music.ui.component.rememberLightweightFolioMode
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.rememberReducedMotion
@@ -60,6 +61,9 @@ internal fun IrideMp3Video(
     fullscreen: Boolean,
     onToggleControls: () -> Unit,
     morphing: Boolean,
+    usePlayerBackground: Boolean = false,
+    onLandscapeChanged: (Boolean) -> Unit = {},
+    perceivedCenterOffset: Float = 0f,
 ) {
     val connection = LocalPlayerConnection.current ?: return
     val video = connection.videoPlayback
@@ -70,6 +74,8 @@ internal fun IrideMp3Video(
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val surfaceVisible = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
     val reducedMotion = rememberReducedMotion()
+    val lightweightMode by rememberLightweightFolioMode()
+    val simplifiedMotion = reducedMotion || lightweightMode
     val context = LocalContext.current
     val activity = remember(context) { context.videoActivity() }
     var enlarged by remember(metadata.id, active) { mutableStateOf(false) }
@@ -81,6 +87,7 @@ internal fun IrideMp3Video(
     val currentSeek by rememberUpdatedState(onSeek)
     val currentGuest by rememberUpdatedState(isGuest)
     val latestToggleControls by rememberUpdatedState(onToggleControls)
+    val latestLandscapeChanged by rememberUpdatedState(onLandscapeChanged)
     var surfaceRotation by remember { mutableIntStateOf(0) }
     val canZoom = state.isVideo && surfaceVisible && !morphing &&
         VideoZoomPolicy.isAllowed(aspect, surfaceRotation)
@@ -90,7 +97,7 @@ internal fun IrideMp3Video(
     val animatedRotation by
         animateFloatAsState(
             surfaceRotation.toFloat(),
-            if (reducedMotion) snap() else tween(IrideMotion.Medium),
+            if (simplifiedMotion) snap() else tween(IrideMotion.Medium),
             label = "videoSurfaceRotation",
         )
     DisposableEffect(activity) {
@@ -103,10 +110,14 @@ internal fun IrideMp3Video(
             object : OrientationEventListener(context) {
                 override fun onOrientationChanged(orientation: Int) {
                     surfaceRotation = rotationPolicy.onOrientation(orientation)
+                    latestLandscapeChanged(kotlin.math.abs(surfaceRotation % 180) == 90)
                 }
             }
         if (surfaceVisible && listener.canDetectOrientation()) listener.enable()
         onDispose { listener.disable() }
+    }
+    DisposableEffect(Unit) {
+        onDispose { latestLandscapeChanged(false) }
     }
     DisposableEffect(active) {
         val listener =
@@ -155,7 +166,9 @@ internal fun IrideMp3Video(
         }
     }
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(Color.Black).clipToBounds(),
+        Modifier.fillMaxSize()
+            .then(if (usePlayerBackground) Modifier else Modifier.background(Color.Black))
+            .clipToBounds(),
         contentAlignment = Alignment.Center,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -172,14 +185,14 @@ internal fun IrideMp3Video(
             val scale by
                 animateFloatAsState(
                     if (enlarged && canZoom) VideoZoomPolicy.EnlargedScale else 1f,
-                    if (reducedMotion) snap()
+                    if (simplifiedMotion) snap()
                     else tween(IrideMotion.Medium, easing = IrideMotion.EaseOutQuart),
                     label = "videoZoom",
                 )
             // The crop follows the same animated scale as the film instead of jumping first.
             val frameWidth = minOf(maxWidth, fitWidth * scale)
             val frameHeight = minOf(maxHeight, fitHeight * scale)
-            if (!state.isVideo)
+            if (!state.isVideo && !usePlayerBackground)
                 AsyncImage(
                     model = irideFolioPlayerArtworkRequest(context, metadata.thumbnailUrl),
                     contentDescription = null,
@@ -189,6 +202,7 @@ internal fun IrideMp3Video(
             if (state.isVideo) {
                 Box(
                     Modifier.size(frameWidth, frameHeight)
+                        .offset(y = -maxHeight * perceivedCenterOffset)
                         .clip(FolioShape(IrideFolio.PlayerPanelCornerRadius)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -248,7 +262,7 @@ internal fun IrideMp3Video(
         seekFeedback?.let { seconds ->
             key(seekFeedbackKey) {
                 val motion = remember { Animatable(0f) }
-                LaunchedEffect(Unit) { if (!reducedMotion) motion.animateTo(1f, tween(700)) }
+                LaunchedEffect(Unit) { if (!simplifiedMotion) motion.animateTo(1f, tween(700)) }
                 val direction = if (seconds < 0) -1f else 1f
                 Row(
                     Modifier.align(if (seconds < 0) Alignment.CenterStart else Alignment.CenterEnd)
@@ -258,12 +272,12 @@ internal fun IrideMp3Video(
                         .padding(horizontal = maxOf(48.dp, maxWidth * 0.16f))
                         .graphicsLayer {
                             alpha =
-                                if (reducedMotion) 1f
+                                if (simplifiedMotion) 1f
                                 else
                                     minOf(motion.value / 0.15f, (1f - motion.value) / 0.2f)
                                         .coerceIn(0f, 1f)
                             translationX =
-                                if (reducedMotion) 0f else direction * motion.value * 18.dp.toPx()
+                                if (simplifiedMotion) 0f else direction * motion.value * 18.dp.toPx()
                         }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -284,14 +298,14 @@ internal fun IrideMp3Video(
                                 modifier =
                                     Modifier.size(14.dp).graphicsLayer {
                                         alpha =
-                                            if (reducedMotion) 1f
+                                            if (simplifiedMotion) 1f
                                             else
                                                 ((motion.value - index * 0.14f) * 3f).coerceIn(
                                                     0f,
                                                     1f,
                                                 )
                                         translationX =
-                                            if (reducedMotion) 0f
+                                            if (simplifiedMotion) 0f
                                             else (1f - motion.value) * -6.dp.toPx()
                                     },
                             )

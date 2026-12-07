@@ -22,6 +22,8 @@ class YouTubePlaylistQueue(
     override val preloadItem: MediaMetadata? = null,
 ) : Queue {
     override val sourceRoute: String = "online_playlist/$playlistId"
+    override val initialItemsAreManualQueueItems: Boolean = true
+    override val pagedItemsAreManualQueueItems: Boolean = true
     private var continuation: String? = initialContinuation
     private var retryCount = 0
     private val maxRetries = 3

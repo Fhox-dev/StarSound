@@ -16,6 +16,7 @@ class ListQueue(
     override val sourceRoute: String? = null,
 ) : Queue {
     override val preloadItem: MediaMetadata? = null
+    override val initialItemsAreManualQueueItems: Boolean = true
 
     override suspend fun getInitialStatus() = Queue.Status(title, items, startIndex, position)
 

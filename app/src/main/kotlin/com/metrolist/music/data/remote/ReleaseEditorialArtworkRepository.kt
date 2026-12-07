@@ -1,9 +1,10 @@
 package com.metrolist.music.data.remote
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import com.metrolist.music.data.remote.ArtistArtworkParser.text
 import com.metrolist.music.utils.ArtistNameMatcher
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.head
@@ -46,7 +47,7 @@ data class ReleaseHeroArtwork(
 class ReleaseEditorialArtworkRepository @Inject constructor(
     private val artistArtworkRepository: ArtistArtworkRepository,
 ) {
-    private val client = HttpClient(OkHttp) {
+    private val client = HttpClient(OfflineAwareOkHttp) {
         install(HttpTimeout) {
             requestTimeoutMillis = 8_000
             connectTimeoutMillis = 4_000

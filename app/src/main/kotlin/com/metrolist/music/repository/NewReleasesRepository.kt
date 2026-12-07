@@ -1,5 +1,7 @@
 package com.metrolist.music.repository
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import android.content.Context
 import android.util.AtomicFile
 import com.metrolist.innertube.YouTube
@@ -11,6 +13,7 @@ import com.metrolist.innertube.models.YTItem
 import com.metrolist.innertube.pages.HomePage
 import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.ContentCountryKey
+import com.metrolist.music.constants.EnableITunesCatalogKey
 import com.metrolist.music.constants.LastMoodChipTitleKey
 import com.metrolist.music.data.remote.AppleMusicRequestThrottle
 import com.metrolist.music.data.remote.ChartMarket
@@ -30,7 +33,6 @@ import com.metrolist.music.utils.HomeFeedSnapshotStore
 import com.metrolist.music.viewmodels.HomeCache
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -111,7 +113,7 @@ class NewReleasesRepository @Inject constructor(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val directory = File(context.filesDir, "new_releases")
-    private val client = HttpClient(OkHttp) {
+    private val client = HttpClient(OfflineAwareOkHttp) {
         install(HttpTimeout) {
             requestTimeoutMillis = 12_000
             connectTimeoutMillis = 5_000
@@ -646,7 +648,8 @@ class NewReleasesRepository @Inject constructor(
         }.map { release ->
             if (release.isTrack || release.kind == com.metrolist.music.discovery.NewReleaseKind.SINGLE) release else {
                 val saved = resolved[release.id]
-                if (saved != null && !stale(saved.checkedAt, 14 * DAY, System.currentTimeMillis()) && matches(release, saved.target) &&
+                if (saved != null && !saved.target.id.startsWith("itunes:") &&
+                    !stale(saved.checkedAt, 14 * DAY, System.currentTimeMillis()) && matches(release, saved.target) &&
                     (!hideExplicit || !saved.target.explicit)) {
                     resolved[release.id] = saved
                     release.copy(playable = true, trackCount = saved.release.trackCount ?: release.trackCount)
@@ -684,20 +687,31 @@ class NewReleasesRepository @Inject constructor(
             val now = System.currentTimeMillis()
             val file = targetFile(release.id)
             val saved = resolved[release.id] ?: read<CachedReleaseTarget>(file)
-            val hide = context.dataStore.data.first()[HideExplicitKey] ?: false
+            val preferences = context.dataStore.data.first()
+            val hide = preferences[HideExplicitKey] == true
+            val catalogId = catalogAlbumId(release).takeIf { preferences[EnableITunesCatalogKey] == true }
             if (hide && release.explicit) return@withLock null
-            if (saved != null && !stale(saved.checkedAt, 14 * DAY, now) && (!hide || !saved.target.explicit) && matches(release, saved.target)) {
+            if (saved != null && (!saved.target.id.startsWith("itunes:") || saved.target.id == catalogId) &&
+                !stale(saved.checkedAt, 14 * DAY, now) && (!hide || !saved.target.explicit) && matches(release, saved.target)
+            ) {
                 resolved[release.id] = saved
                 return@withLock saved.target
             }
             try {
-                val candidates = withTimeout(18_000) {
-                    YouTube.search("${release.artistName} ${release.title}", if (release.isTrack)
+                val target = withTimeout(18_000) {
+                    val candidates = YouTube.search("${release.artistName} ${release.title}", if (release.isTrack)
                         YouTube.SearchFilter.FILTER_SONG else YouTube.SearchFilter.FILTER_ALBUM)
                         .getOrThrow().items.filter { !hide || !it.explicit }
+                    if (release.isTrack) {
+                        NewReleaseCatalog.songMatch(release, candidates.filterIsInstance<SongItem>())
+                    } else {
+                        NewReleaseCatalog.albumMatch(release, candidates.filterIsInstance<AlbumItem>())
+                            ?: catalogId?.let { id ->
+                                val album = YouTube.album(id, withSongs = false).getOrThrow().album
+                                album.takeIf { matches(release, it) && (!hide || !it.explicit) }
+                            }
+                    }
                 }
-                val target = if (release.isTrack) NewReleaseCatalog.songMatch(release, candidates.filterIsInstance<SongItem>())
-                    else NewReleaseCatalog.albumMatch(release, candidates.filterIsInstance<AlbumItem>())
                 if (target != null) {
                     val cached = CachedReleaseTarget(release, target, now)
                     resolved[release.id] = cached
@@ -734,8 +748,16 @@ class NewReleasesRepository @Inject constructor(
 
     private fun matches(release: NewRelease, item: YTItem): Boolean = when (item) {
         is SongItem -> release.isTrack && NewReleaseCatalog.songMatch(release, listOf(item)) != null
-        is AlbumItem -> !release.isTrack && NewReleaseCatalog.albumMatch(release, listOf(item)) != null
+        is AlbumItem -> !release.isTrack &&
+            (!item.id.startsWith("itunes:") || item.id == catalogAlbumId(release)) &&
+            NewReleaseCatalog.albumMatch(release, listOf(item)) != null
         else -> false
+    }
+
+    private fun catalogAlbumId(release: NewRelease): String? {
+        if (release.isTrack || !release.country.matches(Regex("[a-z]{2}"))) return null
+        val collectionId = release.collectionId ?: release.id.removePrefix("apple:album:")
+        return collectionId.takeIf { it.matches(Regex("[0-9]+")) }?.let { "itunes:${release.country}:$it" }
     }
 
     private fun storefront(): String {

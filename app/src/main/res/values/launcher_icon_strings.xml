@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launcher_icon_title">App icon</string>
+    <string name="launcher_icon_black">Black</string>
+    <string name="launcher_icon_white">White, black icon</string>
+    <string name="launcher_icon_original_variant">Original star, %1$s</string>
+    <string name="launcher_icon_error">Could not change the app icon.</string>
+    <string name="launcher_icon_silver">Gradient gray</string>
+    <string name="launcher_icon_graphite">Gray</string>
+    <string name="launcher_icon_orange">Orange</string>
+    <string name="launcher_icon_coral">Peach</string>
+    <string name="launcher_icon_lilac">Deep purple</string>
+    <string name="launcher_icon_blue">Blue</string>
+    <string name="launcher_icon_sage">Sage</string>
+</resources>

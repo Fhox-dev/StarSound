@@ -9,7 +9,9 @@ import androidx.compose.foundation.shape.CircleShape
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -18,7 +20,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -36,6 +37,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.tappableElement
@@ -44,7 +46,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import sv.lib.squircleshape.SquircleShape
 import com.metrolist.music.ui.theme.FolioShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
@@ -76,11 +77,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -90,6 +91,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -103,7 +105,6 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.metrolist.music.LocalDatabase
 import com.metrolist.music.LocalListenTogetherManager
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
@@ -115,11 +116,13 @@ import com.metrolist.music.listentogether.ListenTogetherManager
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.playback.CastConnectionHandler
 import com.metrolist.music.playback.PlayerConnection
+import com.metrolist.music.ui.player.PlaybackErrorIndicator
 import com.metrolist.music.ui.player.irideReportRect
 import com.metrolist.music.ui.screens.Screens
 import com.metrolist.music.ui.screens.settings.DarkMode
 import com.metrolist.music.ui.theme.PlayerColorExtractor
 import com.metrolist.music.ui.utils.resize
+import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.valentinilk.shimmer.shimmer
@@ -127,12 +130,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.border
 
 // Shared with BottomSheetPlayer's curtain collapsedContent (Player.kt) — the New Iride UI curtain
 // shows this same "no track yet" placeholder instead of ever falling back to this classic pill.
-internal val PlaceholderMediaMetadata = MediaMetadata(
+@Composable
+internal fun placeholderMediaMetadata() = MediaMetadata(
     id = "",
-    title = "Tap a track to start listening",
+    title = stringResource(R.string.tap_track_to_start),
     artists = emptyList(),
     duration = 0,
 )
@@ -153,18 +158,31 @@ internal val IrideMiniPlayerCoverRadius = IrideFolio.ControlsCornerRadius -
 internal val IrideMiniPlayerNavigationSpacing = 0.dp
 
 @Composable
-internal fun irideBottomDockEdgeInset(): Dp {
+internal fun irideBottomDockHorizontalInset(): Dp {
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
-    val bars = WindowInsets.systemBars
-    val buttons = WindowInsets.tappableElement
+    val safeDrawing = WindowInsets.safeDrawing
     return with(density) {
-        // Gesture navigation can share its empty inset with a floating surface. Button navigation
-        // and side bars still need clearance; all three edges use the same physical distance.
         maxOf(
             IrideFolio.HorizontalPadding.roundToPx(),
-            bars.getLeft(density, direction),
-            bars.getRight(density, direction),
+            safeDrawing.getLeft(density, direction),
+            safeDrawing.getRight(density, direction),
+        ).toDp()
+    }
+}
+
+@Composable
+internal fun irideBottomDockBottomInset(): Dp {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val safeDrawing = WindowInsets.safeDrawing
+    val buttons = WindowInsets.tappableElement
+    return with(density) {
+        maxOf(
+            IrideFolio.HorizontalPadding.roundToPx(),
+            safeDrawing.getLeft(density, direction),
+            safeDrawing.getRight(density, direction),
+            safeDrawing.getBottom(density),
             buttons.getBottom(density),
         ).toDp()
     }
@@ -172,17 +190,19 @@ internal fun irideBottomDockEdgeInset(): Dp {
 
 internal fun Modifier.irideBottomDockBounds(): Modifier = composed {
     fillMaxWidth()
-        .padding(horizontal = irideBottomDockEdgeInset())
+        .padding(horizontal = irideBottomDockHorizontalInset())
 }
 
-private fun Modifier.irideMiniPlayerBounds() =
-    irideBottomDockBounds()
+private fun Modifier.irideMiniPlayerBounds(expansionProgress: Float) = composed {
+    fillMaxWidth()
+        .padding(horizontal = irideBottomDockHorizontalInset() * (1f - iridePlayerExpansionPhase(expansionProgress)))
         .clip(
             FolioShape(
                 topStart = IrideFolio.ControlsCornerRadius,
                 topEnd = IrideFolio.ControlsCornerRadius,
             ),
         )
+}
 
 // Cover/ring geometry shared by PillPlayButton's clip+border and PillProgressDrawCache's traced
 // outline — kept as one constant so the progress ring always matches the cover's actual shape
@@ -358,10 +378,11 @@ internal fun PillShimmerSkeleton(isTopLevelRoute: Boolean) {
 internal fun IrideMiniPlayerPreview(
     metadata: MediaMetadata?,
     contentColor: Color = Color.White,
+    expansionProgress: Float = 0f,
 ) {
     Row(
         modifier = Modifier
-            .irideMiniPlayerBounds()
+            .irideMiniPlayerBounds(expansionProgress)
             .height(IrideMiniPlayerHeight)
             .padding(horizontal = IrideMiniPlayerContentInset),
         verticalAlignment = Alignment.CenterVertically,
@@ -438,7 +459,7 @@ private fun PillContent(
     }
 
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
-    val effectiveMetadata = mediaMetadata ?: PlaceholderMediaMetadata
+    val effectiveMetadata = mediaMetadata ?: placeholderMediaMetadata()
     val playbackState by playerConnection.playbackState.collectAsState()
     val canSkipNext by playerConnection.canSkipNext.collectAsState()
 
@@ -644,13 +665,14 @@ fun PillPlayerRow(
     // own progress ring (drawn on the moving cover, see IrideMiniPlayerBridgeOverlay) starts in
     // sync with this row's ring instead of snapping to 0 the instant the expand begins.
     onProgressChanged: ((Float) -> Unit)? = null,
+    expansionProgress: Float = 0f,
 ) {
     // Non-null only when the caller is the New Iride UI's curtain peek row (see the doc comment
     // above) — used to switch to the sharp icon set that matches the expanded player's wheel,
     // without touching the classic FloatingPill's own icons.
     Box(
         modifier = modifier
-            .then(if (isIrideStyle) Modifier.irideMiniPlayerBounds() else Modifier)
+            .then(if (isIrideStyle) Modifier.irideMiniPlayerBounds(expansionProgress) else Modifier)
             .fillMaxWidth()
             .height(if (isIrideStyle) IrideMiniPlayerHeight else MiniPlayerHeight)
             .then(
@@ -709,7 +731,9 @@ fun PillPlayerRow(
 
             favoriteSongId?.let {
                 PillFavoriteButton(
-                    songId = it,
+                    songId = displayMetadata.id,
+                    isEpisode = displayMetadata.isEpisode,
+                    isVideoSong = displayMetadata.isVideoSong,
                     onSurfaceColor = onSurfaceColor,
                     playerConnection = playerConnection,
                 )
@@ -894,11 +918,18 @@ private fun PillCoverArtwork(
             .border(1.dp, outlineColor.copy(alpha = 0.3f), imageShape),
     ) {
         if (mediaMetadata != null) {
-            val thumbnailUrl = remember(mediaMetadata.thumbnailUrl) {
-                mediaMetadata.thumbnailUrl?.resize(120, 120)
+            val thumbnailUrl = mediaMetadata.thumbnailUrl
+            val model = if (isIrideStyle) {
+                val context = LocalContext.current
+                val prepared = LocalPlayerConnection.current?.playbackArtwork?.covers?.collectAsState()?.value
+                    ?.get(mediaMetadata.id)?.takeIf { it.source == thumbnailUrl }?.url
+                val url = prepared ?: thumbnailUrl
+                remember(context, url) { irideFolioPlayerArtworkRequest(context, url, IridePlayerRowArtworkSize) }
+            } else {
+                remember(thumbnailUrl) { thumbnailUrl?.resize(120, 120) }
             }
             AsyncImage(
-                model = thumbnailUrl,
+                model = model,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().clip(imageShape),
@@ -953,40 +984,53 @@ internal fun PillSongInfo(
                 modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
             )
         }
-        AnimatedVisibility(visible = error != null, enter = fadeIn(), exit = fadeOut()) {
-            Text(
-                text = stringResource(R.string.error_playing),
-                color = errorColor,
-                fontSize = 10.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        PlaybackErrorIndicator(hasPlaybackError = error != null)
     }
 }
 
 @Composable
 private fun PillFavoriteButton(
     songId: String,
+    isEpisode: Boolean,
+    isVideoSong: Boolean,
     onSurfaceColor: Color,
     playerConnection: PlayerConnection,
 ) {
-    val database = LocalDatabase.current
-    val librarySong by database.song(songId).collectAsState(initial = null)
-    val isEpisode = librarySong?.song?.isEpisode == true
-    val isLiked = if (isEpisode) librarySong?.song?.inLibrary != null else librarySong?.song?.liked == true
+    val favoriteSong by playerConnection.favoriteSong.collectAsState(initial = null)
+    val currentFavorite = favoriteSong?.takeIf { isVideoSong || it.id == songId }?.song
+    val isLikedFromDatabase = if (isEpisode) {
+        currentFavorite?.inLibrary != null
+    } else {
+        currentFavorite?.liked == true
+    }
+    var optimisticLiked by remember(songId) { mutableStateOf<Boolean?>(null) }
+    val isLiked = optimisticLiked ?: isLikedFromDatabase
+    LaunchedEffect(songId, currentFavorite?.id, isLikedFromDatabase, optimisticLiked) {
+        if (optimisticLiked != null && currentFavorite != null && optimisticLiked == isLikedFromDatabase) {
+            optimisticLiked = null
+        }
+    }
+    val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(IrideBottomDockTouchTargetSize)
-            .clickable { playerConnection.service.toggleLike() },
+            .clip(CircleShape),
     ) {
-        Icon(
-            painter = painterResource(if (isLiked) R.drawable.favorite else R.drawable.favorite_border),
-            contentDescription = null,
+        IrideOutlineIconButton(
+            onClick = {
+                optimisticLiked = !isLiked
+                playerConnection.toggleLike()
+            },
+            icon = if (isLiked) R.drawable.favorite else R.drawable.favorite_border,
+            contentDescription = stringResource(if (isLiked) R.string.mp3_remove_favorite else R.string.mp3_add_favorite),
+            pressEffect = IridePressEffect.Punch,
             tint = onSurfaceColor,
-            modifier = Modifier.size(24.dp),
+            size = IrideBottomDockTouchTargetSize,
+            iconSize = 24.dp,
+            interactionSource = interactionSource,
+            modifier = Modifier.pillButtonPressScale(interactionSource),
         )
     }
 }
@@ -1005,30 +1049,37 @@ private fun PillPlayPauseButton(
     val castIsPlaying by castHandler?.castIsPlaying?.collectAsState() ?: remember { mutableStateOf(false) }
     val effectiveIsPlaying = if (isCasting) castIsPlaying else isPlaying
     val isListenTogetherGuest = listenTogetherManager?.let { it.isInRoom && !it.isHost } ?: false
+    val interactionSource = remember { MutableInteractionSource() }
 
-    IconButton(
-        modifier = Modifier.size(IrideBottomDockTouchTargetSize),
-        onClick = {
-            if (isListenTogetherGuest) return@IconButton
-            if (isCasting) {
-                if (castIsPlaying) castHandler?.pause() else castHandler?.play()
-            } else if (playbackState == Player.STATE_ENDED) {
-                playerConnection.player.seekTo(0, 0)
-                playerConnection.player.playWhenReady = true
-            } else {
-                playerConnection.togglePlayPause()
-            }
-        },
+    Box(
+        modifier = Modifier
+            .size(IrideBottomDockTouchTargetSize)
+            .clip(CircleShape)
+            .pillButtonPressScale(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                enabled = !isListenTogetherGuest,
+                onClick = {
+                    if (isCasting) {
+                        if (castIsPlaying) castHandler?.pause() else castHandler?.play()
+                    } else {
+                        playerConnection.togglePlayPause()
+                    }
+                },
+            ),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(
-                when {
-                    playbackState == Player.STATE_ENDED -> R.drawable.replay
-                    effectiveIsPlaying -> if (useSharpIcons) R.drawable.ic_iride_pause else R.drawable.pause
-                    else -> if (useSharpIcons) R.drawable.ic_iride_play else R.drawable.play
+                if (effectiveIsPlaying) {
+                    if (useSharpIcons) R.drawable.ic_iride_pause else R.drawable.pause
+                } else {
+                    if (useSharpIcons) R.drawable.ic_iride_play else R.drawable.play
                 },
             ),
-            contentDescription = null,
+            contentDescription = stringResource(if (effectiveIsPlaying) R.string.pause else R.string.play),
             tint = onSurfaceColor,
             modifier = Modifier.size(28.dp),
         )
@@ -1044,10 +1095,21 @@ private fun PillSkipNextButton(
     useSharpIcons: Boolean = false,
 ) {
     val isListenTogetherGuest = listenTogetherManager?.let { it.isInRoom && !it.isHost } ?: false
-    IconButton(
-        modifier = Modifier.size(IrideBottomDockTouchTargetSize),
-        enabled = canSkipNext && !isListenTogetherGuest,
-        onClick = { playerConnection.seekToNext() },
+    val interactionSource = remember { MutableInteractionSource() }
+    val enabled = canSkipNext && !isListenTogetherGuest
+    Box(
+        modifier = Modifier
+            .size(IrideBottomDockTouchTargetSize)
+            .clip(CircleShape)
+            .pillButtonPressScale(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = { playerConnection.seekToNext() },
+            ),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             // Apple-style double-chevron (>>) for skip-next everywhere in the player.
@@ -1056,6 +1118,33 @@ private fun PillSkipNextButton(
             tint = if (canSkipNext && !isListenTogetherGuest) onSurfaceColor else onSurfaceColor.copy(alpha = 0.3f),
             modifier = Modifier.size(28.dp),
         )
+    }
+}
+
+@Composable
+private fun Modifier.pillButtonPressScale(
+    interactionSource: MutableInteractionSource,
+): Modifier {
+    val reducedMotion = rememberReducedMotion()
+    if (reducedMotion) return this
+    var pressed by remember(interactionSource) { mutableStateOf(false) }
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collectLatest { interaction ->
+            pressed = when (interaction) {
+                is PressInteraction.Press -> true
+                is PressInteraction.Release, is PressInteraction.Cancel -> false
+                else -> pressed
+            }
+        }
+    }
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.88f else 1f,
+        animationSpec = tween(durationMillis = 90, easing = EaseInOut),
+        label = "miniPlayerButtonPress",
+    )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
     }
 }
 

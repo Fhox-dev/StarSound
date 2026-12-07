@@ -10,6 +10,7 @@ import androidx.room.Embedded
 import androidx.room.Junction
 import androidx.room.Relation
 import com.metrolist.innertube.models.AlbumItem
+import java.util.Locale
 
 @Immutable
 data class Album(
@@ -38,12 +39,23 @@ data class Album(
         get() = album.thumbnailUrl
 }
 
+fun AlbumEntity.isSingleRelease(): Boolean {
+    val type = albumType?.trim()?.lowercase(Locale.ROOT).orEmpty()
+    return when {
+        "ep" in type || "extended play" in type -> false
+        "single" in type || "singol" in type -> true
+        "album" in type -> false
+        else -> songCount <= 1
+    }
+}
+
 fun AlbumItem.toAlbumEntity() = Album(
     album = AlbumEntity(
         id = browseId,
         playlistId = playlistId.takeIf(String::isNotBlank),
         title = title,
         year = year,
+        releaseDate = releaseDate,
         albumType = albumType,
         thumbnailUrl = thumbnail,
         explicit = explicit,

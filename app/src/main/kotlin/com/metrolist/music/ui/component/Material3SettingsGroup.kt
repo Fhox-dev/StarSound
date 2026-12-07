@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import com.metrolist.music.ui.theme.FolioShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
@@ -64,33 +63,51 @@ fun Material3SettingsGroup(
     title: String? = null,
     items: List<Material3SettingsItem>,
     useLowContrast: Boolean = false,
+    showPanelBorder: Boolean = false,
+    showDividers: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    IrideSettingsGroup(title = title, items = items, modifier = modifier)
+    IrideSettingsGroup(
+        title = title,
+        items = items,
+        showPanelBorder = showPanelBorder,
+        showDividers = showDividers,
+        modifier = modifier,
+    )
 }
 
-/** Joined destination rows share one borderless container per group in the settings index. */
+/** Joined destination rows share one Folio panel per settings group. */
 @Composable
 fun IrideFolioSettingsNavigationGroup(
     items: List<Material3SettingsItem>,
+    showPanelBorder: Boolean = false,
+    showDividers: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    IrideSettingsGroup(title = null, items = items, modifier = modifier)
+    IrideSettingsGroup(
+        title = null,
+        items = items,
+        showPanelBorder = showPanelBorder,
+        showDividers = showDividers,
+        modifier = modifier,
+    )
 }
 
-/** Settings share the library shuffle action's fill, including custom option layouts. */
+/** An inline panel uses a subtle fill shared by its rows. */
 @Composable
 fun IrideFolioSettingsPanel(
     modifier: Modifier = Modifier,
+    showBorder: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = FolioShape(IrideFolio.SettingsCornerRadius)
+    val shape = IrideFolio.ControlsShape
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(colors.fillSubtle),
+            .background(colors.fillSubtle)
+            .then(if (showBorder) Modifier.irideFolioPanelBorder(shape) else Modifier),
         content = content,
     )
 }
@@ -100,6 +117,8 @@ fun IrideFolioSettingsPanel(
 private fun IrideSettingsGroup(
     title: String?,
     items: List<Material3SettingsItem>,
+    showPanelBorder: Boolean = false,
+    showDividers: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -117,14 +136,15 @@ private fun IrideSettingsGroup(
         }
 
         if (items.isEmpty()) return@Column
-        IrideFolioSettingsPanel {
+        IrideFolioSettingsPanel(showBorder = showPanelBorder) {
             items.forEachIndexed { index, item ->
                 IrideSettingsItemRow(item = item)
-                if (index != items.lastIndex) {
+                item.bottomContent?.invoke()
+                if (showDividers && index != items.lastIndex) {
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = IrideFolio.SettingsRowHorizontalPadding),
                         color = MaterialTheme.colorScheme.strokeHairline,
-                        thickness = IrideFolio.SettingsBorderWidth,
+                        thickness = IrideFolio.PanelBorderWidth,
                     )
                 }
             }
@@ -322,4 +342,5 @@ data class Material3SettingsItem(
     val enabled: Boolean = true,
     val onClick: (() -> Unit)? = null,
     val iconContainerColor: Color? = null,
+    val bottomContent: (@Composable () -> Unit)? = null,
 )

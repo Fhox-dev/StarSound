@@ -1,5 +1,7 @@
 package com.metrolist.music.data.remote
 
+import com.metrolist.innertube.respectOfflineMode
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -29,7 +31,7 @@ internal class ArtistVideoFrameLoader @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     private val decoder = Mutex()
-    private val client = OkHttpClient.Builder()
+    private val client = OkHttpClient.Builder().respectOfflineMode()
         .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(5, TimeUnit.SECONDS)
         .callTimeout(8, TimeUnit.SECONDS)

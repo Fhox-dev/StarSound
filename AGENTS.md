@@ -6,6 +6,20 @@
 * Work on the GitHub repository [Fhox006/Iride](https://github.com/Fhox006/Iride), the YouTube Music client for Android.
 * Apply the `caveman` and `build` skills located at `C:\Users\mrffh\.agents\skills\` when they are available in the working environment.
 
+## Playlist terminology
+
+* Unless the user names a specific type, interpret “playlist(s)” as all playlist types: automatic Iride playlists, playlists created in Iride, personal YouTube playlists, imported playlists, and playlists discovered by users.
+* Preserve each type's source, identity, capabilities, and behavior. For broad playlist requests, include all relevant types and use shared playlist-level code where applicable; do not collapse distinct storage or ownership semantics.
+
+## Monthly release workflow
+
+* At the start of each Iride task, read `versionName` and build type once. Before stable `1.0.0`, or outside a release build, keep monthly-release behavior dormant; do not classify current work into monthly drops.
+* Starting with stable `1.0.0` release builds, treat every requested product or code change as part of the next monthly drop unless the user explicitly identifies it as a bug fix, hotfix, or security fix.
+* Only explicitly identified urgent fixes may activate immediately. Do not infer that ordinary changes are bug fixes from their implementation.
+* Register monthly feature IDs and activation months in `MonthlyDropSchedule`. Gate each user-visible behavior with `MonthlyDropPolicy`; activation uses the device's local timezone at 00:00 on day 1.
+* When preparing a monthly release, inspect the task's complete diff once, classify every user-visible change, and verify that all monthly changes have activation gates. Do not run background scans or extra builds while the user is actively programming.
+* Follow [docs/MONTHLY_DROP_WORKFLOW.md](docs/MONTHLY_DROP_WORKFLOW.md).
+
 ## Verification and builds
 
 * Use light verification by default. After code changes, run `./gradlew compileDebugKotlin --no-daemon`.

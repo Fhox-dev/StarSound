@@ -14,6 +14,8 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
+val OfflineModeKey = booleanPreferencesKey("offlineMode")
+
 val EnableDynamicIconKey = booleanPreferencesKey("enableDynamicIcon")
 val EnableHighRefreshRateKey = booleanPreferencesKey("enableHighRefreshRate")
 val DynamicThemeKey = booleanPreferencesKey("dynamicTheme")
@@ -50,8 +52,10 @@ enum class DensityScale(
 }
 
 val DefaultOpenTabKey = stringPreferencesKey("defaultOpenTab")
+internal val LauncherIconReturnKey = stringPreferencesKey("launcherIconReturn")
 val CompactTopNavigationBarKey = booleanPreferencesKey("compactTopNavigationBar")
 val IrideAnimationsKey = booleanPreferencesKey("irideAnimations")
+val ReducedFolioModeKey = booleanPreferencesKey("folioLightweightEntrances")
 val PlayerAutoHideTopPanelKey = booleanPreferencesKey("playerAutoHideTopPanel")
 val GridItemsSizeKey = stringPreferencesKey("gridItemSize")
 val SliderStyleKey = stringPreferencesKey("sliderStyle")
@@ -89,6 +93,7 @@ const val SYSTEM_DEFAULT = "SYSTEM_DEFAULT"
 val AppLanguageKey = stringPreferencesKey("appLanguage")
 val ContentLanguageKey = stringPreferencesKey("contentLanguage")
 val ContentCountryKey = stringPreferencesKey("contentCountry")
+val EnableITunesCatalogKey = booleanPreferencesKey("enableITunesCatalog")
 val EnableKugouKey = booleanPreferencesKey("enableKugou")
 val EnableLrcLibKey = booleanPreferencesKey("enableLrclib")
 val EnableBetterLyricsKey = booleanPreferencesKey("enableBetterLyrics")
@@ -118,6 +123,16 @@ val CheckForUpdatesKey = booleanPreferencesKey("checkForUpdates")
 val UpdateNotificationsEnabledKey = booleanPreferencesKey("updateNotifications")
 val LastUpdateCheckTimeKey = longPreferencesKey("lastUpdateCheckTime")
 val UpdateDownloadIdKey = longPreferencesKey("updateDownloadId")
+val UpdateDownloadTagKey = stringPreferencesKey("updateDownloadTag")
+val UpdateDownloadAllowsRoamingKey = booleanPreferencesKey("updateDownloadAllowsRoaming")
+val UpdateHomeCountryIsoKey = stringPreferencesKey("updateHomeCountryIso")
+val UpdateRoamingAllowedTagKey = stringPreferencesKey("updateRoamingAllowedTag")
+val UpdateRoamingDeferredTagKey = stringPreferencesKey("updateRoamingDeferredTag")
+val UpdateRoamingDeferredUntilKey = longPreferencesKey("updateRoamingDeferredUntil")
+val UpdateReadyShownTagKey = stringPreferencesKey("updateReadyShownTag")
+val UpdateInstallPermissionPendingKey = booleanPreferencesKey("updateInstallPermissionPending")
+val UpdateInstallStartedTagKey = stringPreferencesKey("updateInstallStartedTag")
+val UpdateInstallPermissionPromptedTagKey = stringPreferencesKey("updateInstallPermissionPromptedTag")
 val BetaBannerDismissedVersionKey = stringPreferencesKey("betaBannerDismissedVersion")
 
 // Update announcement ("sneaky updater") state: the check runs silently on launch N and
@@ -197,6 +212,7 @@ val SimilarContent = booleanPreferencesKey("similarContent")
 val AutoSkipNextOnErrorKey = booleanPreferencesKey("autoSkipNextOnError")
 val StopMusicOnTaskClearKey = booleanPreferencesKey("stopMusicOnTaskClear")
 val PlayerAnchorKey = intPreferencesKey("playerAnchor")
+val MinimalPlayerPageKey = stringPreferencesKey("minimalPlayerPage")
 val ShufflePlaylistFirstKey = booleanPreferencesKey("shufflePlaylistFirst")
 val PreventDuplicateTracksInQueueKey = booleanPreferencesKey("preventDuplicateTracksInQueue")
 val CrossfadeEnabledKey = booleanPreferencesKey("crossfadeEnabled")
@@ -302,18 +318,23 @@ val PlaylistViewTypeKey = stringPreferencesKey("playlistViewType")
 val MixViewTypeKey = stringPreferencesKey("mixViewType")
 
 val QuickPicksKey = stringPreferencesKey("discover")
+val FavoriteSourcePriorityKey = stringPreferencesKey("favoriteSourcePriority")
 val PreferredLyricsProviderKey = stringPreferencesKey("lyricsProvider")
 val LyricsProviderOrderKey = stringPreferencesKey("lyricsProviderOrder")
 val SimpMusicMigrationDoneKey = booleanPreferencesKey("simpMusicMigrationDone")
 val OnboardingCompletedKey = booleanPreferencesKey("onboardingCompleted")
 val GestureTutorialCompletedKey = booleanPreferencesKey("gestureTutorialCompleted")
 val GestureSetupRequiredKey = booleanPreferencesKey("gestureSetupRequired")
+val ButtonNavigationAcceptedKey = booleanPreferencesKey("buttonNavigationAccepted")
 val Android14AcknowledgedBuildKey = stringPreferencesKey("android14AcknowledgedBuild")
 val QueueEditLockKey = booleanPreferencesKey("queueEditLock")
 val HomeCacheLastLoadedKey = longPreferencesKey("home_cache_last_loaded")
 val LastUpdateCheckKey = longPreferencesKey("last_update_check")
 val SmartBootKey = booleanPreferencesKey("smartBoot")
 val HeroCarouselSnapshotKey = stringPreferencesKey("heroCarouselSnapshot")
+val HeroCarouselPendingSnapshotKey = stringPreferencesKey("heroCarouselPendingSnapshot")
+val HomeRecommendationSnapshotKey = stringPreferencesKey("homeRecommendationSnapshot")
+val HomeRecommendationPendingSnapshotKey = stringPreferencesKey("homeRecommendationPendingSnapshot")
 val ShowWrappedCardKey = booleanPreferencesKey("show_wrapped_card")
 val WrappedSeenKey = booleanPreferencesKey("wrapped_seen")
 val RandomizeHomeOrderKey = booleanPreferencesKey("randomizeHomeOrder")
@@ -490,6 +511,12 @@ enum class QuickPicks {
     LAST_LISTEN,
 }
 
+enum class FavoriteSourcePriority {
+    AUTOMATIC,
+    YOUTUBE_MUSIC,
+    SPOTIFY,
+}
+
 enum class PreferredLyricsProvider {
     LRCLIB,
     KUGOU,
@@ -516,6 +543,13 @@ val HistoryDuration = floatPreferencesKey("historyDuration")
 
 val PlayerButtonsStyleKey = stringPreferencesKey("player_buttons_style")
 val PlayerBackgroundStyleKey = stringPreferencesKey("playerBackgroundStyle")
+val PlayerMovingArtworkKey = booleanPreferencesKey("playerMovingArtwork")
+val PlayerSharperCoversKey = booleanPreferencesKey("playerSharperCovers")
+val PlayerAnimatedCoversKey = booleanPreferencesKey("playerAnimatedCovers")
+val PlayerCoverGradientKey = booleanPreferencesKey("playerCoverGradient")
+val LegacyPlayerKey = booleanPreferencesKey("legacyPlayer")
+val MinimalPlayerGradientBackgroundKey = booleanPreferencesKey("minimalPlayerGradientBackground")
+val AdvancedMp3BackgroundKey = booleanPreferencesKey("advancedMp3Background")
 val BetterGradientSmoothTransitionKey = booleanPreferencesKey("betterGradientSmoothTransition")
 val MainTopGradientKey = booleanPreferencesKey("mainTopGradient")
 val AlbumTopGradientKey = booleanPreferencesKey("albumTopGradient")
@@ -578,6 +612,18 @@ val SleepTimerDefaultKey = floatPreferencesKey("sleepTimerDefault")
 val SleepTimerStopAfterCurrentSongKey = booleanPreferencesKey("sleepTimerStopAfterCurrentSong")
 val SleepTimerFadeOutKey = booleanPreferencesKey("sleepTimerFadeOut")
 val RepeatModeKey = intPreferencesKey("repeatMode")
+val PlayerWheelActionKey = stringPreferencesKey("playerWheelAction")
+
+enum class PlayerWheelAction(val preferenceValue: String) {
+    RADIO("radio"),
+    SHUFFLE("shuffle"),
+    REPEAT("repeat");
+
+    companion object {
+        fun fromPreferenceValue(value: String): PlayerWheelAction =
+            entries.firstOrNull { it.preferenceValue == value } ?: RADIO
+    }
+}
 
 val SearchSourceKey = stringPreferencesKey("searchSource")
 val SwipeThumbnailKey = booleanPreferencesKey("swipeThumbnail")
@@ -709,6 +755,30 @@ val LanguageCodeToName =
         "zh-HK" to "中文 (香港)",
         "ja" to "日本語",
         "ko" to "한국어",
+    )
+
+val FullyTranslatedAppLanguageNames =
+    linkedMapOf(
+        "en" to "English",
+        "es" to "Español",
+        "zh-CN" to LanguageCodeToName.getValue("zh-CN"),
+        "ja" to LanguageCodeToName.getValue("ja"),
+        "de" to LanguageCodeToName.getValue("de"),
+        "fr" to LanguageCodeToName.getValue("fr"),
+        "pt" to "Português",
+        "ko" to LanguageCodeToName.getValue("ko"),
+        "ar" to LanguageCodeToName.getValue("ar"),
+        "it" to LanguageCodeToName.getValue("it"),
+        "ru" to LanguageCodeToName.getValue("ru"),
+        "hi" to LanguageCodeToName.getValue("hi"),
+        "id" to LanguageCodeToName.getValue("id"),
+        "tr" to LanguageCodeToName.getValue("tr"),
+        "vi" to LanguageCodeToName.getValue("vi"),
+        "pl" to LanguageCodeToName.getValue("pl"),
+        "nl" to LanguageCodeToName.getValue("nl"),
+        "th" to LanguageCodeToName.getValue("th"),
+        "bn" to LanguageCodeToName.getValue("bn"),
+        "ms" to LanguageCodeToName.getValue("ms"),
     )
 
 val CountryCodeToName =

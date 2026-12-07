@@ -101,7 +101,7 @@ fun SpeedDialGridItem(
                     )
                 }
             }
-            if (isPinned) {
+            if (SHOW_FOLIO_TOP_END_EXTRAS && isPinned) {
                 Icon(
                     painter = painterResource(R.drawable.ic_push_pin),
                     contentDescription = null,

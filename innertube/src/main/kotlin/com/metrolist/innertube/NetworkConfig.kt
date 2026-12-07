@@ -1,7 +1,6 @@
 package com.metrolist.innertube
 
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -25,7 +24,7 @@ object NetworkConfig {
     fun createOptimizedHttpClient(
         cacheDir: File? = null,
         enableCache: Boolean = true
-    ): HttpClient = HttpClient(OkHttp) {
+    ): HttpClient = HttpClient(OfflineAwareOkHttp) {
         expectSuccess = true
 
         install(ContentNegotiation) {

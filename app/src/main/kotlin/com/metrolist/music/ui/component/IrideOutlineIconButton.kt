@@ -11,12 +11,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -90,11 +90,13 @@ fun IrideOutlineIconButton(
     pressEffect: IridePressEffect = IridePressEffect.None,
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
+    iconOffsetY: Dp = 0.dp,
 ) {
     val reducedMotion = rememberReducedMotion()
     val animated = pressEffect != IridePressEffect.None && !reducedMotion
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(0f) }
+    val punchAnimation = rememberIridePunchAnimation()
 
     Box(
         modifier = modifier
@@ -102,23 +104,38 @@ fun IrideOutlineIconButton(
             .minimumInteractiveComponentSize()
             .clickable(
                 interactionSource = interactionSource ?: remember { MutableInteractionSource() },
-                indication = ripple(bounded = false, radius = size / 2),
+                indication = null,
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {
                     if (animated) {
-                        scope.launch {
-                            progress.snapTo(0f)
-                            progress.animateTo(
-                                targetValue = 1f,
-                                animationSpec = tween(
-                                    effectDuration(pressEffect),
-                                    easing = IrideMotion.EaseOutExpo,
-                                ),
-                            )
+                        if (pressEffect == IridePressEffect.Punch) {
+                            punchAnimation.play()
+                        } else {
+                            scope.launch {
+                                progress.snapTo(0f)
+                                progress.animateTo(
+                                    targetValue = 1f,
+                                    animationSpec = tween(
+                                        effectDuration(pressEffect),
+                                        easing = IrideMotion.EaseOutExpo,
+                                    ),
+                                )
+                            }
                         }
                     }
                     onClick()
+                },
+            )
+            .then(
+                if (animated && pressEffect == IridePressEffect.Spin) {
+                    Modifier.graphicsLayer {
+                        val scale = 1f + sin(PI * progress.value).toFloat() * 0.04f
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                } else {
+                    Modifier
                 },
             )
             .then(
@@ -153,6 +170,7 @@ fun IrideOutlineIconButton(
                 tint = tint,
                 modifier = Modifier
                     .size(iconSize)
+                    .offset(y = iconOffsetY)
                     .then(
                         if (!animated) {
                             Modifier
@@ -162,12 +180,17 @@ fun IrideOutlineIconButton(
                                 val arc = sin(PI * t).toFloat()
                                 when (pressEffect) {
                                     IridePressEffect.Punch -> {
-                                        val s = 1f + arc * 0.28f
+                                        val s = punchAnimation.scale
                                         scaleX = s
                                         scaleY = s
                                     }
 
-                                    IridePressEffect.Spin -> rotationZ = 360f * t
+                                    IridePressEffect.Spin -> {
+                                        rotationZ = 360f * t
+                                        val scale = 1f - sin(2f * PI.toFloat() * t) * 0.05f
+                                        scaleX = scale
+                                        scaleY = scale
+                                    }
 
                                     IridePressEffect.Shake ->
                                         rotationZ = sin(t * PI.toFloat() * 3f) * 6f * (1f - t)

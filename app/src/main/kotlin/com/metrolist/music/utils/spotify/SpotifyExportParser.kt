@@ -4,6 +4,7 @@ import java.io.BufferedInputStream
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.PushbackReader
+import java.net.URI
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.zip.ZipInputStream
@@ -13,6 +14,7 @@ data class SpotifyExportTrack(
     val artists: List<String>,
     val durationSeconds: Int?,
     val spotifyUri: String,
+    val albumArtworkUrl: String? = null,
 )
 
 data class SpotifyExportPlaylist(
@@ -90,6 +92,7 @@ object SpotifyExportParser {
         require(titleIndex >= 0 && artistIndex >= 0)
         val uriIndex = header.indexOfFirst { it in SpotifyExportColumns.uris || (playlisted && it == "source url") }
         val durationIndex = header.indexOfFirst { it in SpotifyExportColumns.durations || (playlisted && it == "duration") }
+        val artworkIndex = header.indexOfFirst { it in SpotifyExportColumns.albumArtworkUrls }
         val legacyArtists = header.getOrNull(durationIndex) == "duration (ms)"
         val tracks = mutableListOf<SpotifyExportTrack>()
         while (true) {
@@ -104,6 +107,7 @@ object SpotifyExportParser {
                     else row.getOrNull(durationIndex)?.trim()?.toLongOrNull()
                     ?.takeIf { it in 1..Int.MAX_VALUE.toLong() }?.let { (it / 1000).toInt() },
                 spotifyUri = row.getOrNull(uriIndex).orEmpty().trim(),
+                albumArtworkUrl = spotifyArtworkUrl(row.getOrNull(artworkIndex)),
             )
         }
         val name = playlistName(fileName)
@@ -112,6 +116,16 @@ object SpotifyExportParser {
 
     private fun playlistName(fileName: String) = fileName.substringAfterLast('/').substringAfterLast('\\')
         .substringBeforeLast('.').replace('_', ' ').trim().ifEmpty { "Spotify" }
+
+    private fun spotifyArtworkUrl(value: String?): String? {
+        val url = value?.trim()?.takeIf(String::isNotEmpty) ?: return null
+        val uri = runCatching { URI(url) }.getOrNull() ?: return null
+        val host = uri.host?.lowercase(Locale.ROOT) ?: return null
+        return url.takeIf {
+            uri.scheme.equals("https", ignoreCase = true) &&
+                (host == "scdn.co" || host.endsWith(".scdn.co") || host.endsWith(".spotifycdn.com"))
+        }
+    }
 
     /** Playlisted exports display durations (m:ss or h:mm:ss), while Exportify uses milliseconds. */
     private fun parseClockDuration(value: String?): Int? {

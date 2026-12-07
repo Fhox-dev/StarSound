@@ -1,12 +1,13 @@
 package com.metrolist.kugou
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import com.metrolist.kugou.models.DownloadLyricsResponse
 import com.metrolist.kugou.models.Keyword
 import com.metrolist.kugou.models.SearchLyricsResponse
 import com.metrolist.kugou.models.SearchSongResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.HttpTimeout
@@ -23,7 +24,7 @@ import java.lang.Integer.min
 import kotlin.math.abs
 
 @OptIn(ExperimentalSerializationApi::class, ExperimentalEncodingApi::class)
-private val client = HttpClient(OkHttp) {
+private val client = HttpClient(OfflineAwareOkHttp) {
     expectSuccess = true
 
     install(ContentNegotiation) {

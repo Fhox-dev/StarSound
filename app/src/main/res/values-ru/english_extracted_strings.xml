@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="top_playlist_with_count">Мой топ: %1$d</string>
+    <string name="alarm_disabled_at">%1$s (выключен)</string>
+    <string name="music_import_coming_soon">%1$s · скоро</string>
+    <string name="ai_translation_label">Перевод:</string>
+    <string name="ai_transcription_label">Транскрипция:</string>
+    <string name="ai_deepl_api_key">Ключ API DeepL</string>
+    <string name="reverie_brand_title">StarSound / %1$s</string>
+    <string name="generating_image_please_wait">Создаём изображение…\nПодождите</string>
+    <string name="join_request_denied_reason">Запрос на присоединение отклонён: %1$s</string>
+    <string name="listen_together_removed_by_host">Ведущий удалил вас из комнаты</string>
+    <string name="listen_together_rejected_by_host">Ведущий отклонил запрос</string>
+    <string name="listen_together_invite_link">Ссылка для совместного прослушивания</string>
+    <string name="ai_no_compatible_gemini_model">Нет доступных совместимых моделей Gemini</string>
+    <string name="clipboard_lyrics_image">Изображение с текстом песни</string>
+    <string name="clipboard_debug_info">Диагностическая информация</string>
+    <string name="clipboard_iride_log">Журнал StarSound</string>
+    <plurals name="connected_users_count">
+        <item quantity="one">Подключён %1$d пользователь</item>
+        <item quantity="few">Подключено %1$d пользователя</item>
+        <item quantity="many">Подключено %1$d пользователей</item>
+        <item quantity="other">Подключено %1$d пользователя</item>
+    </plurals>
+</resources>

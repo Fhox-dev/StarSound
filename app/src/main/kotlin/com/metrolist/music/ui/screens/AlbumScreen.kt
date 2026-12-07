@@ -1,6 +1,11 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.derivedStateOf
 import com.metrolist.music.ui.component.IrideFolioPrimaryButton
@@ -13,8 +18,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import com.metrolist.music.ui.component.awaitSettled
@@ -36,16 +41,19 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,7 +65,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -66,6 +73,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -73,12 +82,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
@@ -102,15 +113,16 @@ import com.metrolist.music.LocalDownloadUtil
 import com.metrolist.music.LocalListenTogetherManager
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
+import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
 import com.metrolist.music.constants.AlbumTopGradientKey
-import com.metrolist.music.constants.HideDurationForStandardSongsKey
 import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.HideVideoSongsKey
 import com.metrolist.music.constants.IrideBaseBorderWidth
 import com.metrolist.music.constants.PlayerBackgroundStyle
 import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.db.entities.AlbumPlayEvent
+import com.metrolist.music.db.entities.Song
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
@@ -125,9 +137,14 @@ import com.metrolist.music.ui.component.IrideCollectionTitle
 import com.metrolist.music.ui.component.IrideCollectionPageLayout
 import com.metrolist.music.ui.component.collectionExpansionTarget
 import com.metrolist.music.ui.component.LocalCollectionExpansionProgress
-import com.metrolist.music.ui.component.IridePlaylistControlPanel
+import com.metrolist.music.ui.component.LocalIrideExpansionContentMotion
+import androidx.compose.ui.platform.LocalDensity
+import com.metrolist.music.ui.component.IrideExpansionMotion
+import com.metrolist.music.ui.component.LocalCollectionExpansionSource
+import com.metrolist.music.ui.component.CollectionExpansionKind
 import com.metrolist.music.ui.component.IridePressEffect
 import com.metrolist.music.ui.component.SongMenuIconButton
+import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.LocalIrideFolioScrimColor
 import com.metrolist.music.ui.component.IrideFolio
@@ -136,17 +153,19 @@ import com.metrolist.music.ui.utils.rememberEnterProgressState
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.ui.component.SharedHomeSectionTitle
 import com.metrolist.music.ui.component.IrideFolioAlbumShelf
-import com.metrolist.music.ui.component.NeedleDropLeadInMs
 import com.metrolist.music.ui.component.SelectionIndicator
 import com.metrolist.music.ui.component.SongListItem
+import com.metrolist.music.ui.component.formatAlbumTrackArtistCredits
 import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.IrideArtworkSurface
 import com.metrolist.music.ui.component.VinylPeekDisc
+import com.metrolist.music.ui.component.AlbumSleeve
 import com.metrolist.music.ui.component.rubberBandOverscroll
 import com.metrolist.music.ui.menu.albumScreenMenuSections
 import com.metrolist.music.ui.menu.SelectionSongMenu
 import com.metrolist.music.ui.menu.SongMenu
 import com.metrolist.music.ui.menu.YouTubeAlbumMenu
+import com.metrolist.music.utils.AlbumDeluxeGroupingEnabled
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.strokeCard
 import com.metrolist.music.ui.theme.textPrimary
@@ -159,24 +178,25 @@ import com.metrolist.music.ui.utils.irideEnterScale
 import com.metrolist.music.ui.utils.rememberSectionEnterState
 import com.metrolist.music.ui.utils.revealMask
 import com.metrolist.music.utils.GenreProvider
-import com.metrolist.music.utils.TurntableSfx
 import com.metrolist.music.utils.joinByBullet
 import com.metrolist.music.utils.makeReadableTimeString
-import com.metrolist.music.utils.makeTimeString
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.AlbumViewModel
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.exp
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sv.lib.squircleshape.SquircleShape
+import com.metrolist.music.ui.component.IridePlaylistControlPanel
 
 // Turntable feel for the cover-peeking disc: how far it slides out from behind the cover, how much
 // the cover itself steps aside to make room, how fast it spins, and how much track time one full
@@ -185,9 +205,9 @@ import sv.lib.squircleshape.SquircleShape
 // MsPerRevolution / 1000, otherwise a free-spinning disc and a dragged disc disagree about how
 // much music a turn is worth, which is exactly what makes a scratch feel fake. Half real 33⅓ RPM:
 // a literal 1.8s/turn read as frantic on a phone-sized disc.
-private const val AlbumDiscPeekFraction = 0.30f
-private const val AlbumCoverShiftFraction = 0.12f
-private const val AlbumDiscDegreesPerSecond = 100f
+internal const val AlbumDiscPeekFraction = 0.30f
+internal const val AlbumCoverShiftFraction = 0.12f
+internal const val AlbumDiscDegreesPerSecond = 100f
 private const val AlbumDiscMsPerRevolution = 3600L
 private const val AlbumDiscFrictionPerSecond = 3.2f
 private const val AlbumDiscCoastSettleEpsilon = 0.02
@@ -203,9 +223,9 @@ private const val AlbumDiscHoldTimeoutMs = 70L
 // Slow, unhurried glide — the disc easing out from behind the cover is a small ceremony, not a
 // snap; EaseOutExpo's long soft landing reads as calm at this length where it'd read as sluggish
 // at the shared IrideMotion.Short/Medium durations used for on-screen movement elsewhere.
-private const val AlbumDiscRevealMs = 900
+internal const val AlbumDiscRevealMs = 900
 
-private fun angleOfTouch(position: Offset, center: Offset): Float {
+internal fun angleOfTouch(position: Offset, center: Offset): Float {
     val dx = position.x - center.x
     val dy = position.y - center.y
     return Math.toDegrees(atan2(dy, dx).toDouble()).toFloat()
@@ -219,12 +239,14 @@ private fun angleOfTouch(position: Offset, center: Offset): Float {
 @Composable
 fun AlbumScreen(
     navController: NavController,
+    isOffline: Boolean = false,
     viewModel: AlbumViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val menuState = LocalMenuState.current
     val database = LocalDatabase.current
     val coroutineScope = rememberCoroutineScope()
+    val accountFavorites = LocalSyncUtils.current.accountFavorites
     val playerConnection = LocalPlayerConnection.current ?: return
     val listenTogetherManager = LocalListenTogetherManager.current
     val isListenTogetherGuest = listenTogetherManager?.let { it.isInRoom && !it.isHost } ?: false
@@ -238,25 +260,15 @@ fun AlbumScreen(
     val unavailableSongs by viewModel.unavailableSongs.collectAsStateWithLifecycle()
     val albumWithSongs by viewModel.albumWithSongs.collectAsStateWithLifecycle()
     val otherVersions by viewModel.otherVersions.collectAsStateWithLifecycle()
-    val discovery by viewModel.discovery.collectAsStateWithLifecycle()
+    val deluxeBlock by viewModel.deluxeBlock.collectAsStateWithLifecycle()
     val hasError by viewModel.hasError.collectAsStateWithLifecycle()
     val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
     val collectionExpansion = LocalCollectionExpansionProgress.current
-    LaunchedEffect(hideExplicit) {
-        collectionExpansion.awaitSettled()
-        viewModel.configureDiscovery(hideExplicit)
-    }
+    val expansionMotion = LocalIrideExpansionContentMotion.current
+    val expansionSource = LocalCollectionExpansionSource.current
     val hideVideoSongs by rememberPreference(key = HideVideoSongsKey, defaultValue = false)
     val albumTopGradientEnabled by rememberPreference(AlbumTopGradientKey, defaultValue = true)
     val lazyListState = rememberLazyListState()
-    LaunchedEffect(lazyListState, viewModel) {
-        snapshotFlow {
-            lazyListState.layoutInfo.visibleItemsInfo.any {
-                val key = it.key.toString()
-                key.startsWith("discovery_") || key.startsWith("other_versions_")
-            }
-        }.collect { visible -> if (visible) viewModel.activateDiscovery() }
-    }
     // Stretch of the vertical rubber band, hoisted so the header art can answer the pull.
 
     // Keep the title entrance from replaying when returning to this album.
@@ -267,6 +279,21 @@ fun AlbumScreen(
     val revealedSections = remember { mutableSetOf<String>() }
 
     val albumTitle = albumWithSongs?.album?.title
+    val sourceAlbum = expansionSource?.takeIf {
+        it.kind == CollectionExpansionKind.Album && it.id == viewModel.albumId
+    }
+    var lastArtworkUrl by remember(viewModel.albumId) { mutableStateOf<String?>(null) }
+    val albumArtworkUrl = albumWithSongs?.album?.thumbnailUrl?.takeIf(String::isNotBlank)
+        ?: lastArtworkUrl ?: sourceAlbum?.artworkUrl?.takeIf(String::isNotBlank)
+    SideEffect { if (albumArtworkUrl != null) lastArtworkUrl = albumArtworkUrl }
+    var showAlbumLoadingIndicator by remember(viewModel.albumId) { mutableStateOf(false) }
+    LaunchedEffect(albumWithSongs == null, hasError) {
+        showAlbumLoadingIndicator = false
+        if (albumWithSongs == null && !hasError) {
+            delay(1_200L)
+            showAlbumLoadingIndicator = albumWithSongs == null && !hasError
+        }
+    }
     // Everything in the header waits for the title to finish typing, so the block reads as one
     // sentence being composed rather than several things appearing at once.
     val titleTypingMs = 0
@@ -302,6 +329,7 @@ fun AlbumScreen(
             }
             songs
         }
+    val isSingleTrackAlbum = albumWithSongs?.songs?.size == 1
 
     val recentAlbumPlayEvents by
         produceState<List<AlbumPlayEvent>>(initialValue = emptyList(), albumWithSongs?.album?.id) {
@@ -337,7 +365,7 @@ fun AlbumScreen(
             }
         }
     var resumeDismissed by rememberSaveable(albumWithSongs?.album?.id) { mutableStateOf(false) }
-    val isThisAlbumQueueLoaded = mediaMetadata?.album?.id == albumWithSongs?.album?.id
+    val isThisAlbumQueueLoaded = mediaMetadata?.album?.id == (albumWithSongs?.album?.id ?: viewModel.albumId)
     val isThisAlbumPlaying = isPlaying && isThisAlbumQueueLoaded
 
     var inSelectMode by rememberSaveable { mutableStateOf(false) }
@@ -373,17 +401,13 @@ fun AlbumScreen(
     }
     var showRemoveDownloadDialog by remember { mutableStateOf(false) }
 
-    // Control-panel pill (shuffle/play/download) — New Iride UI body panel, mirrors
-    // LocalPlaylistScreen's IridePlaylistControlPanel usage.
     val onControlPanelPlayClick: () -> Unit = {
         if (!isListenTogetherGuest) {
             if (isThisAlbumQueueLoaded) {
                 playerConnection.togglePlayPause()
             } else {
                 albumWithSongs?.let { current ->
-                    TurntableSfx.play()
                     coroutineScope.launch {
-                        delay(NeedleDropLeadInMs)
                         val queue = if (current.songs.isNotEmpty()) {
                             LocalAlbumRadio(current)
                         } else {
@@ -399,14 +423,14 @@ fun AlbumScreen(
         albumWithSongs?.let { current ->
             playerConnection.playQueue(
                 ListQueue(
-                    sourceRoute = "album/${current.album.id}",
+                    sourceRoute = "album/${current.album.id}?offline=$isOffline",
                     title = current.album.title,
                     items = current.songs.shuffled().map { it.toMediaItem() },
                 )
             )
         }
     }
-    val onControlPanelDownloadClick: () -> Unit = {
+    val onAlbumDownloadClick: () -> Unit = {
         albumWithSongs?.let { current ->
             when (downloadState) {
                 Download.STATE_COMPLETED -> showRemoveDownloadDialog = true
@@ -441,22 +465,31 @@ fun AlbumScreen(
     }
 
     LaunchedEffect(albumWithSongs) {
-        val songs = albumWithSongs?.songs?.map { it.id }
-        if (songs.isNullOrEmpty()) return@LaunchedEffect
+        val current = albumWithSongs ?: return@LaunchedEffect
+        if (current.songs.isEmpty()) return@LaunchedEffect
         collectionExpansion.awaitSettled()
-        downloadUtil.downloads
-            .map { downloads ->
+        combine(downloadUtil.downloads, downloadUtil.artworkRevision) { downloads, _ ->
+            val isFullyDownloaded = current.album.songCount > 0 &&
+                current.songs.size == current.album.songCount &&
+                downloadUtil.hasLocalArtwork(current.album.thumbnailUrl) &&
+                current.songs.all { song ->
+                    downloadUtil.isSongFullyDownloaded(
+                        song.id,
+                        song.thumbnailUrl ?: current.album.thumbnailUrl,
+                    )
+                }
+            if (isFullyDownloaded) {
+                Download.STATE_COMPLETED
+            } else {
                 when {
-                    songs.all { downloads[it]?.state == Download.STATE_COMPLETED } ->
-                        Download.STATE_COMPLETED
-                    songs.all {
-                        val state = downloads[it]?.state
-                        state == Download.STATE_QUEUED || state == Download.STATE_DOWNLOADING ||
-                            state == Download.STATE_COMPLETED
+                    current.songs.any {
+                        val state = downloads[it.id]?.state
+                        state == Download.STATE_QUEUED || state == Download.STATE_DOWNLOADING
                     } -> Download.STATE_DOWNLOADING
                     else -> Download.STATE_STOPPED
                 }
             }
+        }
             .distinctUntilChanged()
             .flowOn(Dispatchers.Default)
             .collect { downloadState = it }
@@ -545,13 +578,18 @@ fun AlbumScreen(
     // Top-bar actions remain safe before the album has loaded.
     val onTopBarLikeClick: () -> Unit = {
         albumWithSongs?.let { current ->
-            database.query {
-                update(current.album.toggleLike())
+            coroutineScope.launch {
+                accountFavorites.toggleAlbumFavorite(current.album)
             }
         }
     }
     val albumMenuSections =
-        albumScreenMenuSections(albumWithSongs = albumWithSongs, onRefetch = viewModel::retry)
+        albumScreenMenuSections(
+            albumWithSongs = albumWithSongs,
+            downloadState = downloadState,
+            onDownload = onAlbumDownloadClick,
+            onRefetch = viewModel::retry,
+        )
 
     IrideArtworkSurface(
         backgroundColor = Color.Black,
@@ -613,11 +651,11 @@ fun AlbumScreen(
             mediaMetadata = albumGradientMediaMetadata,
             playerBackground = playerBackgroundStyle,
             gradientEnabled = albumTopGradientEnabled,
+            backgroundFrostUsesStableBlur = true,
             title = albumWithSongs?.album?.title.orEmpty(),
             state = lazyListState,
             showTopBar = true,
             showPageTitle = false,
-            showTopScrim = false,
             menuSections = if (inSelectMode) emptyList() else albumMenuSections,
             topScrimColor = if (albumTopGradientEnabled) albumBackdropColor else defaultScrimColor,
             animateTopScrimColor = !albumTopGradientEnabled,
@@ -667,10 +705,269 @@ fun AlbumScreen(
                 else null,
         ) {
             val albumWithSongs = albumWithSongs
+            if (albumWithSongs != null || albumArtworkUrl != null) {
+                item(key = "album_artwork") {
+                    val albumId = viewModel.albumId
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        // A memory-cache hit (revisiting an album already seen this session)
+                        // resolves synchronously — animating that in over 420ms would replay
+                        // the surfaceVariant placeholder every time. Only a genuinely new
+                        // decode plays the entrance.
+                        var coverLoaded by
+                            remember(albumId) { mutableStateOf(false) }
+                        var skipCoverEnterAnim by
+                            remember(albumId) { mutableStateOf(false) }
+                        val animatedCoverProgress =
+                            rememberEnterProgressState(
+                                play = coverLoaded,
+                                durationMillis = 420,
+                                easing = IrideMotion.EaseOutQuart,
+                            )
+                        val coverProgress = remember(animatedCoverProgress, collectionExpansion) {
+                            derivedStateOf {
+                                if (skipCoverEnterAnim || collectionExpansion != null) 1f
+                                else animatedCoverProgress.value
+                            }
+                        }
+
+
+                        // Disc sits fully hidden behind the cover until this album is the one
+                        // playing (or being scratched): then it peeks out to the right and
+                        // spins, and the cover steps aside to make room for it.
+                        var discRotation by
+                            remember(albumId) { mutableFloatStateOf(0f) }
+                        var isScratchingDisc by
+                            remember(albumId) { mutableStateOf(false) }
+                        val discOut = isThisAlbumPlaying || isScratchingDisc
+
+                        // Leaving the screen mid-gesture kills the coast coroutine with it, so
+                        // the
+                        // platter would be left stopped or reversed and the music with it. The
+                        // engine's speed belongs to the engine, not to this composition.
+                        DisposableEffect(Unit) {
+                            onDispose {
+                                playerConnection.service.scratchProcessor.setVelocity(1.0)
+                            }
+                        }
+                        val playbackDiscReveal = animateFloatAsState(
+                            targetValue = if (discOut) 1f else 0f,
+                            animationSpec =
+                                tween(AlbumDiscRevealMs, easing = IrideMotion.EaseOutExpo),
+                            label = "albumDiscReveal",
+                        )
+                        val discRevealProgress = remember(playbackDiscReveal, expansionMotion) {
+                            derivedStateOf {
+                                playbackDiscReveal.value * IrideExpansionMotion.discExposure(expansionMotion?.detail ?: 1f)
+                            }
+                        }
+
+                        LaunchedEffect(
+                            albumId,
+                            isThisAlbumPlaying,
+                            isScratchingDisc,
+                        ) {
+                            if (!isThisAlbumPlaying || isScratchingDisc) return@LaunchedEffect
+                            var lastFrame = withFrameNanos { it }
+                            while (true) {
+                                withFrameNanos { now ->
+                                    val deltaSec = (now - lastFrame) / 1_000_000_000f
+                                    lastFrame = now
+                                    discRotation =
+                                        (discRotation + deltaSec * AlbumDiscDegreesPerSecond) %
+                                            360f
+                                }
+                            }
+                        }
+
+                        VinylPeekDisc(
+                            thumbnailUrl = albumArtworkUrl,
+                            size = 240.dp,
+                            rotationDegrees = discRotation,
+                            modifier =
+                                Modifier.graphicsLayer {
+                                        val reveal = discRevealProgress.value
+                                        translationX = 240.dp.toPx() * AlbumDiscPeekFraction * reveal
+                                        alpha = reveal
+                                    }
+                                    .pointerInput(albumId) {
+                                        var center = Offset.Zero
+                                        var lastAngle = 0f
+                                        var lastEventUptimeMillis = 0L
+                                        var lastVelocity = 1.0
+                                        var coastJob: Job? = null
+                                        var holdWatchJob: Job? = null
+                                        var acceptedDrag = false
+
+                                        // Release is not a hand-back: the platter is the
+                                        // playback engine, so all that
+                                        // happens is the same friction curve the disc coasts on
+                                        // being fed to the engine
+                                        // as its speed until it reaches 1x. Nothing is
+                                        // confirmed, no position is
+                                        // recomputed, playback simply carries on from wherever
+                                        // the head ended up.
+                                        fun startCoast() {
+                                            holdWatchJob?.cancel()
+                                            coastJob = coroutineScope.launch {
+                                                val scratch =
+                                                    playerConnection.service.scratchProcessor
+                                                var velocity = lastVelocity
+                                                var lastFrame = withFrameNanos { it }
+                                                while (
+                                                    abs(velocity - 1.0) >
+                                                        AlbumDiscCoastSettleEpsilon
+                                                ) {
+                                                    withFrameNanos { now ->
+                                                        val dtSec =
+                                                            (now - lastFrame) / 1_000_000_000.0
+                                                        lastFrame = now
+                                                        velocity =
+                                                            1.0 +
+                                                                (velocity - 1.0) *
+                                                                    exp(
+                                                                        -AlbumDiscFrictionPerSecond *
+                                                                            dtSec
+                                                                    )
+                                                        val deltaDegrees =
+                                                            (velocity * dtSec * 1000.0 /
+                                                                    AlbumDiscMsPerRevolution *
+                                                                    360f)
+                                                                .toFloat()
+                                                        discRotation =
+                                                            (discRotation +
+                                                                deltaDegrees +
+                                                                360f) % 360f
+                                                        scratch.setVelocity(velocity)
+                                                    }
+                                                }
+                                                scratch.setVelocity(1.0)
+                                                isScratchingDisc = false
+                                            }
+                                        }
+
+                                        detectDragGestures(
+                                            onDragStart = { startPosition ->
+                                                val reveal = discRevealProgress.value
+                                                val coverRight = size.width *
+                                                    (1f - (AlbumDiscPeekFraction + AlbumCoverShiftFraction) * reveal)
+                                                center = Offset(size.width / 2f, size.height / 2f)
+                                                acceptedDrag = reveal >= 0.4f &&
+                                                    startPosition.x > coverRight &&
+                                                    (startPosition - center).getDistance() <= size.width / 2f
+                                                if (!acceptedDrag)
+                                                    return@detectDragGestures
+                                                coastJob?.cancel()
+                                                holdWatchJob?.cancel()
+                                                center =
+                                                    Offset(size.width / 2f, size.height / 2f)
+                                                lastAngle = angleOfTouch(startPosition, center)
+                                                lastEventUptimeMillis = 0L
+                                                lastVelocity = 1.0
+                                                isScratchingDisc = true
+                                                // Touching the platter grabs it, like a hand
+                                                // landing on a record.
+                                                playerConnection.service.scratchProcessor
+                                                    .setVelocity(0.0)
+                                                holdWatchJob = coroutineScope.launch {
+                                                    while (true) {
+                                                        delay(AlbumDiscHoldTimeoutMs)
+                                                        val idleMs =
+                                                            android.os.SystemClock
+                                                                .uptimeMillis() -
+                                                                lastEventUptimeMillis
+                                                        if (
+                                                            lastEventUptimeMillis != 0L &&
+                                                                idleMs >= AlbumDiscHoldTimeoutMs
+                                                        ) {
+                                                            lastVelocity = 0.0
+                                                            playerConnection.service
+                                                                .scratchProcessor
+                                                                .setVelocity(0.0)
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            onDrag = { change, _ ->
+                                                if (!acceptedDrag || !isScratchingDisc) return@detectDragGestures
+                                                val angle =
+                                                    angleOfTouch(change.position, center)
+                                                var delta = angle - lastAngle
+                                                if (delta > 180f) delta -= 360f
+                                                if (delta < -180f) delta += 360f
+                                                lastAngle = angle
+                                                discRotation =
+                                                    (discRotation + delta + 360f) % 360f
+                                                val scratch =
+                                                    playerConnection.service.scratchProcessor
+                                                val dtMs =
+                                                    change.uptimeMillis - lastEventUptimeMillis
+                                                if (lastEventUptimeMillis != 0L && dtMs > 0) {
+                                                    val instVelocity =
+                                                        ((delta / 360f *
+                                                                AlbumDiscMsPerRevolution) /
+                                                                dtMs)
+                                                            .toDouble()
+                                                            .coerceIn(
+                                                                -AlbumDiscMaxScratchVelocity,
+                                                                AlbumDiscMaxScratchVelocity,
+                                                            )
+                                                    scratch.setVelocity(instVelocity)
+                                                    lastVelocity =
+                                                        lastVelocity +
+                                                            (instVelocity - lastVelocity) * 0.35
+                                                }
+                                                lastEventUptimeMillis = change.uptimeMillis
+                                            },
+                                            onDragEnd = {
+                                                if (acceptedDrag) startCoast()
+                                                acceptedDrag = false
+                                            },
+                                            onDragCancel = {
+                                                if (acceptedDrag) startCoast()
+                                                acceptedDrag = false
+                                            },
+                                        )
+                                    },
+                        )
+
+                        val coverShiftPx = with(LocalDensity.current) { 240.dp.toPx() } * AlbumCoverShiftFraction
+                        AlbumSleeve(
+                            albumId = albumId,
+                            title = albumTitle ?: sourceAlbum?.title.orEmpty(),
+                            trackTitles = albumWithSongs?.songs.orEmpty().map { it.song.title },
+                            canFlip = albumWithSongs != null,
+                            thumbnailUrl = albumArtworkUrl,
+                            accentColor = albumBackdropColor,
+                            isPlaying = isThisAlbumPlaying,
+                            onArtworkState = { state ->
+                                if (state is AsyncImagePainter.State.Success) {
+                                    if (state.result.dataSource == DataSource.MEMORY_CACHE) {
+                                        skipCoverEnterAnim = true
+                                    }
+                                    coverLoaded = true
+                                }
+                            },
+                            modifier =
+                                Modifier.size(240.dp)
+                                    .graphicsLayer {
+                                        val cp = coverProgress.value
+                                        alpha = cp
+                                        val s = lerp(0.94f, 1f, cp)
+                                        scaleX = s
+                                        scaleY = s
+                                    }
+                                    .collectionExpansionTarget(ready = coverLoaded, offsetX = {
+                                        -coverShiftPx * discRevealProgress.value
+                                    }),
+                        )
+                    }
+                }
+            }
             if (albumWithSongs != null) {
                 item(key = "album_header") {
-                    val albumCoverSquircle = SquircleShape(radius = 12.dp, cornerSmoothing = 0.45f)
-
                     // Shared across both layouts below.
                     val totalDuration = albumWithSongs.songs.sumOf { it.song.duration }
                     val releaseDate = albumWithSongs.album.releaseDate
@@ -715,15 +1012,13 @@ fun AlbumScreen(
                             else null,
                         )
                     val onLikeClick: () -> Unit = {
-                        database.query {
-                            update(albumWithSongs.album.toggleLike())
+                        coroutineScope.launch {
+                            accountFavorites.toggleAlbumFavorite(albumWithSongs.album)
                         }
                     }
                     val onPlayClick: () -> Unit = {
                         if (!isListenTogetherGuest) {
-                            TurntableSfx.play()
                             coroutineScope.launch {
-                                delay(NeedleDropLeadInMs)
                                 val queue = if (albumWithSongs.songs.isNotEmpty()) {
                                     LocalAlbumRadio(albumWithSongs)
                                 } else {
@@ -769,258 +1064,13 @@ fun AlbumScreen(
                         modifier =
                             Modifier.fillMaxWidth()
                                 .padding(horizontal = 20.dp)
-                                .padding(top = 12.dp, bottom = 20.dp)
+                                .padding(bottom = 20.dp)
                     ) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            // A memory-cache hit (revisiting an album already seen this session)
-                            // resolves synchronously — animating that in over 420ms would replay
-                            // the surfaceVariant placeholder every time. Only a genuinely new
-                            // decode plays the entrance.
-                            var coverLoaded by
-                                remember(albumWithSongs.album.id) { mutableStateOf(false) }
-                            var skipCoverEnterAnim by
-                                remember(albumWithSongs.album.id) { mutableStateOf(false) }
-                            val animatedCoverProgress =
-                                rememberEnterProgressState(
-                                    play = coverLoaded,
-                                    durationMillis = 420,
-                                    easing = IrideMotion.EaseOutQuart,
-                                )
-                            val coverProgress = remember(animatedCoverProgress, collectionExpansion) {
-                                derivedStateOf {
-                                    if (skipCoverEnterAnim || collectionExpansion != null) 1f
-                                    else animatedCoverProgress.value
-                                }
-                            }
-
-                            // Disc sits fully hidden behind the cover until this album is the one
-                            // playing (or being scratched): then it peeks out to the right and
-                            // spins, and the cover steps aside to make room for it.
-                            var discRotation by
-                                remember(albumWithSongs.album.id) { mutableFloatStateOf(0f) }
-                            var isScratchingDisc by
-                                remember(albumWithSongs.album.id) { mutableStateOf(false) }
-                            val discOut = isThisAlbumPlaying || isScratchingDisc
-
-                            // Leaving the screen mid-gesture kills the coast coroutine with it, so
-                            // the
-                            // platter would be left stopped or reversed and the music with it. The
-                            // engine's speed belongs to the engine, not to this composition.
-                            DisposableEffect(Unit) {
-                                onDispose {
-                                    playerConnection.service.scratchProcessor.setVelocity(1.0)
-                                }
-                            }
-                            val discRevealProgress =
-                                animateFloatAsState(
-                                    targetValue = if (discOut) 1f else 0f,
-                                    animationSpec =
-                                        tween(AlbumDiscRevealMs, easing = IrideMotion.EaseOutExpo),
-                                    label = "albumDiscReveal",
-                                )
-
-                            LaunchedEffect(
-                                albumWithSongs.album.id,
-                                isThisAlbumPlaying,
-                                isScratchingDisc,
-                            ) {
-                                if (!isThisAlbumPlaying || isScratchingDisc) return@LaunchedEffect
-                                var lastFrame = withFrameNanos { it }
-                                while (true) {
-                                    withFrameNanos { now ->
-                                        val deltaSec = (now - lastFrame) / 1_000_000_000f
-                                        lastFrame = now
-                                        discRotation =
-                                            (discRotation + deltaSec * AlbumDiscDegreesPerSecond) %
-                                                360f
-                                    }
-                                }
-                            }
-
-                            VinylPeekDisc(
-                                thumbnailUrl = albumWithSongs.album.thumbnailUrl,
-                                size = 240.dp,
-                                rotationDegrees = discRotation,
-                                modifier =
-                                    Modifier.graphicsLayer {
-                                            val reveal = discRevealProgress.value
-                                            translationX = 240.dp.toPx() * AlbumDiscPeekFraction * reveal
-                                            alpha = reveal
-                                        }
-                                        .pointerInput(albumWithSongs.album.id) {
-                                            var center = Offset.Zero
-                                            var lastAngle = 0f
-                                            var lastEventUptimeMillis = 0L
-                                            var lastVelocity = 1.0
-                                            var coastJob: Job? = null
-                                            var holdWatchJob: Job? = null
-
-                                            // Release is not a hand-back: the platter is the
-                                            // playback engine, so all that
-                                            // happens is the same friction curve the disc coasts on
-                                            // being fed to the engine
-                                            // as its speed until it reaches 1x. Nothing is
-                                            // confirmed, no position is
-                                            // recomputed, playback simply carries on from wherever
-                                            // the head ended up.
-                                            fun startCoast() {
-                                                holdWatchJob?.cancel()
-                                                coastJob = coroutineScope.launch {
-                                                    val scratch =
-                                                        playerConnection.service.scratchProcessor
-                                                    var velocity = lastVelocity
-                                                    var lastFrame = withFrameNanos { it }
-                                                    while (
-                                                        abs(velocity - 1.0) >
-                                                            AlbumDiscCoastSettleEpsilon
-                                                    ) {
-                                                        withFrameNanos { now ->
-                                                            val dtSec =
-                                                                (now - lastFrame) / 1_000_000_000.0
-                                                            lastFrame = now
-                                                            velocity =
-                                                                1.0 +
-                                                                    (velocity - 1.0) *
-                                                                        exp(
-                                                                            -AlbumDiscFrictionPerSecond *
-                                                                                dtSec
-                                                                        )
-                                                            val deltaDegrees =
-                                                                (velocity * dtSec * 1000.0 /
-                                                                        AlbumDiscMsPerRevolution *
-                                                                        360f)
-                                                                    .toFloat()
-                                                            discRotation =
-                                                                (discRotation +
-                                                                    deltaDegrees +
-                                                                    360f) % 360f
-                                                            scratch.setVelocity(velocity)
-                                                        }
-                                                    }
-                                                    scratch.setVelocity(1.0)
-                                                    isScratchingDisc = false
-                                                }
-                                            }
-
-                                            detectDragGestures(
-                                                onDragStart = { startPosition ->
-                                                    if (discRevealProgress.value < 0.4f)
-                                                        return@detectDragGestures
-                                                    coastJob?.cancel()
-                                                    holdWatchJob?.cancel()
-                                                    center =
-                                                        Offset(size.width / 2f, size.height / 2f)
-                                                    lastAngle = angleOfTouch(startPosition, center)
-                                                    lastEventUptimeMillis = 0L
-                                                    lastVelocity = 1.0
-                                                    isScratchingDisc = true
-                                                    // Touching the platter grabs it, like a hand
-                                                    // landing on a record.
-                                                    playerConnection.service.scratchProcessor
-                                                        .setVelocity(0.0)
-                                                    holdWatchJob = coroutineScope.launch {
-                                                        while (true) {
-                                                            delay(AlbumDiscHoldTimeoutMs)
-                                                            val idleMs =
-                                                                android.os.SystemClock
-                                                                    .uptimeMillis() -
-                                                                    lastEventUptimeMillis
-                                                            if (
-                                                                lastEventUptimeMillis != 0L &&
-                                                                    idleMs >= AlbumDiscHoldTimeoutMs
-                                                            ) {
-                                                                lastVelocity = 0.0
-                                                                playerConnection.service
-                                                                    .scratchProcessor
-                                                                    .setVelocity(0.0)
-                                                            }
-                                                        }
-                                                    }
-                                                },
-                                                onDrag = { change, _ ->
-                                                    if (!isScratchingDisc) return@detectDragGestures
-                                                    val angle =
-                                                        angleOfTouch(change.position, center)
-                                                    var delta = angle - lastAngle
-                                                    if (delta > 180f) delta -= 360f
-                                                    if (delta < -180f) delta += 360f
-                                                    lastAngle = angle
-                                                    discRotation =
-                                                        (discRotation + delta + 360f) % 360f
-                                                    val scratch =
-                                                        playerConnection.service.scratchProcessor
-                                                    val dtMs =
-                                                        change.uptimeMillis - lastEventUptimeMillis
-                                                    if (lastEventUptimeMillis != 0L && dtMs > 0) {
-                                                        val instVelocity =
-                                                            ((delta / 360f *
-                                                                    AlbumDiscMsPerRevolution) /
-                                                                    dtMs)
-                                                                .toDouble()
-                                                                .coerceIn(
-                                                                    -AlbumDiscMaxScratchVelocity,
-                                                                    AlbumDiscMaxScratchVelocity,
-                                                                )
-                                                        scratch.setVelocity(instVelocity)
-                                                        lastVelocity =
-                                                            lastVelocity +
-                                                                (instVelocity - lastVelocity) * 0.35
-                                                    }
-                                                    lastEventUptimeMillis = change.uptimeMillis
-                                                },
-                                                onDragEnd = { startCoast() },
-                                                onDragCancel = { startCoast() },
-                                            )
-                                        },
-                            )
-
-                            AsyncImage(
-                                model = albumWithSongs.album.thumbnailUrl,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                onState = { state ->
-                                    if (state is AsyncImagePainter.State.Success) {
-                                        if (state.result.dataSource == DataSource.MEMORY_CACHE) {
-                                            skipCoverEnterAnim = true
-                                        }
-                                        coverLoaded = true
-                                    }
-                                },
-                                modifier =
-                                    Modifier.size(240.dp)
-                                        .graphicsLayer {
-                                            val cp = coverProgress.value
-                                            alpha = cp
-                                            val s = lerp(0.94f, 1f, cp)
-                                            scaleX = s
-                                            scaleY = s
-                                            translationX =
-                                                -240.dp.toPx() *
-                                                    AlbumCoverShiftFraction *
-                                                    discRevealProgress.value
-                                        }
-                                        .collectionExpansionTarget(ready = coverLoaded)
-                                        .irideArtworkOverlayBorder(
-                                            IrideBaseBorderWidth,
-                                            MaterialTheme.colorScheme.strokeCard,
-                                            albumCoverSquircle,
-                                        )
-                                        .shadow(
-                                            elevation = 20.dp,
-                                            shape = albumCoverSquircle,
-                                            spotColor = Color.Black.copy(alpha = 0.5f),
-                                        )
-                                        .clip(albumCoverSquircle)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                            )
-                        }
-
                         Spacer(modifier = Modifier.height(20.dp))
 
-                        IrideCollectionTitle(title = albumWithSongs.album.title)
+                        IrideCollectionTitle(
+                            title = albumWithSongs.album.title,
+                        )
 
                         Spacer(modifier = Modifier.height(8.dp))
 
@@ -1131,8 +1181,6 @@ fun AlbumScreen(
                     IridePlaylistControlPanel(
                         onShuffleClick = onControlPanelShuffleClick,
                         onPlayClick = onControlPanelPlayClick,
-                        onDownloadClick = onControlPanelDownloadClick,
-                        downloadState = downloadState,
                         isPlaying = isThisAlbumPlaying,
                         modifier =
                             Modifier.padding(bottom = 12.dp).irideEnterScale(controlPanelProgress),
@@ -1217,11 +1265,9 @@ fun AlbumScreen(
 
                 if (filteredSongs.isNotEmpty()) {
                     item(key = "songs_container") {
-                        val hideDurationForStandard by
-                            rememberPreference(HideDurationForStandardSongsKey, defaultValue = true)
-                        val albumArtistNames = albumWithSongs.artists
-                            .map { it.name.trim().lowercase() }
-                            .toSet()
+                        val sourceBlock = deluxeBlock.takeIf { AlbumDeluxeGroupingEnabled }
+                        val sourceSongIds = sourceBlock?.songIds.orEmpty().toSet()
+                        val firstSourceSongId = filteredSongs.firstOrNull { it.id in sourceSongIds }?.id
                         Column(
                             modifier =
                                 Modifier.fillMaxWidth()
@@ -1230,6 +1276,20 @@ fun AlbumScreen(
                                     .revealMask(rememberSectionEnterState("songs", revealedSections))
                         ) {
                             filteredSongs.fastForEachIndexed { index, song ->
+                                if (sourceBlock != null && song.id == firstSourceSongId) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                        Text(
+                                            text = stringResource(R.string.album_tracks_from, sourceBlock.sourceAlbumTitle),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
                                 val onCheckedChange: (Boolean) -> Unit = {
                                     if (it) {
                                         selection.add(song.id)
@@ -1238,33 +1298,17 @@ fun AlbumScreen(
                                     }
                                 }
 
-                                val featuredNames = song.orderedArtists
-                                    .drop(1)
-                                    .distinctBy { it.id }
-                                    .filterNot { it.name.trim().lowercase() in albumArtistNames }
-                                    .map { it.name }
-                                val hideDuration =
-                                    hideDurationForStandard && song.song.duration in 60..300
-                                val subtitleText = buildString {
-                                    if (featuredNames.isNotEmpty()) {
-                                        append("feat. ")
-                                        append(featuredNames.joinToString(", "))
-                                    }
-                                    if (!hideDuration) {
-                                        if (isNotEmpty()) append(" • ")
-                                        append(makeTimeString(song.song.duration * 1000L))
-                                    }
-                                }
-
                                 SongListItem(
                                     song = song,
                                     albumIndex = index + 1,
-                                    subtitleOverride = subtitleText,
-                                    // New Iride UI: featuring-artist credits ("feat. X") should
-                                    // read in the same color as the rest of the row instead of
-                                    // the default muted secondary tone.
+                                    artistCreditOverride =
+                                        formatAlbumTrackArtistCredits(
+                                            trackArtistNames = song.orderedArtists.map { it.name },
+                                            albumArtistNames = albumWithSongs.artists.map { it.name },
+                                            title = song.song.title,
+                                        ),
                                     subtitleColor = Color.Unspecified,
-                                    isActive = song.id == mediaMetadata?.id,
+                                    isActive = song.matchesCurrentTrack(mediaMetadata),
                                     isPlaying = isPlaying,
                                     trailingContent = {
                                         if (inSelectMode) {
@@ -1286,10 +1330,7 @@ fun AlbumScreen(
                                                     }
                                                 }
                                             ) {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.more_vert),
-                                                    contentDescription = null,
-                                                )
+                                                TrackOverflowIcon()
                                             }
                                         }
                                     },
@@ -1328,7 +1369,7 @@ fun AlbumScreen(
                     }
                 }
 
-                if (otherVersions.isNotEmpty()) {
+                if (!isSingleTrackAlbum && otherVersions.isNotEmpty()) {
                     item(key = "other_versions_title") {
                         SharedHomeSectionTitle(
                             title = stringResource(R.string.other_versions),
@@ -1364,28 +1405,13 @@ fun AlbumScreen(
                     }
                 }
 
-                item(key = "discovery_mix_title") {
-                    SharedHomeSectionTitle(
-                        title = stringResource(R.string.album_discovery_mix),
-                        titleMaxLines = 2,
-                        onRefreshClick = viewModel::refreshDiscovery,
-                        isRefreshing = discovery.albumsLoading,
-                    )
-                }
-                item(key = "discovery_mix_albums") {
-                    IrideFolioAlbumShelf(
-                        albums = discovery.albums,
-                        loading = discovery.albumsLoading,
-                        activeAlbumId = mediaMetadata?.album?.id,
-                        isPlaying = isPlaying,
-                        coroutineScope = scope,
-                        onClick = { navController.navigate("album/${it.id}") },
-                        onLongClick = { album ->
-                            menuState.show(anchored = true) {
-                                YouTubeAlbumMenu(albumItem = album, navController = navController, onDismiss = menuState::dismiss)
-                            }
-                        },
-                    )
+                if (!isSingleTrackAlbum && albumWithSongs.album.title.isNotBlank()) {
+                    item(key = "album_artist_support") {
+                        AlbumArtistSupport(
+                            title = albumWithSongs.album.title,
+                            artist = albumWithSongs.artists.firstOrNull { it.name.isNotBlank() }?.name,
+                        )
+                    }
                 }
 
             } else {
@@ -1409,15 +1435,111 @@ fun AlbumScreen(
                     }
                 } else {
                     item(key = "loading") {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().padding(32.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            IrideLoadingIndicator()
+                        if (sourceAlbum != null) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+                                    .padding(top = if (albumArtworkUrl != null) 20.dp else 12.dp, bottom = 20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                IrideCollectionTitle(title = sourceAlbum.title)
+                                if (showAlbumLoadingIndicator) {
+                                    Spacer(Modifier.height(20.dp))
+                                    IrideLoadingIndicator()
+                                }
+                            }
+                        } else if (showAlbumLoadingIndicator) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(32.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                IrideLoadingIndicator()
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun AlbumArtistSupport(title: String, artist: String?) {
+    val context = LocalContext.current
+    val colorScheme = MaterialTheme.colorScheme
+
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .padding(top = 56.dp, bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.album_support_artist),
+            modifier = Modifier.widthIn(max = 176.dp),
+            color = colorScheme.textSecondary,
+            style = MaterialTheme.typography.labelSmall.copy(lineBreak = LineBreak.Heading),
+            textAlign = TextAlign.Center,
+        )
+        Box(
+            modifier = Modifier
+                .size(width = 96.dp, height = 48.dp)
+                .clickable(role = Role.Button) {
+                    val locale = Locale.getDefault()
+                    val country = locale.country.ifEmpty { if (locale.language == "it") "IT" else "" }
+                    val domain = when (country) {
+                        "AU" -> "amazon.com.au"
+                        "BE" -> "amazon.com.be"
+                        "BR" -> "amazon.com.br"
+                        "CA" -> "amazon.ca"
+                        "GB" -> "amazon.co.uk"
+                        "JP" -> "amazon.co.jp"
+                        "MX" -> "amazon.com.mx"
+                        "ZA" -> "amazon.co.za"
+                        "AE", "DE", "EG", "ES", "FR", "IE", "IN", "IT", "NL", "PL", "SA", "SE", "SG", "TR" ->
+                            "amazon.${country.lowercase(Locale.ROOT)}"
+                        else -> "amazon.com"
+                    }
+                    val query = listOfNotNull(artist, title).joinToString(" ")
+                    val url = "https://www.$domain/s".toUri().buildUpon()
+                        .appendQueryParameter("k", query)
+                        .build()
+                    val intent = Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE)
+                    try {
+                        context.startActivity(Intent(intent).setPackage("com.amazon.mShop.android.shopping"))
+                    } catch (_: ActivityNotFoundException) {
+                        try {
+                            context.startActivity(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(context, R.string.album_amazon_unavailable, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.amazon_wordmark),
+                contentDescription = stringResource(R.string.album_find_on_amazon),
+                modifier = Modifier.size(width = 64.dp, height = 22.dp),
+                colorFilter = if (colorScheme.surface.luminance() < 0.3f) {
+                    ColorFilter.tint(colorScheme.textSecondary)
+                } else {
+                    null
+                },
+            )
+        }
+    }
+}
+
+private fun Song.matchesCurrentTrack(current: MediaMetadata?): Boolean {
+    if (current == null) return false
+    if (song.id == current.id) return true
+
+    fun normalize(value: String) = value.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+
+    val currentDuration = current.duration
+    return normalize(song.title) == normalize(current.title) &&
+        orderedArtists.isNotEmpty() && current.artists.isNotEmpty() &&
+        orderedArtists.map { normalize(it.name) }.toSet() == current.artists.map { normalize(it.name) }.toSet() &&
+        currentDuration > 0 && abs(song.duration - currentDuration) <= 2 &&
+        song.explicit == current.explicit
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_support_artist">यह एल्बम खरीदकर कलाकार का समर्थन करें।</string>
+    <string name="album_find_on_amazon">Amazon पर यह एल्बम खोजें</string>
+    <string name="album_amazon_unavailable">Amazon नहीं खुल सका।</string>
+</resources>

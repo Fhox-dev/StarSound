@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navigation_continue_anyway">তবু চালিয়ে যান</string>
+    <string name="navigation_choice_title">আপনি কি নিশ্চিত?</string>
+    <string name="navigation_choice_heart">একজন ডিজাইনারের ভালোবাসায় তৈরি।</string>
+    <string name="navigation_choice_motion">কিছু অ্যানিমেশন ও সুবিধার জন্য জেসচার দরকার।</string>
+    <string name="navigation_choice_support">বোতাম দিয়ে নেভিগেশনের সুবিধা সীমিত।</string>
+    <string name="navigation_choice_alternatives">চাইলে বিনামূল্যের বিকল্পও ব্যবহার করতে পারেন।</string>
+    <string name="navigation_choice_confirm">তবু আমি StarSound ব্যবহার করতে চাই</string>
+    <string name="navigation_choice_close">বন্ধ করুন</string>
+    <string name="navigation_choice_save_failed">সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="navigation_choice_browser_failed">কোনো ব্রাউজার পাওয়া যায়নি।</string>
+    <string name="navigation_choice_open_repository">GitHub-এ %1$s খুলুন</string>
+</resources>

@@ -1,11 +1,12 @@
 package com.metrolist.shazamkit
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import com.metrolist.shazamkit.models.RecognitionResult
 import com.metrolist.shazamkit.models.ShazamRequestJson
 import com.metrolist.shazamkit.models.ShazamResponseJson
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.header
@@ -53,7 +54,7 @@ object Shazam {
     private var isProcessingQueue = false
 
     private val client by lazy {
-        HttpClient(OkHttp) {
+        HttpClient(OfflineAwareOkHttp) {
             install(ContentNegotiation) {
                 json(
                     Json {

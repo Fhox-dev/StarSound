@@ -5,6 +5,7 @@
 
 package com.metrolist.music.viewmodels
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,11 +13,19 @@ import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.Artist
 import com.metrolist.innertube.pages.sortedByReleaseDate
+import com.metrolist.music.constants.EnableITunesCatalogKey
+import com.metrolist.music.utils.dataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -44,6 +53,7 @@ private val APPEARS_ON_TITLE_HINTS = listOf(
 @HiltViewModel
 class ArtistDiscographyViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
     val artistId = savedStateHandle.get<String>("artistId")!!
 
@@ -61,11 +71,29 @@ class ArtistDiscographyViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            context.dataStore.data
+                .map { it[EnableITunesCatalogKey] == true }
+                .distinctUntilChanged()
+                .collectLatest(::loadDiscography)
+        }
+    }
+
+    private suspend fun loadDiscography(enableITunesCatalog: Boolean) {
+        if (!enableITunesCatalog) {
+            _buckets.value = _buckets.value.mapNotNull { bucket ->
+                val releases = bucket.releases.filterNot { it.id.startsWith("itunes:") }
+                releases.takeIf { it.isNotEmpty() }?.let { bucket.copy(releases = it) }
+            }
+        }
+        coroutineScope {
             YouTube.artist(artistId)
                 .onSuccess { page ->
+                    currentCoroutineContext().ensureActive()
                     _artistName.value = page.artist.title
                     val catalog = async {
-                        if (page.artist.isProfile) emptyList() else YouTube.artistCatalogAlbums(page.artist.title)
+                        if (enableITunesCatalog && !page.artist.isProfile) {
+                            YouTube.artistCatalogAlbums(page.artist.title)
+                        } else emptyList()
                     }
 
                     val albumSections = page.sections.filter { section -> section.items.any { it is AlbumItem } }
@@ -75,9 +103,22 @@ class ArtistDiscographyViewModel @Inject constructor(
                                 async {
                                     val moreEndpoint = section.moreEndpoint
                                     val items = if (moreEndpoint != null) {
-                                        YouTube.artistItems(moreEndpoint).getOrNull()?.items
-                                            ?.filterIsInstance<AlbumItem>()
-                                            ?: section.items.filterIsInstance<AlbumItem>()
+                                        val firstPage = YouTube.artistItems(moreEndpoint).getOrNull()
+                                        if (firstPage == null) {
+                                            section.items.filterIsInstance<AlbumItem>()
+                                        } else {
+                                            val allItems = firstPage.items.filterIsInstance<AlbumItem>().toMutableList()
+                                            val seenContinuations = mutableSetOf<String>()
+                                            var continuation = firstPage.continuation
+                                            while (continuation != null && seenContinuations.add(continuation)) {
+                                                currentCoroutineContext().ensureActive()
+                                                val nextPage = YouTube.artistItemsContinuation(continuation).getOrNull()
+                                                    ?: break
+                                                allItems += nextPage.items.filterIsInstance<AlbumItem>()
+                                                continuation = nextPage.continuation
+                                            }
+                                            allItems.distinctBy(AlbumItem::id)
+                                        }
                                     } else {
                                         section.items.filterIsInstance<AlbumItem>()
                                     }

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="connected_users_count">
+        <item quantity="other">已连接 %1$d 位用户</item>
+    </plurals>
+    <string name="top_playlist_with_count">我的热门歌曲前 %1$d 首</string>
+    <string name="alarm_disabled_at">%1$s（已停用）</string>
+    <string name="music_import_coming_soon">%1$s · 即将推出</string>
+    <string name="ai_translation_label">翻译：</string>
+    <string name="ai_transcription_label">转写：</string>
+    <string name="ai_deepl_api_key">DeepL API 密钥</string>
+    <string name="reverie_brand_title">StarSound / %1$s</string>
+    <string name="generating_image_please_wait">正在生成图片…\n请稍候</string>
+    <string name="join_request_denied_reason">加入请求被拒绝：%1$s</string>
+    <string name="listen_together_removed_by_host">已被房主移出房间</string>
+    <string name="listen_together_rejected_by_host">房主已拒绝你的加入请求</string>
+    <string name="listen_together_invite_link">一起听邀请链接</string>
+    <string name="ai_no_compatible_gemini_model">没有可用的兼容 Gemini 模型</string>
+    <string name="clipboard_lyrics_image">歌词图片</string>
+    <string name="clipboard_debug_info">调试信息</string>
+    <string name="clipboard_iride_log">StarSound 日志</string>
+</resources>

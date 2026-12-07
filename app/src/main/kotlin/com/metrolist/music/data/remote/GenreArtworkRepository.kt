@@ -1,7 +1,8 @@
 package com.metrolist.music.data.remote
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -18,7 +19,7 @@ import javax.inject.Singleton
 @Singleton
 internal class GenreArtworkRepository @Inject constructor() {
     private val requests = Semaphore(3)
-    private val client = HttpClient(OkHttp) {
+    private val client = HttpClient(OfflineAwareOkHttp) {
         install(HttpTimeout) {
             requestTimeoutMillis = 10_000
             connectTimeoutMillis = 5_000

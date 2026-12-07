@@ -1,0 +1,12 @@
+<resources>
+    <string name="minimal_player_theme">Tema del player</string>
+    <string name="minimal_player_new">Minimal</string>
+    <string name="minimal_player_legacy">Player classico</string>
+    <string name="minimal_player_gradient_background">Sfondo a gradiente</string>
+    <string name="minimal_player_gradient_background_desc">Usa il gradiente della copertina visibile nel menù del player</string>
+    <string name="minimal_fullscreen">Schermo intero</string>
+    <string name="minimal_exit_fullscreen">Esci da schermo intero</string>
+    <string name="minimal_radio">Radio</string>
+    <string name="advanced_mp3_background">Advanced Background MP3</string>
+    <string name="advanced_mp3_background_desc">Lo sfondo segue la copertina mentre scorri tra i brani.</string>
+</resources>

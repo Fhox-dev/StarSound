@@ -1,10 +1,11 @@
 package com.metrolist.music.data.remote
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import android.content.Context
 import com.metrolist.music.data.remote.ArtistArtworkParser.text
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -56,7 +57,7 @@ data class AppleMusicArtistEditorial(
 class ArtistArtworkRepository @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    private val client = HttpClient(OkHttp) {
+    private val client = HttpClient(OfflineAwareOkHttp) {
         install(HttpTimeout) {
             requestTimeoutMillis = 8_000
             connectTimeoutMillis = 5_000
@@ -181,7 +182,7 @@ class ArtistArtworkRepository @Inject constructor(
         ).takeIf { it.logoUrl != null || it.squareVideoUrl != null || it.wideVideoUrl != null }
     }
 
-    private suspend fun appleMusicApi(url: String, parameters: Map<String, String>): JsonObject {
+    internal suspend fun appleMusicApi(url: String, parameters: Map<String, String>): JsonObject {
         suspend fun request(token: String) = client.get(url) {
             parameters.forEach { (key, value) -> this.url.parameters.append(key, value) }
             header(HttpHeaders.Authorization, "Bearer $token")

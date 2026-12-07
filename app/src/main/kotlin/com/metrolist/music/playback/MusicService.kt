@@ -7,6 +7,9 @@
 
 package com.metrolist.music.playback
 
+import com.metrolist.innertube.OfflineNetwork
+import com.metrolist.innertube.respectOfflineMode
+
 import com.metrolist.music.ui.utils.resize
 
 import com.metrolist.music.utils.MiniPlayerSnapshotStore
@@ -35,7 +38,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.AtomicFile
-import android.widget.Toast
+import com.metrolist.music.ui.component.IrideFolioToast as Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -55,16 +58,22 @@ import androidx.media3.common.Player.STATE_IDLE
 import androidx.media3.common.Timeline
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
+import com.metrolist.music.extensions.isManualQueueItem
+import com.metrolist.music.extensions.withManualQueueItem
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.HttpDataSource
-import androidx.media3.datasource.ResolvingDataSource
+import com.metrolist.music.playback.melo.InnerTubeXResolver
+import com.metrolist.music.playback.melo.MeloPlayback
+import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.analytics.PlaybackStats
@@ -73,6 +82,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
 import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.mkv.MatroskaExtractor
@@ -154,7 +164,6 @@ import com.metrolist.music.constants.ScrobbleMinSongDurationKey
 import com.metrolist.music.constants.ShowLyricsKey
 import com.metrolist.music.constants.ShuffleModeKey
 import com.metrolist.music.constants.ShufflePlaylistFirstKey
-import com.metrolist.music.constants.SkipFadeDurationKey
 import com.metrolist.music.constants.SkipFadeKey
 import com.metrolist.music.constants.SkipSilenceInstantKey
 import com.metrolist.music.constants.SkipSilenceKey
@@ -208,6 +217,7 @@ import com.metrolist.music.utils.SyncUtils
 import com.metrolist.music.utils.YTPlayerUtils
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.get
+import com.metrolist.music.utils.localAudioUri
 import com.metrolist.music.utils.reportException
 import com.metrolist.music.widget.MetrolistWidgetManager
 import com.metrolist.music.widget.MusicWidgetReceiver
@@ -242,6 +252,7 @@ import java.io.ObjectInputStream
 import java.io.ObjectOutputStream
 import java.io.Serializable
 import java.time.LocalDateTime
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import kotlin.coroutines.coroutineContext
@@ -300,8 +311,6 @@ class MusicService :
     private var crossfadeGapless = true
     private var crossfadeTriggerJob: Job? = null
     private var skipFadeEnabled = false
-    private var skipFadeDuration = 3500f
-    private val manualDissolveGate = ManualDissolveGate()
     private var queuePlaybackRequested: Boolean? = null
     private var persistentQueueEnabled = true
     private val queuePersistenceLock = Any()
@@ -312,16 +321,6 @@ class MusicService :
     private var rememberShuffleAndRepeat = true
     private var preloadJob: Job? = null
     private var muzzaPlayerLogicEnabled = false
-
-    private val secondaryPlayerListener =
-        object : Player.Listener {
-            override fun onPlayerError(error: PlaybackException) {
-                Timber.tag(TAG).e(error, "Secondary player error")
-                secondaryPlayer?.stop()
-                secondaryPlayer?.clearMediaItems()
-                secondaryPlayer = null
-            }
-        }
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
@@ -354,7 +353,6 @@ class MusicService :
     private lateinit var connectivityManager: ConnectivityManager
     lateinit var connectivityObserver: NetworkConnectivityObserver
     val waitingForNetworkConnection = MutableStateFlow(false)
-    private val isNetworkConnected = MutableStateFlow(false)
 
     private lateinit var audioQuality: com.metrolist.music.constants.AudioQuality
     private var videoQuality = com.metrolist.music.constants.VideoQuality.P720
@@ -370,6 +368,7 @@ class MusicService :
     var queueTitle: String? = null
 
     val currentMediaMetadata = MutableStateFlow<com.metrolist.music.models.MediaMetadata?>(null)
+    private val optimisticFavoriteStates = mutableMapOf<String, Boolean>()
     val favoriteSong = combine(currentMediaMetadata, videoPlayback.state) { metadata, state ->
         favoriteMetadataForEdition(metadata, state.mediaId.takeIf { state.isVideo }, state.audioMetadata)
     }.distinctUntilChanged().flatMapLatest { metadata -> database.song(metadata?.id) }
@@ -388,6 +387,9 @@ class MusicService :
     val isMuted = MutableStateFlow(false)
     private val sleepTimerVolumeMultiplier = MutableStateFlow(1f)
     private val audioFocusVolumeMultiplier = MutableStateFlow(1f)
+    private var seekFadeJob: Job? = null
+    private var seekFadeGain = 1f
+    private var applyingFadedSeek = false
 
     fun toggleMute() {
         val newMutedState = !isMuted.value
@@ -400,19 +402,20 @@ class MusicService :
         applyEffectiveVolume()
     }
 
-    private fun calculateEffectiveVolume(
-        volume: Float = playerVolume.value,
-        muted: Boolean = isMuted.value,
-        sleepTimerMultiplier: Float = sleepTimerVolumeMultiplier.value,
-        focusMultiplier: Float = audioFocusVolumeMultiplier.value,
-    ): Float {
-        if (muted) return 0f
-        return (volume * sleepTimerMultiplier * focusMultiplier).coerceIn(0f, 1f)
+    private fun calculateEffectiveVolume(): Float {
+        if (isMuted.value) return 0f
+        return (playerVolume.value * sleepTimerVolumeMultiplier.value * audioFocusVolumeMultiplier.value)
+            .coerceIn(0f, 1f)
     }
 
     private fun applyEffectiveVolume() {
-        if (!::player.isInitialized || isCrossfading) return
-        player.volume = calculateEffectiveVolume()
+        if (!::player.isInitialized) return
+        val volume = calculateEffectiveVolume()
+        if (isCrossfading) {
+            dissolvePlayerGains.forEach { (deck, gain) -> deck.volume = volume * gain }
+        } else {
+            player.volume = volume * seekFadeGain
+        }
     }
 
     lateinit var sleepTimer: SleepTimer
@@ -424,6 +427,9 @@ class MusicService :
     @Inject
     @DownloadCache
     lateinit var downloadCache: SimpleCache
+
+    @Inject lateinit var downloadUtil: DownloadUtil
+    @Inject lateinit var playerArtworkRepository: com.metrolist.music.data.remote.PlayerArtworkRepository
 
     lateinit var player: ExoPlayer
         private set
@@ -444,8 +450,7 @@ class MusicService :
         get() = (vocalPreparationJob != null || vocalTimeline != null) && vocalState.value.voiceLevel < 1f
 
     private fun stopConcurrentPlaybackForKaraoke() {
-        crossfadeTriggerJob?.cancel()
-        crossfadeTriggerJob = null
+        cancelScheduledCrossfade()
         if (isCrossfading) {
             crossfadeJob?.cancel()
             crossfadeJob = null
@@ -562,8 +567,8 @@ class MusicService :
                             val uri = if (length > 0 && downloadCache.isCached(mediaId, 0, length)) {
                                 mediaId.toUri()
                             } else {
-                                val cached = songUrlCache[mediaId]?.takeIf { it.second > System.currentTimeMillis() }
-                                (cached?.first ?: resolvePlayback(mediaId).getOrThrow().streamUrl).toUri()
+                                val cached = songUrlCache[mediaId]?.takeIf { it.expiresAt > System.currentTimeMillis() }
+                                (cached?.stream?.takeIf { it.meloProfile == null }?.url ?: resolvePlayback(mediaId).getOrThrow().streamUrl).toUri()
                             }
                             createCacheDataSource(readOnly = true).createDataSource() to
                                 DataSpec.Builder().setUri(uri).setKey(mediaId).build()
@@ -633,8 +638,12 @@ class MusicService :
     }
     private var secondaryPlayer: ExoPlayer? = null
     private var fadingPlayer: ExoPlayer? = null
+    private val burstFadeOutPlayers = linkedSetOf<ExoPlayer>()
+    private val dissolvePlayerGains = mutableMapOf<ExoPlayer, Float>()
     private var isCrossfading = false
     private var crossfadeJob: Job? = null
+    private var incomingPlaybackStartedAtMillis: Long? = null
+    private var activeCrossfadeDurationMillis = 0L
 
     private lateinit var mediaSession: MediaLibrarySession
 
@@ -648,6 +657,8 @@ class MusicService :
     val playerFlow = _playerFlow.asStateFlow()
 
     private val playerSilenceProcessors = HashMap<Player, SilenceDetectorAudioProcessor>()
+    private val playerScratchProcessors = HashMap<ExoPlayer, ScratchAudioProcessor>()
+    private val playerEqualizerProcessors = HashMap<ExoPlayer, CustomEqualizerAudioProcessor>()
 
     private val audioBandLevelsFlow = MutableStateFlow(com.metrolist.music.playback.audio.AudioBandLevels())
     val audioBandLevels: kotlinx.coroutines.flow.StateFlow<com.metrolist.music.playback.audio.AudioBandLevels> =
@@ -655,8 +666,9 @@ class MusicService :
 
     private val instantSilenceSkipEnabled = MutableStateFlow(false)
 
-    private var isAudioEffectSessionOpened = false
-    private var loudnessEnhancer: LoudnessEnhancer? = null
+    private var openedAudioEffectSessionId: Int? = null
+    private var loudnessEnhancerJob: Job? = null
+    private val loudnessEnhancers = mutableMapOf<ExoPlayer, Pair<Int, LoudnessEnhancer>>()
 
     private var discordRpc: DiscordRPC? = null
     private var lastPlaybackSpeed = 1.0f
@@ -679,6 +691,7 @@ class MusicService :
     // Bumped whenever the radio state is reset so that in-flight automix fetches
     // (async network calls) are discarded instead of resurrecting a cleared radio.
     private val automixRequestId = AtomicInteger(0)
+    private var radioRequestInFlightId: Int? = null
 
     // Timeline position the radio "up next" was last ensured for; prevents repeated
     // promotions from a single playback position.
@@ -734,9 +747,36 @@ class MusicService :
     private var retryCount = 0
     private var silenceSkipJob: Job? = null
 
-    private val songUrlCache = HashMap<String, Pair<String, Long>>()
+    private data class CachedSongStream(
+        val stream: VideoRangeDataSource.Stream,
+        val expiresAt: Long,
+        val prefetched: YTPlayerUtils.PlaybackData? = null,
+    )
 
-    private val bypassCacheForQualityChange = mutableSetOf<String>()
+    private val songUrlCache = ConcurrentHashMap<String, CachedSongStream>()
+    private val playbackValidationRequired = ConcurrentHashMap.newKeySet<String>()
+    private val failedPlaybackDownloads = ConcurrentHashMap.newKeySet<String>()
+
+    private fun YTPlayerUtils.PlaybackData.asSongStream(): VideoRangeDataSource.Stream =
+        VideoRangeDataSource.Stream(
+            streamUrl, format.contentLength, headers = requestHeaders, rangeBytes = rangeBytes, meloProfile = meloProfile,
+        )
+
+    private fun YTPlayerUtils.PlaybackData.cacheStream(mediaId: String, prefetch: Boolean = false): VideoRangeDataSource.Stream {
+        val stream = asSongStream()
+        val expiresAt = System.currentTimeMillis() + streamExpiresInSeconds * 1000L
+        val entry = CachedSongStream(stream, expiresAt, takeIf { prefetch })
+        if (prefetch) {
+            songUrlCache.compute(mediaId) { _, existing ->
+                existing?.takeIf { it.expiresAt > System.currentTimeMillis() } ?: entry
+            }
+        } else {
+            songUrlCache[mediaId] = entry
+        }
+        return stream
+    }
+
+    private val bypassCacheForQualityChange = ConcurrentHashMap.newKeySet<String>()
 
     private var currentMediaIdRetryCount = mutableMapOf<String, Int>()
     private val MAX_RETRY_PER_SONG = 3
@@ -868,6 +908,8 @@ class MusicService :
             },
         )
         player = createExoPlayer()
+        scratchProcessor = playerScratchProcessors.getValue(player)
+        player.preloadConfiguration = playlistPreloadConfiguration
         _playerFlow.value = player
         player.addListener(this@MusicService)
         sleepTimer =
@@ -945,11 +987,42 @@ class MusicService :
         }
 
         scope.launch {
-            connectivityObserver.networkStatus.collect { isConnected ->
-                isNetworkConnected.value = isConnected
-                if (isConnected && waitingForNetworkConnection.value) {
+            var wasOffline = OfflineNetwork.enabled.value
+            OfflineNetwork.enabled.collect { offline ->
+                val item = player.currentMediaItem
+                if (offline && !wasOffline) {
+                    castConnectionHandler?.disconnect()
+                    if (item != null) {
+                        val position = player.currentPosition
+                        val index = player.currentMediaItemIndex
+                        val playable = item.mediaId.localAudioUri() != null ||
+                            downloadUtil.cachedDownloadLength(item.mediaId) != null
+                        val play = player.playWhenReady && playable
+                        player.stop()
+                        if (playable) {
+                            if (videoPlayback.isVideoItem(item)) {
+                                player.replaceMediaItem(index, item.buildUpon().setUri(item.mediaId).build())
+                            }
+                            player.seekTo(index, position)
+                            player.prepare()
+                        }
+                        player.playWhenReady = play
+                    }
+                }
+                wasOffline = offline
+            }
+        }
+
+        scope.launch {
+            connectivityObserver.networkChanged.collect {
+                if (waitingForNetworkConnection.value && connectivityObserver.isCurrentlyConnected()) {
                     triggerRetry()
                 }
+            }
+        }
+
+        scope.launch {
+            connectivityObserver.networkStatus.collect { isConnected ->
                 if (isConnected && discordRpc != null && player.isPlaying) {
                     val mediaId = player.currentMetadata?.id
                     if (mediaId != null) {
@@ -991,7 +1064,7 @@ class MusicService :
                         return@collect
                     }
 
-                    if (videoPlayback.state.value.isVideo) return@collect
+                    if (OfflineNetwork.enabled.value || videoPlayback.state.value.isVideo) return@collect
 
                     Timber.tag("MusicService").i("QUALITY CHANGED: $oldQuality -> $newQuality")
 
@@ -1007,8 +1080,7 @@ class MusicService :
                     runBlocking(Dispatchers.IO) {
                         try {
                             playerCache.removeResource(mediaId)
-                            downloadCache.removeResource(mediaId)
-                            Timber.tag("MusicService").d("Cleared player and download cache for $mediaId")
+                            Timber.tag("MusicService").d("Cleared player cache for $mediaId")
                         } catch (e: Exception) {
                             Timber.tag("MusicService").e(e, "Failed to clear cache for $mediaId")
                         }
@@ -1031,18 +1103,7 @@ class MusicService :
             isMuted,
             sleepTimerVolumeMultiplier,
             audioFocusVolumeMultiplier,
-        ) { volume, muted, timerMultiplier, focusMultiplier ->
-            calculateEffectiveVolume(
-                volume = volume,
-                muted = muted,
-                sleepTimerMultiplier = timerMultiplier,
-                focusMultiplier = focusMultiplier,
-            )
-        }.collectLatest(scope) {
-            if (!isCrossfading) {
-                player.volume = it
-            }
-        }
+        ) { _, _, _, _ -> Unit }.collectLatest(scope) { applyEffectiveVolume() }
 
         playerVolume.debounce(1000).collect(scope) { volume ->
             dataStore.edit { settings ->
@@ -1050,7 +1111,8 @@ class MusicService :
             }
         }
 
-        combine(currentSong, favoriteSong) { _, _ -> Unit }.debounce(1000).collect(scope) {
+        // Media controls must reflect likes as soon as Room emits the local update.
+        combine(currentSong, favoriteSong) { _, _ -> Unit }.collect(scope) {
             updateNotification()
             updateWidgetUI(player.isPlaying)
         }
@@ -1208,42 +1270,21 @@ class MusicService :
                 }
             }
 
-        combine(
-            dataStore.data.map { prefs ->
-                Triple(
-                    prefs[CrossfadeEnabledKey] ?: false,
-                    prefs[CrossfadeDurationKey] ?: 5f,
-                    prefs[CrossfadeGaplessKey] ?: true,
-                )
-            },
-            listenTogetherManager.roomState,
-        ) { (enabled, duration, gapless), roomState ->
-            Triple(enabled && roomState == null, duration, gapless)
-        }.distinctUntilChanged()
-            .collect(scope) { (enabled, duration, gapless) ->
-                crossfadeEnabled = enabled
-                crossfadeDuration = duration * 1000f
-                crossfadeGapless = gapless
-                if (!enabled && !skipFadeEnabled) cancelActiveDissolve()
-                scheduleCrossfade()
-            }
-
-        combine(
-            dataStore.data.map { prefs -> prefs[SkipFadeKey] ?: false },
-            listenTogetherManager.roomState,
-        ) { enabled, roomState -> enabled && roomState == null }
-            .distinctUntilChanged()
-            .collect(scope) { enabled ->
-                skipFadeEnabled = enabled
-                if (!enabled && !crossfadeEnabled) cancelActiveDissolve()
-            }
-
-        dataStore.data
-            .map { prefs -> prefs[SkipFadeDurationKey] ?: 3.5f }
-            .distinctUntilChanged()
-            .collect(scope) { duration ->
-                skipFadeDuration = duration * 1000f
-            }
+        combine(dataStore.data, listenTogetherManager.roomState) { prefs, roomState ->
+            DissolveSettings(
+                automatic = roomState == null && (prefs[CrossfadeEnabledKey] ?: false),
+                manual = roomState == null && (prefs[SkipFadeKey] ?: false),
+                durationMillis = (prefs[CrossfadeDurationKey] ?: 5f) * 1000f,
+                gapless = prefs[CrossfadeGaplessKey] ?: true,
+            )
+        }.distinctUntilChanged().collect(scope) { settings ->
+            crossfadeEnabled = settings.automatic
+            skipFadeEnabled = settings.manual
+            crossfadeDuration = settings.durationMillis
+            crossfadeGapless = settings.gapless
+            if (!crossfadeEnabled && !skipFadeEnabled) cancelActiveDissolve()
+            scheduleCrossfade()
+        }
 
         dataStore.data
             .map { prefs -> prefs[PersistentQueueKey] ?: true }
@@ -1349,7 +1390,7 @@ class MusicService :
         equalizerService.addAudioProcessor(eqProcessor)
 
         val silenceProcessor = SilenceDetectorAudioProcessor { handleLongSilenceDetected() }
-        scratchProcessor = ScratchAudioProcessor()
+        val scratchProcessor = ScratchAudioProcessor()
         val visualizerTap = com.metrolist.music.playback.audio.VisualizerTapAudioProcessor(audioBandLevelsFlow)
 
         silenceProcessor.instantModeEnabled = false
@@ -1358,6 +1399,15 @@ class MusicService :
             ExoPlayer
                 .Builder(this)
                 .setMediaSourceFactory(createMediaSourceFactory())
+                .setLoadControl(
+                    DefaultLoadControl.Builder()
+                        .setBufferDurationsMs(
+                            DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
+                            DefaultLoadControl.DEFAULT_MAX_BUFFER_MS,
+                            500,
+                            DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
+                        ).build(),
+                )
                 .setRenderersFactory(createRenderersFactory(eqProcessor, silenceProcessor, scratchProcessor, visualizerTap, vocalMix))
                 .setHandleAudioBecomingNoisy(true)
                 .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -1377,6 +1427,8 @@ class MusicService :
             if (::player.isInitialized && this@MusicService.player === player) vocalTimeline else null
         }
         playerSilenceProcessors[player] = silenceProcessor
+        playerScratchProcessors[player] = scratchProcessor
+        playerEqualizerProcessors[player] = eqProcessor
 
         player.apply {
             runBlocking {
@@ -1522,13 +1574,16 @@ class MusicService :
         retryJob?.cancel()
         retryJob =
             scope.launch {
-                val delayMs = minOf(3000L * (1 shl retryCount), 30000L)
+                val delayMs = minOf(750L * (1 shl retryCount), 30_000L)
                 Timber.tag(TAG).d("Waiting ${delayMs}ms before retry attempt ${retryCount + 1}/$MAX_RETRY_COUNT")
                 delay(delayMs)
 
-                if (isNetworkConnected.value && waitingForNetworkConnection.value) {
-                    retryCount++
-                    triggerRetry()
+                while (waitingForNetworkConnection.value) {
+                    if (connectivityObserver.isCurrentlyConnected()) {
+                        triggerRetry()
+                        break
+                    }
+                    delay(3_000L)
                 }
             }
     }
@@ -1537,14 +1592,11 @@ class MusicService :
         waitingForNetworkConnection.value = false
         retryJob?.cancel()
 
-        if (player.currentMediaItem != null) {
-            if (retryCount > 3) {
-                Timber.tag(TAG).d("Retry count > 3, attempting to refresh stream URL")
-                val currentPosition = player.currentPosition
-                player.seekTo(player.currentMediaItemIndex, currentPosition)
-            }
-            player.prepare()
-        }
+        val mediaId = player.currentMediaItem?.mediaId ?: return
+        if (player.playbackState != STATE_IDLE || player.playerError == null) return
+        retryCount++
+        if (retryCount == 4) songUrlCache.remove(mediaId)
+        player.prepare()
     }
 
     private fun skipOnError() {
@@ -1575,19 +1627,22 @@ class MusicService :
     }
 
     private fun updateNotification() {
+        val liked = favoriteSong.value?.let { song ->
+            optimisticFavoriteStates[song.id] ?: song.song.liked
+        } == true
         mediaSession.setCustomLayout(
             listOf(
                 CommandButton.Builder()
                     .setDisplayName(
                         getString(
-                            if (favoriteSong.value?.song?.liked == true) {
+                            if (liked) {
                                 R.string.action_remove_like
                             } else {
                                 R.string.action_like
                             },
                         ),
                     )
-                    .setIconResId(if (favoriteSong.value?.song?.liked == true) R.drawable.ic_widget_star_nav else R.drawable.ic_widget_star_outline_nav)
+                    .setIconResId(if (liked) R.drawable.ic_widget_star_nav else R.drawable.ic_widget_star_outline_nav)
                     .setSessionCommand(CommandToggleLike)
                     .setEnabled(favoriteSong.value != null)
                     .build(),
@@ -1635,6 +1690,9 @@ class MusicService :
             if (song == null) {
                 insert(mediaMetadata.copy(duration = duration))
             } else {
+                if (song.artists.none { it.name.isNotBlank() }) {
+                    restoreMissingSongArtists(mediaMetadata)
+                }
                 var updatedSong = song.song
                 if (song.song.duration == -1) {
                     updatedSong = updatedSong.copy(duration = duration)
@@ -1720,20 +1778,28 @@ class MusicService :
                 return@launch
             }
             originalQueueSize = initialStatus.items.size
-            if (queue.preloadItem != null) {
+            val initialItems =
+                if (queue.initialItemsAreManualQueueItems) {
+                    initialStatus.items.map { it.withManualQueueItem(true) }
+                } else {
+                    initialStatus.items
+                }
+            if (queue.preloadItem?.id == initialItems.getOrNull(initialStatus.mediaItemIndex)?.mediaId &&
+                queue.preloadItem != null
+            ) {
                 player.addMediaItems(
                     0,
-                    initialStatus.items.subList(0, initialStatus.mediaItemIndex),
+                    initialItems.subList(0, initialStatus.mediaItemIndex),
                 )
                 player.addMediaItems(
-                    initialStatus.items.subList(
+                    initialItems.subList(
                         initialStatus.mediaItemIndex + 1,
-                        initialStatus.items.size,
+                        initialItems.size,
                     ),
                 )
             } else {
                 replaceQueuePlayback(
-                    initialStatus.items,
+                    initialItems,
                     if (initialStatus.mediaItemIndex >
                         0
                     ) {
@@ -1759,6 +1825,8 @@ class MusicService :
             Timber.tag(TAG).w("startRadioSeamlessly called before player initialization")
             return
         }
+
+        if (radioRequestInFlightId == automixRequestId.get()) return
 
         // Unified stable radio: same RDAMVM backend as the 3-dots menu.
         // Keeps the current song, replaces everything after it.
@@ -1789,114 +1857,194 @@ class MusicService :
         isAutomaticRecommendations.value = automaticRecommendations
         isAutoMixQueueActive.value = true
         val requestId = automixRequestId.get()
+        radioRequestInFlightId = requestId
 
         scope.launch(SilentHandler) {
-            val radioQueue =
-                YouTubeQueue(
-                    endpoint =
-                        WatchEndpoint(
-                            videoId = currentMediaId,
-                        ),
-                    sourceRoute = preRadioQueue.sourceRoute,
-                )
-
             try {
-                val initialStatus =
-                    withContext(Dispatchers.IO) {
-                        radioQueue
-                            .getInitialStatus()
-                            .filterExplicit(dataStore.get(HideExplicitKey, false))
-                            .filterVideoSongs(dataStore.get(HideVideoSongsKey, false))
-                    }
-
-                if (requestId != automixRequestId.get() || !playerInitialized.value) return@launch
-
-                // The server title for a mix is a generic word like "Radio":
-                // qualify it with the seed song so the queue header can never
-                // be mistaken for a track called "Radio".
-                val radioLabel = getString(R.string.radio)
-                val serverTitle = initialStatus.title
-                queueTitle =
-                    if (automaticRecommendations) {
-                        getString(R.string.mp3_queue_recommended)
-                    } else if (serverTitle.isNullOrBlank() || serverTitle.equals(radioLabel, ignoreCase = true)) {
-                        "$radioLabel • ${currentMediaMetadata.title}"
-                    } else {
-                        serverTitle
-                    }
-
-                val radioItems =
-                    initialStatus.items.filter { item ->
-                        item.mediaId != currentMediaId && item.mediaId != playingMediaId
-                    }
-
-                if (radioItems.isNotEmpty()) {
-                    // Playback may advance while recommendations are loading.
-                    val currentIndex = player.currentMediaItemIndex
-                    if (currentIndex == C.INDEX_UNSET) return@launch
-                    val itemCount = player.mediaItemCount
-
-                    if (itemCount > currentIndex + 1) {
-                        player.removeMediaItems(currentIndex + 1, itemCount)
-                    }
-
-                    player.addMediaItems(currentIndex + 1, radioItems)
-                    if (player.shuffleModeEnabled) {
-                        val shufflePlaylistFirst = shufflePlaylistFirst
-                        applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
-                    }
+                val radioSeed = try {
+                    resolveRadioSeed(currentMediaMetadata)
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    Timber.tag(TAG).w(e, "Could not resolve local track for radio")
+                    null
                 }
+                val radioQueue = radioSeed?.let(YouTubeQueue::radio)
+                var serverTitle: String? = null
+                var radioItems = emptyList<MediaItem>()
 
-                currentQueue = radioQueue
-                isAutoMixQueueActive.value = true
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                if (requestId != automixRequestId.get() || !playerInitialized.value) return@launch
-                try {
-                    val nextResult =
-                        withContext(Dispatchers.IO) {
-                            YouTube.next(WatchEndpoint(videoId = currentMediaId)).getOrNull()
+                if (radioQueue != null) {
+                    try {
+                        val initialStatus = withContext(Dispatchers.IO) {
+                            radioQueue.getInitialStatus()
+                                .filterExplicit(dataStore.get(HideExplicitKey, false))
+                                .filterVideoSongs(dataStore.get(HideVideoSongsKey, false))
                         }
-                    nextResult?.relatedEndpoint?.let { relatedEndpoint ->
-                        val relatedPage =
+                        serverTitle = initialStatus.title
+                        radioItems = initialStatus.items.filter { item ->
+                            item.mediaId != currentMediaId && item.mediaId != playingMediaId &&
+                                item.mediaId != radioSeed.id
+                        }
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        Timber.tag(TAG).w(e, "Radio request failed; trying related songs")
+                    }
+
+                    if (radioItems.isEmpty()) {
+                        val relatedItems = try {
                             withContext(Dispatchers.IO) {
-                                YouTube.related(relatedEndpoint).getOrNull()
-                            }
-                        relatedPage?.songs?.let { songs ->
-                            val radioItems =
-                                songs
-                                    .filter { it.id != currentMediaId }
+                                val relatedEndpoint = YouTube.next(WatchEndpoint(videoId = radioSeed.id))
+                                    .getOrNull()?.relatedEndpoint ?: return@withContext emptyList()
+                                YouTube.related(relatedEndpoint).getOrNull()?.songs.orEmpty()
+                                    .filterNot { it.id == radioSeed.id || it.id == currentMediaId }
                                     .map { it.toMediaItem() }
                                     .filterExplicit(dataStore.get(HideExplicitKey, false))
                                     .filterVideoSongs(dataStore.get(HideVideoSongsKey, false))
-
-                            if (radioItems.isNotEmpty()) {
-                                if (requestId != automixRequestId.get() || !playerInitialized.value) return@launch
-                                val currentIndex = player.currentMediaItemIndex
-                                if (currentIndex == C.INDEX_UNSET) return@launch
-                                val itemCount = player.mediaItemCount
-                                if (itemCount > currentIndex + 1) {
-                                    player.removeMediaItems(currentIndex + 1, itemCount)
-                                }
-                                player.addMediaItems(currentIndex + 1, radioItems)
-                                if (player.shuffleModeEnabled) {
-                                    val shufflePlaylistFirst = shufflePlaylistFirst
-                                    applyShuffleOrder(
-                                        player.currentMediaItemIndex,
-                                        player.mediaItemCount,
-                                        shufflePlaylistFirst,
-                                    )
-                                }
                             }
+                        } catch (e: Exception) {
+                            if (e is kotlinx.coroutines.CancellationException) throw e
+                            Timber.tag(TAG).w(e, "Related-song request failed")
+                            emptyList()
                         }
+                        radioItems = relatedItems
                     }
-                } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
-                    Timber.tag(TAG).w(e, "Failed to extend queue with radio songs")
                 }
+
+                if (requestId != automixRequestId.get() || !playerInitialized.value) return@launch
+
+                if (radioItems.isEmpty()) {
+                    radioItems = searchRadioAlternatives(currentMediaMetadata, setOfNotNull(currentMediaId, radioSeed?.id))
+                }
+                if (radioItems.isEmpty()) {
+                    radioItems = localRadioAlternatives(currentMediaId)
+                }
+
+                if (requestId != automixRequestId.get() || !playerInitialized.value) return@launch
+
+                val radioLabel = getString(R.string.radio)
+                val title = if (automaticRecommendations) {
+                    getString(R.string.mp3_queue_recommended)
+                } else if (serverTitle.isNullOrBlank() || serverTitle.equals(radioLabel, ignoreCase = true)) {
+                    "$radioLabel • ${currentMediaMetadata.title}"
+                } else {
+                    serverTitle
+                }
+                queueTitle = title
+
+                val currentIndex = player.currentMediaItemIndex
+                if (currentIndex == C.INDEX_UNSET) return@launch
+                if (radioItems.isNotEmpty()) {
+                    removeAppendedRadioItems()
+                    val insertIndex = player.currentMediaItemIndex + 1
+                    if (insertIndex < player.mediaItemCount) {
+                        player.removeMediaItems(insertIndex, player.mediaItemCount)
+                    }
+                    player.addMediaItems(insertIndex, radioItems)
+                    appendedRadioMediaIds.addAll(radioItems.map { it.mediaId })
+                    rebuildPromotedRadioItems()
+                    if (player.shuffleModeEnabled) {
+                        applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
+                    }
+                } else if (player.repeatMode == REPEAT_MODE_OFF && !player.hasNextMediaItem() &&
+                    player.currentMediaItem?.mediaId == currentMediaId
+                ) {
+                    player.currentMediaItem?.let { currentItem ->
+                        val insertIndex = player.currentMediaItemIndex + 1
+                        player.addMediaItem(insertIndex, currentItem.buildUpon().build())
+                        appendedRadioMediaIds.add(currentItem.mediaId)
+                        rebuildPromotedRadioItems()
+                    }
+                    if (player.playbackState == Player.STATE_ENDED && player.hasNextMediaItem()) {
+                        player.seekToNext()
+                        player.prepare()
+                        player.play()
+                    }
+                } else if (player.playbackState == Player.STATE_ENDED && player.hasNextMediaItem()) {
+                    player.seekToNext()
+                    player.prepare()
+                    player.play()
+                } else if (player.playbackState == Player.STATE_ENDED && player.currentMediaItem?.mediaId == currentMediaId) {
+                    // Last-resort continuity when both network recommendations and local alternatives are absent.
+                    player.seekTo(player.currentMediaItemIndex, 0)
+                    player.prepare()
+                    player.play()
+                }
+
+                val fallbackQueue = ListQueue(title = title, items = radioItems, sourceRoute = preRadioQueue.sourceRoute)
+                currentQueue = radioQueue ?: fallbackQueue
+                mutableQueueSourceRoute.value = currentQueue.sourceRoute
+                isAutoMixQueueActive.value = true
+
+                if (player.playbackState == Player.STATE_ENDED && radioItems.isNotEmpty() &&
+                    player.currentMediaItem?.mediaId == currentMediaId && player.hasNextMediaItem()
+                ) {
+                    player.seekToNext()
+                    player.prepare()
+                    player.play()
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                if (requestId != automixRequestId.get() || !playerInitialized.value) return@launch
+                Timber.tag(TAG).w(e, "Failed to extend queue with radio songs")
+                if (player.playbackState == Player.STATE_ENDED && player.hasNextMediaItem()) {
+                    player.seekToNext()
+                    player.prepare()
+                    player.play()
+                } else if (player.playbackState == Player.STATE_ENDED && player.currentMediaItem?.mediaId == currentMediaId) {
+                    player.seekTo(player.currentMediaItemIndex, 0)
+                    player.prepare()
+                    player.play()
+                }
+            } finally {
+                if (radioRequestInFlightId == requestId) radioRequestInFlightId = null
             }
         }
     }
+
+    private suspend fun resolveRadioSeed(seed: MediaMetadata): MediaMetadata? = withContext(Dispatchers.IO) {
+        if (seed.id.localAudioUri() == null) return@withContext seed
+        val artist = seed.artists.firstOrNull()?.name.orEmpty()
+        val query = listOf(seed.title, artist).filter(String::isNotBlank).joinToString(" ")
+        YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items
+            ?.filterIsInstance<SongItem>()
+            ?.firstOrNull()
+            ?.toMediaMetadata()
+    }
+
+    private suspend fun searchRadioAlternatives(seed: MediaMetadata, excludedIds: Set<String>): List<MediaItem> =
+        withContext(Dispatchers.IO) {
+            val artist = seed.artists.firstOrNull()?.name.orEmpty()
+            val queries = listOf(
+                listOf(seed.title, artist).filter(String::isNotBlank).joinToString(" "),
+                artist.takeIf(String::isNotBlank)?.let { "$it songs" },
+                "popular songs",
+            ).filterNotNull().distinct()
+
+            for (query in queries) {
+                val items = try {
+                    YouTube.search(query, YouTube.SearchFilter.FILTER_SONG).getOrNull()?.items.orEmpty()
+                        .filterIsInstance<SongItem>()
+                        .filterNot { it.id in excludedIds }
+                        .map { it.toMediaItem() }
+                        .filterExplicit(dataStore.get(HideExplicitKey, false))
+                        .filterVideoSongs(dataStore.get(HideVideoSongsKey, false))
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    Timber.tag(TAG).w(e, "Alternative-song search failed for $query")
+                    emptyList()
+                }
+                if (items.isNotEmpty()) return@withContext items.take(20)
+            }
+            emptyList()
+        }
+
+    private suspend fun localRadioAlternatives(currentMediaId: String): List<MediaItem> =
+        withContext(Dispatchers.IO) {
+            database.allSongs().first()
+                .filter { (it.song.isLocal || it.isDownloaded) && !it.song.isEpisode && it.id != currentMediaId }
+                .shuffled()
+                .take(20)
+                .map { it.toMediaItem() }
+        }
 
     fun startRadioForSong(mediaMetadata: MediaMetadata) {
         if (!playerInitialized.value) {
@@ -1923,6 +2071,7 @@ class MusicService :
 
     fun clearRadioState() {
         automixRequestId.incrementAndGet()
+        radioRequestInFlightId = null
         synchronized(automixLock) { radioSeedId = null }
         radioSeedMetadata.value = null
         isAutoMixQueueActive.value = false
@@ -2133,7 +2282,11 @@ class MusicService :
 
     fun promoteAutomixToQueue(item: MediaItem, insertionIndex: Int) {
         if (!playerInitialized.value) return
-        player.addMediaItem(insertionIndex.coerceAtMost(player.mediaItemCount), item)
+        player.addMediaItem(
+            insertionIndex.coerceAtMost(player.mediaItemCount),
+            item.withManualQueueItem(true),
+        )
+        pinManualQueueAtFront()
     }
 
     fun clearAutomix() {
@@ -2141,9 +2294,12 @@ class MusicService :
     }
 
     fun playNext(items: List<MediaItem>) {
+        if (items.isEmpty()) return
+        val queuedItems = items.map { it.withManualQueueItem(true) }
         if (player.mediaItemCount == 0 || player.playbackState == STATE_IDLE) {
-            player.setMediaItems(items)
+            player.setMediaItems(queuedItems)
             player.prepare()
+            pinManualQueueAtFront()
             if (castConnectionHandler?.isCasting?.value != true) {
                 player.play()
             }
@@ -2167,60 +2323,60 @@ class MusicService :
         }
 
         val insertIndex = player.currentMediaItemIndex + 1
-        val shuffleEnabled = player.shuffleModeEnabled
-
-        player.addMediaItems(insertIndex, items)
+        player.addMediaItems(insertIndex, queuedItems)
         player.prepare()
+        pinManualQueueAtFront()
+    }
 
-        if (shuffleEnabled) {
-            val timeline = player.currentTimeline
-            if (!timeline.isEmpty) {
-                val size = timeline.windowCount
-                val currentIndex = player.currentMediaItemIndex
+    private fun pinManualQueueAtFront() {
+        if (!player.shuffleModeEnabled) return
+        val timeline = player.currentTimeline
+        val currentIndex = player.currentMediaItemIndex
+        if (timeline.isEmpty || currentIndex !in 0 until timeline.windowCount) return
 
-                val newIndices = (insertIndex until (insertIndex + items.size)).toSet()
+        val manualIndices =
+            (currentIndex + 1 until timeline.windowCount)
+                .takeWhile { player.getMediaItemAt(it).isManualQueueItem }
+        if (manualIndices.isEmpty()) return
 
-                val orderAfter = mutableListOf<Int>()
-                var idx = currentIndex
-                while (true) {
-                    idx = timeline.getNextWindowIndex(idx, Player.REPEAT_MODE_OFF, true)
-                    if (idx == C.INDEX_UNSET) break
-                    if (idx != currentIndex) orderAfter.add(idx)
+        val manualSet = manualIndices.toSet()
+        val orderAfter = mutableListOf<Int>()
+        var index = currentIndex
+        while (true) {
+            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
+            if (index == C.INDEX_UNSET) break
+            if (index != currentIndex) orderAfter.add(index)
+        }
+
+        val previousOrder = mutableListOf<Int>()
+        index = currentIndex
+        while (true) {
+            index = timeline.getPreviousWindowIndex(index, Player.REPEAT_MODE_OFF, true)
+            if (index == C.INDEX_UNSET) break
+            if (index != currentIndex) previousOrder.add(index)
+        }
+        previousOrder.reverse()
+
+        val rest = (previousOrder + orderAfter).filter { it != currentIndex && it !in manualSet }
+        val finalOrder = IntArray(timeline.windowCount)
+        var position = 0
+        finalOrder[position++] = currentIndex
+        manualIndices.forEach { if (it in 0 until timeline.windowCount) finalOrder[position++] = it }
+        rest.forEach { if (position < finalOrder.size) finalOrder[position++] = it }
+
+        if (position < finalOrder.size) {
+            for (itemIndex in 0 until timeline.windowCount) {
+                if (!finalOrder.contains(itemIndex)) {
+                    finalOrder[position++] = itemIndex
+                    if (position == finalOrder.size) break
                 }
-
-                val prevList = mutableListOf<Int>()
-                var pIdx = currentIndex
-                while (true) {
-                    pIdx = timeline.getPreviousWindowIndex(pIdx, Player.REPEAT_MODE_OFF, true)
-                    if (pIdx == C.INDEX_UNSET) break
-                    if (pIdx != currentIndex) prevList.add(pIdx)
-                }
-                prevList.reverse()
-
-                val existingOrder = (prevList + orderAfter).filter { it != currentIndex && it !in newIndices }
-
-                val nextBlock = (insertIndex until (insertIndex + items.size)).toList()
-                val finalOrder = IntArray(size)
-                var pos = 0
-                finalOrder[pos++] = currentIndex
-                nextBlock.forEach { if (it in 0 until size) finalOrder[pos++] = it }
-                existingOrder.forEach { if (pos < size) finalOrder[pos++] = it }
-
-                if (pos < size) {
-                    for (i in 0 until size) {
-                        if (!finalOrder.contains(i)) {
-                            finalOrder[pos++] = i
-                            if (pos == size) break
-                        }
-                    }
-                }
-
-                player.setShuffleOrder(DefaultShuffleOrder(finalOrder, System.currentTimeMillis()))
             }
         }
+        player.setShuffleOrder(DefaultShuffleOrder(finalOrder, System.currentTimeMillis()))
     }
 
     fun addToQueue(items: List<MediaItem>) {
+        if (items.isEmpty()) return
         if (dataStore.get(PreventDuplicateTracksInQueueKey, false)) {
             val itemIds = items.map { it.mediaId }.toSet()
             val indicesToRemove = mutableListOf<Int>()
@@ -2237,12 +2393,28 @@ class MusicService :
             }
         }
 
-        player.addMediaItems(items)
-        if (player.shuffleModeEnabled) {
-            val shufflePlaylistFirst = shufflePlaylistFirst
-            applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
+        val currentIndex = player.currentMediaItemIndex
+        var insertIndex =
+            if (currentIndex in 0 until player.mediaItemCount) {
+                currentIndex + 1
+            } else {
+                player.mediaItemCount
+            }
+        while (
+            insertIndex < player.mediaItemCount &&
+                player.getMediaItemAt(insertIndex).isManualQueueItem
+        ) {
+            insertIndex++
         }
+        player.addMediaItems(insertIndex, items.map { it.withManualQueueItem(true) })
         player.prepare()
+        pinManualQueueAtFront()
+    }
+
+    fun setShuffleModeEnabled(enabled: Boolean) {
+        if (player.shuffleModeEnabled == enabled) return
+        player.shuffleModeEnabled = enabled
+        if (enabled) pinManualQueueAtFront()
     }
 
     fun toggleLibrary() {
@@ -2265,43 +2437,58 @@ class MusicService :
     }
 
     fun toggleLike() {
+        val playbackMetadata = player.currentMetadata ?: return
+        val requestedSongId = playbackMetadata.id
+        val currentFavorite = favoriteSong.value?.takeIf { it.id == requestedSongId }?.song
+        if (playbackMetadata.isEpisode || currentFavorite?.isEpisode == true) {
+            currentFavorite?.let { entity -> scope.launch { toggleEpisodeSaveForLater(entity) } }
+            return
+        }
+
+        val oldLiked = optimisticFavoriteStates[requestedSongId] ?: currentFavorite?.liked ?: false
+        val desiredLiked = !oldLiked
+        optimisticFavoriteStates[requestedSongId] = desiredLiked
+        updateNotification()
+
         scope.launch {
-            val playbackMetadata = player.currentMetadata ?: return@launch
             val favoriteMetadata = videoPlayback.favoriteMetadata(playbackMetadata) ?: return@launch
-            val songToToggle = withContext(Dispatchers.IO) {
-                database.insert(favoriteMetadata)
-                database.song(favoriteMetadata.id).first()
+            val songId = favoriteMetadata.id
+            if (songId != requestedSongId) {
+                optimisticFavoriteStates.remove(requestedSongId)
+                val previous = optimisticFavoriteStates[songId] ?: favoriteSong.value
+                    ?.takeIf { it.id == songId }
+                    ?.song?.liked ?: favoriteMetadata.liked
+                optimisticFavoriteStates[songId] = !previous
+                updateNotification()
             }
-            songToToggle?.let { librarySong ->
-                val songEntity = librarySong.song
+            val targetLiked = optimisticFavoriteStates[songId] ?: desiredLiked
+            val existingSong = withContext(Dispatchers.IO) { database.song(songId).first() }
+            val oldEntity = existingSong?.song ?: favoriteMetadata.toSongEntity()
+            val updatedSong = oldEntity.withLikeStatus(targetLiked)
 
-                if (songEntity.isEpisode) {
-                    toggleEpisodeSaveForLater(songEntity)
-                    return@let
-                }
+            database.query {
+                insert(favoriteMetadata)
+                update(updatedSong)
+            }
+            updateWidgetUI(player.isPlaying)
+            syncUtils.likeSong(updatedSong)
 
-                val song = songEntity.toggleLike(syncToYouTube = false)
-                database.query {
-                    update(song)
-
-                    if (dataStore.get(AutoDownloadOnLikeKey, false) && song.liked) {
-                        val downloadRequest =
-                            androidx.media3.exoplayer.offline.DownloadRequest
-                                .Builder(song.id, song.id.toUri())
-                                .setCustomCacheKey(song.id)
-                                .setData(song.title.toByteArray())
-                                .build()
-                        androidx.media3.exoplayer.offline.DownloadService.sendAddDownload(
-                            this@MusicService,
-                            ExoDownloadService::class.java,
-                            downloadRequest,
-                            false,
-                        )
-                    }
-                }
-                updateWidgetUI(player.isPlaying)
-                syncUtils.likeSong(song)
-                currentMediaMetadata.value = player.currentMetadata
+            if (dataStore.get(AutoDownloadOnLikeKey, false) && updatedSong.liked) {
+                val downloadRequest =
+                    androidx.media3.exoplayer.offline.DownloadRequest
+                        .Builder(updatedSong.id, updatedSong.id.toUri())
+                        .setCustomCacheKey(updatedSong.id)
+                        .setData(updatedSong.title.toByteArray())
+                        .build()
+                androidx.media3.exoplayer.offline.DownloadService.sendAddDownload(
+                    this@MusicService,
+                    ExoDownloadService::class.java,
+                    downloadRequest,
+                    false,
+                )
+            }
+            if (player.currentMetadata?.id == playbackMetadata.id) {
+                updateNotification()
             }
         }
     }
@@ -2358,109 +2545,60 @@ class MusicService :
     }
 
     private fun setupLoudnessEnhancer() {
-        val audioSessionId = player.audioSessionId
+        val deck = player
+        val mediaId = deck.currentMediaItem?.mediaId
+        val audioSessionId = deck.audioSessionId
+        loudnessEnhancerJob?.cancel()
+        if (audioSessionId <= 0) return
 
-        if (audioSessionId == C.AUDIO_SESSION_ID_UNSET || audioSessionId <= 0) {
-            Timber
-                .tag(TAG)
-                .w("setupLoudnessEnhancer: invalid audioSessionId ($audioSessionId), cannot create effect yet")
-            return
-        }
-
-        if (loudnessEnhancer == null) {
+        loudnessEnhancerJob = scope.launch {
             try {
-                loudnessEnhancer = LoudnessEnhancer(audioSessionId)
-                Timber.tag(TAG).d("LoudnessEnhancer created for sessionId=$audioSessionId")
-            } catch (e: Exception) {
-                reportException(e)
-                loudnessEnhancer = null
-                return
-            }
-        }
+                val normalize = dataStore.data.first()[AudioNormalizationKey] ?: true
+                val format = if (normalize && mediaId != null) database.format(mediaId).first() else null
+                if (player !== deck || deck.currentMediaItem?.mediaId != mediaId ||
+                    deck.audioSessionId != audioSessionId) return@launch
 
-        scope.launch {
-            try {
-                val currentMediaId =
-                    withContext(Dispatchers.Main) {
-                        player.currentMediaItem?.mediaId
-                    }
-
-                val normalizeAudio =
-                    withContext(Dispatchers.IO) {
-                        dataStore.data.map { it[AudioNormalizationKey] ?: true }.first()
-                    }
-
-                if (normalizeAudio && currentMediaId != null) {
-                    val format =
-                        withContext(Dispatchers.IO) {
-                            database.format(currentMediaId).first()
-                        }
-
-                    Timber.tag(TAG).d("Audio normalization enabled: $normalizeAudio")
-                    Timber
-                        .tag(TAG)
-                        .d("Format loudnessDb: ${format?.loudnessDb}, perceptualLoudnessDb: ${format?.perceptualLoudnessDb}")
-
-                    val loudness = format?.loudnessDb ?: format?.perceptualLoudnessDb
-
-                    withContext(Dispatchers.Main) {
-                        if (loudness != null) {
-                            val loudnessDb = loudness.toFloat()
-                            val targetGain = (-loudnessDb * 100).toInt()
-                            val clampedGain = targetGain.coerceIn(MIN_GAIN_MB, MAX_GAIN_MB)
-
-                            Timber
-                                .tag(TAG)
-                                .d("Calculated raw normalization gain: $targetGain mB (from loudness: $loudnessDb)")
-
-                            try {
-                                loudnessEnhancer?.setTargetGain(clampedGain)
-                                loudnessEnhancer?.enabled = true
-                                Timber.tag(TAG).i("LoudnessEnhancer gain applied: $clampedGain mB")
-                            } catch (e: Exception) {
-                                Timber.tag(TAG).e(e, "Failed to apply loudness enhancement")
-                                reportException(e)
-                                releaseLoudnessEnhancer()
-                            }
-                        } else {
-                            loudnessEnhancer?.enabled = false
-                            Timber
-                                .tag(TAG)
-                                .w("Normalization enabled but no loudness data available - no normalization applied")
-                        }
-                    }
-                } else {
-                    withContext(Dispatchers.Main) {
-                        loudnessEnhancer?.enabled = false
-                        Timber.tag(TAG).d("setupLoudnessEnhancer: normalization disabled or mediaId unavailable")
-                    }
+                val loudness = format?.loudnessDb ?: format?.perceptualLoudnessDb
+                if (loudness == null) {
+                    releaseLoudnessEnhancer(deck)
+                    return@launch
                 }
+
+                if (loudnessEnhancers[deck]?.first != audioSessionId) {
+                    releaseLoudnessEnhancer(deck)
+                    loudnessEnhancers[deck] = audioSessionId to LoudnessEnhancer(audioSessionId)
+                }
+                val gain = (-loudness * 100).toInt().coerceIn(MIN_GAIN_MB, MAX_GAIN_MB)
+                loudnessEnhancers.getValue(deck).second.apply {
+                    setTargetGain(gain)
+                    enabled = true
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                releaseLoudnessEnhancer(deck)
                 reportException(e)
-                releaseLoudnessEnhancer()
             }
         }
     }
 
-    private fun releaseLoudnessEnhancer() {
+    private fun releaseLoudnessEnhancer(deck: ExoPlayer) {
         try {
-            loudnessEnhancer?.release()
-            Timber.tag(TAG).d("LoudnessEnhancer released")
+            loudnessEnhancers.remove(deck)?.second?.release()
         } catch (e: Exception) {
             reportException(e)
-            Timber.tag(TAG).e(e, "Error releasing LoudnessEnhancer: ${e.message}")
-        } finally {
-            loudnessEnhancer = null
         }
     }
 
     private fun openAudioEffectSession() {
-        if (isAudioEffectSessionOpened) return
-        isAudioEffectSessionOpened = true
+        val audioSessionId = player.audioSessionId
+        if (audioSessionId <= 0 || openedAudioEffectSessionId == audioSessionId) return
+        closeAudioEffectSession()
+        openedAudioEffectSessionId = audioSessionId
         setupLoudnessEnhancer()
         sendBroadcast(
             Intent(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION).apply {
-                putExtra(AudioEffect.EXTRA_AUDIO_SESSION, player.audioSessionId)
+                putExtra(AudioEffect.EXTRA_AUDIO_SESSION, audioSessionId)
                 putExtra(AudioEffect.EXTRA_PACKAGE_NAME, packageName)
                 putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
             },
@@ -2468,12 +2606,11 @@ class MusicService :
     }
 
     private fun closeAudioEffectSession() {
-        if (!isAudioEffectSessionOpened) return
-        isAudioEffectSessionOpened = false
-        releaseLoudnessEnhancer()
+        val audioSessionId = openedAudioEffectSessionId ?: return
+        openedAudioEffectSessionId = null
         sendBroadcast(
             Intent(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION).apply {
-                putExtra(AudioEffect.EXTRA_AUDIO_SESSION, player.audioSessionId)
+                putExtra(AudioEffect.EXTRA_AUDIO_SESSION, audioSessionId)
                 putExtra(AudioEffect.EXTRA_PACKAGE_NAME, packageName)
             },
         )
@@ -2520,6 +2657,12 @@ class MusicService :
         mediaItem: MediaItem?,
         reason: Int,
     ) {
+        cancelSeekFade()
+        if (currentMediaMetadata.value?.id != mediaItem?.mediaId) {
+            waitingForNetworkConnection.value = false
+            retryJob?.cancel()
+            retryCount = 0
+        }
         currentMediaMetadata.value = mediaItem?.metadata
         videoPlayback.onMediaItemTransition(mediaItem)
         val playingVideo = videoPlayback.isVideoItem(mediaItem)
@@ -2612,8 +2755,14 @@ class MusicService :
                             .filterExplicit(dataStore.get(HideExplicitKey, false))
                             .filterVideoSongs(dataStore.get(HideVideoSongsKey, false))
                     }
-                if (currentQueue === queueToLoad && player.playbackState != STATE_IDLE && mediaItems.isNotEmpty()) {
-                    player.addMediaItems(mediaItems)
+                val pagedItems =
+                    if (queueToLoad.pagedItemsAreManualQueueItems) {
+                        mediaItems.map { it.withManualQueueItem(true) }
+                    } else {
+                        mediaItems
+                    }
+                if (currentQueue === queueToLoad && player.playbackState != STATE_IDLE && pagedItems.isNotEmpty()) {
+                    player.addMediaItems(pagedItems)
                     if (player.shuffleModeEnabled) {
                         val shufflePlaylistFirst = shufflePlaylistFirst
                         applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
@@ -2621,6 +2770,17 @@ class MusicService :
                 }
             }
             if (queueToLoad.requiresPagination) finiteQueueLoadJob = loadJob
+        }
+
+        if (newMetadata != null && !newMetadata.isEpisode &&
+            player.repeatMode == REPEAT_MODE_OFF &&
+            currentQueue.sourceRoute?.startsWith("album/") != true &&
+            !player.hasNextMediaItem() &&
+            (!isAutoMixQueueActive.value || !currentQueue.hasNextPage()) &&
+            !(listenTogetherManager.isInRoom && !listenTogetherManager.isHost) &&
+            castConnectionHandler?.isCasting?.value != true
+        ) {
+            startRadioSeamlessly(newMetadata)
         }
 
         // Stable radio continues via currentQueue pagination above; the legacy
@@ -2631,6 +2791,11 @@ class MusicService :
         }
 
         schedulePreload()
+        scheduleCrossfade()
+    }
+
+    override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+        if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) scheduleCrossfade()
     }
 
     override fun onPlaybackStateChanged(
@@ -2641,12 +2806,7 @@ class MusicService :
         if (playbackState == Player.STATE_READY) applyScratchBufferSize()
 
         if (playbackState == Player.STATE_ENDED) {
-            val repeatMode = player.repeatMode
-            if (repeatMode == REPEAT_MODE_ALL && player.mediaItemCount > 0) {
-                player.seekTo(0, 0)
-                player.prepare()
-                player.play()
-            }
+            continuePlaybackAfterEnd()
         }
 
         if (persistentQueueEnabled && !isSilenceSkipping) {
@@ -2661,6 +2821,7 @@ class MusicService :
 
             player.currentMediaItem?.mediaId?.let { mediaId ->
                 resetRetryCount(mediaId)
+                playbackValidationRequired.remove(mediaId)
                 Timber.tag(TAG).d("Playback successful for $mediaId, reset retry count")
             }
             scheduleCrossfade()
@@ -2670,6 +2831,34 @@ class MusicService :
         if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
             scrobbleManager?.onSongStop()
         }
+    }
+
+    fun continuePlaybackAfterEnd(replayAlbum: Boolean = false) {
+        if (!playerInitialized.value || player.mediaItemCount == 0) return
+        when (player.repeatMode) {
+            REPEAT_MODE_ONE -> player.seekTo(player.currentMediaItemIndex, 0)
+            REPEAT_MODE_ALL -> player.seekTo(0, 0)
+            else -> {
+                if (player.hasNextMediaItem()) {
+                    player.seekToNext()
+                    player.prepare()
+                    player.play()
+                } else if (currentQueue.sourceRoute?.startsWith("album/") == true) {
+                    if (!replayAlbum) return
+                    player.seekTo(0, 0)
+                } else {
+                    val metadata = player.currentMetadata ?: return
+                    if (metadata.isEpisode ||
+                        (listenTogetherManager.isInRoom && !listenTogetherManager.isHost) ||
+                        castConnectionHandler?.isCasting?.value == true
+                    ) return
+                    startRadioSeamlessly(metadata)
+                    return
+                }
+            }
+        }
+        player.prepare()
+        player.play()
     }
 
     override fun onPlayWhenReadyChanged(
@@ -2826,6 +3015,7 @@ class MusicService :
         if (persistentQueueEnabled) {
             saveQueueToDisk()
         }
+        scheduleCrossfade()
     }
 
     override fun onRepeatModeChanged(repeatMode: Int) {
@@ -2839,6 +3029,7 @@ class MusicService :
         if (persistentQueueEnabled) {
             saveQueueToDisk()
         }
+        scheduleCrossfade()
     }
 
     /**
@@ -2970,12 +3161,19 @@ class MusicService :
         if (isExpiredUrlError(error) || isRangeNotSatisfiableError(error) || isPageReloadError(error)) {
             return false
         }
-        return error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
-                error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ||
-                error.errorCode == PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE ||
-                error.cause is java.net.ConnectException ||
-                error.cause is java.net.UnknownHostException ||
-                (error.cause as? PlaybackException)?.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
+        return generateSequence<Throwable>(error) { it.cause }.any { cause ->
+            when (cause) {
+                is java.net.SocketException, is java.net.SocketTimeoutException, is java.net.UnknownHostException -> true
+                is PlaybackException -> when (cause.errorCode) {
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+                    PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE -> true
+                    PlaybackException.ERROR_CODE_REMOTE_ERROR -> !connectivityObserver.networkStatus.value
+                    else -> false
+                }
+                else -> false
+            }
+        }
     }
 
     /**
@@ -3016,6 +3214,21 @@ class MusicService :
             .w(error, "Player error occurred for $mediaId: errorCode=${error.errorCode}, message=${error.message}")
         reportException(error)
 
+        if (OfflineNetwork.enabled.value) return
+
+        if (mediaId != null && getHttpResponseCode(error)?.let { it == 401 || it == 403 || it == 404 || it == 410 } == true) {
+            playbackValidationRequired.add(mediaId)
+            songUrlCache[mediaId]?.stream?.takeIf { it.meloProfile != null }?.let {
+                InnerTubeXResolver.onRefused(it.url)
+                songUrlCache.remove(mediaId)
+            }
+        }
+
+        if (isNetworkRelatedError(error)) {
+            waitOnNetworkError()
+            return
+        }
+
         if (mediaId != null && hasExceededRetryLimit(mediaId)) {
             Timber.tag(TAG).w("Song $mediaId has exceeded retry limit, skipping")
             markSongAsFailed(mediaId)
@@ -3024,6 +3237,9 @@ class MusicService :
         }
 
         if (mediaId != null) {
+            if (!isAudioRendererError(error) && isDownloadFullyCached(mediaId)) {
+                failedPlaybackDownloads.add(mediaId)
+            }
             performAggressiveCacheClear(mediaId)
         }
 
@@ -3052,11 +3268,6 @@ class MusicService :
                 return
             }
 
-            !isNetworkConnected.value || isNetworkRelatedError(error) -> {
-                Timber.tag(TAG).d("Network-related error detected, waiting for connection")
-                waitOnNetworkError()
-                return
-            }
         }
 
         if (error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
@@ -3114,6 +3325,12 @@ class MusicService :
         return currentRetries >= MAX_RETRY_PER_SONG
     }
 
+    fun shouldSuppressPlaybackError(): Boolean {
+        val mediaItem = player.currentMediaItem ?: return false
+        if (videoPlayback.isVideoItem(mediaItem)) return false
+        return !hasExceededRetryLimit(mediaItem.mediaId)
+    }
+
     /**
      * Increments the retry count for a song.
      */
@@ -3137,6 +3354,7 @@ class MusicService :
     private fun markSongAsFailed(mediaId: String) {
         recentlyFailedSongs.add(mediaId)
         currentMediaIdRetryCount.remove(mediaId)
+        playbackValidationRequired.remove(mediaId)
 
         failedSongsClearJob?.cancel()
         failedSongsClearJob =
@@ -3352,35 +3570,43 @@ class MusicService :
         }
     }
 
-    private fun createCacheDataSource(readOnly: Boolean = false): CacheDataSource.Factory =
+    private fun createCacheDataSource(readOnly: Boolean): CacheDataSource.Factory =
+        CacheDataSource.Factory()
+            .setCache(downloadCache)
+            .setUpstreamDataSourceFactory(createStreamingCacheDataSource(readOnly))
+            .setCacheWriteDataSinkFactory(null)
+            .setFlags(FLAG_IGNORE_CACHE_ON_ERROR)
+
+    private fun createStreamingHttpClient(): OkHttpClient =
+        OkHttpClient.Builder().respectOfflineMode()
+            .proxy(YouTube.proxy)
+            .proxyAuthenticator { _, response ->
+                YouTube.proxyAuth?.let { auth ->
+                    response.request.newBuilder().header("Proxy-Authorization", auth).build()
+                } ?: response.request
+            }.build()
+
+    private fun createStreamingCacheDataSource(
+        readOnly: Boolean = false,
+        httpClient: OkHttpClient = createStreamingHttpClient(),
+    ): CacheDataSource.Factory =
         CacheDataSource
             .Factory()
-            .setCache(downloadCache)
+            .setCache(playerCache)
+            .apply { if (readOnly) setCacheWriteDataSinkFactory(null) }
             .setUpstreamDataSourceFactory(
-                CacheDataSource
-                    .Factory()
-                    .setCache(playerCache)
-                    .apply { if (readOnly) setCacheWriteDataSinkFactory(null) }
-                    .setUpstreamDataSourceFactory(
-                        DefaultDataSource.Factory(
-                            this,
-                            OkHttpDataSource.Factory(
-                                OkHttpClient
-                                    .Builder()
-                                    .proxy(YouTube.proxy)
-                                    .proxyAuthenticator { _, response ->
-                                        YouTube.proxyAuth?.let { auth ->
-                                            response.request
-                                                .newBuilder()
-                                                .header("Proxy-Authorization", auth)
-                                                .build()
-                                        } ?: response.request
-                                    }.build(),
-                            ),
-                        ),
-                    ),
-            ).setCacheWriteDataSinkFactory(null)
-            .setFlags(FLAG_IGNORE_CACHE_ON_ERROR)
+                DefaultDataSource.Factory(
+                    this,
+                    OkHttpDataSource.Factory(httpClient).let { http ->
+                        DataSource.Factory {
+                            VideoRangeDataSource(http.createDataSource()) { spec ->
+                                (spec.customData as? VideoRangeDataSource.Stream)
+                                    ?.takeIf { (it.length ?: 0L) > 0L || it.rangeBytes != null }
+                            }
+                        }
+                    },
+                ),
+            )
 
     private var isSilenceSkipping = false
 
@@ -3476,6 +3702,8 @@ class MusicService :
     private suspend fun resolvePlayback(
         mediaId: String,
         playlistId: String? = null,
+        validationClient: OkHttpClient? = null,
+        skipValidation: Boolean = false,
     ): Result<YTPlayerUtils.PlaybackData> =
         if (muzzaPlayerLogicEnabled) {
             YTPlayerUtils.playerResponseForPlaybackMuzza(
@@ -3483,6 +3711,8 @@ class MusicService :
                 playlistId,
                 audioQuality = audioQuality,
                 connectivityManager = connectivityManager,
+                validationClient = validationClient,
+                skipValidation = skipValidation,
             )
         } else {
             YTPlayerUtils.playerResponseForPlayback(
@@ -3490,127 +3720,241 @@ class MusicService :
                 playlistId,
                 audioQuality = audioQuality,
                 connectivityManager = connectivityManager,
+                skipValidation = skipValidation,
+                validationClient = validationClient,
             )
         }
 
     private fun createDataSourceFactory(): DataSource.Factory {
-        val originalFactory = ResolvingDataSource.Factory(createCacheDataSource()) { dataSpec ->
-            val mediaId = dataSpec.key ?: error("No media id")
-
-            val shouldBypassCache = bypassCacheForQualityChange.contains(mediaId)
-
-            if (!shouldBypassCache) {
-                val usePlayerCache = dataStore.get(EnableSongCacheKey, true)
-                if (downloadCache.isCached(
-                        mediaId,
-                        dataSpec.position,
-                        if (dataSpec.length >= 0) dataSpec.length else 1,
-                    ) ||
-                    (usePlayerCache && playerCache.isCached(mediaId, dataSpec.position, CHUNK_LENGTH))
-                ) {
-                    scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
-                    return@Factory dataSpec
-                }
-
-                songUrlCache[mediaId]?.takeIf { it.second > System.currentTimeMillis() }?.let {
-                    scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
-                    return@Factory dataSpec.withUri(it.first.toUri())
-                }
-            } else {
-                Timber.tag("MusicService").i("BYPASSING CACHE for $mediaId due to quality change")
+        val httpClient = if (YouTube.proxy == null) InnerTubeXResolver.transport else createStreamingHttpClient()
+        // Reuse the validation connection without changing proxy authentication for HEAD requests.
+        val validationClient = httpClient.takeIf { it.proxy == null }
+        val streamingFactory = createStreamingCacheDataSource(httpClient = httpClient)
+        fun openStream(source: DataSource, dataSpec: DataSpec, mediaId: String): Long {
+            OfflineNetwork.requireOnline()
+            val bypass = mediaId in bypassCacheForQualityChange
+            if (!bypass && dataStore.get(EnableSongCacheKey, true) &&
+                isPlaybackRangeCached(playerCache, mediaId, dataSpec)
+            ) {
+                scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
+                return source.open(dataSpec)
             }
 
-            Timber.tag("MusicService").i("FETCHING STREAM: $mediaId | quality=$audioQuality")
-            val playbackData =
-                runBlocking(Dispatchers.IO) {
-                    resolvePlayback(mediaId)
-                }.getOrElse { throwable ->
-                    when (throwable) {
-                        is PlaybackException -> {
-                            throw throwable
-                        }
+            val pinnedLength = ContentMetadata.getContentLength(playerCache.getContentMetadata(mediaId))
+                .takeIf { it > 0 && playerCache.getCachedSpans(mediaId).isNotEmpty() }
+            val knownAccount = InnerTubeXResolver.needsAccount(mediaId) && InnerTubeXResolver.signedIn
+            var asAccount = knownAccount
+            var playbackData: YTPlayerUtils.PlaybackData? = null
+            var openedLength: Long? = null
 
-                        is java.net.ConnectException, is java.net.UnknownHostException -> {
-                            throw PlaybackException(
-                                getString(R.string.error_no_internet),
-                                throwable,
-                                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-                            )
-                        }
+            for (attempt in 0 until MeloPlayback.maxAttempts) {
+                val cached = songUrlCache[mediaId]?.takeIf {
+                    !bypass && attempt == 0 && it.expiresAt > System.currentTimeMillis() &&
+                        (it.stream.meloProfile == null || InnerTubeXResolver.canExtract())
+                }
+                val candidate = if (cached == null) {
+                    runBlocking(Dispatchers.IO) {
+                        MeloPlayback.resolve(mediaId, audioQuality, connectivityManager.isActiveNetworkMetered, asAccount)
+                    }
+                } else cached.prefetched
+                if (cached == null && candidate == null) {
+                    if (asAccount && attempt + 1 < MeloPlayback.maxAttempts) {
+                        asAccount = false
+                        continue
+                    }
+                    break
+                }
+                val stream = cached?.stream ?: checkNotNull(candidate).asSongStream()
+                // Cache spans and seeks must keep the same encoded file.
+                if (stream.meloProfile != null && pinnedLength != null && pinnedLength != stream.length) break
+                try {
+                    val length = source.open(dataSpec.withSongStream(stream))
+                    openedLength = length
+                    playbackData = candidate
+                    if (candidate == null) {
+                        scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
+                        return length
+                    }
+                    if (asAccount && !knownAccount) InnerTubeXResolver.rememberNeedsAccount(mediaId)
+                    break
+                } catch (failure: Exception) {
+                    if (stream.meloProfile == null || MeloPlayback.refusalCode(failure) == null) throw failure
+                    source.close()
+                    songUrlCache.remove(mediaId)
+                    InnerTubeXResolver.onRefused(stream.url)
+                        ?: InnerTubeXResolver.exclude(mediaId, stream.meloProfile)
+                    if (dataSpec.position > 0) throw failure
+                    if (attempt == 0 && !asAccount && InnerTubeXResolver.signedIn) asAccount = true
+                }
+            }
 
-                        is java.net.SocketTimeoutException -> {
-                            throw PlaybackException(
-                                getString(R.string.error_timeout),
-                                throwable,
-                                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
-                            )
-                        }
+            val nonNullPlayback = playbackData ?: runBlocking(Dispatchers.IO) {
+                resolvePlayback(
+                    mediaId,
+                    validationClient = validationClient,
+                    skipValidation = mediaId !in playbackValidationRequired,
+                )
+            }.getOrElse { throwable ->
+                when (throwable) {
+                    is PlaybackException -> {
+                        throw throwable
+                    }
 
-                        else -> {
-                            throw PlaybackException(
-                                getString(R.string.error_unknown),
-                                throwable,
-                                PlaybackException.ERROR_CODE_REMOTE_ERROR,
-                            )
-                        }
+                    is java.net.ConnectException, is java.net.UnknownHostException -> {
+                        throw PlaybackException(
+                            getString(R.string.error_no_internet),
+                            throwable,
+                            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                        )
+                    }
+
+                    is java.net.SocketTimeoutException -> {
+                        throw PlaybackException(
+                            getString(R.string.error_timeout),
+                            throwable,
+                            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+                        )
+                    }
+
+                    else -> {
+                        throw PlaybackException(
+                            getString(R.string.error_unknown),
+                            throwable,
+                            PlaybackException.ERROR_CODE_REMOTE_ERROR,
+                        )
                     }
                 }
+            }
 
-            val nonNullPlayback =
-                requireNotNull(playbackData) {
-                    getString(R.string.error_unknown)
+            val length = openedLength ?: source.open(dataSpec.withSongStream(nonNullPlayback.asSongStream()))
+            nonNullPlayback.cacheStream(mediaId)
+            val format = nonNullPlayback.format
+            val loudnessDb = nonNullPlayback.audioConfig?.loudnessDb
+            val perceptualLoudnessDb = nonNullPlayback.audioConfig?.perceptualLoudnessDb
+
+            Timber
+                .tag(TAG)
+                .d("Storing format for $mediaId with loudnessDb: $loudnessDb, perceptualLoudnessDb: $perceptualLoudnessDb")
+            if (loudnessDb == null && perceptualLoudnessDb == null) {
+                Timber.tag(TAG).w("No loudness data available from YouTube for video: $mediaId")
+            }
+
+            database.query {
+                upsert(
+                    FormatEntity(
+                        id = mediaId,
+                        itag = format.itag,
+                        mimeType = format.mimeType.split(";")[0],
+                        codecs = format.mimeType.split("codecs=").getOrNull(1)?.removeSurrounding("\"").orEmpty(),
+                        bitrate = format.bitrate,
+                        sampleRate = format.audioSampleRate,
+                        contentLength = format.contentLength ?: 0L,
+                        loudnessDb = loudnessDb,
+                        perceptualLoudnessDb = perceptualLoudnessDb,
+                        playbackUrl = nonNullPlayback.playbackTracking?.videostatsPlaybackUrl?.baseUrl,
+                    ),
+                )
+            }
+            scope.launch(Dispatchers.IO) { recoverSong(mediaId, nonNullPlayback) }
+
+            if (bypassCacheForQualityChange.remove(mediaId)) {
+                Timber.tag("MusicService").d("Cleared bypass cache flag for $mediaId after fresh fetch")
+            }
+            return length
+        }
+        val downloadFactory = CacheDataSource.Factory()
+            .setCache(downloadCache)
+            .setCacheWriteDataSinkFactory(null)
+        return DataSource.Factory {
+            val streaming = streamingFactory.createDataSource()
+            val download = downloadFactory.createDataSource()
+            object : DataSource {
+                private var selected: DataSource? = null
+                private var active: DataSource? = null
+                private var atEnd = false
+
+                override fun open(dataSpec: DataSpec): Long {
+                    val mediaId = checkNotNull(dataSpec.key)
+                    // Keep one source across seeks so a download finishing mid-song can't change formats.
+                    val offline = OfflineNetwork.enabled.value
+                    val localLength = downloadUtil.cachedDownloadLength(mediaId)
+                    val useDownload = localLength != null && (offline ||
+                        !connectivityObserver.isCurrentlyConnected() ||
+                        (mediaId !in bypassCacheForQualityChange && mediaId !in failedPlaybackDownloads))
+                    if (offline && (!useDownload || selected === streaming)) OfflineNetwork.requireOnline()
+                    val source = selected ?: if (useDownload) download else streaming
+                    selected = source
+                    active = source
+                    atEnd = false
+                    if (source === download && localLength != null) {
+                        if (!offline) scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
+                        if (dataSpec.position >= localLength) {
+                            atEnd = true
+                            return 0
+                        }
+                        val remaining = localLength - dataSpec.position
+                        val length = if (dataSpec.length == C.LENGTH_UNSET.toLong()) remaining
+                            else minOf(dataSpec.length, remaining)
+                        return source.open(dataSpec.buildUpon().setLength(length).build())
+                    }
+                    return if (source === streaming) openStream(source, dataSpec, mediaId) else source.open(dataSpec)
                 }
-            run {
-                val format = nonNullPlayback.format
-                val loudnessDb = nonNullPlayback.audioConfig?.loudnessDb
-                val perceptualLoudnessDb = nonNullPlayback.audioConfig?.perceptualLoudnessDb
 
-                Timber
-                    .tag(TAG)
-                    .d("Storing format for $mediaId with loudnessDb: $loudnessDb, perceptualLoudnessDb: $perceptualLoudnessDb")
-                if (loudnessDb == null && perceptualLoudnessDb == null) {
-                    Timber.tag(TAG).w("No loudness data available from YouTube for video: $mediaId")
+                override fun addTransferListener(transferListener: TransferListener) {
+                    streaming.addTransferListener(transferListener)
+                    download.addTransferListener(transferListener)
                 }
 
-                database.query {
-                    upsert(
-                        FormatEntity(
-                            id = mediaId,
-                            itag = format.itag,
-                            mimeType = format.mimeType.split(";")[0],
-                            codecs = format.mimeType.split("codecs=").getOrNull(1)?.removeSurrounding("\"").orEmpty(),
-                            bitrate = format.bitrate,
-                            sampleRate = format.audioSampleRate,
-                            contentLength = format.contentLength ?: 0L,
-                            loudnessDb = loudnessDb,
-                            perceptualLoudnessDb = perceptualLoudnessDb,
-                            playbackUrl = nonNullPlayback.playbackTracking?.videostatsPlaybackUrl?.baseUrl,
-                        ),
-                    )
+                override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+                    if (atEnd) C.RESULT_END_OF_INPUT else checkNotNull(active).read(buffer, offset, length)
+
+                override fun getUri() = active?.uri
+
+                override fun getResponseHeaders() = active?.responseHeaders.orEmpty()
+
+                override fun close() {
+                    val source = active
+                    active = null
+                    source?.close()
                 }
-                scope.launch(Dispatchers.IO) { recoverSong(mediaId, nonNullPlayback) }
-
-                if (bypassCacheForQualityChange.remove(mediaId)) {
-                    Timber.tag("MusicService").d("Cleared bypass cache flag for $mediaId after fresh fetch")
-                }
-
-                val streamUrl = nonNullPlayback.streamUrl
-
-                songUrlCache[mediaId] =
-                    streamUrl to System.currentTimeMillis() + (nonNullPlayback.streamExpiresInSeconds * 1000L)
-                return@Factory dataSpec.withUri(streamUrl.toUri()).subrange(dataSpec.uriPositionOffset, CHUNK_LENGTH)
             }
         }
-        return originalFactory
     }
 
-    private fun createMediaSourceFactory() =
-        videoPlayback.mediaSourceFactory(DefaultMediaSourceFactory(
+    private fun isDownloadFullyCached(mediaId: String): Boolean =
+        downloadUtil.cachedDownloadLength(mediaId) != null
+
+    private fun DataSpec.withSongStream(stream: VideoRangeDataSource.Stream): DataSpec =
+        buildUpon().setUri(stream.url).setCustomData(stream).build()
+
+    private fun isPlaybackRangeCached(cache: Cache, mediaId: String, dataSpec: DataSpec): Boolean {
+        val length = if (dataSpec.length != C.LENGTH_UNSET.toLong()) dataSpec.length else {
+            ContentMetadata.getContentLength(cache.getContentMetadata(mediaId)) - dataSpec.position
+        }
+        return length > 0 && cache.isCached(mediaId, dataSpec.position, length)
+    }
+
+    private fun createMediaSourceFactory(): MediaSource.Factory {
+        val audioFactory = DefaultMediaSourceFactory(
             createDataSourceFactory(),
             ExtractorsFactory {
                 arrayOf(MatroskaExtractor(), FragmentedMp4Extractor(), WavExtractor())
             },
-        ))
+        )
+        val remoteFactory = videoPlayback.mediaSourceFactory(audioFactory)
+        val localFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this))
+        return object : MediaSource.Factory by remoteFactory {
+            override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+                mediaItem.mediaId.localAudioUri()?.let { uri ->
+                    return localFactory.createMediaSource(mediaItem.buildUpon().setUri(uri).build())
+                }
+                if (OfflineNetwork.enabled.value && videoPlayback.isVideoItem(mediaItem)) {
+                    return audioFactory.createMediaSource(mediaItem.buildUpon().setUri(mediaItem.mediaId).build())
+                }
+                return remoteFactory.createMediaSource(mediaItem)
+            }
+        }
+    }
 
     private fun createRenderersFactory(
         eqProcessor: CustomEqualizerAudioProcessor,
@@ -3654,18 +3998,19 @@ class MusicService :
     ) {
         val mediaItem = eventTime.timeline.getWindow(eventTime.windowIndex, Timeline.Window()).mediaItem
         val historyDurationMs = dataStore[HistoryDuration]?.times(1000f) ?: 30000f
+        val playedTimeMs = playbackStats.totalPlayTimeMs
 
-        if (playbackStats.totalPlayTimeMs >= historyDurationMs &&
+        if (playedTimeMs > 0L &&
             !dataStore.get(PauseListenHistoryKey, false)
         ) {
             database.query {
-                incrementTotalPlayTime(mediaItem.mediaId, playbackStats.totalPlayTimeMs)
+                incrementTotalPlayTime(mediaItem.mediaId, playedTimeMs)
                 try {
                     insert(
                         Event(
                             songId = mediaItem.mediaId,
                             timestamp = LocalDateTime.now(),
-                            playTime = playbackStats.totalPlayTimeMs,
+                            playTime = playedTimeMs,
                         ),
                     )
                 } catch (e: SQLException) {
@@ -3674,7 +4019,7 @@ class MusicService :
             }
         }
 
-        if (playbackStats.totalPlayTimeMs >= historyDurationMs) {
+        if (playedTimeMs >= historyDurationMs) {
             CoroutineScope(Dispatchers.IO).launch {
                 val playbackUrl =
                     database.format(mediaItem.mediaId).first()?.playbackUrl
@@ -3806,17 +4151,15 @@ class MusicService :
         discordRpc = null
         connectivityObserver.unregister()
         abandonAudioFocus()
-        releaseLoudnessEnhancer()
+        loudnessEnhancerJob?.cancel()
+        closeAudioEffectSession()
         cancelPreload()
         cancelActiveDissolve()
-        secondaryPlayer?.release()
-        secondaryPlayer = null
         mediaLibrarySessionCallback.release()
         mediaSession.release()
         player.removeListener(this)
         player.removeListener(sleepTimer)
-        playerSilenceProcessors.remove(player)
-        player.release()
+        releaseDissolvePlayer(player)
         discordUpdateJob?.cancel()
         scope.cancel()
         super.onDestroy()
@@ -4089,7 +4432,7 @@ class MusicService :
             vocalState.update { it.copy(audioReady = ready) }
         }
         if (reason == Player.DISCONTINUITY_REASON_SEEK) {
-            cancelActiveDissolve()
+            cancelActiveDissolve(cancelSeek = !applyingFadedSeek)
             scheduleCrossfade()
         }
     }
@@ -4102,15 +4445,8 @@ class MusicService :
         val wasPlaying = player.playWhenReady
         reveriePreviewOwners++
         player.pause()
-        crossfadeTriggerJob?.cancel()
-        crossfadeTriggerJob = null
-        crossfadeJob?.cancel()
-        crossfadeJob = null
+        cancelActiveDissolve()
         cancelPreload()
-        secondaryPlayer?.removeListener(secondaryPlayerListener)
-        secondaryPlayer?.release()
-        secondaryPlayer = null
-        if (isCrossfading || fadingPlayer != null) cleanupCrossfade()
         player.pause()
         return ReveriePlaybackLease(player.volume) { resume ->
             reveriePreviewOwners = (reveriePreviewOwners - 1).coerceAtLeast(0)
@@ -4120,12 +4456,66 @@ class MusicService :
         }
     }
 
-    private fun cancelActiveDissolve() {
-        crossfadeTriggerJob?.cancel()
-        crossfadeTriggerJob = null
+    private fun cancelActiveDissolve(cancelSeek: Boolean = true) {
+        if (cancelSeek) cancelSeekFade()
+        cancelScheduledCrossfade()
         crossfadeJob?.cancel()
         crossfadeJob = null
         if (isCrossfading || fadingPlayer != null) cleanupCrossfade()
+    }
+
+    fun seekWithinCurrentItem(position: Long) {
+        val deck = player
+        val fade = (crossfadeEnabled || skipFadeEnabled) && deck.isPlaying &&
+            !karaokeRequested && reveriePreviewOwners == 0 && !videoPlayback.state.value.isVideo &&
+            deck.isCurrentMediaItemSeekable && position != deck.currentPosition
+        if (!fade) {
+            cancelSeekFade()
+            deck.seekTo(position)
+            return
+        }
+
+        val startingGain = dissolvePlayerGains[deck] ?: seekFadeGain
+        cancelSeekFade(restoreVolume = false)
+        seekFadeGain = startingGain
+        cancelActiveDissolve(cancelSeek = false)
+        seekFadeJob = scope.launch {
+            try {
+                runPlaybackDissolve(80L, isPlaying = { true }) { progress ->
+                    seekFadeGain = startingGain * (1f - progress)
+                    applyEffectiveVolume()
+                }
+                if (player !== deck) return@launch
+
+                // The seek's own discontinuity must keep the envelope at zero through buffering.
+                applyingFadedSeek = true
+                try {
+                    deck.seekTo(position)
+                } finally {
+                    applyingFadedSeek = false
+                }
+                runPlaybackDissolve(80L, isPlaying = { deck.isPlaying }) { progress ->
+                    seekFadeGain = playbackFadeInGain(progress)
+                    applyEffectiveVolume()
+                }
+            } finally {
+                if (isActive) {
+                    seekFadeJob = null
+                    seekFadeGain = 1f
+                    applyEffectiveVolume()
+                }
+            }
+        }
+    }
+
+    private fun cancelSeekFade(restoreVolume: Boolean = true) {
+        if (seekFadeJob == null) return
+        seekFadeJob?.cancel()
+        seekFadeJob = null
+        if (restoreVolume) {
+            seekFadeGain = 1f
+            applyEffectiveVolume()
+        }
     }
 
     private fun tryManualDissolve(
@@ -4134,34 +4524,60 @@ class MusicService :
         position: Long,
         playWhenReady: Boolean,
     ): Boolean {
-        val shouldFade = manualDissolveGate.shouldFade(
-            android.os.SystemClock.elapsedRealtime(), player.isPlaying, isCrossfading,
-        )
-        cancelActiveDissolve()
-        cancelPreload()
-        if (!skipFadeEnabled || !shouldFade || !playWhenReady || karaokeRequested ||
-            reveriePreviewOwners > 0 || castConnectionHandler?.isCasting?.value == true ||
-            videoPlayback.state.value.isVideo ||
-            videoPlayback.isVideoItem(items?.get(index) ?: player.getMediaItemAt(index))) return false
+        val selectedItem =
+            when {
+                items != null -> items.getOrNull(index) ?: return false
+                index in 0 until player.mediaItemCount -> player.getMediaItemAt(index)
+                else -> return false
+            }
+        val canDissolve =
+            skipFadeEnabled && playWhenReady && !karaokeRequested && reveriePreviewOwners == 0 &&
+                castConnectionHandler?.isCasting?.value != true && !videoPlayback.state.value.isVideo &&
+                !videoPlayback.isVideoItem(selectedItem) && (player.isPlaying || isCrossfading)
 
-        val incoming = createExoPlayer()
-        incoming.volume = 0f
-        incoming.setOffloadEnabled(false)
-        incoming.playbackParameters = player.playbackParameters
-        incoming.repeatMode = player.repeatMode
-        incoming.shuffleModeEnabled = player.shuffleModeEnabled
-        incoming.setMediaItems(
-            items ?: (0 until player.mediaItemCount).map(player::getMediaItemAt), index, position,
-        )
-        incoming.prepare()
+        if (!canDissolve) {
+            cancelActiveDissolve()
+            cancelPreload()
+            return false
+        }
+
+        cancelPreload()
+        val currentPlayer = player
+        val prepared = secondaryPlayer?.takeIf {
+            position == 0L && it.currentMediaItem == selectedItem && it.playerError == null
+        }
+        if (prepared != null) secondaryPlayer = null
+        cancelScheduledCrossfade()
+
+        val incoming = prepared ?: createExoPlayer()
+        val queue = items ?: currentPlayer.mediaItems
+        incoming.playbackParameters = currentPlayer.playbackParameters
+        incoming.repeatMode = currentPlayer.repeatMode
+        incoming.shuffleModeEnabled = currentPlayer.shuffleModeEnabled
+        if (prepared != null) {
+            attachDissolveQueue(incoming, queue, index)
+        } else {
+            incoming.volume = 0f
+            incoming.setOffloadEnabled(false)
+            incoming.setMediaItems(queue, index, position)
+            incoming.prepare()
+        }
         incoming.playWhenReady = true
-        secondaryPlayer = incoming
-        performCrossfadeSwap(fadeDuration = skipFadeDuration)
+        val rapid = isCrossfading && isRapidDissolveSelection(
+            android.os.SystemClock.elapsedRealtime(), incomingPlaybackStartedAtMillis,
+        )
+        performCrossfadeSwap(incoming, rapid = rapid)
         onMediaItemTransition(player.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
         if (player.shuffleModeEnabled) {
             applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
         }
         return true
+    }
+
+    private fun setDissolvePlayerGain(deck: ExoPlayer, gain: Float) {
+        val boundedGain = gain.coerceIn(0f, 1f)
+        dissolvePlayerGains[deck] = boundedGain
+        deck.volume = calculateEffectiveVolume() * boundedGain
     }
 
     private fun replaceQueuePlayback(
@@ -4193,9 +4609,6 @@ class MusicService :
     ): Boolean {
         if (!::player.isInitialized) return false
         if (restartCurrent) {
-            manualDissolveGate.shouldFade(
-                android.os.SystemClock.elapsedRealtime(), isPlaying = false, isTransitioning = isCrossfading,
-            )
             cancelActiveDissolve()
             return false
         }
@@ -4214,28 +4627,76 @@ class MusicService :
     }
 
     private fun scheduleCrossfade() {
-        crossfadeTriggerJob?.cancel()
-        crossfadeTriggerJob = null
-        if (!::player.isInitialized || !player.isPlaying || isCrossfading ||
+        cancelScheduledCrossfade()
+        if (!::player.isInitialized || isCrossfading || !crossfadeEnabled ||
             videoPlayback.state.value.isVideo || reveriePreviewOwners > 0 || karaokeRequested ||
-            !crossfadeEnabled || player.duration == C.TIME_UNSET || player.duration <= crossfadeDuration) return
-        if (crossfadeGapless && isNextItemGapless()) return
-        if (!player.hasNextMediaItem() && player.repeatMode != REPEAT_MODE_ONE) return
+            castConnectionHandler?.isCasting?.value == true) return
+        val outgoing = player
+        val current = outgoing.currentMediaItem ?: return
+        val targetIndex = nextCrossfadeIndex(outgoing)
+        val speed = outgoing.playbackParameters.speed
+        if (!outgoing.isPlaying || outgoing.duration == C.TIME_UNSET ||
+            outgoing.duration <= crossfadeDuration * speed || targetIndex == C.INDEX_UNSET) return
+        val target = outgoing.getMediaItemAt(targetIndex)
+        if (videoPlayback.isVideoItem(target) || (crossfadeGapless && isNextItemGapless())) return
 
-        val triggerTime = player.duration - crossfadeDuration.toLong()
-        val delayMs = ((triggerTime - player.currentPosition).coerceAtLeast(0) /
-            player.playbackParameters.speed).toLong()
+        fun remainingTime() = (outgoing.duration - outgoing.currentPosition) / speed
+        fun stillCurrent() = player === outgoing && outgoing.isPlaying &&
+            outgoing.currentMediaItem == current && !sleepTimer.pauseWhenSongEnd
 
-        val targetMediaId = player.currentMediaItem?.mediaId
+        crossfadeTriggerJob = scope.launch {
+            delay((remainingTime() - crossfadeDuration - CrossfadePreloadMillis).toLong().coerceAtLeast(0))
+            if (!stillCurrent()) return@launch
 
-        crossfadeTriggerJob =
-            scope.launch {
-                delay(delayMs)
-                if (isActive && player.isPlaying && player.currentMediaItem?.mediaId == targetMediaId && !sleepTimer.pauseWhenSongEnd) {
-                    startCrossfade()
+            val incoming = createExoPlayer()
+            secondaryPlayer = incoming
+            try {
+                incoming.volume = 0f
+                incoming.setOffloadEnabled(false)
+                incoming.playbackParameters = outgoing.playbackParameters
+                incoming.setMediaItem(target, 0L)
+                incoming.prepare()
+
+                delay((remainingTime() - crossfadeDuration).toLong().coerceAtLeast(0))
+                while (stillCurrent() && remainingTime() > 0f && incoming.playerError == null) {
+                    if (incoming.playbackState == Player.STATE_READY) {
+                        val index = nextCrossfadeIndex(outgoing)
+                        if (index == C.INDEX_UNSET || outgoing.getMediaItemAt(index) != target) return@launch
+                        attachDissolveQueue(incoming, outgoing.mediaItems, index)
+                        val duration = minOf(crossfadeDuration, remainingTime())
+                        if (duration <= 0f) return@launch
+                        incoming.repeatMode = outgoing.repeatMode
+                        incoming.shuffleModeEnabled = outgoing.shuffleModeEnabled
+                        secondaryPlayer = null
+                        incoming.playWhenReady = true
+                        performCrossfadeSwap(incoming, fadeDuration = duration)
+                        onMediaItemTransition(player.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+                        if (incoming.shuffleModeEnabled) {
+                            applyShuffleOrder(index, incoming.mediaItemCount, shufflePlaylistFirst)
+                        }
+                        return@launch
+                    }
+                    delay(16L)
+                }
+            } finally {
+                if (secondaryPlayer === incoming) {
+                    secondaryPlayer = null
+                    releaseDissolvePlayer(incoming)
                 }
             }
+        }
     }
+
+    private fun cancelScheduledCrossfade() {
+        crossfadeTriggerJob?.cancel()
+        crossfadeTriggerJob = null
+        val prepared = secondaryPlayer ?: return
+        secondaryPlayer = null
+        releaseDissolvePlayer(prepared)
+    }
+
+    private fun nextCrossfadeIndex(deck: ExoPlayer): Int =
+        if (deck.repeatMode == REPEAT_MODE_ONE) deck.currentMediaItemIndex else deck.nextMediaItemIndex
 
     private fun isNextItemGapless(): Boolean {
         val current = player.currentMediaItem?.mediaMetadata ?: return false
@@ -4245,49 +4706,10 @@ class MusicService :
         return current.albumTitle != null && current.albumTitle == next.albumTitle
     }
 
-    private fun startCrossfade() {
-        if (!player.isPlaying || !crossfadeEnabled || reveriePreviewOwners > 0 ||
-            karaokeRequested || isCrossfading || secondaryPlayer != null) return
-
-        val savedRepeatMode = player.repeatMode
-        val savedShuffleEnabled = player.shuffleModeEnabled
-
-        val targetIndex =
-            if (savedRepeatMode == REPEAT_MODE_ONE) {
-                player.currentMediaItemIndex
-            } else {
-                player.nextMediaItemIndex
-            }
-        if (targetIndex == C.INDEX_UNSET) return
-
-        secondaryPlayer = createExoPlayer()
-        val secPlayer = secondaryPlayer ?: return
-        secPlayer.addListener(secondaryPlayerListener)
-
-        val itemCount = player.mediaItemCount
-        val items = mutableListOf<MediaItem>()
-        for (i in 0 until itemCount) {
-            items.add(player.getMediaItemAt(i))
-        }
-
-        secPlayer.setMediaItems(items)
-        secPlayer.seekTo(targetIndex, 0)
-        secPlayer.volume = 0f
-        secPlayer.playbackParameters = player.playbackParameters
-
-        secPlayer.repeatMode = savedRepeatMode
-        secPlayer.shuffleModeEnabled = savedShuffleEnabled
-
-        secPlayer.prepare()
-        secPlayer.playWhenReady = true
-
-        performCrossfadeSwap()
-        onMediaItemTransition(player.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
-
-        if (savedShuffleEnabled) {
-            val shufflePlaylistFirst = shufflePlaylistFirst
-            applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
-        }
+    private fun attachDissolveQueue(incoming: ExoPlayer, items: List<MediaItem>, index: Int) {
+        // Keep the prepared item and add the current queue around it.
+        if (index > 0) incoming.addMediaItems(0, items.subList(0, index))
+        if (index + 1 < items.size) incoming.addMediaItems(items.subList(index + 1, items.size))
     }
 
     private suspend fun switchVideoEdition(item: MediaItem, targetDuration: Long, onCommit: () -> Unit) {
@@ -4316,27 +4738,20 @@ class MusicService :
             incoming.seekTo(proportionalVideoPosition(outgoing.currentPosition, outgoing.duration, targetDuration))
             awaitReady()
             if (player !== outgoing || outgoing.currentMediaItem != expected) return
-            crossfadeTriggerJob?.cancel()
+            cancelScheduledCrossfade()
             crossfadeJob?.cancel()
             if (isCrossfading) cleanupCrossfade()
-            secondaryPlayer?.removeListener(secondaryPlayerListener)
-            secondaryPlayer?.release()
-            secondaryPlayer = null
             cancelPreload()
             val index = outgoing.currentMediaItemIndex
             // Add around the buffered item so radio results arriving during preparation survive.
-            if (index > 0) incoming.addMediaItems(0, (0 until index).map(outgoing::getMediaItemAt))
-            if (index + 1 < outgoing.mediaItemCount) {
-                incoming.addMediaItems((index + 1 until outgoing.mediaItemCount).map(outgoing::getMediaItemAt))
-            }
+            attachDissolveQueue(incoming, outgoing.mediaItems, index)
             incoming.repeatMode = outgoing.repeatMode
             incoming.shuffleModeEnabled = outgoing.shuffleModeEnabled
             val dissolve = outgoing.isPlaying
             incoming.playWhenReady = outgoing.playWhenReady
             onCommit()
-            secondaryPlayer = incoming
             adopted = true
-            performCrossfadeSwap(fadeDuration = if (dissolve) 450f else 0f)
+            performCrossfadeSwap(incoming, fadeDuration = if (dissolve) PlaybackEditionDissolveMillis.toFloat() else 0f)
             switchingVideoEdition = true
             try {
                 onMediaItemTransition(item, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
@@ -4348,81 +4763,143 @@ class MusicService :
             }
         } finally {
             if (!adopted) {
-                incoming.release()
-                playerSilenceProcessors.remove(incoming)
+                releaseDissolvePlayer(incoming)
             }
         }
     }
 
     private fun performCrossfadeSwap(
+        incoming: ExoPlayer,
         fadeDuration: Float = crossfadeDuration,
-        onComplete: (() -> Unit)? = null,
+        rapid: Boolean = false,
     ) {
-        val nextPlayer = secondaryPlayer ?: return
+        val outgoing = player
+        val original = if (rapid) fadingPlayer ?: outgoing else outgoing
+        val outgoingGains = if (isCrossfading) dissolvePlayerGains.toMap() else mapOf(outgoing to seekFadeGain)
+        cancelSeekFade(restoreVolume = false)
+        seekFadeGain = 1f
+        val duration = fadeDuration.toLong().coerceAtLeast(1L)
+        val primaryDuration = if (rapid && fadingPlayer != null) {
+            // Continue the original fade from its current gain on the same quadratic curve.
+            (activeCrossfadeDurationMillis * kotlin.math.sqrt(outgoingGains[original] ?: 0f)).toLong()
+                .coerceAtLeast(1L)
+        } else {
+            duration
+        }
+
+        cancelScheduledCrossfade()
+        crossfadeJob?.cancel()
+        retryJob?.cancel()
         cancelVocalPreparation()
         isCrossfading = true
-        val currentPlayer = player
+        fadingPlayer = original
+        incomingPlaybackStartedAtMillis = null
+        if (!rapid || original === outgoing) activeCrossfadeDurationMillis = duration
 
-        fadingPlayer = currentPlayer
-        player = nextPlayer
-        _playerFlow.value = player
-        secondaryPlayer = null
+        outgoing.removeListener(this)
+        outgoing.removeListener(sleepTimer)
+        outgoing.pauseAtEndOfMediaItems = true
+        outgoing.repeatMode = Player.REPEAT_MODE_OFF
+        outgoing.preloadConfiguration = ExoPlayer.PreloadConfiguration.DEFAULT
+        outgoing.setOffloadEnabled(false)
 
-        fadingPlayer?.removeListener(this)
-        fadingPlayer?.removeListener(sleepTimer)
-
-        // The outgoing deck may finish its current song while the selected track buffers.
-        // It must never advance to another queue item of its own.
-        currentPlayer.pauseAtEndOfMediaItems = true
-        currentPlayer.repeatMode = Player.REPEAT_MODE_OFF
-        currentPlayer.setOffloadEnabled(false)
-
-        nextPlayer.removeListener(secondaryPlayerListener)
-        nextPlayer.addListener(this)
-        nextPlayer.addListener(sleepTimer)
-
-        sleepTimer.player = player
-
+        player = incoming
+        scratchProcessor = playerScratchProcessors.getValue(incoming)
+        if (incoming.playbackState == Player.STATE_READY) applyScratchBufferSize()
+        incoming.preloadConfiguration = playlistPreloadConfiguration
+        _playerFlow.value = incoming
+        incoming.addListener(this)
+        incoming.addListener(sleepTimer)
+        sleepTimer.player = incoming
+        if (incoming.playWhenReady) openAudioEffectSession() else closeAudioEffectSession()
         try {
-            (mediaSession as MediaSession).player = player
+            (mediaSession as MediaSession).player = incoming
         } catch (e: Exception) {
-            timber.log.Timber.e(e, "Failed to swap player in MediaSession")
+            Timber.tag(TAG).e(e, "Failed to swap player in MediaSession")
         }
 
-        if (fadeDuration <= 0f) {
-            player.volume = currentPlayer.volume
-            cleanupCrossfade()
-            onComplete?.invoke()
+        burstFadeOutPlayers.clear()
+        dissolvePlayerGains.clear()
+        val audible = outgoingGains.filter { (deck, gain) -> gain > 0f && deck.isPlaying }.toMutableMap()
+        val outgoingMixGain = audible.values.sum().coerceIn(0f, 1f)
+        outgoingGains.keys.filterNot(audible::containsKey).forEach(::releaseDissolvePlayer)
+        burstFadeOutPlayers.addAll(audible.keys.filter { it !== original })
+        dissolvePlayerGains.putAll(audible)
+        dissolvePlayerGains[incoming] = 0f
+
+        if (fadeDuration <= 0f || audible.isEmpty()) {
+            finishCrossfade()
             return
         }
-        crossfadeJob =
-            scope.launch {
-                val duration = fadeDuration.toLong()
-                runPlaybackDissolve(duration, isPlaying = { nextPlayer.isPlaying }) { progress ->
-                    val fadeIn = playbackFadeInGain(progress)
-                    val volume = calculateEffectiveVolume()
-                    nextPlayer.volume = volume * fadeIn
-                    currentPlayer.volume = volume * (1f - fadeIn)
+
+        val quickDuration = 300L
+        val totalDuration = if (rapid && burstFadeOutPlayers.isNotEmpty()) {
+            maxOf(primaryDuration, quickDuration)
+        } else {
+            primaryDuration
+        }
+        crossfadeJob = scope.launch {
+            runPlaybackDissolve(
+                totalDuration,
+                isPlaying = {
+                    incoming.isPlaying.also { playing ->
+                        if (playing && incomingPlaybackStartedAtMillis == null) {
+                            incomingPlaybackStartedAtMillis = android.os.SystemClock.elapsedRealtime()
+                        }
+                    }
+                },
+                isComplete = { audible.isEmpty() },
+            ) { progress ->
+                val elapsed = progress * totalDuration
+                var remainingGain = 0f
+                val decks = audible.iterator()
+                while (decks.hasNext()) {
+                    val (deck, gain) = decks.next()
+                    val deckDuration = if (rapid && deck !== original) quickDuration else primaryDuration
+                    val remaining = if (deck.isPlaying) gain * (1f - playbackFadeInGain(elapsed / deckDuration)) else 0f
+                    if (remaining > 0f) {
+                        setDissolvePlayerGain(deck, remaining)
+                        remainingGain += remaining
+                    } else {
+                        setDissolvePlayerGain(deck, 0f)
+                        decks.remove()
+                    }
                 }
-                if (player === nextPlayer && fadingPlayer === currentPlayer) {
-                    cleanupCrossfade()
-                    crossfadeJob = null
-                    scheduleCrossfade()
-                    onComplete?.invoke()
-                }
+                // Bound the sum of the gains, including when several outgoing tracks overlap.
+                val mixGain = outgoingMixGain + (1f - outgoingMixGain) * playbackFadeInGain(progress)
+                setDissolvePlayerGain(incoming, if (audible.isEmpty()) 1f else mixGain - remainingGain)
+                outgoingGains.keys.filter { it !in audible && it in dissolvePlayerGains }
+                    .forEach(::releaseDissolvePlayer)
             }
+            if (player === incoming) finishCrossfade()
+        }
+    }
+
+    private fun finishCrossfade() {
+        crossfadeJob = null
+        cleanupCrossfade()
+        sleepTimer.notifySongTransition()
+        scheduleCrossfade()
+    }
+
+    private fun releaseDissolvePlayer(deck: ExoPlayer) {
+        dissolvePlayerGains.remove(deck)
+        burstFadeOutPlayers.remove(deck)
+        if (fadingPlayer === deck) fadingPlayer = null
+        releaseLoudnessEnhancer(deck)
+        playerSilenceProcessors.remove(deck)
+        playerScratchProcessors.remove(deck)
+        playerEqualizerProcessors.remove(deck)?.let(equalizerService::removeAudioProcessor)
+        deck.release()
     }
 
     private fun cleanupCrossfade() {
-        val dying = fadingPlayer
-        dying?.stop()
-        dying?.clearMediaItems()
-        dying?.release()
-        dying?.let { playerSilenceProcessors.remove(it) }
-        fadingPlayer = null
+        (listOfNotNull(fadingPlayer) + burstFadeOutPlayers).forEach(::releaseDissolvePlayer)
+        dissolvePlayerGains.clear()
         isCrossfading = false
+        incomingPlaybackStartedAtMillis = null
+        activeCrossfadeDurationMillis = 0L
         applyEffectiveVolume()
-        sleepTimer.notifySongTransition()
     }
 
     private fun schedulePreload() {
@@ -4436,12 +4913,11 @@ class MusicService :
         preloadJob = scope.launch {
             delay(3000L)
             if (!isActive) return@launch
-            if (songUrlCache[mediaId]?.second?.let { it > System.currentTimeMillis() } == true) return@launch
+            if (songUrlCache[mediaId]?.expiresAt?.let { it > System.currentTimeMillis() } == true) return@launch
             try {
                 withContext(Dispatchers.IO) {
-                    resolvePlayback(mediaId).getOrNull()?.let { playbackData ->
-                        songUrlCache[mediaId] = playbackData.streamUrl to
-                            System.currentTimeMillis() + (playbackData.streamExpiresInSeconds * 1000L)
+                    MeloPlayback.resolve(mediaId, audioQuality, connectivityManager.isActiveNetworkMetered, InnerTubeXResolver.needsAccount(mediaId))?.let { playbackData ->
+                        playbackData.cacheStream(mediaId, prefetch = true)
                     }
                 }
             } catch (e: Exception) {
@@ -4457,12 +4933,11 @@ class MusicService :
 
     fun prefetchStreamUrls(mediaIds: List<String>) {
         mediaIds.forEach { mediaId ->
-            if (songUrlCache[mediaId]?.second?.let { it > System.currentTimeMillis() } == true) return@forEach
+            if (songUrlCache[mediaId]?.expiresAt?.let { it > System.currentTimeMillis() } == true) return@forEach
             scope.launch(Dispatchers.IO) {
                 try {
-                    resolvePlayback(mediaId).getOrNull()?.let { playbackData ->
-                        songUrlCache[mediaId] = playbackData.streamUrl to
-                            System.currentTimeMillis() + (playbackData.streamExpiresInSeconds * 1000L)
+                    MeloPlayback.resolve(mediaId, audioQuality, connectivityManager.isActiveNetworkMetered, InnerTubeXResolver.needsAccount(mediaId))?.let { playbackData ->
+                        playbackData.cacheStream(mediaId, prefetch = true)
                     }
                 } catch (e: Exception) {
                     Timber.tag(TAG).w(e, "Stream prefetch failed for $mediaId")
@@ -4489,7 +4964,6 @@ class MusicService :
         const val CHANNEL_ID = "music_channel_01"
         const val NOTIFICATION_ID = 888
         const val ERROR_CODE_NO_STREAM = 1000001
-        const val CHUNK_LENGTH = 512 * 1024L
         const val PERSISTENT_QUEUE_FILE = "persistent_queue.data"
         const val PERSISTENT_AUTOMIX_FILE = "persistent_automix.data"
         const val PERSISTENT_PLAYER_STATE_FILE = "persistent_player_state.data"
@@ -4498,6 +4972,8 @@ class MusicService :
 
         private const val MAX_GAIN_MB = 300
         private const val MIN_GAIN_MB = -1500
+        private const val CrossfadePreloadMillis = 4_000L
+        private val playlistPreloadConfiguration = ExoPlayer.PreloadConfiguration(3_000_000L)
 
         private const val TAG = "MusicService"
 

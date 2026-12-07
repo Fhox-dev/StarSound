@@ -12,43 +12,74 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.Preferences
 import com.metrolist.music.R
 import com.metrolist.music.constants.LibraryViewType
+import com.metrolist.music.ui.utils.rememberReducedMotion
+import com.metrolist.music.utils.rememberPreference
 
-/** Shared visual shell for Album and Playlist library grids. */
+internal val LibraryGridColumnRange = 1..6
+
+/** Shared visual shell for resizable library grids. */
 @Composable
 fun LibraryGridPage(
     @StringRes titleRes: Int,
     state: LazyGridState,
-    columns: GridCells,
+    viewTypeKey: Preferences.Key<String>,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onNavigateUp: () -> Unit,
     modifier: Modifier = Modifier,
-    horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(12.dp),
-    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(8.dp),
+    titleSuffix: String = "",
+    compactSpacingFrom: Int = 4,
     controls: (@Composable () -> Unit)? = null,
     menuActions: List<LibraryPageMenuAction> = emptyList(),
     menuSections: List<List<LibraryPageMenuAction>> = emptyList(),
     content: LazyGridScope.() -> Unit,
 ) {
-    val pageModifier = modifier
+    val (savedLayout, saveLayout) = rememberPreference(viewTypeKey, LibraryViewType.GRID.name)
+    val savedColumns = when (savedLayout) {
+        LibraryViewType.GRID_WIDE.name -> 3
+        else -> savedLayout.toIntOrNull()?.coerceIn(LibraryGridColumnRange) ?: 2
+    }
+    var pendingColumns by remember(viewTypeKey) { mutableStateOf<Int?>(null) }
+    val columns = pendingColumns ?: savedColumns
+    LaunchedEffect(savedColumns, pendingColumns) {
+        if (pendingColumns == savedColumns) pendingColumns = null
+    }
+    val changeColumns: (Int) -> Unit = { count ->
+        pendingColumns = count
+        saveLayout(when (count) {
+            2 -> LibraryViewType.GRID.name
+            3 -> LibraryViewType.GRID_WIDE.name
+            else -> count.toString()
+        })
+    }
+    val reducedMotion = rememberReducedMotion()
+    val compact = columns >= compactSpacingFrom
     IridePageLayout(
-        titleRes = titleRes,
-        modifier = pageModifier,
-        columns = columns,
+        title = stringResource(titleRes).lowercase().replaceFirstChar { it.titlecase() } + titleSuffix,
+        modifier = modifier,
+        columns = GridCells.Fixed(columns),
         state = state,
+        reducedMotion = reducedMotion,
         bottomPadding = bottomPadding,
-        horizontalArrangement = horizontalArrangement,
-        verticalArrangement = verticalArrangement,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) IrideFolio.ShelfMosaicGap else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) IrideFolio.ShelfMosaicGap else 8.dp),
         showTopBar = true,
         navigationIcon = if (gestureNavigationEnabled() && controls == null) null else ({ LibraryNavigationControls(onNavigateUp, controls) }),
-        menuSections = listOf(menuActions) + menuSections,
+        menuSections = listOf(menuActions, libraryGridMenuActions(columns, changeColumns)) + menuSections,
         content = {
             content()
         },
@@ -111,24 +142,18 @@ private fun LibraryNavigationControls(
 typealias LibraryPageMenuAction = IrideFolioMenuAction
 
 @Composable
-fun libraryGridMenuActions(
-    viewType: LibraryViewType,
-    onViewTypeChange: (LibraryViewType) -> Unit,
+private fun libraryGridMenuActions(
+    columns: Int,
+    onColumnsChange: (Int) -> Unit,
 ): List<LibraryPageMenuAction> =
-    listOf(
+    LibraryGridColumnRange.map { count ->
         LibraryPageMenuAction(
-            label = stringResource(R.string.library_simple_grid),
+            label = pluralStringResource(R.plurals.library_grid_columns, count, count),
             icon = R.drawable.grid_view,
-            onClick = { onViewTypeChange(LibraryViewType.GRID) },
-            selected = viewType != LibraryViewType.GRID_WIDE,
-        ),
-        LibraryPageMenuAction(
-            label = stringResource(R.string.library_dense_grid),
-            icon = R.drawable.library_filter_lines,
-            onClick = { onViewTypeChange(LibraryViewType.GRID_WIDE) },
-            selected = viewType == LibraryViewType.GRID_WIDE,
-        ),
-    )
+            onClick = { if (columns != count) onColumnsChange(count) },
+            selected = columns == count,
+        )
+    }
 
 fun <T> librarySortMenuActions(
     sortOptions: List<Pair<T, String>>,

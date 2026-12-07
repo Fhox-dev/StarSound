@@ -168,6 +168,16 @@ class PlayerConnection(
     val queueWindows = MutableStateFlow<List<Timeline.Window>>(emptyList())
     val currentMediaItemIndex = MutableStateFlow(-1)
     val currentWindowIndex = MutableStateFlow(-1)
+    private val artworkDuration = MutableStateFlow<Pair<String, Long>?>(null)
+    internal val playbackArtwork = PlaybackArtwork(
+        context.applicationContext,
+        service.playerArtworkRepository,
+        scope,
+        mediaMetadata,
+        queueWindows,
+        currentWindowIndex,
+        artworkDuration,
+    )
 
     val shuffleModeEnabled = MutableStateFlow(false)
     val repeatMode = MutableStateFlow(REPEAT_MODE_OFF)
@@ -221,6 +231,7 @@ class PlayerConnection(
         queueWindows.value = newPlayer.getQueueWindows()
         currentWindowIndex.value = newPlayer.getCurrentQueueIndex()
         currentMediaItemIndex.value = newPlayer.currentMediaItemIndex
+        updateArtworkDuration(newPlayer)
         shuffleModeEnabled.value = newPlayer.shuffleModeEnabled
         repeatMode.value = newPlayer.repeatMode
         Timber.tag(TAG).d("Attached to new player instance: $newPlayer")
@@ -295,6 +306,16 @@ class PlayerConnection(
         }
     }
 
+    fun setShuffleModeEnabled(enabled: Boolean) {
+        if (!allowInternalSync && shouldBlockPlaybackChanges?.invoke() == true) return
+        try {
+            service.setShuffleModeEnabled(enabled)
+        } catch (e: Exception) {
+            Timber.tag(TAG).e(e, "Error in setShuffleModeEnabled")
+            throw e
+        }
+    }
+
     fun playNext(item: MediaItem) = playNext(listOf(item))
 
     fun playNext(items: List<MediaItem>) {
@@ -362,6 +383,8 @@ class PlayerConnection(
                 } else {
                     castHandler.play()
                 }
+            } else if (player.playbackState == Player.STATE_ENDED) {
+                service.continuePlaybackAfterEnd(replayAlbum = true)
             } else {
                 player.togglePlayPause()
             }
@@ -414,12 +437,14 @@ class PlayerConnection(
             if (castHandler?.isCasting?.value == true) {
                 castHandler.seekTo(position)
             } else {
-                player.seekTo(position)
+                seekToLocal(position)
             }
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error in seekTo")
         }
     }
+
+    internal fun seekToLocal(position: Long) = service.seekWithinCurrentItem(position)
 
     fun playQueueItem(index: Int) {
         if (!allowInternalSync && shouldBlockPlaybackChanges?.invoke() == true) return
@@ -636,6 +661,14 @@ class PlayerConnection(
         }
     }
 
+    override fun onEvents(player: Player, events: Player.Events) {
+        updateArtworkDuration(player)
+    }
+
+    private fun updateArtworkDuration(player: Player) {
+        artworkDuration.value = player.currentMediaItem?.mediaId?.let { it to player.duration }
+    }
+
     override fun onPlaybackStateChanged(state: Int) {
         playbackState.value = state
         error.value = player.playerError
@@ -660,6 +693,7 @@ class PlayerConnection(
         mediaMetadata.value = mediaItem?.metadata
         currentMediaItemIndex.value = player.currentMediaItemIndex
         currentWindowIndex.value = player.getCurrentQueueIndex()
+        queueWindows.value = player.getQueueWindows()
         updateCanSkipPreviousAndNext()
     }
 
@@ -688,6 +722,10 @@ class PlayerConnection(
 
     override fun onPlayerErrorChanged(playbackError: PlaybackException?) {
         if (playbackError != null) {
+            if (service.shouldSuppressPlaybackError()) {
+                error.value = null
+                return
+            }
             reportException(playbackError)
         }
         error.value = playbackError

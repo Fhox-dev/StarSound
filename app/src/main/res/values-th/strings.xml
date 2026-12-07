@@ -9,15 +9,15 @@
 <resources>
     <!-- Bottom navigation -->
     <string name="home">หน้าแรก</string>
-    <string name="new_home">Home</string>
-    <string name="old_home">Old Home</string>
+    <string name="new_home">หน้าแรก</string>
+    <string name="old_home">หน้าแรกแบบเดิม</string>
     <string name="what_new">มีอะไรใหม่</string>
     <string name="songs">เพลง</string>
     <string name="all_tracks">ทุกเพลง</string>
     <string name="artists">ศิลปิน</string>
     <string name="albums">อัลบั้ม</string>
     <string name="playlists">เพลย์ลิสต์</string>
-    <string name="mixes">Mixes</string>
+    <string name="mixes">มิกซ์</string>
 
     <!-- Top bar -->
         <plurals name="n_selected">
@@ -46,7 +46,7 @@
     <string name="new_release_albums">อัลบั้มออกใหม่</string>
     <string name="artist_latest_release">ผลงานล่าสุด</string>
     <string name="genius_section_title">การตรวจจับศิลปินร่วมร้อง (Genius)</string>
-    <string name="genius_api_key">Genius API Token</string>
+    <string name="genius_api_key">โทเค็น API ของ Genius</string>
     <string name="genius_api_key_description">ค้นหาเครดิต \"feat.\" ที่หน้า YTM ของศิลปินเองพลาดไป รับโทเคนฟรีได้ที่ genius.com/api-clients</string>
     <string name="essential_albums">อัลบั้มที่ต้องฟัง</string>
     <string name="suggested_follow_artists">คุณฟังศิลปินเหล่านี้บ่อยมาก — ติดตามพวกเขาไหม?</string>
@@ -77,7 +77,7 @@
     <string name="search_library">ค้นหาในคลังเพลง…</string>
     <string name="online">ออนไลน์</string>
     <string name="filter_library">คลังเพลง</string>
-    <string name="filter_liked">Starred</string>
+    <string name="filter_liked">เพลง</string>
     <string name="filter_downloaded">ดาวน์โหลดแล้ว</string>
     <string name="filter_all">ทั้งหมด</string>
     <string name="filter_songs">เพลง</string>
@@ -101,10 +101,10 @@
 
     <!-- Album screen -->
     <string name="other_versions">เวอร์ชันอื่น</string>
-    <string name="similar_albums">คุณอาจชอบสิ่งเหล่านี้ด้วย</string>
+    <string name="similar_albums">อัลบั้มที่คุณอาจชอบ</string>
 
     <!-- Playlist -->
-    <string name="liked_songs">Starred</string>
+    <string name="liked_songs">เพลง</string>
     <string name="downloaded_songs">เพลงที่ดาวน์โหลดแล้ว</string>
     <string name="playlist_is_empty">เพลย์ลิสต์ว่างเปล่า</string>
     <string name="remove_download_playlist_confirm">คุณแน่ใจหรือไม่ว่าต้องการลบเพลงทั้งหมดในเพลย์ลิสต์ \"%s\" ออกจากพื้นที่จัดเก็บเพลงที่ดาวน์โหลด?</string>
@@ -118,13 +118,12 @@
 
     <!-- Guess the song game -->
     <string name="guess_game">ทายชื่อเพลง</string>
-    <string name="guess_game_subtitle">ทายชื่อเพลงแล้วค้นหาว่าคุณรู้จักศิลปินคนนี้ดีแค่ไหนจริงๆ</string>
+    <string name="guess_game_subtitle">ทายชื่อเพลงเพื่อดูว่าคุณรู้จักศิลปินดีแค่ไหน</string>
     <string name="guess_game_best_score">คะแนนที่ดีที่สุดของคุณ: %1$s</string>
     <string name="guess_game_best_label">ดีที่สุดของคุณ</string>
     <string name="guess_game_no_score">ยังไม่มีคะแนน</string>
     <string name="guess_game_play_now">เล่นเลย</string>
         <plurals name="guess_game_songs_left">
-        <item quantity="one">เหลืออีก 1 เพลงในเกม</item>
         <item quantity="other">เหลืออีก %1$d เพลงในเกม</item>
     </plurals>
     <string name="guess_game_hint_default">ทายเพื่อไปต่อ</string>
@@ -275,10 +274,10 @@
     <string name="error_unknown">เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ</string>
 
     <!-- Player action -->
-    <string name="action_like">Star</string>
-    <string name="action_like_all">Star all</string>
-    <string name="action_remove_like">Remove star</string>
-    <string name="action_remove_like_all">Remove all stars</string>
+    <string name="action_like">ติดดาว</string>
+    <string name="action_like_all">ติดดาวทั้งหมด</string>
+    <string name="action_remove_like">นำดาวออก</string>
+    <string name="action_remove_like_all">นำดาวออกทั้งหมด</string>
     <string name="action_shuffle_on">เปิดการสุ่มเพลง</string>
     <string name="action_shuffle_off">ปิดการสุ่มเพลง</string>
     <string name="repeat_mode_off">ปิดการเล่นซ้ำ</string>
@@ -419,7 +418,7 @@
     <string name="restore_failed">ไม่สามารถกู้คืนข้อมูลสำรองได้</string>
 
     <string name="discord_integration">การเชื่อมต่อกับ Discord</string>
-    <string name="discord_information">Metrolist ใช้ไลบรารี KizzyRPC เพื่อแสดงสถานะบนบัญชี Discord ของคุณ ซึ่งต้องใช้การเชื่อมต่อผ่าน Discord Gateway และอาจถือว่าเป็นการละเมิดข้อกำหนดการใช้งาน (ToS) ของ Discord อย่างไรก็ตาม ยังไม่มีรายงานว่ามีบัญชีผู้ใช้ถูกระงับจากสาเหตุนี้ โปรดใช้งานด้วยความระมัดระวังและยอมรับความเสี่ยงเอง\n\nMetrolist จะดึงเฉพาะโทเคนของคุณเท่านั้น และข้อมูลอื่น ๆ ทั้งหมดจะถูกจัดเก็บไว้ในอุปกรณ์ของคุณ</string>
+    <string name="discord_information">StarSound ใช้ไลบรารี KizzyRPC เพื่อแสดงสถานะในบัญชี Discord ของคุณ โดยเชื่อมต่อผ่าน Discord Gateway ซึ่งอาจถือว่าละเมิดข้อกำหนดการให้บริการ (TOS) ของ Discord อย่างไรก็ตาม ยังไม่มีรายงานว่าบัญชีถูกระงับด้วยเหตุนี้ โปรดใช้งานโดยยอมรับความเสี่ยงเอง\n\nIride จะดึงมาเฉพาะโทเคนของคุณ ส่วนข้อมูลอื่นทั้งหมดจัดเก็บไว้ในอุปกรณ์ของคุณ</string>
     <string name="dismiss">ปิด</string>
     <string name="options">ตัวเลือก</string>
     <string name="preview">ตัวอย่าง</string>
@@ -462,4 +461,11 @@
     <string name="main_top_gradient_desc">แสดงสีไล่ระดับของเพลเยอร์จากเพลงปัจจุบันแบบกลมกลืน ด้านหลังส่วนบนของหน้าแรก คลังเพลง ค้นหา และข่าวสาร</string>
     <string name="album_top_gradient">สีไล่ระดับด้านบนบนอัลบั้ม</string>
     <string name="album_top_gradient_desc">แสดงสีไล่ระดับของเพลเยอร์จากอัลบั้มที่กำลังดูแบบกลมกลืน ด้านหลังส่วนบนของหน้าอัลบั้ม ซิงเกิล และ EP</string>
+    <string name="all_tracks_offline">เพลงทั้งหมด</string>
+    <string name="images">รูปภาพ</string>
+    <string name="temporary_songs">เพลงชั่วคราว</string>
+    <string name="free_up_space">เพิ่มพื้นที่ว่าง</string>
+    <string name="delete_downloads">ลบเพลงที่ดาวน์โหลด</string>
+    <string name="clear_temporary_songs">ล้างเพลงชั่วคราว</string>
+    <string name="space_used">%s ใช้แล้ว</string>
 </resources>

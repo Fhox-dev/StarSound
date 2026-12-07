@@ -10,8 +10,8 @@ media3 = "1.7.1"
 mediarouter = "1.8.1"
 castFramework = "22.3.0"
 room = "2.8.4"
-hilt = "2.59.2"
-ktor = "3.4.2"
+hilt = "2.60.1"
+ktor = "3.5.2"
 ksp = "2.3.12"
 jsoup = "1.23.1"
 coil = "3.4.0"
@@ -61,6 +61,7 @@ compose-reorderable = { module = "sh.calvin.reorderable:reorderable", version.re
 viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
 viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
 
 material3 = { module = "androidx.compose.material3:material3", version.ref = "material3" }
 

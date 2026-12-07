@@ -37,6 +37,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.music.ui.screens.wrapped.MessagePair
+import com.metrolist.music.ui.component.SHOW_FOLIO_TOP_END_EXTRAS
 import com.metrolist.music.ui.screens.wrapped.components.AnimatedDecorativeElement
 import com.metrolist.music.ui.theme.bbh_bartle
 import kotlin.random.Random
@@ -72,12 +73,14 @@ fun WrappedMinutesScreen(
                 )
             }
         }
-        Box(modifier = Modifier.align(Alignment.TopEnd)) {
-            repeat(3) {
-                AnimatedDecorativeElement(
-                    Modifier.padding(end = (Random.nextInt(0, 100)).dp, top = (Random.nextInt(0, 100)).dp).size((Random.nextInt(20, 80)).dp),
-                    isVisible
-                )
+        if (SHOW_FOLIO_TOP_END_EXTRAS) {
+            Box(modifier = Modifier.align(Alignment.TopEnd)) {
+                repeat(3) {
+                    AnimatedDecorativeElement(
+                        Modifier.padding(end = (Random.nextInt(0, 100)).dp, top = (Random.nextInt(0, 100)).dp).size((Random.nextInt(20, 80)).dp),
+                        isVisible
+                    )
+                }
             }
         }
         Box(modifier = Modifier.align(Alignment.BottomStart)) {

@@ -9,6 +9,23 @@ import com.metrolist.music.models.ForYouShelfItem
 import com.metrolist.music.models.SimilarRecommendation
 
 object HomeCache {
+    private var viewModelCreatedInProcess = false
+    private var homeSessionRefreshStarted = false
+
+    @Synchronized
+    fun markViewModelCreated(): Boolean {
+        val first = !viewModelCreatedInProcess
+        viewModelCreatedInProcess = true
+        return first
+    }
+
+    @Synchronized
+    fun markHomeSessionRefreshStarted(): Boolean {
+        if (homeSessionRefreshStarted) return false
+        homeSessionRefreshStarted = true
+        return true
+    }
+
     var homePage: HomePage? = null
     var quickPicks: List<Song>? = null
     var keepListening: List<LocalItem>? = null

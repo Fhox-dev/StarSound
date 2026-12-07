@@ -225,7 +225,7 @@ fun AndroidAutoSettings(
                         ),
                 )
 
-                IrideFolioSettingsPanel {
+                IrideFolioSettingsPanel(showBorder = false) {
                     LazyColumn(
                         state = lazyListState,
                         modifier = Modifier.fillMaxWidth().height((sections.size * 80).dp),

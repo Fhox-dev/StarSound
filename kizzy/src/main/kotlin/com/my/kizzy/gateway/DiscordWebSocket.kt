@@ -1,5 +1,7 @@
 package com.my.kizzy.gateway
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import com.my.kizzy.gateway.entities.Heartbeat
 import com.my.kizzy.gateway.entities.Identify.Companion.toIdentifyPayload
 import com.my.kizzy.gateway.entities.Payload
@@ -64,7 +66,7 @@ open class DiscordWebSocket(
     private var resumeGatewayUrl: String? = null
     private var heartbeatJob: Job? = null
     private var connected = false
-    private var client: HttpClient = HttpClient {
+    private var client: HttpClient = HttpClient(OfflineAwareOkHttp) {
         install(WebSockets)
     }
     private val json = Json {

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navigation_continue_anyway">Teruskan juga</string>
+    <string name="navigation_choice_title">Adakah anda pasti?</string>
+    <string name="navigation_choice_heart">Direka dengan sepenuh hati.</string>
+    <string name="navigation_choice_motion">Sesetengah animasi dan butiran memerlukan gerak isyarat.</string>
+    <string name="navigation_choice_support">Sokongan untuk navigasi butang adalah terhad.</string>
+    <string name="navigation_choice_alternatives">Jika mahu, ada pilihan percuma lain.</string>
+    <string name="navigation_choice_confirm">Saya tetap mahu menggunakan StarSound</string>
+    <string name="navigation_choice_close">Tutup</string>
+    <string name="navigation_choice_save_failed">Tidak dapat disimpan. Sila cuba lagi.</string>
+    <string name="navigation_choice_browser_failed">Tiada pelayar tersedia.</string>
+    <string name="navigation_choice_open_repository">Buka %1$s di GitHub</string>
+</resources>

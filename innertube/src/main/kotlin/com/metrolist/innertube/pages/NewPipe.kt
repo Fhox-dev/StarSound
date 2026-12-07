@@ -23,7 +23,7 @@ class NewPipeDownloaderImpl(
 ) : Downloader() {
     private val client =
         OkHttpClient
-            .Builder()
+            .Builder().respectOfflineMode()
             .proxy(proxy)
             .proxyAuthenticator { _, response ->
                 proxyAuth?.let { auth ->

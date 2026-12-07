@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <plurals name="connected_users_count">
+        <item quantity="one">%1$d pengguna tersambung</item>
+        <item quantity="other">%1$d pengguna tersambung</item>
+    </plurals>
+    <string name="top_playlist_with_count">Pilihan teratas saya %1$d</string>
+    <string name="alarm_disabled_at">%1$s (dimatikan)</string>
+    <string name="music_import_coming_soon">%1$s · Akan datang tidak lama lagi</string>
+    <string name="ai_translation_label">Terjemahan:</string>
+    <string name="ai_transcription_label">Transkripsi:</string>
+    <string name="ai_deepl_api_key">Kunci API DeepL</string>
+    <string name="reverie_brand_title">StarSound / %1$s</string>
+    <string name="generating_image_please_wait">Sedang menjana imej…\nSila tunggu</string>
+    <string name="join_request_denied_reason">Permohonan menyertai ditolak: %1$s</string>
+    <string name="listen_together_removed_by_host">Dialih keluar oleh hos</string>
+    <string name="listen_together_rejected_by_host">Ditolak oleh hos</string>
+    <string name="listen_together_invite_link">Pautan Dengar Bersama</string>
+    <string name="ai_no_compatible_gemini_model">Tiada model Gemini yang serasi tersedia</string>
+    <string name="clipboard_lyrics_image">Imej lirik</string>
+    <string name="clipboard_debug_info">Maklumat nyahpepijat</string>
+    <string name="clipboard_iride_log">Log StarSound</string>
+</resources>

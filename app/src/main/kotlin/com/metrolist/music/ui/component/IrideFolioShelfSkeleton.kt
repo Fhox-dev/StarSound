@@ -1,7 +1,7 @@
 package com.metrolist.music.ui.component
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.Dp
@@ -46,7 +47,10 @@ fun IrideFolioShelfSkeleton(
                         repeat(tilesPerSide) {
                             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                                 repeat(tilesPerSide) {
-                                    Box(Modifier.size(side).background(color, FolioShape(6.dp)))
+                                    ArtworkPlaceholder(
+                                        modifier = Modifier.size(side).clip(FolioShape(6.dp)),
+                                        backgroundColor = color,
+                                    )
                                 }
                             }
                         }

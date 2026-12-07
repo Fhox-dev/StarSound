@@ -5,16 +5,12 @@
 
 package com.metrolist.music.ui.component
 
-import androidx.compose.foundation.shape.CircleShape
-
-
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -40,9 +36,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -51,16 +47,10 @@ import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
 import com.metrolist.music.ui.utils.isScrollingUp
 import com.metrolist.music.ui.utils.pressScale
-import com.metrolist.music.ui.theme.strokeCard
+import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 
-/**
- * New Iride UI: flat, monochrome, borderless-fill replacement for the default Material
- * [FloatingActionButton] — white-alpha ring on a near-black disc, no elevation/color, matching
- * the flat design language used elsewhere in New Iride UI (see [IrideSwitch], [GridMenuItem]).
- * Opt-in per call site via `useIrideStyle` so unrelated FAB usages (library/history/stats
- * screens) keep their normal Material styling.
- */
+/** Floating action with the same neutral tone and corners as the library controls. */
 @Composable
 private fun IrideFlatFAB(
     @DrawableRes icon: Int,
@@ -68,18 +58,23 @@ private fun IrideFlatFAB(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val description = if (icon == R.drawable.add) stringResource(R.string.new_playlist) else null
+    val description = when (icon) {
+        R.drawable.add -> stringResource(R.string.new_playlist)
+        R.drawable.shuffle -> stringResource(R.string.shuffle)
+        else -> null
+    }
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .size(56.dp)
-            .pressScale(interactionSource, pressedScale = 0.92f)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.85f))
-            .border(1.dp, MaterialTheme.colorScheme.strokeCard, CircleShape)
-            .semantics { description?.let { contentDescription = it } }
+            .pressScale(interactionSource, pressedScale = IrideFolio.ButtonPressedScale)
+            .clip(IrideFolio.ButtonShape)
+            .background(colors.folioModalSurface)
+            .background(colors.textPrimary.copy(alpha = IrideFolio.PrimaryActionFillOpacity))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
@@ -89,13 +84,14 @@ private fun IrideFlatFAB(
                 text = "+",
                 fontFamily = IBMPlexMonoFontFamily,
                 fontSize = 32.sp,
-                color = Color.White.copy(alpha = 0.9f),
+                color = colors.textPrimary,
+                modifier = Modifier.semantics { description?.let { contentDescription = it } },
             )
         } else {
             Icon(
                 painter = painterResource(icon),
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.9f),
+                contentDescription = description,
+                tint = colors.textPrimary,
             )
         }
     }

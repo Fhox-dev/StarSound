@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.ArtistItem
+import com.metrolist.innertube.utils.needsPreciseAlbumReleaseDate
 import com.metrolist.innertube.utils.completed
 import com.metrolist.music.constants.AlbumSortDescendingKey
 import com.metrolist.music.constants.AlbumSortType
@@ -36,8 +37,6 @@ import com.metrolist.music.constants.LibraryFilter
 import com.metrolist.music.constants.PlaylistSortDescendingKey
 import com.metrolist.music.constants.PlaylistSortType
 import com.metrolist.music.constants.PlaylistSortTypeKey
-import com.metrolist.music.constants.SongFilter
-import com.metrolist.music.constants.SongFilterKey
 import com.metrolist.music.constants.SongSortDescendingKey
 import com.metrolist.music.constants.SongSortType
 import com.metrolist.music.constants.SongSortTypeKey
@@ -50,8 +49,9 @@ import com.metrolist.music.constants.DismissedSuggestedFollowArtistsKey
 import com.metrolist.music.constants.RecentlySuggestedAlbumsKey
 import com.metrolist.music.constants.TopSize
 import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.data.remote.MusicBrainzRepository
+import com.metrolist.music.data.remote.AlbumReleaseDateRepository
 import com.metrolist.music.db.entities.Album
+import com.metrolist.music.db.entities.isSingleRelease
 import com.metrolist.music.db.entities.GlobalAlbumPlayEvent
 import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.discovery.AlbumRecommendationsGenerator
@@ -61,7 +61,6 @@ import com.metrolist.music.extensions.filterVideoSongs
 import com.metrolist.music.extensions.filterYoutubeShorts
 import com.metrolist.music.extensions.matchesNormalizedQuery
 import com.metrolist.music.extensions.normalizeForSearch
-import com.metrolist.music.extensions.parseAlbumReleaseDate
 import com.metrolist.music.extensions.toEnum
 import com.metrolist.music.models.DischiPerTeItem
 import com.metrolist.music.playback.DownloadUtil
@@ -86,18 +85,22 @@ import kotlinx.serialization.json.Json
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import javax.inject.Inject
+import com.metrolist.music.ui.component.IrideFolioToast as Toast
 
 @HiltViewModel
 class LibrarySongsViewModel
@@ -110,6 +113,8 @@ constructor(
 ) : ViewModel() {
     private val _searchQuery = MutableStateFlow("")
     val searchQuery = _searchQuery.asStateFlow()
+    private val _allSongsLoaded = MutableStateFlow(false)
+    val allSongsLoaded = _allSongsLoaded.asStateFlow()
     val debouncedSearchQuery = _searchQuery
         .debounce(300)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
@@ -122,23 +127,16 @@ constructor(
         context.dataStore.data
             .map {
                 Triple(
-                    Triple(
-                        it[SongFilterKey].toEnum(SongFilter.LIKED),
-                        it[SongSortTypeKey].toEnum(SongSortType.CREATE_DATE),
-                        (it[SongSortDescendingKey] ?: true),
-                    ),
-                    it[HideExplicitKey] ?: false,
-                    it[HideVideoSongsKey] ?: false
+                    it[SongSortTypeKey].toEnum(SongSortType.CREATE_DATE),
+                    it[SongSortDescendingKey] ?: true,
+                    (it[HideExplicitKey] ?: false) to (it[HideVideoSongsKey] ?: false),
                 )
             }.distinctUntilChanged()
-            .flatMapLatest { (filterSort, hideExplicit, hideVideoSongs) ->
-                val (filter, sortType, descending) = filterSort
-                when (filter) {
-                    SongFilter.LIBRARY -> database.songs(sortType, descending).map { it.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs) }
-                    SongFilter.LIKED -> database.likedSongs(sortType, descending).map { it.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs) }
-                    SongFilter.DOWNLOADED -> database.downloadedSongs(sortType, descending).map { it.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs) }
-                    SongFilter.UPLOADED -> database.uploadedSongs(sortType, descending).map { it.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs) }
-                }
+            .flatMapLatest { (sortType, descending, filters) ->
+                database.songs(sortType, descending)
+                    .map { it.filterExplicit(filters.first).filterVideoSongs(filters.second) }
+                    .onStart { _allSongsLoaded.value = false }
+                    .onEach { _allSongsLoaded.value = true }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val downloadedSongs =
@@ -182,6 +180,8 @@ constructor(
 ) : ViewModel() {
     private val _searchQuery = MutableStateFlow("")
     val searchQuery = _searchQuery.asStateFlow()
+    private val _allArtistsLoaded = MutableStateFlow(false)
+    val allArtistsLoaded = _allArtistsLoaded.asStateFlow()
     val debouncedSearchQuery = _searchQuery
         .debounce(300)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
@@ -232,9 +232,10 @@ constructor(
     fun followSuggestedArtist(artistId: String) {
         viewModelScope.launch(Dispatchers.IO) {
             database.artist(artistId).first()?.let { artist ->
-                database.query {
-                    update(artist.artist.toggleLike())
-                }
+                val updated = artist.artist.localToggleLike()
+                database.update(updated)
+                syncUtils.accountFavorites.writeArtistFavorite(updated, updated.channelId ?: updated.id,
+                    updated.bookmarkedAt != null)
             }
         }
     }
@@ -253,7 +254,9 @@ constructor(
                     ArtistFilter.LIKED -> database.artistsBookmarked(sortType, descending)
                     ArtistFilter.LIBRARY -> database.artists(sortType, descending)
                 }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            }
+            .onEach { _allArtistsLoaded.value = true }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val filteredArtists =
         combine(allArtists, searchQuery) { artists, query ->
@@ -328,10 +331,15 @@ constructor(
     @ApplicationContext private val context: Context,
     private val database: MusicDatabase,
     private val syncUtils: SyncUtils,
-    private val musicBrainzRepository: MusicBrainzRepository,
+    private val releaseDateRepository: AlbumReleaseDateRepository,
+    private val downloadUtil: DownloadUtil,
 ) : ViewModel() {
     private val _searchQuery = MutableStateFlow("")
     val searchQuery = _searchQuery.asStateFlow()
+    private val _allAlbumsLoaded = MutableStateFlow(false)
+    val allAlbumsLoaded = _allAlbumsLoaded.asStateFlow()
+    private val _downloadedAlbumsLoaded = MutableStateFlow(false)
+    val downloadedAlbumsLoaded = _downloadedAlbumsLoaded.asStateFlow()
     val debouncedSearchQuery = _searchQuery
         .debounce(300)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
@@ -350,9 +358,12 @@ constructor(
                 )
             }.distinctUntilChanged()
             .flatMapLatest { (sortType, descending, hideExplicit) ->
+                // The year menu shows newest releases first, including on installs with an old ascending preference.
                 database.albumsLiked(sortType, sortType == AlbumSortType.YEAR || descending)
                     .map { it.filterExplicitAlbums(hideExplicit) }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        }
+        .onEach { _allAlbumsLoaded.value = true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val downloadedAlbums = context.dataStore.data
         .map {
@@ -363,43 +374,42 @@ constructor(
             )
         }.distinctUntilChanged()
         .flatMapLatest { (sortType, descending, hideExplicit) ->
-            database.albumsDownloaded(sortType, sortType == AlbumSortType.YEAR || descending)
-                .map { it.filterExplicitAlbums(hideExplicit) }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            combine(
+                database.albumsDownloaded(sortType, sortType == AlbumSortType.YEAR || descending),
+                downloadUtil.downloads,
+                downloadUtil.artworkRevision,
+            ) { albums, _, _ -> albums }.mapLatest { albums ->
+                withContext(Dispatchers.IO) {
+                    albums.filterNot { it.album.isSingleRelease() }
+                        .filter { downloadUtil.isAlbumFullyDownloaded(it.id) }
+                        .filterExplicitAlbums(hideExplicit)
+                }
+            }
+        }
+        .onEach { _downloadedAlbumsLoaded.value = true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            val attemptedReleaseDates = mutableSetOf<String>()
+            val attempted = mutableSetOf<Triple<String, Int?, String?>>()
             context.dataStore.data
                 .map { it[AlbumSortTypeKey].toEnum(AlbumSortType.CREATE_DATE) == AlbumSortType.YEAR }
                 .distinctUntilChanged()
-                .flatMapLatest { byYear ->
-                    if (byYear) {
+                .flatMapLatest { byReleaseDate ->
+                    if (byReleaseDate) {
                         combine(allAlbums, downloadedAlbums) { saved, downloaded ->
                             (saved + downloaded).distinctBy { it.id }
                         }
                     } else {
                         flowOf(emptyList())
                     }
-                }.collect { albums ->
+                }.collectLatest { albums ->
                     for (album in albums) {
-                        val currentSort = context.dataStore.data.first()[AlbumSortTypeKey]
-                            .toEnum(AlbumSortType.CREATE_DATE)
-                        if (currentSort != AlbumSortType.YEAR) break
-                        val previousDate = album.album.releaseDate
-                        if (previousDate?.length == 10 && parseAlbumReleaseDate(previousDate) != null) continue
-                        val artistName = album.artists.firstOrNull()?.name ?: continue
-                        if (!attemptedReleaseDates.add(album.id)) continue
-                        val releaseDate = musicBrainzRepository.getAlbumReleaseDate(
-                            albumTitle = album.title,
-                            artistName = artistName,
-                            year = album.album.year,
-                        ) ?: continue
-                        val parsedDate = parseAlbumReleaseDate(releaseDate) ?: continue
-                        if (album.album.year != null && parsedDate.year != album.album.year) continue
-                        val hasUsableDate = parseAlbumReleaseDate(previousDate) != null
-                        if (hasUsableDate && releaseDate.length <= (previousDate?.length ?: 0)) continue
-                        database.updateAlbumReleaseDate(album.id, releaseDate, previousDate)
+                        if (!needsPreciseAlbumReleaseDate(album.album.releaseDate, album.album.year)) continue
+                        val key = Triple(album.id, album.album.year, album.album.releaseDate)
+                        if (key in attempted) continue
+                        releaseDateRepository.enrich(album)
+                        attempted.add(key)
                     }
                 }
         }
@@ -416,20 +426,20 @@ constructor(
             val albums = allAlbums.value
             if (albums.isEmpty()) {
                 withContext(Dispatchers.Main) {
-                    android.widget.Toast.makeText(
+                    Toast.makeText(
                         context,
                         com.metrolist.music.R.string.no_favorite_albums_to_download,
-                        android.widget.Toast.LENGTH_SHORT,
+                        Toast.LENGTH_SHORT,
                     ).show()
                 }
                 return@launch
             }
             _isProcessingDownloads.value = true
             withContext(Dispatchers.Main) {
-                android.widget.Toast.makeText(
+                Toast.makeText(
                     context,
                     com.metrolist.music.R.string.download_all_favorite_albums_started,
-                    android.widget.Toast.LENGTH_SHORT,
+                    Toast.LENGTH_SHORT,
                 ).show()
             }
             try {
@@ -446,7 +456,7 @@ constructor(
                                     if (current == null) {
                                         insert(albumPage)
                                     } else {
-                                        update(current.album, albumPage, current.artists)
+                                        update(current.album, albumPage)
                                     }
                                 }
                                 songs = database.albumSongs(album.id).first()
@@ -583,11 +593,6 @@ constructor(
 
     private val recentAlbumPlayEvents = database.recentGlobalAlbumPlayEvents(300)
 
-    private val likedContinueListeningCandidate = combine(recentAlbumPlayEvents, allAlbums) { events, saved ->
-        val savedIds = saved.map { it.id }.toSet()
-        deriveContinueListeningCandidates(events).keys.any { it in savedIds }
-    }.distinctUntilChanged()
-
     val continueListeningAlbums: StateFlow<List<Album>> = combine(
         recentAlbumPlayEvents,
         allAlbums,
@@ -611,14 +616,6 @@ constructor(
             }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    init {
-        viewModelScope.launch(Dispatchers.IO) {
-            likedContinueListeningCandidate.collect { isLiked ->
-                if (isLiked) hideContinueListening()
-            }
-        }
-    }
 
     fun recordContinueListeningVisit(selectedAlbum: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -694,7 +691,7 @@ constructor(
                             .album(album.id)
                             .onSuccess { albumPage ->
                                 database.query {
-                                    update(album.album, albumPage, album.artists)
+                                    update(album.album, albumPage)
                                 }
                             }.onFailure {
                                 reportException(it)
@@ -720,6 +717,8 @@ constructor(
 ) : ViewModel() {
     private val _searchQuery = MutableStateFlow("")
     val searchQuery = _searchQuery.asStateFlow()
+    private val _allPlaylistsLoaded = MutableStateFlow(false)
+    val allPlaylistsLoaded = _allPlaylistsLoaded.asStateFlow()
     val debouncedSearchQuery = _searchQuery
         .debounce(300)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
@@ -743,14 +742,21 @@ constructor(
                         .filterNot { it.id.startsWith("LP_") }
                         .filterYoutubeShorts(hideYoutubeShorts)
                 }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            }
+            .onEach { _allPlaylistsLoaded.value = true }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val downloadedPlaylistIds = database.playlistIdsWithDownloadedSongs()
         .map { it.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
-    val lastLikedThumbnails = database.lastLikedSongThumbnails()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val likedSongCount: StateFlow<Int?> = syncUtils.accountFavorites.combinedCount
+        .map<Int, Int?> { it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val likedSongThumbnails: StateFlow<List<String>?> = syncUtils.accountFavorites.combinedThumbnails
+        .map<List<String>, List<String>?> { it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun sync() {
         viewModelScope.launch(Dispatchers.IO) { syncUtils.syncSavedPlaylists() }
@@ -823,8 +829,9 @@ class LibraryMixViewModel
 @Inject
 constructor(
     @ApplicationContext context: Context,
-    database: MusicDatabase,
+    private val database: MusicDatabase,
     private val syncUtils: SyncUtils,
+    private val downloadUtil: DownloadUtil,
 ) : ViewModel() {
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing = _isRefreshing.asStateFlow()
@@ -887,7 +894,7 @@ constructor(
         .flatMapLatest { (hideExplicit, hideVideoSongs, _) ->
             combine(
                 database.songs(SongSortType.CREATE_DATE, true),
-                database.likedSongs(SongSortType.CREATE_DATE, true)
+                syncUtils.accountFavorites.combinedSongs
             ) { librarySongs, likedSongs ->
                 (librarySongs + likedSongs)
                     .distinctBy { it.id }
@@ -900,11 +907,33 @@ constructor(
     var uploadedSongs = database
         .uploadedSongs(SongSortType.CREATE_DATE, true)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    var downloadedAlbums = database
-        .albumsDownloadedByDateDesc()
+    var downloadedAlbums = combine(
+        database.albumsDownloadedByDateDesc(),
+        downloadUtil.downloads,
+        downloadUtil.artworkRevision,
+    ) { albums, _, _ -> albums }
+        .mapLatest { albums ->
+            withContext(Dispatchers.IO) {
+                albums.filterNot { it.album.isSingleRelease() }
+                    .filter { downloadUtil.isAlbumFullyDownloaded(it.id) }
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val downloadedSongs = database
-        .downloadedSongs(SongSortType.CREATE_DATE, descending = true)
+    val downloadedSongs = combine(
+        database.downloadedSongs(SongSortType.CREATE_DATE, descending = true),
+        downloadUtil.downloads,
+        downloadUtil.artworkRevision,
+    ) { songs, _, _ -> songs }
+        .mapLatest { songs ->
+            withContext(Dispatchers.IO) {
+                songs.filter { song ->
+                    downloadUtil.isSongFullyDownloaded(
+                        song.id,
+                        song.thumbnailUrl ?: song.album?.thumbnailUrl,
+                    )
+                }
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val downloadedPlaylistIds = database.playlistIdsWithDownloadedSongs()
         .map { it.toSet() }
@@ -922,8 +951,12 @@ constructor(
 
     val lastLikedDate = database.lastLikedSongDate()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-    val lastLikedThumbnails = database.lastLikedSongThumbnails()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val likedSongCount: StateFlow<Int?> = syncUtils.accountFavorites.combinedCount
+        .map<Int, Int?> { it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    val lastLikedThumbnails: StateFlow<List<String>?> = syncUtils.accountFavorites.combinedThumbnails
+        .map<List<String>, List<String>?> { it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -936,7 +969,7 @@ constructor(
                             .album(album.id)
                             .onSuccess { albumPage ->
                                 database.query {
-                                    update(album.album, albumPage, album.artists)
+                                    update(album.album, albumPage)
                                 }
                             }.onFailure {
                                 reportException(it)

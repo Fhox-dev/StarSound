@@ -1,5 +1,7 @@
 package com.metrolist.music.ui.component
 
+import com.metrolist.innertube.OfflineNetwork
+
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.Uri
@@ -38,15 +40,16 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.metrolist.music.R
 import java.io.File
 import java.io.FileOutputStream
-import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -101,10 +104,12 @@ fun ExportifyWebView(
     connectionKnown: Boolean = false,
     folioState: IrideFolioWebState? = null,
     handleBackNavigation: Boolean = true,
+    forwardUnconsumedScrollToParent: Boolean = true,
     onExport: (File) -> Unit,
     onError: (String) -> Unit,
     onLoading: (Boolean) -> Unit,
     onDownloadStarted: () -> Unit,
+    onPlaylistArtwork: (String, String) -> Unit = { _, _ -> },
     reloadRequest: Int = 0,
     changeAccountRequest: Int = 0,
     onAccountChangeInProgress: (Boolean) -> Unit = {},
@@ -116,6 +121,7 @@ fun ExportifyWebView(
     val errorCallback by rememberUpdatedState(onError)
     val loadingCallback by rememberUpdatedState(onLoading)
     val downloadCallback by rememberUpdatedState(onDownloadStarted)
+    val playlistArtworkCallback by rememberUpdatedState(onPlaylistArtwork)
     val pageErrorCallback by rememberUpdatedState(onPageError)
     val pageHostCallback by rememberUpdatedState(onPageHostChanged)
     val accountChangeCallback by rememberUpdatedState(onAccountChangeInProgress)
@@ -222,7 +228,10 @@ fun ExportifyWebView(
     AndroidView(
         modifier = modifier,
         factory = { context ->
-            IrideFolioWebView(context).apply {
+            IrideFolioWebView(
+                context,
+                forwardUnconsumedScrollToParent = forwardUnconsumedScrollToParent,
+            ).apply {
                 browser = this
                 folioState?.attach(this)
                 // WRAP_CONTENT makes Chromium resolve viewport-relative CSS heights to zero.
@@ -370,6 +379,9 @@ fun ExportifyWebView(
                                         onExport = { if (!disposed) exportCallback(it) },
                                         onError = { if (!disposed) errorCallback(it) },
                                         onStarted = { if (!disposed) downloadCallback() },
+                                        onPlaylistArtwork = { name, artwork ->
+                                            if (!disposed) playlistArtworkCallback(name, artwork)
+                                        },
                                     )
                                 bridge = newBridge
                                 try {
@@ -527,7 +539,7 @@ fun ExportifyWebView(
         }
         IrideFolioEditorDialog(onDismiss = dismiss) {
             IridePageHeaderLayout(
-                title = stringResource(if (service == PlaylistExportService.SPOTIFY) R.string.music_import_spotify else R.string.music_import_apple),
+                title = stringResource(if (service == PlaylistExportService.SPOTIFY) R.string.spotify_import_playlists else R.string.music_import_apple),
                 scrollState = popupFolioState.rememberScrollState(),
                 scrollOffset = { popupFolioState.scrollOffset },
                 navigationIcon = if (gestureNavigationEnabled()) null else ({
@@ -536,7 +548,9 @@ fun ExportifyWebView(
                     }
                 }),
             ) {
-                AndroidView(factory = { popup }, modifier = Modifier.fillMaxSize())
+                IrideFolioBrowserSurface(Modifier.fillMaxSize().padding(20.dp)) {
+                    AndroidView(factory = { popup }, modifier = Modifier.fillMaxSize())
+                }
             }
         }
     }
@@ -560,6 +574,13 @@ private fun exportFile(cacheDir: File, name: String): File {
     return File(directory, stem + safeName.takeLast(4))
 }
 
+private fun isSpotifyArtworkUrl(value: String): Boolean {
+    val uri = Uri.parse(value)
+    val host = uri.host ?: return false
+    return uri.scheme == "https" &&
+        (host == "scdn.co" || host.endsWith(".scdn.co") || host.endsWith(".spotifycdn.com"))
+}
+
 /** A port is delivered only to the trusted top origin, never injected into Spotify login frames. */
 private class ExportifyDownloadBridge(
     private val view: WebView,
@@ -567,6 +588,7 @@ private class ExportifyDownloadBridge(
     private val onExport: (File) -> Unit,
     private val onError: (String) -> Unit,
     private val onStarted: () -> Unit,
+    private val onPlaylistArtwork: (String, String) -> Unit,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val messages = Channel<String>(capacity = 4)
@@ -606,6 +628,15 @@ private class ExportifyDownloadBridge(
                             "started" -> {
                                 withContext(Dispatchers.Main) { if (!closed) onStarted() }
                                 continue
+                            }
+                            "artwork" -> {
+                                val playlistName = message.optString("name").trim()
+                                val artworkUrl = message.optString("url").trim()
+                                if (playlistName.isNotEmpty() && isSpotifyArtworkUrl(artworkUrl)) {
+                                    withContext(Dispatchers.Main) {
+                                        if (!closed) onPlaylistArtwork(playlistName, artworkUrl)
+                                    }
+                                }
                             }
                             "begin" -> {
                                 check(output == null)
@@ -670,7 +701,10 @@ private class ExportifyDownloadBridge(
             }
         }
         view.evaluateJavascript(
-            EXPORT_CAPTURE_SCRIPT.replace("__IRIDE_ORIGIN__", service.origin).replace("__IRIDE_PORT_TOKEN__", connectionToken)
+            EXPORT_CAPTURE_SCRIPT
+                .replace("__IRIDE_ORIGIN__", service.origin)
+                .replace("__IRIDE_PORT_TOKEN__", connectionToken)
+                .replace("__IRIDE_CAPTURE_SPOTIFY__", (service == PlaylistExportService.SPOTIFY).toString())
         ) { result ->
             if (!closed && service.owns(view.url) && result == "true") {
                 view.postWebMessage(
@@ -728,7 +762,7 @@ private suspend fun downloadExport(
         var target = url
         repeat(4) { redirectCount ->
             require(service.owns(target))
-            val connection = URL(target).openConnection() as HttpURLConnection
+            val connection = OfflineNetwork.openConnection(URL(target))
             try {
                 connection.instanceFollowRedirects = false
                 connection.connectTimeout = 15_000
@@ -761,7 +795,7 @@ private suspend fun downloadExport(
                     return file
                 }
             } finally {
-                connection.disconnect()
+                OfflineNetwork.closeConnection(connection)
             }
         }
         error("Too many redirects")

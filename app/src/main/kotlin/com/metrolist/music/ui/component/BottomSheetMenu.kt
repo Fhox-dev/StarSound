@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import com.metrolist.music.ui.theme.FolioShape
@@ -18,7 +18,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetDefaults
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,7 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.ui.theme.textPrimary
@@ -117,39 +121,29 @@ fun AnimatedBottomSheet(
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
-    shape: Shape = BottomSheetDefaults.ExpandedShape,
-    containerColor: Color = BottomSheetDefaults.ContainerColor,
-    contentColor: Color = contentColorFor(containerColor),
+    shape: Shape = IrideFolio.ModalSheetShape,
+    containerColor: Color = MaterialTheme.colorScheme.folioModalSurface,
+    contentColor: Color = MaterialTheme.colorScheme.textPrimary,
     tonalElevation: Dp = 0.dp,
-    scrimColor: Color = BottomSheetDefaults.ScrimColor,
-    dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
+    scrimColor: Color = Color.Black.copy(alpha = FolioModalDim),
+    dragHandle: @Composable (() -> Unit)? = { FolioSheetHandle() },
     contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.modalWindowInsets },
     properties: ModalBottomSheetProperties = ModalBottomSheetDefaults.properties,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    var lastContent by remember { mutableStateOf(content) }
-
-    LaunchedEffect(content) {
-        if (isVisible) {
-            lastContent = content
-        }
-    }
-
-    LaunchedEffect(isVisible) {
-        if (isVisible) {
-            sheetState.show()
-        } else {
-            sheetState.hide()
-        }
-    }
-
-    if (!sheetState.isVisible && !isVisible) {
+    var sheetHeightPx by remember(sheetState) { mutableIntStateOf(0) }
+    var wasRequestedVisible by remember(sheetState) { mutableStateOf(isVisible) }
+    val backGesture = rememberIrideFolioBackGestureState()
+    // Material owns the first show once anchors exist; retain the window during an interrupted show.
+    if (!sheetState.isVisible && !sheetState.isAnimationRunning && !isVisible) {
         return
     }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier.irideFolioBackMotion(backGesture)
+            .irideFolioPanelBorder(shape)
+            .onSizeChanged { sheetHeightPx = it.height },
         sheetState = sheetState,
         sheetMaxWidth = sheetMaxWidth,
         shape = shape,
@@ -160,7 +154,46 @@ fun AnimatedBottomSheet(
         dragHandle = dragHandle,
         contentWindowInsets = contentWindowInsets,
         properties = properties,
-        content = lastContent,
+    ) {
+        IrideFolioBackGestureHandler(
+            state = backGesture,
+            enabled = isVisible && properties.shouldDismissOnBackPress,
+            onBack = onDismissRequest,
+        )
+        LaunchedEffect(isVisible, sheetState) {
+            if (!isVisible) {
+                wasRequestedVisible = false
+                sheetState.hide()
+            } else if (!wasRequestedVisible) {
+                wasRequestedVisible = true
+                sheetState.show()
+            }
+        }
+        val view = LocalView.current
+        val density = LocalDensity.current
+        val ime = WindowInsets.ime
+        FolioModalBackdrop {
+            if (sheetHeightPx == 0 || !sheetState.hasExpandedState) {
+                0f
+            } else {
+                // Material's hidden anchor is the height available above the keyboard.
+                val hiddenOffset = (view.height - ime.getBottom(density)).coerceAtLeast(0)
+                val travel = if (sheetState.hasPartiallyExpandedState) hiddenOffset / 2f else sheetHeightPx.toFloat()
+                (hiddenOffset - sheetState.requireOffset()) / travel.coerceAtLeast(1f)
+            }
+        }
+        val sheetScope = this
+        ProvideTextStyle(MaterialTheme.typography.bodyMedium) { sheetScope.content() }
+    }
+}
+
+@Composable
+private fun FolioSheetHandle() {
+    Box(
+        modifier = Modifier.padding(vertical = 12.dp)
+            .size(width = 32.dp, height = 4.dp)
+            .clip(FolioShape(2.dp))
+            .background(MaterialTheme.colorScheme.textPrimary.copy(alpha = 0.26f)),
     )
 }
 
@@ -176,10 +209,11 @@ fun BottomSheetMenu(
     if (state.anchored) {
         val motion = state.popupMotion
         val reducedMotion = rememberReducedMotion()
-        LaunchedEffect(motion, state.isVisible, motion?.panelReady, reducedMotion) {
+        val lightweightMode by rememberLightweightFolioMode()
+        LaunchedEffect(motion, state.isVisible, motion?.panelReady, reducedMotion, lightweightMode) {
             // Begin the shared pop only once the panel has real geometry to draw from.
             if (!state.isVisible || motion?.panelReady == true) {
-                motion?.present(state.isVisible, reducedMotion)
+                motion?.present(state.isVisible, reducedMotion, lightweightMode)
             }
         }
         if (state.isVisible || motion?.retainMenu == true) {
@@ -201,19 +235,7 @@ fun BottomSheetMenu(
             state.isVisible = false
         },
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.textPrimary,
-        shape = FolioShape(topStart = 16.dp, topEnd = 16.dp),
-        dragHandle = {
-            Box(
-                modifier =
-                    Modifier.padding(vertical = 12.dp)
-                        .size(width = 40.dp, height = 4.dp)
-                        .clip(FolioShape(2.dp))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f))
-            )
-        },
-        modifier = modifier.fillMaxHeight(),
+        modifier = modifier,
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             MenuPresentationContent(state)

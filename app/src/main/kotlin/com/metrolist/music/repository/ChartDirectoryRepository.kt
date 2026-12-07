@@ -1,12 +1,13 @@
 package com.metrolist.music.repository
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import android.content.Context
 import android.util.AtomicFile
 import com.metrolist.music.data.remote.ChartMarket
 import com.metrolist.music.data.remote.ChartMarkets
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -55,7 +56,7 @@ class ChartDirectoryRepository @Inject constructor(
     private var loadedDisk = false
     private var checkedAt = 0L
     private var retryAt = 0L
-    private val client = HttpClient(OkHttp) {
+    private val client = HttpClient(OfflineAwareOkHttp) {
         install(HttpTimeout) {
             requestTimeoutMillis = 12_000
             connectTimeoutMillis = 5_000

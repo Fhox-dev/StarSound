@@ -91,19 +91,12 @@ data class SongEntity(
     val noteText: String? = null,
 ) {
     fun localToggleLike() =
-        copy(
-            liked = !liked,
-            likedDate = if (!liked) LocalDateTime.now() else null,
-        )
+        if (liked) clearLike() else copy(liked = true, likedDate = LocalDateTime.now())
 
     fun toggleLike(): SongEntity = toggleLike(syncToYouTube = true)
 
     fun toggleLike(syncToYouTube: Boolean): SongEntity =
-        copy(
-            liked = !liked,
-            likedDate = if (!liked) LocalDateTime.now() else null,
-            inLibrary = if (!liked) inLibrary ?: LocalDateTime.now() else inLibrary,
-        ).also {
+        withLikeStatus(!liked).also {
             if (syncToYouTube && !isLocal) {
                 EntitySyncScope.launch {
                     runCatching { YouTube.likeVideo(id, !liked).getOrThrow() }
@@ -111,6 +104,28 @@ data class SongEntity(
                 }
             }
         }
+
+    fun withLikeStatus(isLiked: Boolean): SongEntity {
+        if (!isLiked) return clearLike()
+
+        val timestamp = if (liked) likedDate ?: LocalDateTime.now() else LocalDateTime.now()
+        return copy(
+            liked = true,
+            likedDate = timestamp,
+            inLibrary = inLibrary ?: timestamp,
+        )
+    }
+
+    fun clearLike(): SongEntity =
+        copy(
+            liked = false,
+            likedDate = null,
+            inLibrary = if (wasAddedToLibraryByLike()) null else inLibrary,
+        )
+
+    // Like-created library timestamps follow likedDate; older timestamps mean an independent save.
+    private fun wasAddedToLibraryByLike(): Boolean =
+        likedDate != null && inLibrary != null && !inLibrary.isBefore(likedDate)
 
     fun toggleLibrary(syncToYouTube: Boolean = true): SongEntity =
         copy(

@@ -78,6 +78,7 @@ import com.metrolist.music.ui.component.IrideFolioDialog
 import com.metrolist.music.ui.component.IrideFolioPrimaryButton
 import com.metrolist.music.ui.component.IrideFolioSecondaryButton
 import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.SHOW_FOLIO_TOP_END_EXTRAS
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -421,11 +422,13 @@ private fun DeviceEqCard(
                         )
                     }
                 }
-                StatusDot(
-                    isConnected = isConnected,
-                    flashing = flashing,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp, top = 2.dp),
-                )
+                if (SHOW_FOLIO_TOP_END_EXTRAS) {
+                    StatusDot(
+                        isConnected = isConnected,
+                        flashing = flashing,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp, top = 2.dp),
+                    )
+                }
             }
             AnimatedVisibility(
                 visible = expanded,

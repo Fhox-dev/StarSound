@@ -65,4 +65,16 @@ internal object SpotifyExportColumns {
         "Parça URI",
     ).map { it.lowercase(Locale.ROOT) }.toSet()
 
+    val albumArtworkUrls = setOf(
+        "album image url",
+        "album artwork url",
+        "url immagine album",
+        "url immagine dell'album",
+        "url de imagen del álbum",
+        "url de la imagen del álbum",
+        "url de l'image de l'album",
+        "album-bild-url",
+        "albumafbeeldings-url",
+    ).map { it.lowercase(Locale.ROOT) }.toSet()
+
 }

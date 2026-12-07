@@ -54,8 +54,11 @@ class InnerTube {
     }
 
     fun resetConnections() {
-        // evictAll only removes idle sockets; active calls can still occupy the dispatcher.
-        dispatcher.cancelAll()
+        // Reads can be replayed after a handover. Let account and playlist mutations finish.
+        val readPaths = setOf("browse", "search", "next", "player", "get_search_suggestions", "get_queue", "get_transcript", "timedtext", "sw.js_data")
+        for (call in dispatcher.queuedCalls() + dispatcher.runningCalls()) {
+            if (call.request().url.pathSegments.lastOrNull() in readPaths) call.cancel()
+        }
         connectionPool.evictAll()
     }
 
@@ -87,7 +90,7 @@ class InnerTube {
     @OptIn(ExperimentalSerializationApi::class)
     private fun createClient(): HttpClient {
         val clientDispatcher = dispatcher
-        return HttpClient(OkHttp) {
+        return HttpClient(OfflineAwareOkHttp) {
             expectSuccess = true
 
             install(ContentNegotiation) {

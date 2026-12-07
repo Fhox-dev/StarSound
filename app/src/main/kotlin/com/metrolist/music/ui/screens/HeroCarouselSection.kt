@@ -1,10 +1,12 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens
 
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -21,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,19 +33,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.request.transformations
+import coil3.size.Size
+import com.metrolist.music.ui.component.BlackBorderCropTransformation
 import com.metrolist.music.R
 import com.metrolist.music.models.HeroCarouselItem
 import com.metrolist.music.models.stableKey
@@ -54,20 +64,24 @@ import com.metrolist.music.ui.component.folioTypewriterFontFamily
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
 import com.metrolist.music.ui.component.rubberBandOverscroll
 import com.metrolist.music.ui.component.rememberRubberBandPull
-import com.metrolist.music.ui.theme.IBMPlexMonoBoldFontFamily
 import com.metrolist.music.ui.component.shimmer.ShimmerHost
+import com.metrolist.music.ui.theme.SatoshiFontFamily
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import kotlinx.coroutines.delay
 import sv.lib.squircleshape.SquircleShape
+import kotlin.math.abs
+import kotlin.math.sign
 
-private val HeroScrimColor = Color(0xFF1C1C1E)
+private val HeroCardShape = SquircleShape(radius = 12.dp, cornerSmoothing = 0.48f)
+private val HeroCardHeight = 156.dp
+private val HeroPageEndInset = 32.dp
 
 @Composable
 fun HeroCarouselSection(
-    items: List<HeroCarouselItem.ArtistRadio>,
-    onArtistClick: (String) -> Unit,
-    onArtistLongClick: (HeroCarouselItem.ArtistRadio) -> Unit = {},
+    items: List<HeroCarouselItem.MusicVideo>,
+    onVideoClick: (HeroCarouselItem.MusicVideo) -> Unit,
+    onVideoLongClick: (HeroCarouselItem.MusicVideo) -> Unit = {},
     modifier: Modifier = Modifier,
     pagerState: PagerState? = null,
     onCoverError: (String) -> Unit = {},
@@ -76,24 +90,88 @@ fun HeroCarouselSection(
     val internalPagerState = rememberPagerState(pageCount = { items.size })
     val activePagerState = pagerState ?: internalPagerState
     val pagerPull = rememberRubberBandPull()
+    val context = LocalContext.current
+    val reducedMotion = rememberReducedMotion()
+    val pageDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
+    val endInset = if (items.size > 1) HeroPageEndInset else IrideFolio.HorizontalPadding
+
+    // Warm the same transformed requests used by cards so Coil can reuse both its
+    // memory and persistent disk entries when the pager composes each page.
+    LaunchedEffect(items, context) {
+        items.asSequence()
+            .map { it.coverUrl }
+            .filter(String::isNotBlank)
+            .distinct()
+            .forEach { cover ->
+                context.imageLoader.enqueue(
+                    ImageRequest.Builder(context)
+                        .data(cover)
+                        .size(Size.ORIGINAL)
+                        .transformations(BlackBorderCropTransformation)
+                        .memoryCachePolicy(CachePolicy.ENABLED)
+                        .diskCachePolicy(CachePolicy.ENABLED)
+                        .networkCachePolicy(CachePolicy.ENABLED)
+                        .build(),
+                )
+            }
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        RadioSectionTitle()
+        VideoSectionTitle()
         HorizontalPager(
             state = activePagerState,
             key = { page -> items.getOrNull(page)?.stableKey() ?: "hero_page_$page" },
-            contentPadding = PaddingValues(horizontal = IrideFolio.HorizontalPadding),
-            pageSpacing = IrideFolio.ShelfItemSpacing,
+            contentPadding = PaddingValues(start = IrideFolio.HorizontalPadding, end = endInset),
+            pageSpacing = 8.dp,
             overscrollEffect = null,
             modifier =
                 Modifier.fillMaxWidth()
                     .rubberBandOverscroll(Orientation.Horizontal, activePagerState, pagerPull),
         ) { page ->
             items.getOrNull(page)?.let { item ->
-                HeroCard(item, onArtistClick, onArtistLongClick, onCoverError)
+                val pageVisible by remember(activePagerState, page) {
+                    derivedStateOf { activePagerState.getOffsetDistanceInPages(page) > -1f }
+                }
+                val pageMotion = Modifier.graphicsLayer {
+                    if (reducedMotion) {
+                        alpha = if (pageVisible) 1f else 0f
+                    } else {
+                        val offset = activePagerState.getOffsetDistanceInPages(page)
+                        val progress = EaseInOut.transform(abs(offset).coerceAtMost(1f))
+                        val direction = offset.sign * pageDirection
+                        // Pivot around the edge facing the active card to keep the preview in view.
+                        transformOrigin = TransformOrigin(if (direction > 0f) 0f else 1f, 0.5f)
+                        cameraDistance = size.width.coerceAtLeast(1f) * 2f
+                        rotationY = -9f * direction * progress
+                        scaleX = 1f - 0.03f * progress
+                        scaleY = 1f - 0.06f * progress
+                        alpha = if (offset < 0f) 1f - progress else 1f
+                    }
+                }
+                val labelMotion = Modifier.graphicsLayer {
+                    alpha = if (reducedMotion) {
+                        if (page == activePagerState.currentPage) 1f else 0f
+                    } else {
+                        val distance = abs(activePagerState.getOffsetDistanceInPages(page))
+                        1f - EaseInOut.transform(distance.coerceAtMost(1f))
+                    }
+                }
+                HeroCard(
+                    item,
+                    onVideoClick,
+                    onVideoLongClick,
+                    onCoverError,
+                    enabled = pageVisible,
+                    labelModifier = labelMotion,
+                    modifier = pageMotion,
+                )
             }
         }
-        Box(Modifier.fillMaxWidth().height(IrideFolio.ShelfPagerFooterHeight)) {
+        Box(
+            Modifier.fillMaxWidth()
+                .padding(start = IrideFolio.HorizontalPadding, end = endInset)
+                .height(IrideFolio.ShelfPagerFooterHeight),
+        ) {
             CarouselPageIndicator(
                 items.size,
                 activePagerState.currentPage,
@@ -104,25 +182,24 @@ fun HeroCarouselSection(
 }
 
 @Composable
-private fun RadioSectionTitle() {
+private fun VideoSectionTitle() {
     IrideFolioShelfHeader(
-        title = stringResource(R.string.folio_artists_for_you),
+        title = stringResource(R.string.folio_videos_for_you),
         showNavigationArrow = false,
     )
 }
 
 @Composable
 fun HeroCarouselSkeleton(modifier: Modifier = Modifier) {
-    val cardShape = SquircleShape(radius = 12.dp, cornerSmoothing = 0.48f)
     Column(modifier = modifier.fillMaxWidth()) {
-        RadioSectionTitle()
+        VideoSectionTitle()
         ShimmerHost(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier =
                     Modifier.fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .height(148.dp)
-                        .clip(cardShape)
+                        .padding(start = IrideFolio.HorizontalPadding, end = HeroPageEndInset)
+                        .height(HeroCardHeight)
+                        .clip(HeroCardShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             )
         }
@@ -132,96 +209,99 @@ fun HeroCarouselSkeleton(modifier: Modifier = Modifier) {
 
 @Composable
 private fun HeroCard(
-    item: HeroCarouselItem.ArtistRadio,
-    onArtistClick: (String) -> Unit,
-    onArtistLongClick: (HeroCarouselItem.ArtistRadio) -> Unit,
+    item: HeroCarouselItem.MusicVideo,
+    onVideoClick: (HeroCarouselItem.MusicVideo) -> Unit,
+    onVideoLongClick: (HeroCarouselItem.MusicVideo) -> Unit,
     onCoverError: (String) -> Unit,
+    enabled: Boolean,
+    labelModifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val title = item.artistName
-    val subtitle = stringResource(R.string.folio_explore_artist)
-    val cardShape = SquircleShape(radius = 12.dp, cornerSmoothing = 0.48f)
+    val subtitle = "Image taken from ${item.song.title}"
 
     Box(
         modifier =
-            Modifier.fillMaxWidth()
-                .height(148.dp)
-                .clip(cardShape)
+            modifier.fillMaxWidth()
+                .height(HeroCardHeight)
+                .clip(HeroCardShape)
                 .irideFolioCombinedClickable(
+                    enabled = enabled,
                     role = Role.Button,
                     onClickLabel = title,
-                    onLongClick = { onArtistLongClick(item) },
-                    onClick = { onArtistClick(item.artistId) },
+                    onLongClick = { onVideoLongClick(item) },
+                    onClick = { onVideoClick(item) },
                 )
-                .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)), cardShape)
+                .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)), HeroCardShape)
     ) {
-        RadioCover(item, Modifier.fillMaxSize(), onCoverError)
-        Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            0.55f to Color.Transparent,
-                            1f to HeroScrimColor.copy(alpha = 0.78f),
-                        )
-                    )
-        )
+        VideoCover(item, Modifier.fillMaxSize(), onCoverError)
         Column(
             modifier =
                 Modifier.align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .then(labelModifier)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.33f to Color.Black.copy(alpha = 0.70f),
+                            1f to Color.Black.copy(alpha = 0.84f),
+                        ),
+                    )
+                    .padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 text = title,
                 style =
                     MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = IBMPlexMonoBoldFontFamily,
-                        fontSize = IrideFolio.ShelfItemFontSize,
-                        lineHeight = IrideFolio.ShelfItemFontSize * 1.4f,
-                        letterSpacing = (-0.1).sp,
+                        fontFamily = SatoshiFontFamily,
+                        fontSize = 22.sp,
+                        lineHeight = 25.sp,
+                        letterSpacing = (-0.2).sp,
                     ),
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (subtitle.isNotEmpty()) {
-                Text(
-                    text = subtitle,
-                    style =
-                        MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = folioTypewriterFontFamily(),
-                            fontSize = IrideFolio.ShelfDetailFontSize,
-                            lineHeight = IrideFolio.ShelfDetailFontSize * 1.4f,
-                            letterSpacing = 0.02.em,
-                        ),
-                    color = Color.White.copy(alpha = 0.85f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(
+                text = subtitle,
+                style =
+                    MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = folioTypewriterFontFamily(),
+                        fontSize = IrideFolio.ShelfDetailFontSize,
+                        lineHeight = IrideFolio.ShelfDetailFontSize * 1.4f,
+                        letterSpacing = 0.02.em,
+                    ),
+                color = Color.White.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
 
 @Composable
-private fun RadioCover(
-    item: HeroCarouselItem.ArtistRadio,
+private fun VideoCover(
+    item: HeroCarouselItem.MusicVideo,
     modifier: Modifier,
     onCoverError: (String) -> Unit,
 ) {
-    val cover = item.coverUrl?.takeIf { it.isNotBlank() }
-    var attempt by remember(item.artistId, cover) { mutableIntStateOf(0) }
-    var failed by remember(item.artistId, cover) { mutableStateOf(false) }
+    val cover = item.coverUrl.takeIf { it.isNotBlank() }
+    var attempt by remember(item.song.id, cover) { mutableIntStateOf(0) }
+    var failed by remember(item.song.id, cover) { mutableStateOf(false) }
     val context = LocalContext.current
     val reducedMotion = rememberReducedMotion()
     val request =
         remember(context, cover, attempt, reducedMotion) {
             ImageRequest.Builder(context)
                 .data(cover)
+                .size(Size.ORIGINAL)
+                .transformations(BlackBorderCropTransformation)
                 .crossfade(if (reducedMotion) 0 else IrideMotion.Short)
-                .diskCachePolicy(if (attempt == 0) CachePolicy.ENABLED else CachePolicy.WRITE_ONLY)
+                .memoryCachePolicy(CachePolicy.ENABLED)
+                .diskCachePolicy(CachePolicy.ENABLED)
+                .networkCachePolicy(CachePolicy.ENABLED)
                 .build()
         }
     LaunchedEffect(failed, attempt) {
@@ -230,7 +310,7 @@ private fun RadioCover(
             failed = false
             attempt = 1
         } else if (failed) {
-            onCoverError(item.artistId)
+            onCoverError(item.song.id)
         }
     }
     Box(

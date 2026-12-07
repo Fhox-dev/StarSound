@@ -5,10 +5,11 @@
 
 package com.metrolist.music.utils
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import android.content.Context
 import com.metrolist.lastfm.LastFM
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
@@ -65,7 +66,7 @@ object GenreProvider {
     private val json = Json { isLenient = true; ignoreUnknownKeys = true }
 
     private val client by lazy {
-        HttpClient(OkHttp) {
+        HttpClient(OfflineAwareOkHttp) {
             install(HttpTimeout) {
                 requestTimeoutMillis = 8000
             }

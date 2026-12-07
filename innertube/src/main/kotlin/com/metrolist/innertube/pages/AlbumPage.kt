@@ -6,6 +6,7 @@ import com.metrolist.innertube.models.Artist
 import com.metrolist.innertube.models.MusicResponsiveHeaderRenderer
 import com.metrolist.innertube.models.MusicResponsiveListItemRenderer
 import com.metrolist.innertube.models.SongItem
+import com.metrolist.innertube.models.getContinuation
 import com.metrolist.innertube.models.getItems
 import com.metrolist.innertube.models.oddElements
 import com.metrolist.innertube.models.response.BrowseResponse
@@ -107,33 +108,47 @@ data class AlbumPage(
             return header
         }
 
-        fun getSongs(response: BrowseResponse, album: AlbumItem): List<SongItem> {
-            val tabs = response.contents?.singleColumnBrowseResultsRenderer?.tabs ?: response.contents?.twoColumnBrowseResultsRenderer?.tabs
-            val shelfRenderer = tabs?.firstOrNull()?.tabRenderer?.content?.sectionListRenderer?.contents?.firstOrNull()?.musicShelfRenderer ?:
-                response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer?.contents?.firstOrNull()?.musicShelfRenderer
+        private data class TrackShelf(
+            val songs: List<MusicResponsiveListItemRenderer>,
+            val continuation: String?,
+        )
 
-            val songs = shelfRenderer?.contents?.getItems()?.mapNotNull {
-                getSong(it, album)
+        private fun getTrackShelf(response: BrowseResponse): TrackShelf? {
+            val tabs = response.contents?.singleColumnBrowseResultsRenderer?.tabs
+                ?: response.contents?.twoColumnBrowseResultsRenderer?.tabs
+            val sections = tabs?.flatMap { it?.tabRenderer?.content?.sectionListRenderer?.contents.orEmpty() }.orEmpty() +
+                response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer?.contents.orEmpty() +
+                response.contents?.sectionListRenderer?.contents.orEmpty()
+            return sections.firstNotNullOfOrNull { section ->
+                val playlistShelf = section.musicPlaylistShelfRenderer
+                val playlistSongs = playlistShelf?.contents?.getItems().orEmpty()
+                if (playlistSongs.isNotEmpty()) {
+                    TrackShelf(
+                        playlistSongs,
+                        playlistShelf?.contents?.getContinuation() ?: playlistShelf?.continuations?.getContinuation(),
+                    )
+                } else {
+                    val musicShelf = section.musicShelfRenderer
+                    val musicSongs = musicShelf?.contents?.getItems().orEmpty()
+                    if (musicSongs.isEmpty()) null else TrackShelf(
+                        musicSongs,
+                        musicShelf?.contents?.getContinuation() ?: musicShelf?.continuations?.getContinuation(),
+                    )
+                }
             }
-            return songs ?: emptyList()
         }
 
-        /** Album track shelves can be returned in different columns depending on release type. */
+        fun getSongs(response: BrowseResponse, album: AlbumItem): List<SongItem> =
+            getTrackShelf(response)?.songs?.mapNotNull { getSong(it, album) }.orEmpty()
+
+        fun hasSongsContinuation(response: BrowseResponse): Boolean =
+            getTrackShelf(response)?.continuation != null
+
+        fun getPlaylistContinuation(response: BrowseResponse): String? =
+            getTrackShelf(response)?.continuation
+
         fun getPlaylistSongs(response: BrowseResponse, album: AlbumItem): List<SongItem> {
-            val tabSections = (response.contents?.singleColumnBrowseResultsRenderer?.tabs
-                ?: response.contents?.twoColumnBrowseResultsRenderer?.tabs)
-                ?.flatMap { it?.tabRenderer?.content?.sectionListRenderer?.contents.orEmpty() }
-                .orEmpty()
-            val secondarySections = response.contents?.twoColumnBrowseResultsRenderer
-                ?.secondaryContents?.sectionListRenderer?.contents.orEmpty()
-            val sections = tabSections + secondarySections + response.contents?.sectionListRenderer?.contents.orEmpty()
-            val songs = sections.flatMap { section ->
-                section.musicPlaylistShelfRenderer?.contents?.getItems().orEmpty() +
-                    section.musicShelfRenderer?.contents?.getItems().orEmpty()
-            }.mapNotNull { renderer ->
-                getSong(renderer, album)
-            }
-            return songs.distinctBy { it.id }
+            return getTrackShelf(response)?.songs?.mapNotNull { getSong(it, album) }.orEmpty()
         }
 
         fun getSong(renderer: MusicResponsiveListItemRenderer, album: AlbumItem? = null): SongItem? {

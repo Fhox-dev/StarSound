@@ -5,10 +5,13 @@
 
 package com.metrolist.music.viewmodels
 
+import com.metrolist.innertube.respectOfflineMode
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
+import android.database.sqlite.SQLiteDatabase
+import com.metrolist.music.ui.component.IrideFolioToast as Toast
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.ViewModel
 import com.metrolist.innertube.utils.parseCookieString
@@ -36,6 +39,7 @@ import com.metrolist.music.extensions.zipInputStream
 import com.metrolist.music.extensions.zipOutputStream
 import com.metrolist.music.playback.MusicService
 import com.metrolist.music.playback.MusicService.Companion.PERSISTENT_QUEUE_FILE
+import com.metrolist.music.repository.PlaylistDraftRepository
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -44,6 +48,7 @@ import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.OutputStream
 import java.util.zip.ZipEntry
 import javax.inject.Inject
 
@@ -74,22 +79,11 @@ class BackupRestoreViewModel @Inject constructor(
 ) : ViewModel() {
     fun backup(context: Context, uri: Uri) {
         runCatching {
-            context.applicationContext.contentResolver.openOutputStream(uri)?.use {
-                it.buffered().zipOutputStream().use { outputStream ->
-                    (context.filesDir / "datastore" / SETTINGS_FILENAME).inputStream().buffered()
-                        .use { inputStream ->
-                            outputStream.putNextEntry(ZipEntry(SETTINGS_FILENAME))
-                            inputStream.copyTo(outputStream)
-                        }
-                    runBlocking(Dispatchers.IO) {
-                        database.checkpoint()
-                    }
-                    FileInputStream(database.openHelper.writableDatabase.path).use { inputStream ->
-                        outputStream.putNextEntry(ZipEntry(InternalDatabase.DB_NAME))
-                        inputStream.copyTo(outputStream)
-                    }
+            val outputStream =
+                requireNotNull(context.applicationContext.contentResolver.openOutputStream(uri)) {
+                    context.getString(R.string.backup_open_selected_failed)
                 }
-            }
+            outputStream.use { writeBackup(context, it) }
         }.onSuccess {
             Toast.makeText(context, R.string.backup_create_success, Toast.LENGTH_SHORT).show()
         }.onFailure {
@@ -98,10 +92,39 @@ class BackupRestoreViewModel @Inject constructor(
         }
     }
 
+    private fun writeBackup(context: Context, output: OutputStream) {
+        output.buffered().zipOutputStream().use { outputStream ->
+            (context.filesDir / "datastore" / SETTINGS_FILENAME).inputStream().buffered()
+                .use { inputStream ->
+                    outputStream.putNextEntry(ZipEntry(SETTINGS_FILENAME))
+                    inputStream.copyTo(outputStream)
+                    outputStream.closeEntry()
+                }
+            runBlocking(Dispatchers.IO) { database.checkpoint() }
+            FileInputStream(database.openHelper.writableDatabase.path).use { inputStream ->
+                outputStream.putNextEntry(ZipEntry(InternalDatabase.DB_NAME))
+                inputStream.copyTo(outputStream)
+                outputStream.closeEntry()
+            }
+            val artworkDirectory = context.filesDir.resolve(PlaylistDraftRepository.LOCAL_ARTWORK_DIRECTORY)
+            artworkDirectory.listFiles()
+                ?.filter { it.isFile && it.name.matches(Regex("[0-9a-f]{64}\\.jpg")) }
+                ?.forEach { artwork ->
+                    outputStream.putNextEntry(ZipEntry("${LOCAL_ARTWORK_ENTRY_PREFIX}${artwork.name}"))
+                    artwork.inputStream().buffered().use { it.copyTo(outputStream) }
+                    outputStream.closeEntry()
+                }
+        }
+    }
+
     fun restore(context: Context, uri: Uri, clearAuthData: Boolean = false) {
         runCatching {
             Timber.tag("RESTORE").i("Starting restore from URI: $uri, clearAuthData: $clearAuthData")
-            context.applicationContext.contentResolver.openInputStream(uri)?.use { raw ->
+            val inputStream =
+                requireNotNull(context.applicationContext.contentResolver.openInputStream(uri)) {
+                    context.getString(R.string.backup_open_selected_failed)
+                }
+            inputStream.use { raw ->
                 raw.zipInputStream().use { inputStream ->
                     var entry = tryOrNull { inputStream.nextEntry }
                     var foundAny = false
@@ -119,27 +142,42 @@ class BackupRestoreViewModel @Inject constructor(
                             InternalDatabase.DB_NAME -> {
                                 Timber.tag("RESTORE").i("Restoring DB (entry = ${entry.name})")
                                 foundAny = true
-                                val dbPath = database.openHelper.writableDatabase.path
+                                val dbPath = requireNotNull(database.openHelper.writableDatabase.path) {
+                                    "Database path is unavailable"
+                                }
                                 runBlocking(Dispatchers.IO) { database.checkpoint() }
                                 database.close()
                                 Timber.tag("RESTORE").i("Overwriting DB at path: $dbPath")
                                 FileOutputStream(dbPath).use { outputStream ->
                                     inputStream.copyTo(outputStream)
                                 }
+                                clearRestoredDownloadState(dbPath)
                                 Timber.tag("RESTORE").i("DB overwrite complete")
                             }
                             else -> {
-                                Timber.tag("RESTORE").i("Skipping unexpected entry: ${entry.name}")
+                                if (entry.name.startsWith(LOCAL_ARTWORK_ENTRY_PREFIX)) {
+                                    val fileName = entry.name.removePrefix(LOCAL_ARTWORK_ENTRY_PREFIX)
+                                    if (fileName.matches(Regex("[0-9a-f]{64}\\.jpg"))) {
+                                        val artworkDirectory = context.filesDir
+                                            .resolve(PlaylistDraftRepository.LOCAL_ARTWORK_DIRECTORY)
+                                            .apply { mkdirs() }
+                                        artworkDirectory.resolve(fileName).outputStream().buffered().use { outputStream ->
+                                            inputStream.copyTo(outputStream)
+                                        }
+                                    } else {
+                                        Timber.tag("RESTORE").w("Skipping invalid local artwork entry: ${entry.name}")
+                                    }
+                                } else {
+                                    Timber.tag("RESTORE").i("Skipping unexpected entry: ${entry.name}")
+                                }
                             }
                         }
                         entry = tryOrNull { inputStream.nextEntry }
                     }
                     if (!foundAny) {
-                        Timber.tag("RESTORE").w("No expected entries found in archive")
+                        error("No Iride backup entries found in archive")
                     }
                 }
-            } ?: run {
-                Timber.tag("RESTORE").e("Could not open input stream for uri: $uri")
             }
 
             if (clearAuthData) {
@@ -232,6 +270,31 @@ class BackupRestoreViewModel @Inject constructor(
         return rawCookie.replace(Regex("[\\x00-\\x1F\\x7F]"), "").trim()
     }
 
+    private fun clearRestoredDownloadState(databasePath: String) {
+        val restoredDatabase = SQLiteDatabase.openDatabase(
+            databasePath,
+            null,
+            SQLiteDatabase.OPEN_READWRITE,
+        )
+        try {
+            val songColumns = restoredDatabase.rawQuery("PRAGMA table_info(song)", null).use { cursor ->
+                buildSet {
+                    val nameColumn = cursor.getColumnIndex("name")
+                    while (cursor.moveToNext()) add(cursor.getString(nameColumn))
+                }
+            }
+            val assignments = buildList {
+                if ("isDownloaded" in songColumns) add("isDownloaded = 0")
+                if ("dateDownload" in songColumns) add("dateDownload = NULL")
+            }
+            if (assignments.isNotEmpty()) {
+                restoredDatabase.execSQL("UPDATE song SET ${assignments.joinToString()}")
+            }
+        } finally {
+            restoredDatabase.close()
+        }
+    }
+
     suspend fun fetchAccountInfoFromBackup(cookie: String): BackupPreviewInfo? {
         return runCatching {
             val cookieMap = parseCookieString(cookie)
@@ -242,7 +305,7 @@ class BackupRestoreViewModel @Inject constructor(
             val sapisidHash = sha1("$currentTime $sapisid $origin")
             val authHeader = "SAPISIDHASH ${currentTime}_$sapisidHash"
 
-            val client = OkHttpClient()
+            val client = OkHttpClient.Builder().respectOfflineMode().build()
             val requestBody = """{"context":{"client":{"clientName":"WEB_REMIX","clientVersion":"1.20240101.01.00"}}}"""
                 .toRequestBody("application/json".toMediaType())
 
@@ -325,7 +388,7 @@ class BackupRestoreViewModel @Inject constructor(
             }
         }.onFailure {
             reportException(it)
-            Toast.makeText(context, "Failed to preview CSV file", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, R.string.csv_preview_error, Toast.LENGTH_SHORT).show()
         }
         return CsvImportState()
     }
@@ -448,7 +511,7 @@ class BackupRestoreViewModel @Inject constructor(
         if (songs.isEmpty()) {
             Toast.makeText(
                 context,
-                "No songs found. Invalid file, or perhaps no song matches were found.",
+                context.getString(R.string.csv_no_song_matches),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -457,5 +520,6 @@ class BackupRestoreViewModel @Inject constructor(
 
     companion object {
         const val SETTINGS_FILENAME = "settings.preferences_pb"
+        private const val LOCAL_ARTWORK_ENTRY_PREFIX = "local-audio-artwork/"
     }
 }

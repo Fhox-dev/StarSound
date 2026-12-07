@@ -5,10 +5,7 @@
 
 package com.metrolist.music.ui.component
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -17,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import com.metrolist.music.ui.theme.FolioShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,7 +22,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,20 +33,20 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.music.R
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.fillSubtle
-import com.metrolist.music.ui.theme.strokeCard
 import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
-import com.metrolist.music.ui.utils.IrideMotion
-import com.metrolist.music.ui.utils.rememberReducedMotion
+import androidx.compose.foundation.layout.size
 
 val IrideSearchBoxHeight = 52.dp
 
@@ -66,35 +61,14 @@ fun IrideSearchBox(
     onSearch: () -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
-    showBorder: Boolean = true,
-    animateQueryCorners: Boolean = false,
-    cornerRadius: Dp = 18.dp,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
-    val reducedMotion = rememberReducedMotion()
-    val animatedCornerRadius by animateDpAsState(
-        targetValue = if (animateQueryCorners && query.text.isNotBlank()) 5.dp else cornerRadius,
-        animationSpec = tween(
-            durationMillis = if (reducedMotion) 0 else IrideMotion.Medium,
-            easing = IrideMotion.EaseOutQuart,
-        ),
-        label = "searchBoxCornerRadius",
-    )
-    val shape = FolioShape(animatedCornerRadius)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(IrideSearchBoxHeight)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.fillSubtle)
-            .then(
-                if (showBorder) {
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.strokeCard, shape)
-                } else {
-                    Modifier
-                },
-            )
+            .irideFolioInputSurface()
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -106,9 +80,15 @@ fun IrideSearchBox(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 16.dp, end = 4.dp),
+                .padding(start = 14.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(
+                painter = painterResource(R.drawable.search),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.textSecondary,
+                modifier = Modifier.padding(end = 10.dp).size(20.dp),
+            )
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
@@ -127,11 +107,7 @@ fun IrideSearchBox(
                     if (query.text.isEmpty()) {
                         Text(
                             text = placeholderText,
-                            style = TextStyle(
-                                color = MaterialTheme.colorScheme.textSecondary,
-                                fontFamily = IBMPlexMonoFontFamily,
-                                fontSize = 15.sp,
-                            ),
+                            style = irideSearchLabelStyle(),
                         )
                     }
                     innerTextField()
@@ -144,7 +120,7 @@ fun IrideSearchBox(
                 IconButton(onClick = onClear) {
                     Icon(
                         painter = painterResource(R.drawable.close),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.iride_clear_search),
                         tint = MaterialTheme.colorScheme.textSecondary,
                     )
                 }
@@ -152,3 +128,48 @@ fun IrideSearchBox(
         }
     }
 }
+
+@Composable
+internal fun IrideSearchAction(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IrideSearchBoxHeight)
+            .irideFolioInputSurface()
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(start = 16.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = irideSearchLabelStyle(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(painterResource(R.drawable.storage), null, tint = MaterialTheme.colorScheme.textSecondary)
+    }
+}
+
+@Composable
+internal fun Modifier.irideFolioInputSurface(): Modifier =
+    clip(IrideFolio.ControlsShape)
+        .background(MaterialTheme.colorScheme.fillSubtle)
+
+@Composable
+private fun irideSearchLabelStyle() = TextStyle(
+    color = MaterialTheme.colorScheme.textSecondary,
+    fontFamily = IBMPlexMonoFontFamily,
+    fontSize = 15.sp,
+)

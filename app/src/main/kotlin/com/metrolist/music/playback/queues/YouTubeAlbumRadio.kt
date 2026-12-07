@@ -17,6 +17,7 @@ class YouTubeAlbumRadio(
     private val playlistId: String,
 ) : Queue {
     override val preloadItem: MediaMetadata? = null
+    override val initialItemsAreManualQueueItems: Boolean = true
     override var sourceRoute: String? = null
         private set
 

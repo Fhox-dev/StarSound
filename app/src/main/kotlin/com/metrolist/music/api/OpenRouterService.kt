@@ -5,6 +5,8 @@
 
 package com.metrolist.music.api
 
+import com.metrolist.innertube.respectOfflineMode
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -18,7 +20,7 @@ import java.util.concurrent.TimeUnit
 object OpenRouterService {
     private val client =
         OkHttpClient
-            .Builder()
+            .Builder().respectOfflineMode()
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(90, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
@@ -204,8 +206,8 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
                                     addHeader("Authorization", "Bearer ${activeKey.trim()}")
                                 }
                             }.addHeader("Content-Type", "application/json")
-                            .addHeader("HTTP-Referer", "https://github.com/MetrolistGroup/Metrolist")
-                            .addHeader("X-Title", "Metrolist")
+                            .addHeader("HTTP-Referer", "https://github.com/Fhox006/Iride")
+                            .addHeader("X-Title", "StarSound")
                             .post(jsonBody.toString().toRequestBody(JSON))
                             .build()
 

@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="1080" android:viewportHeight="1080">
+    <group android:scaleX="0.42" android:scaleY="0.42" android:pivotX="540" android:pivotY="540">
+        <group android:scaleX="3.5" android:scaleY="3.5" android:translateX="81.68199999999996" android:translateY="126.0935">
+            <path android:pathData="M131.779 16.421 L111.636 47.439" android:strokeColor="#FFFFFFFF" android:strokeWidth="32.843" android:strokeLineCap="round" />
+            <path android:pathData="M87.786 84.165 L61.626 124.447" android:strokeColor="#FFFFFFFF" android:strokeWidth="32.843" android:strokeLineCap="round" />
+            <path android:pathData="M156.147 59.299 L54.837 215.303" android:strokeColor="#FFFFFFFF" android:strokeWidth="32.843" android:strokeLineCap="round" />
+            <path android:pathData="M186.531 92.913 L134.895 172.426" android:strokeColor="#FFFFFFFF" android:strokeWidth="32.843" android:strokeLineCap="round" />
+            <path android:pathData="M187.702 171.511 L170.522 197.968" android:strokeColor="#FFFFFFFF" android:strokeWidth="32.843" android:strokeLineCap="round" />
+            <path android:pathData="M248.728 80.282 L225.92 80.282 C214.973 80.282 210.411 88.493 215.885 97.616 L224.096 111.3 C228.657 118.599 235.956 118.599 242.341 114.037 L256.026 104.002 C266.974 95.791 261.5 80.282 248.728 80.282 Z" android:fillColor="#FFFFFFFF" />
+            <path android:pathData="M232.723 218.428 L223.308 199.05 C218.789 189.749 209.521 189.462 203.575 198.099 L194.655 211.055 C189.974 218.12 192.986 224.321 199.725 227.754 L214.401 234.995 C226.305 240.708 237.995 229.28 232.723 218.428 Z" android:fillColor="#FFFFFFFF" />
+            <path android:pathData="M13.168 80.282 L35.975 80.282 C46.923 80.282 51.485 88.493 46.011 97.616 L37.8 111.3 C33.239 118.599 25.94 118.599 19.554 114.037 L5.87 104.002 C-5.078 95.791 0.396 80.282 13.168 80.282 Z" android:fillColor="#FFFFFFFF" />
+        </group>
+    </group>
+</vector>

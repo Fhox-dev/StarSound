@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_support_artist">앨범을 구매해 아티스트를 응원해 보세요.</string>
+    <string name="album_find_on_amazon">Amazon에서 이 앨범 찾기</string>
+    <string name="album_amazon_unavailable">Amazon을 열 수 없습니다.</string>
+</resources>

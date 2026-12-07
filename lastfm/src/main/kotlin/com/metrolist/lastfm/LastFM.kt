@@ -1,12 +1,13 @@
 package com.metrolist.lastfm
 
+import com.metrolist.innertube.OfflineAwareOkHttp
+
 import com.metrolist.lastfm.models.Authentication
 import com.metrolist.lastfm.models.LastFmError
 import com.metrolist.lastfm.models.TokenResponse
 import com.metrolist.lastfm.models.TopTagsResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.*
@@ -26,7 +27,7 @@ object LastFM {
     }
 
     private val client by lazy {
-        HttpClient(OkHttp) {
+        HttpClient(OfflineAwareOkHttp) {
             install(ContentNegotiation) {
                 json(json)
             }

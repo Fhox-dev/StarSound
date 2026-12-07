@@ -1,6 +1,8 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.settings
 
+import com.metrolist.music.constants.OfflineModeKey
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +54,10 @@ import com.metrolist.music.constants.DisableLoadMoreWhenRepeatAllKey
 import com.metrolist.music.constants.HistoryDuration
 import com.metrolist.music.constants.KeepScreenOn
 import com.metrolist.music.constants.MainTopGradientKey
+import com.metrolist.music.constants.PlayerAnimatedCoversKey
+import com.metrolist.music.constants.PlayerCoverGradientKey
+import com.metrolist.music.constants.PlayerMovingArtworkKey
+import com.metrolist.music.constants.PlayerSharperCoversKey
 import com.metrolist.music.constants.PauseOnMute
 import com.metrolist.music.constants.PersistentShuffleAcrossQueuesKey
 import com.metrolist.music.constants.PlayerBackgroundStyle
@@ -63,7 +69,6 @@ import com.metrolist.music.constants.ScratchBufferKey
 import com.metrolist.music.constants.ScratchBufferSize
 import com.metrolist.music.constants.SeekExtraSeconds
 import com.metrolist.music.constants.ShufflePlaylistFirstKey
-import com.metrolist.music.constants.SkipFadeDurationKey
 import com.metrolist.music.constants.SkipFadeKey
 import com.metrolist.music.constants.SleepTimerCustomDaysKey
 import com.metrolist.music.constants.SleepTimerDayTimesKey
@@ -93,9 +98,12 @@ import com.metrolist.music.utils.rememberPreference
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 
+private const val SHOW_EQUALIZER_SETTINGS_ENTRY = false
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerSettings(navController: NavController) {
+    val (offlineMode, setOfflineMode) = rememberPreference(OfflineModeKey, false)
     val (advancedMode, _) = rememberPreference(AdvancedModeKey, defaultValue = false)
 
     val (audioQuality, onAudioQualityChange) =
@@ -104,7 +112,7 @@ fun PlayerSettings(navController: NavController) {
             defaultValue = AudioQuality.AUTO,
         )
     val (videoQuality, onVideoQualityChange) =
-        rememberEnumPreference(VideoQualityKey, defaultValue = VideoQuality.P720)
+        rememberEnumPreference(VideoQualityKey, defaultValue = VideoQuality.P1080)
     val (crossfadeEnabled, onCrossfadeEnabledChange) =
         rememberPreference(
             CrossfadeEnabledKey,
@@ -118,12 +126,7 @@ fun PlayerSettings(navController: NavController) {
     val (skipFade, onSkipFadeChange) =
         rememberPreference(
             SkipFadeKey,
-            defaultValue = true,
-        )
-    val (skipFadeDuration, onSkipFadeDurationChange) =
-        rememberPreference(
-            SkipFadeDurationKey,
-            defaultValue = 3.5f,
+            defaultValue = false,
         )
     val (audioNormalization, onAudioNormalizationChange) =
         rememberPreference(
@@ -269,10 +272,22 @@ fun PlayerSettings(navController: NavController) {
             },
             title = stringResource(R.string.video_quality),
             current = videoQuality,
-            values = VideoQuality.entries.toList(),
-            valueText = { "${it.maxHeight}p" + if (it == VideoQuality.P2160) " · 4K" else "" },
+            values = listOf(VideoQuality.P360, VideoQuality.P720, VideoQuality.P1080, VideoQuality.P2160),
+            valueText = {
+                when {
+                    it.maxHeight <= 480 -> "Low"
+                    it.maxHeight <= 720 -> "Medium"
+                    it.maxHeight <= 1080 -> "High"
+                    else -> "Maximum"
+                }
+            },
         )
     }
+
+    val movingArtwork = rememberPreference(PlayerMovingArtworkKey, defaultValue = true)
+    val sharperCovers = rememberPreference(PlayerSharperCoversKey, defaultValue = true)
+    val animatedCovers = rememberPreference(PlayerAnimatedCoversKey, defaultValue = true)
+    val coverGradient = rememberPreference(PlayerCoverGradientKey, defaultValue = true)
 
     val playerScrollState = rememberScrollState()
     val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
@@ -383,6 +398,16 @@ fun PlayerSettings(navController: NavController) {
                         buildList {
                             add(
                                 Material3SettingsItem(
+                                    icon = painterResource(R.drawable.offline),
+                                    title = { Text(stringResource(R.string.offline_mode)) },
+                                    trailingContent = {
+                                        IrideSwitch(checked = offlineMode, onCheckedChange = setOfflineMode)
+                                    },
+                                    onClick = { setOfflineMode(!offlineMode) },
+                                ),
+                            )
+                            add(
+                                Material3SettingsItem(
                                     icon = painterResource(R.drawable.graphic_eq),
                                     title = { Text(stringResource(R.string.audio_quality)) },
                                     description = {
@@ -408,20 +433,29 @@ fun PlayerSettings(navController: NavController) {
                                     icon = painterResource(R.drawable.slow_motion_video),
                                     title = { Text(stringResource(R.string.video_quality)) },
                                     description = {
-                                        Text(stringResource(R.string.video_quality_description, videoQuality.maxHeight))
+                                        Text(
+                                            when {
+                                                videoQuality.maxHeight <= 480 -> "Low"
+                                                videoQuality.maxHeight <= 720 -> "Medium"
+                                                videoQuality.maxHeight <= 1080 -> "High"
+                                                else -> "Maximum"
+                                            },
+                                        )
                                     },
                                     onClick = { showVideoQualityDialog = true },
                                 )
                             )
 
-                            add(
-                                Material3SettingsItem(
-                                    icon = painterResource(R.drawable.equalizer),
-                                    title = { Text(stringResource(R.string.equalizer_header)) },
-                                    description = { Text(stringResource(R.string.equalizer_desc)) },
-                                    onClick = { navController.navigate("settings/equalizer") },
+                            if (SHOW_EQUALIZER_SETTINGS_ENTRY) {
+                                add(
+                                    Material3SettingsItem(
+                                        icon = painterResource(R.drawable.equalizer),
+                                        title = { Text(stringResource(R.string.equalizer_header)) },
+                                        description = { Text(stringResource(R.string.equalizer_desc)) },
+                                        onClick = { navController.navigate("settings/equalizer") },
+                                    )
                                 )
-                            )
+                            }
 
                             if (advancedMode)
                                 add(
@@ -450,7 +484,6 @@ fun PlayerSettings(navController: NavController) {
                                                         androidx.compose.animation.fadeOut(),
                                             ) {
                                                 Column {
-                                                    Text(stringResource(R.string.crossfade_duration))
                                                     Text(
                                                         pluralStringResource(
                                                             R.plurals.seconds,
@@ -464,20 +497,6 @@ fun PlayerSettings(navController: NavController) {
                                                         valueRange = 1f..15f,
                                                         steps = 14,
                                                     )
-                                                    Text(stringResource(R.string.skip_fade_duration))
-                                                    Text(
-                                                        pluralStringResource(
-                                                            R.plurals.seconds,
-                                                            skipFadeDuration.toInt(),
-                                                            skipFadeDuration.toInt(),
-                                                        )
-                                                    )
-                                                    IrideSlider(
-                                                        value = skipFadeDuration,
-                                                        onValueChange = onSkipFadeDurationChange,
-                                                        valueRange = 1f..8f,
-                                                        steps = 7,
-                                                    )
                                                 }
                                             }
                                         }
@@ -487,7 +506,7 @@ fun PlayerSettings(navController: NavController) {
                                             checked = crossfadeEnabled || skipFade,
                                             onCheckedChange = { enabled ->
                                                 onCrossfadeEnabledChange(enabled)
-                                                onSkipFadeChange(enabled)
+                                            onSkipFadeChange(enabled)
                                             },
                                             thumbContent = {
                                                 Icon(
@@ -836,6 +855,25 @@ fun PlayerSettings(navController: NavController) {
 
                     Spacer(modifier = Modifier.height(27.dp))
                 }
+
+                Material3SettingsGroup(
+                    title = stringResource(R.string.player_artwork_settings),
+                    items = listOf(
+                        Triple(R.string.player_moving_artwork, R.string.player_moving_artwork_desc, movingArtwork),
+                        Triple(R.string.player_sharper_covers, R.string.player_sharper_covers_desc, sharperCovers),
+                        Triple(R.string.player_animated_covers, R.string.player_animated_covers_desc, animatedCovers),
+                        Triple(R.string.player_cover_gradient, R.string.player_cover_gradient_desc, coverGradient),
+                    ).map { (title, description, preference) ->
+                        val (checked, setChecked) = preference
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.album),
+                            title = { Text(stringResource(title)) },
+                            description = { Text(stringResource(description)) },
+                            trailingContent = { IrideSwitch(checked = checked, onCheckedChange = setChecked) },
+                            onClick = { setChecked(!checked) },
+                        )
+                    },
+                )
 
                 Material3SettingsGroup(
                     title = stringResource(R.string.settings_section_behavior),

@@ -1,6 +1,6 @@
 package com.metrolist.music.ui.screens
 
-import android.widget.Toast
+import com.metrolist.music.ui.component.IrideFolioToast as Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
@@ -71,6 +71,7 @@ import com.metrolist.music.models.seekReverieChapter
 import com.metrolist.music.models.reverieEdition
 import com.metrolist.music.models.reveriePalette
 import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.SHOW_FOLIO_TOP_END_EXTRAS
 import com.metrolist.music.ui.component.IrideFolioCompactControls
 import com.metrolist.music.ui.component.IrideFolioFrostedButton
 import com.metrolist.music.ui.component.LocalFolioButtonBackdrop
@@ -159,9 +160,11 @@ fun ReverieScreen(navController: NavController, month: YearMonth, viewModel: Mon
                                     Text(stringResource(R.string.reverie_retry), color = Color(0xFF24242A))
                                 }
                             }
-                            ReverieFolioControls(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
-                                IconButton(onClick = close, modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize)) {
-                                    Icon(painterResource(R.drawable.close), stringResource(R.string.close), tint = Color(0xFF24242A))
+                            if (SHOW_FOLIO_TOP_END_EXTRAS) {
+                                ReverieFolioControls(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+                                    IconButton(onClick = close, modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize)) {
+                                        Icon(painterResource(R.drawable.close), stringResource(R.string.close), tint = Color(0xFF24242A))
+                                    }
                                 }
                             }
                         }
@@ -351,8 +354,10 @@ private fun ReveriePlayback(
                     Text(stringResource(R.string.reverie_retry), color = ink)
                 }
             }
-            ReverieFolioControls(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
-                IconButton(onClick = onClose) { Icon(painterResource(R.drawable.close), stringResource(R.string.close), tint = ink) }
+            if (SHOW_FOLIO_TOP_END_EXTRAS) {
+                ReverieFolioControls(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+                    IconButton(onClick = onClose) { Icon(painterResource(R.drawable.close), stringResource(R.string.close), tint = ink) }
+                }
             }
             return@Box
         }

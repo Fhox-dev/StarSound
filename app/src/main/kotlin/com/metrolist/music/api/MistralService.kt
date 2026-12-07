@@ -5,6 +5,8 @@
 
 package com.metrolist.music.api
 
+import com.metrolist.innertube.respectOfflineMode
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -18,7 +20,7 @@ import java.util.concurrent.TimeUnit
 object MistralService {
     private val client =
         OkHttpClient
-            .Builder()
+            .Builder().respectOfflineMode()
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(90, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)

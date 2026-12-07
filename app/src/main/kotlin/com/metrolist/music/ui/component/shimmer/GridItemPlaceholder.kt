@@ -5,7 +5,6 @@
 
 package com.metrolist.music.ui.component.shimmer
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -27,6 +26,7 @@ import com.metrolist.music.constants.GridThumbnailHeight
 import com.metrolist.music.constants.SmallGridThumbnailHeight
 import com.metrolist.music.constants.ThumbnailCornerRadius
 import com.metrolist.music.utils.rememberEnumPreference
+import com.metrolist.music.ui.component.ArtworkPlaceholder
 
 @Composable
 fun GridItemPlaceHolder(
@@ -48,15 +48,16 @@ fun GridItemPlaceHolder(
                 .width(gridHeight)
         },
     ) {
-        Spacer(
+        ArtworkPlaceholder(
             modifier =
-            if (fillMaxWidth) {
-                Modifier.fillMaxWidth()
-            } else {
-                Modifier.height(gridHeight)
-            }.aspectRatio(1f)
-                .clip(thumbnailShape)
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                (if (fillMaxWidth) {
+                    Modifier.fillMaxWidth()
+                } else {
+                    Modifier.height(gridHeight)
+                })
+                    .aspectRatio(1f)
+                    .clip(thumbnailShape),
+            backgroundColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
         )
 
         Spacer(modifier = Modifier.height(6.dp))

@@ -22,6 +22,14 @@ import com.metrolist.innertube.models.getItems
 import com.metrolist.innertube.models.oddElements
 import com.metrolist.innertube.models.splitBySeparator
 
+private val AlbumYearRegex = Regex("""\b(19|20)\d{2}\b""")
+
+internal fun MusicTwoRowItemRenderer.releaseYear(): Int? =
+    AlbumYearRegex.findAll(subtitle?.runs.orEmpty().joinToString(separator = "") { it.text })
+        .lastOrNull()
+        ?.value
+        ?.toIntOrNull()
+
 data class ArtistSection(
     val title: String,
     val items: List<YTItem>,
@@ -149,14 +157,15 @@ data class ArtistPage(
                 }
 
                 renderer.isAlbum || renderer.navigationEndpoint.browseEndpoint?.browseId?.startsWith("MPRE") == true -> {
+                    val browseId = renderer.navigationEndpoint.browseEndpoint?.browseId ?: return null
                     AlbumItem(
-                        browseId = renderer.navigationEndpoint.browseEndpoint?.browseId ?: return null,
+                        browseId = browseId,
                         playlistId = renderer.thumbnailOverlay?.musicItemThumbnailOverlayRenderer?.content
                             ?.musicPlayButtonRenderer?.playNavigationEndpoint
-                            ?.anyWatchEndpoint?.playlistId ?: return null,
+                            ?.anyWatchEndpoint?.playlistId.orEmpty(),
                         title = renderer.title.runs?.firstOrNull()?.text ?: return null,
                         artists = null,
-                        year = renderer.subtitle?.runs?.lastOrNull()?.text?.toIntOrNull(),
+                        year = renderer.releaseYear(),
                         thumbnail = renderer.thumbnailRenderer.musicThumbnailRenderer?.getThumbnailUrl() ?: return null,
                         explicit = renderer.subtitleBadges?.find {
                             it.musicInlineBadgeRenderer?.icon?.iconType == "MUSIC_EXPLICIT_BADGE"

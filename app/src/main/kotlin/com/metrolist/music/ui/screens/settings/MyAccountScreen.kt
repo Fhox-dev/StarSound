@@ -8,6 +8,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,23 +21,30 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import com.metrolist.music.ui.theme.FolioShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -58,12 +68,15 @@ import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.utils.parseCookieString
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
+import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
 import com.metrolist.music.constants.AccountChannelHandleKey
 import com.metrolist.music.constants.AccountEmailKey
 import com.metrolist.music.constants.AccountNameKey
 import com.metrolist.music.constants.AdvancedModeKey
 import com.metrolist.music.constants.DataSyncIdKey
+import com.metrolist.music.constants.FavoriteSourcePriority
+import com.metrolist.music.constants.FavoriteSourcePriorityKey
 import com.metrolist.music.constants.InnerTubeCookieKey
 import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.constants.PlayerBackgroundStyle
@@ -87,6 +100,12 @@ import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.AccountSettingsViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import com.metrolist.music.ui.component.IrideFolioSettingsPanel
+import com.metrolist.music.ui.theme.strokeHairline
+import com.metrolist.music.ui.screens.ACCOUNT_SIGN_IN_ROUTE
+import com.metrolist.music.ui.screens.AccountService
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,49 +124,79 @@ fun MyAccountScreen(navController: NavController) {
     val (accountEmail, onAccountEmailChange) = rememberPreference(AccountEmailKey, "")
     val (accountChannelHandle, onAccountChannelHandleChange) =
         rememberPreference(AccountChannelHandleKey, "")
+    val sync = LocalSyncUtils.current
+    val spotifyStatus by sync.accountFavorites.status.collectAsStateWithLifecycle()
+    val (favoriteSourcePriority, onFavoriteSourcePriorityChange) =
+        rememberEnumPreference(FavoriteSourcePriorityKey, FavoriteSourcePriority.AUTOMATIC)
+    val automaticFavoritePriority by sync.accountFavorites.resolvedFavoritePriority
+        .collectAsStateWithLifecycle(initialValue = FavoriteSourcePriority.SPOTIFY)
 
     var showToken by remember { mutableStateOf(false) }
     var showTokenEditor by rememberSaveable { mutableStateOf(false) }
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
 
+    LaunchedEffect(sync.accountFavorites) {
+        sync.accountFavorites.restoreSpotifySignIn()
+    }
+
     if (showLogoutDialog) {
         DefaultDialog(
             onDismiss = { showLogoutDialog = false },
-            title = { Text(stringResource(R.string.logout_dialog_title)) },
+            title = { Text(stringResource(R.string.logout_choose_account_title)) },
             content = {
                 Text(
-                    text = stringResource(R.string.logout_dialog_message),
+                    text = stringResource(R.string.logout_keep_library_message),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
             },
             buttons = {
-                IrideFolioSecondaryButton(
-                    onClick = {
-                        scope.launch {
-                            accountSettingsViewModel.clearAllLibraryData()
-                            accountSettingsViewModel.logoutKeepData(
-                                context,
-                                onInnerTubeCookieChange,
-                            )
-                            showLogoutDialog = false
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                ) {
+                    if (spotifyStatus.connected) {
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954), contentColor = Color.White),
+                            onClick = {
+                                scope.launch {
+                                    try {
+                                        sync.accountFavorites.signOut()
+                                    } finally {
+                                        showLogoutDialog = false
+                                    }
+                                }
+                            },
+                        ) {
+                            Icon(painterResource(R.drawable.spotify_logo), contentDescription = null)
+                            Spacer(Modifier.width(10.dp))
+                            Text(stringResource(R.string.logout_spotify))
                         }
                     }
-                ) {
-                    Text(stringResource(R.string.logout_clear))
-                }
-                IrideFolioPrimaryButton(
-                    onClick = {
-                        scope.launch {
-                            accountSettingsViewModel.logoutKeepData(
-                                context,
-                                onInnerTubeCookieChange,
-                            )
-                            showLogoutDialog = false
+                    if (isLoggedIn) {
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF0033), contentColor = Color.White),
+                            onClick = {
+                                scope.launch {
+                                    try {
+                                        accountSettingsViewModel.logoutKeepData(
+                                            context,
+                                            onInnerTubeCookieChange,
+                                        )
+                                    } finally {
+                                        showLogoutDialog = false
+                                    }
+                                }
+                            },
+                        ) {
+                            Icon(painterResource(R.drawable.youtube_music_logo), contentDescription = null)
+                            Spacer(Modifier.width(10.dp))
+                            Text(stringResource(R.string.logout_youtube_music))
                         }
                     }
-                ) {
-                    Text(stringResource(R.string.logout_keep))
                 }
             },
         )
@@ -267,7 +316,7 @@ fun MyAccountScreen(navController: NavController) {
                         letterSpacing = (-0.1).sp,
                         fontWeight = FontWeight.Bold,
                     )
-                val rowDividerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+                val rowDividerColor = MaterialTheme.colorScheme.strokeHairline
 
                 if (advancedMode) Text(
                     text = stringResource(R.string.settings_section_sync_data),
@@ -281,12 +330,7 @@ fun MyAccountScreen(navController: NavController) {
                     modifier = Modifier.padding(bottom = 6.dp, top = 4.dp),
                 )
 
-                if (advancedMode) Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = FolioShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                ) {
+                if (advancedMode) IrideFolioSettingsPanel(showBorder = false) {
                     Column(Modifier.fillMaxWidth()) {
                         Row(
                                 modifier =
@@ -335,13 +379,11 @@ fun MyAccountScreen(navController: NavController) {
                             color = rowDividerColor,
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
-
                         if (advancedMode) {
                             HorizontalDivider(
                                 color = rowDividerColor,
                                 modifier = Modifier.padding(horizontal = 16.dp),
                             )
-
                             Row(
                                 modifier =
                                     Modifier.fillMaxWidth()
@@ -444,6 +486,22 @@ fun MyAccountScreen(navController: NavController) {
                     items =
                         listOfNotNull(
                             Material3SettingsItem(
+                                icon = painterResource(R.drawable.backup),
+                                title = { Text(stringResource(R.string.backup_restore)) },
+                                description = {
+                                    Text(stringResource(R.string.settings_storage_desc), style = MaterialTheme.typography.bodySmall)
+                                },
+                                trailingContent = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.navigate_next),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                },
+                                onClick = { navController.navigate("settings/backup_restore") },
+                            ),
+                            Material3SettingsItem(
                                 icon = painterResource(R.drawable.stats),
                                 title = { Text(stringResource(R.string.stats)) },
                                 trailingContent = {
@@ -494,32 +552,133 @@ fun MyAccountScreen(navController: NavController) {
                                 },
                                 onClick = { navController.navigate("settings/privacy") },
                             ) else null),
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.download),
-                                title = { Text(stringResource(R.string.music_import_title)) },
-                                description = {
-                                    Text(
-                                        stringResource(R.string.music_import_description),
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                },
-                                trailingContent = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.navigate_next),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                onClick = { navController.navigate("music_import") },
-                            ),
                         ),
                     useLowContrast = true,
+                    showPanelBorder = false,
                 )
+
+                val resolvedPriority =
+                    if (favoriteSourcePriority == FavoriteSourcePriority.AUTOMATIC)
+                        automaticFavoritePriority
+                    else favoriteSourcePriority
+                val serviceOrder = remember { mutableStateListOf<AccountService>() }
+                LaunchedEffect(resolvedPriority) {
+                    val first =
+                        if (resolvedPriority == FavoriteSourcePriority.SPOTIFY)
+                            AccountService.SPOTIFY
+                        else AccountService.YOUTUBE_MUSIC
+                    serviceOrder.clear()
+                    serviceOrder.addAll(
+                        if (first == AccountService.SPOTIFY)
+                            listOf(AccountService.SPOTIFY, AccountService.YOUTUBE_MUSIC)
+                        else listOf(AccountService.YOUTUBE_MUSIC, AccountService.SPOTIFY)
+                    )
+                }
+                var hasDragged by remember { mutableStateOf(false) }
+                val serviceListState = rememberLazyListState()
+                val reorderableState = rememberReorderableLazyListState(serviceListState) { from, to ->
+                    if (from.index in serviceOrder.indices && to.index in serviceOrder.indices) {
+                        serviceOrder.add(to.index, serviceOrder.removeAt(from.index))
+                        hasDragged = true
+                    }
+                }
+                LaunchedEffect(reorderableState.isAnyItemDragging, hasDragged) {
+                    if (!reorderableState.isAnyItemDragging && hasDragged && serviceOrder.isNotEmpty()) {
+                        onFavoriteSourcePriorityChange(
+                            if (serviceOrder.first() == AccountService.SPOTIFY)
+                                FavoriteSourcePriority.SPOTIFY
+                            else FavoriteSourcePriority.YOUTUBE_MUSIC
+                        )
+                        hasDragged = false
+                    }
+                }
+
+                Text(
+                    text = stringResource(R.string.account_sync_title),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = IBMPlexMonoFontFamily,
+                        letterSpacing = (-0.1).sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp),
+                )
+                IrideFolioSettingsPanel(showBorder = false) {
+                    LazyColumn(
+                        state = serviceListState,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 184.dp),
+                        userScrollEnabled = false,
+                    ) {
+                    itemsIndexed(serviceOrder, key = { _, service -> service.name }) { index, service ->
+                        ReorderableItem(state = reorderableState, key = service.name) { dragging ->
+                            val isSpotify = service == AccountService.SPOTIFY
+                            val connected = if (isSpotify) spotifyStatus.connected else isLoggedIn
+                            Column {
+                                if (index > 0) {
+                                    HorizontalDivider(
+                                        color = rowDividerColor,
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .animateItem(
+                                            placementSpec = spring(
+                                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                                stiffness = Spring.StiffnessMediumLow,
+                                            ),
+                                        )
+                                        .then(if (dragging) Modifier.alpha(0.72f) else Modifier)
+                                        .clickable {
+                                            navController.navigate(ACCOUNT_SIGN_IN_ROUTE) {
+                                                launchSingleTop = true
+                                            }
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        painter = painterResource(
+                                            if (isSpotify) R.drawable.spotify_logo else R.drawable.youtube_music_logo
+                                        ),
+                                        contentDescription = null,
+                                        tint = if (isSpotify) Color(0xFF1DB954) else Color(0xFFFF0033),
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                    Spacer(Modifier.width(16.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(
+                                                if (isSpotify) R.string.onboarding_sign_in_spotify
+                                                else R.string.onboarding_sign_in_youtube_music,
+                                            ),
+                                            style = rowTextStyle,
+                                            color = rowTextColor(true),
+                                        )
+                                        if (connected) Text(
+                                            text = stringResource(R.string.account_signed_in),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    IconButton(onClick = {}, modifier = Modifier.draggableHandle()) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.drag_handle),
+                                            contentDescription = stringResource(R.string.account_sync_reorder),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                if (isLoggedIn) {
+                if (isLoggedIn || spotifyStatus.connected) {
                     Material3SettingsGroup(
                         items =
                             listOf(
@@ -554,6 +713,7 @@ fun MyAccountScreen(navController: NavController) {
                                 )
                             ),
                         useLowContrast = true,
+                        showPanelBorder = false,
                     )
                 }
 

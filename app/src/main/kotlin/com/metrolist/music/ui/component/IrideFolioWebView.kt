@@ -1,5 +1,8 @@
 package com.metrolist.music.ui.component
 
+import com.metrolist.innertube.OfflineNetwork
+import java.util.WeakHashMap
+
 import android.content.Context
 import android.view.MotionEvent
 import android.view.VelocityTracker
@@ -48,7 +51,21 @@ fun IrideFolioWebState.rememberScrollState(): ScrollableState = rememberScrollab
  * horizontal movement and the browser's own scrolling remain native. There is no second spring or
  * glow here: AndroidView forwards these events to Folio's spring.
  */
-class IrideFolioWebView(context: Context) : WebView(context), NestedScrollingChild3 {
+class IrideFolioWebView(
+    context: Context,
+    forwardUnconsumedScrollToParent: Boolean = true,
+) : WebView(context), NestedScrollingChild3 {
+    companion object {
+        private val views = WeakHashMap<IrideFolioWebView, Unit>()
+
+        fun setOfflineMode(enabled: Boolean) {
+            views.keys.toList().forEach { view ->
+                view.settings.blockNetworkLoads = enabled
+                if (enabled) view.stopLoading()
+            }
+        }
+    }
+
     private val nestedChild = NestedScrollingChildHelper(this)
     private val consumed = IntArray(2)
     private val parentConsumed = IntArray(2)
@@ -57,7 +74,9 @@ class IrideFolioWebView(context: Context) : WebView(context), NestedScrollingChi
     private var velocityTracker: VelocityTracker? = null
 
     init {
-        isNestedScrollingEnabled = true
+        views[this] = Unit
+        settings.blockNetworkLoads = OfflineNetwork.enabled.value
+        isNestedScrollingEnabled = forwardUnconsumedScrollToParent
         overScrollMode = OVER_SCROLL_NEVER
     }
 

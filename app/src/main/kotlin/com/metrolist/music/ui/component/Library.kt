@@ -53,10 +53,12 @@ fun LibraryArtistListItem(
     menuState: MenuState,
     coroutineScope: CoroutineScope,
     artist: Artist,
+    showSubtitle: Boolean = true,
     modifier: Modifier = Modifier
 ) = ArtistListItem(
     artist = artist,
     showLikedIcon = false,
+    showSubtitle = showSubtitle,
     trailingContent = {
         SongMenuIconButton(
             onClick = {
@@ -119,10 +121,13 @@ fun LibraryAlbumListItem(
     menuState: MenuState,
     album: Album,
     isActive: Boolean = false,
-    isPlaying: Boolean = false
+    isPlaying: Boolean = false,
+    showSubtitle: Boolean = true,
+    isOffline: Boolean = false,
 ) = AlbumListItem(
     album = album,
     showLikedIcon = false,
+    showSubtitle = showSubtitle,
     isActive = isActive,
     isPlaying = isPlaying,
     trailingContent = {
@@ -146,7 +151,7 @@ fun LibraryAlbumListItem(
     modifier = modifier
         .fillMaxWidth()
         .clickable {
-            navController.navigate("album/${album.id}")
+            navController.navigate("album/${album.id}?offline=$isOffline")
         }
 )
 
@@ -160,6 +165,7 @@ fun LibraryAlbumGridItem(
     album: Album,
     isActive: Boolean = false,
     isPlaying: Boolean = false,
+    isOffline: Boolean = false,
 ) = AlbumGridItem(
     album = album,
     showLikedIcon = false,
@@ -171,7 +177,7 @@ fun LibraryAlbumGridItem(
         .fillMaxWidth()
         .irideFolioCombinedClickable(
             onClick = {
-                navController.navigate("album/${album.id}")
+                navController.navigate("album/${album.id}?offline=$isOffline")
             },
             onLongClick = {
                 menuState.show(anchored = true) {
@@ -197,6 +203,7 @@ fun LibraryContinueListeningAlbumItem(
     size: Dp,
     onAlbumSelected: () -> Unit,
     modifier: Modifier = Modifier,
+    isOffline: Boolean = false,
 ) {
     AlbumGridItem(
         album = album,
@@ -209,7 +216,7 @@ fun LibraryContinueListeningAlbumItem(
         modifier = modifier.width(size).irideFolioCombinedClickable(
             onClick = {
                 onAlbumSelected()
-                navController.navigate("album/${album.id}")
+                navController.navigate("album/${album.id}?offline=$isOffline")
             },
             onLongClick = {
                 onAlbumSelected()
@@ -309,9 +316,11 @@ fun LibraryPlaylistListItem(
     menuState: MenuState,
     coroutineScope: CoroutineScope,
     playlist: Playlist,
+    showSubtitle: Boolean = true,
     modifier: Modifier = Modifier
 ) = PlaylistListItem(
     playlist = playlist,
+    showSubtitle = showSubtitle,
     trailingContent = {
         SongMenuIconButton(
             onClick = {
@@ -330,7 +339,7 @@ fun LibraryPlaylistListItem(
                                     title = playlist.playlist.name,
                                     author = null,
                                     songCountText = null,
-                                    thumbnail = playlist.thumbnails.getOrNull(0) ?: "",
+                                    thumbnail = playlist.playlist.thumbnailUrl.orEmpty(),
                                     playEndpoint = WatchEndpoint(
                                         playlistId = browseId,
                                         params = playlist.playlist.playEndpointParams
@@ -377,25 +386,22 @@ fun LibraryPlaylistGridItem(
     coroutineScope: CoroutineScope,
     playlist: Playlist,
     isActive: Boolean = false,
-    modifier: Modifier = Modifier
+    isPlaying: Boolean = false,
+    modifier: Modifier = Modifier,
+    isOffline: Boolean = false,
 ) = PlaylistGridItem(
     playlist = playlist,
     fillMaxWidth = true,
+    isActive = isActive,
+    isPlaying = isPlaying,
     modifier = modifier
-        .then(
-            if (isActive) Modifier.border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.primary,
-                shape = com.metrolist.music.ui.theme.FolioShape(14.dp),
-            ) else Modifier,
-        )
         .fillMaxWidth()
         .irideFolioCombinedClickable(
             onClick = {
                 if (!playlist.playlist.isEditable && playlist.songCount == 0 && playlist.playlist.browseId != null)
-                    navController.navigate("online_playlist/${playlist.playlist.browseId}")
+                    navController.navigate("online_playlist/${playlist.playlist.browseId}?offline=$isOffline")
                 else
-                    navController.navigate("local_playlist/${playlist.id}")
+                    navController.navigate("local_playlist/${playlist.id}?offline=$isOffline")
             },
             onLongClick = {
                 menuState.show(anchored = true) {
@@ -413,7 +419,7 @@ fun LibraryPlaylistGridItem(
                                     title = playlist.playlist.name,
                                     author = null,
                                     songCountText = null,
-                                    thumbnail = playlist.thumbnails.getOrNull(0) ?: "",
+                                    thumbnail = playlist.playlist.thumbnailUrl.orEmpty(),
                                     playEndpoint = WatchEndpoint(
                                         playlistId = browseId,
                                         params = playlist.playlist.playEndpointParams

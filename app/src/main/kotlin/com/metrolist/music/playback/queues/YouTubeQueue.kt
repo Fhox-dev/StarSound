@@ -23,6 +23,10 @@ class YouTubeQueue(
     private var continuation: String? = null
     private var retryCount = 0
     private val maxRetries = 3
+    override val initialItemsAreManualQueueItems: Boolean
+        get() = sourceRoute != null
+    override val pagedItemsAreManualQueueItems: Boolean
+        get() = sourceRoute != null
 
     private class EmptyRadioQueueException : IllegalStateException()
 

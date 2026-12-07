@@ -18,6 +18,7 @@ class LocalAlbumRadio(
     private val startIndex: Int = 0,
 ) : Queue {
     override val preloadItem: MediaMetadata? = null
+    override val initialItemsAreManualQueueItems: Boolean = true
     override val sourceRoute: String = "album/${albumWithSongs.album.id}"
 
     private val recommendations = AlbumRadioContinuation(albumWithSongs.songs.map { it.toMediaMetadata() })

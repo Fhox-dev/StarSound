@@ -1,36 +1,35 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.artist
 
+import java.time.format.FormatStyle
+import androidx.compose.ui.platform.LocalConfiguration
 import com.metrolist.music.ui.component.LocalArtistControlMotion
 import com.metrolist.music.ui.component.LocalArtistPortraitTransitionActive
-import com.metrolist.music.ui.component.ArtistPortraitMotion
-import com.metrolist.music.ui.component.IrideExpansionContentMotion
+import com.metrolist.music.ui.component.LocalIrideExpansionContentMotion
 import com.metrolist.music.ui.component.irideExpansionContentModifier
 import com.metrolist.music.ui.component.irideExpansionControlsModifier
-import com.metrolist.music.ui.component.artistPortraitPanelModifier
-import com.metrolist.music.ui.component.iridePanelGestureModifier
 import com.metrolist.music.ui.component.IrideExpansionMotion
+import com.metrolist.music.ui.component.clipIrideExpansion
+import com.metrolist.music.ui.component.irideExpansionPanelModifier
+import com.metrolist.music.ui.component.measureIrideExpansion
+import com.metrolist.music.ui.component.rememberIrideExpansionMotion
+import com.metrolist.music.ui.component.drawIrideReturnArtwork
 import com.metrolist.music.ui.component.LocalIrideExpansionBackdrop
 import com.metrolist.music.ui.component.LocalCollectionSourceEntry
 import com.metrolist.music.ui.component.irideExpansionBackdropModifier
+import com.metrolist.music.ui.component.irideExpansionReturnArtwork
 import com.metrolist.music.ui.component.rememberCollectionExpansionTile
 import com.metrolist.music.ui.component.CollectionExpansionKind
 import com.metrolist.music.ui.component.artistPortraitFinish
 import com.metrolist.music.ui.component.invalidateFrostOnChanges
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import com.metrolist.music.ui.component.LocalArtistPortraitNavigation
 import com.metrolist.music.ui.component.LocalAnimatedVisibilityScope
-import com.metrolist.music.ui.component.artistPortraitOverlayModifier
-import androidx.compose.ui.geometry.Rect
+import com.metrolist.music.ui.component.irideExpansionOverlayModifier
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
@@ -50,20 +49,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.metrolist.music.ui.theme.CollectionArtworkShape
 import com.metrolist.music.ui.theme.FolioShape
+import com.metrolist.music.ui.theme.strokeCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -81,8 +83,9 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
@@ -96,7 +99,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -105,6 +107,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.NavController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.pages.sortedByReleaseDate
 import com.metrolist.innertube.models.ArtistItem
@@ -121,7 +126,6 @@ import com.metrolist.music.R
 import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.ShowArtistDescriptionKey
 import com.metrolist.music.constants.ShowArtistSubscriberCountKey
-import com.metrolist.music.constants.ShowMonthlyListenersKey
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.toAlbumEntity
 import com.metrolist.music.extensions.toMediaItem
@@ -129,9 +133,11 @@ import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.queues.ListQueue
 import com.metrolist.music.playback.queues.YouTubeQueue
 import com.metrolist.music.ui.component.AlbumGridItem
-import com.metrolist.music.ui.component.rememberIrideArtistEditorialArtwork
 import com.metrolist.music.ui.component.IrideArtistEditorialTitle
-import com.metrolist.music.ui.component.IrideArtistEditorialMotion
+import com.metrolist.music.ui.component.IrideFolioCollectionAction
+import com.metrolist.music.ui.component.IrideFolioCollectionControlPanel
+import com.metrolist.music.ui.component.IrideOutlineIconButton
+import com.metrolist.music.ui.component.IridePressEffect
 import com.metrolist.music.ui.component.ExpandableText
 import com.metrolist.music.ui.component.IrideFolio
 import com.metrolist.music.ui.component.IrideFolioSection
@@ -144,10 +150,11 @@ import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.ItemThumbnail
 import com.metrolist.music.ui.component.LinkSegment
 import com.metrolist.music.ui.component.SongMenuIconButton
+import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.NavigationTitle
-import com.metrolist.music.ui.component.SongCarousel
-import com.metrolist.music.ui.component.SongListItem
+import com.metrolist.music.ui.component.SharedQuickPicksCarousel
+import com.metrolist.music.ui.component.LocalItemHorizontalPadding
 import com.metrolist.music.ui.component.YouTubeGridItem
 import com.metrolist.music.ui.component.YouTubeListItem
 import com.metrolist.music.ui.component.iridePageTitleTextStyle
@@ -160,19 +167,19 @@ import com.metrolist.music.ui.component.IrideArtistArtworkImage
 import com.metrolist.music.ui.component.artistPhotoBlurProgress
 import com.metrolist.music.ui.component.iridePageStatusBarTopPadding
 import com.metrolist.music.ui.component.rememberIrideArtistArtwork
+import com.metrolist.music.ui.component.artistArtworkCanUpgrade
 import com.metrolist.music.ui.component.artistArtworkPhotoOpacity
 import com.metrolist.music.ui.component.rubberBandOverscroll
 import com.metrolist.music.ui.menu.AlbumMenu
 import com.metrolist.music.ui.menu.ArtistMenu
-import com.metrolist.music.ui.menu.SongMenu
 import com.metrolist.music.ui.menu.YouTubeArtistMenu
 import com.metrolist.music.ui.menu.YouTubePlaylistMenu
 import com.metrolist.music.ui.menu.YouTubeSongMenu
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
-import com.metrolist.music.ui.theme.strokeCard
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.ui.utils.headerEnter
+import com.metrolist.music.ui.utils.irideArtworkOverlayBorder
 import com.metrolist.music.ui.utils.irideEnter
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.ui.utils.resize
@@ -185,6 +192,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import sv.lib.squircleshape.SquircleShape
+import com.metrolist.music.ui.component.IrideFolioTertiaryButton
 
 @Composable
 fun ArtistScreen(
@@ -207,7 +215,7 @@ fun ArtistScreen(
         }
     LaunchedEffect(viewModel.artistId, reducedMotion) {
         if (!portraitSettled) {
-            if (!reducedMotion) delay(ArtistPortraitMotion.Duration.toLong())
+            if (!reducedMotion) delay(IrideExpansionMotion.OpeningDuration.toLong())
             portraitSettled = true
         }
     }
@@ -224,29 +232,47 @@ fun ArtistScreen(
                     viewModel.artistPage?.artist?.isProfile != true,
         )
     val portraitNavigation = LocalArtistPortraitNavigation.current
-    val editorial by viewModel.appleMusicEditorial.collectAsState()
-    val editorialVideo = editorial?.squareVideoUrl ?: editorial?.wideVideoUrl
-    val editorialPreview =
-        if (editorial?.squareVideoUrl != null) editorial?.squarePreviewUrl
-        else editorial?.widePreviewUrl
-    val editorialArtwork by
-        rememberIrideArtistEditorialArtwork(viewModel.artistId, editorialVideo, editorialPreview)
-    val portraitVisibility = LocalAnimatedVisibilityScope.current
-    val returningHome = LocalArtistPortraitTransitionActive.current &&
-        portraitVisibility?.transition?.targetState == EnterExitState.PostExit
-    val artistArtwork =
-        // Use the same bitmap at both ends of the shared flight.
-        if (returningHome) portraitSeed?.artwork ?: flightArtwork
-        else if (!portraitSettled) flightArtwork
-        else editorialArtwork ?: portraitArtwork ?: portraitSeed?.artwork
+    val targetState = LocalAnimatedVisibilityScope.current?.transition?.targetState
+    val expansionBackdrop = LocalIrideExpansionBackdrop.current
+    val exitingPage = targetState == EnterExitState.PostExit ||
+        (targetState == EnterExitState.PreEnter && expansionBackdrop?.returning == true)
+    val pageArtwork =
+        if (!portraitSettled) flightArtwork ?: portraitArtwork
+        else {
+            val handoffArtwork = portraitSeed?.artwork ?: flightArtwork
+            portraitArtwork?.takeIf {
+                artistArtworkCanUpgrade(
+                    handoffArtwork?.sourceUrl,
+                    it.sourceUrl,
+                    handoffArtwork?.bitmap?.width ?: 0,
+                    it.bitmap.width,
+                )
+            } ?: handoffArtwork ?: portraitArtwork
+        }
+    // Keep the bitmap already on screen while its layer travels back to the tile.
+    var displayedArtwork by remember(viewModel.artistId) { mutableStateOf<IrideArtistArtwork?>(null) }
+    val artistArtwork = if (exitingPage) displayedArtwork ?: pageArtwork else pageArtwork
+    SideEffect { if (!exitingPage) displayedArtwork = artistArtwork }
     LaunchedEffect(artistArtwork, portraitSettled) {
-        if (portraitSettled && !returningHome) artistArtwork?.let { portraitNavigation?.upgrade(viewModel.artistId, it) }
+        if (portraitSettled && !exitingPage) artistArtwork?.let { portraitNavigation?.upgrade(viewModel.artistId, it) }
     }
-    val tint = artistArtwork?.tint ?: Color.Black
-    val tintChannelSpread = maxOf(tint.red, tint.green, tint.blue) - minOf(tint.red, tint.green, tint.blue)
-    val tintBrightness = (tint.red + tint.green + tint.blue) / 3f
-    val artistBackground = if (tintChannelSpread < 0.12f && tintBrightness > 0.55f) Color.Black else tint
-    IrideArtworkSurface(backgroundColor = tint, contentColor = Color.White, paintBackground = false) {
+    val artworkPigment = artistArtwork?.tint?.let { tint ->
+        val channelSpread = maxOf(tint.red, tint.green, tint.blue) - minOf(tint.red, tint.green, tint.blue)
+        val brightness = (tint.red + tint.green + tint.blue) / 3f
+        if (channelSpread < 0.12f && brightness > 0.55f) Color.Black else tint
+    }
+    var savedPigment by rememberSaveable(viewModel.artistId) { mutableStateOf<Int?>(null) }
+    val artistBackground = artworkPigment?.takeUnless { exitingPage }
+        ?: savedPigment?.let { Color(it) } ?: artworkPigment ?: Color.Black
+    SideEffect {
+        if (!exitingPage && artworkPigment != null) savedPigment = artworkPigment.toArgb()
+    }
+    IrideArtworkSurface(
+        backgroundColor = artistBackground,
+        contentColor = Color.White,
+        paintBackground = false,
+        lowPerformanceSurfaceColor = artistBackground,
+    ) {
         val entranceOrder = remember(viewModel.artistId) { IrideFolioSectionEntranceOrder() }
         CompositionLocalProvider(LocalFolioSectionEntranceOrder provides entranceOrder) {
             ArtistScreenContent(
@@ -279,14 +305,15 @@ private fun ArtistScreenContent(
     val listenTogetherManager = LocalListenTogetherManager.current
     val isGuest = listenTogetherManager?.isInRoom == true && !listenTogetherManager.isHost
     val isPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
+    val queueSourceRoute by playerConnection.queueSourceRoute.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
     val artistPage = viewModel.artistPage
     val appleMusicEditorial by viewModel.appleMusicEditorial.collectAsState()
     val reducedMotion = rememberReducedMotion()
-    val editorialVideo = appleMusicEditorial?.squareVideoUrl ?: appleMusicEditorial?.wideVideoUrl
-    val headerVideoUrl = editorialVideo?.takeUnless { reducedMotion || !portraitSettled }
     val libraryArtist by viewModel.libraryArtist.collectAsState()
+    val isChannelSubscribed by viewModel.isChannelSubscribed.collectAsState()
     val librarySongs by viewModel.librarySongs.collectAsState()
+    val libraryHasSongs by viewModel.libraryHasSongs.collectAsState()
     val libraryAlbums by viewModel.libraryAlbums.collectAsState()
     val recentAlbum by viewModel.recentAlbum.collectAsState()
     val recentAlbumPreciseDate by viewModel.recentAlbumPreciseDate.collectAsState()
@@ -296,10 +323,8 @@ private fun ArtistScreenContent(
         rememberPreference(key = ShowArtistDescriptionKey, defaultValue = true)
     val showArtistSubscriberCount by
         rememberPreference(key = ShowArtistSubscriberCountKey, defaultValue = true)
-    val showMonthlyListeners by
-        rememberPreference(key = ShowMonthlyListenersKey, defaultValue = true)
     val imageAspectRatio = 1f
-    val irideHorizontalPadding = 20.dp
+    val irideHorizontalPadding = IrideFolio.HorizontalPadding
 
     val albumsTitles =
         remember(artistPage) {
@@ -364,7 +389,7 @@ private fun ArtistScreenContent(
     val artworkCaptureProgress = remember { Animatable(1f) }
     LaunchedEffect(artistArtwork, reducedMotion) {
         artworkCaptureProgress.snapTo(0f)
-        artworkCaptureProgress.animateTo(1f, tween(if (reducedMotion) 0 else ArtistPortraitMotion.Dissolve))
+        artworkCaptureProgress.animateTo(1f, tween(if (reducedMotion) 0 else IrideExpansionMotion.Dissolve))
     }
     var headerRevealed by rememberSaveable { mutableStateOf(false) }
 
@@ -385,19 +410,15 @@ private fun ArtistScreenContent(
     val artistName = artistPage?.artist?.title ?: libraryArtist?.artist?.name ?: portraitSeed?.name
     val visibilityScope = LocalAnimatedVisibilityScope.current
     val portraitTransitionActive = LocalArtistPortraitTransitionActive.current
-    val pageContentAlpha = if (portraitTransitionActive && portraitSeed != null && visibilityScope != null && !reducedMotion) {
-        visibilityScope.transition.animateFloat(
-            transitionSpec = {
-                tween(ArtistPortraitMotion.Duration, easing = ArtistPortraitMotion.Easing)
-            },
-            label = "artistContentHierarchy",
-        ) { if (it == EnterExitState.Visible) 1f else 0f }
-    } else remember { mutableFloatStateOf(1f) }
     val expansionBackdrop = LocalIrideExpansionBackdrop.current
     val pageEntryId = LocalCollectionSourceEntry.current
-    androidx.compose.runtime.SideEffect {
-        if (portraitTransitionActive && portraitSeed != null) expansionBackdrop?.progress = pageContentAlpha
-    }
+    val panelContentMotion = rememberIrideExpansionMotion(
+        anchor = portraitSeed?.anchor?.takeUnless { reducedMotion },
+        visibility = visibilityScope,
+        active = portraitTransitionActive && !reducedMotion,
+        onDismiss = { navController.popBackStack() },
+        artistPortrait = true,
+    )
 
     val editorialEnabled = libraryArtist?.artist?.isPodcastChannel != true &&
         libraryArtist?.artist?.isPrivatelyOwnedArtist != true &&
@@ -415,13 +436,8 @@ private fun ArtistScreenContent(
         }
     }
 
-    LaunchedEffect(artistName, reducedMotion) {
+    LaunchedEffect(artistName) {
         if (artistName != null && !headerRevealed) {
-            if (reducedMotion) {
-                headerRevealed = true
-                return@LaunchedEffect
-            }
-            if (portraitSeed == null) delay(ArtistPortraitMotion.Duration.toLong())
             headerRevealed = true
         }
     }
@@ -432,6 +448,7 @@ private fun ArtistScreenContent(
 
     var showLocalInitialized by remember { mutableStateOf(false) }
     LaunchedEffect(showLocal) {
+        viewModel.setLibraryContentActive(showLocal)
         if (showLocalInitialized) {
             lazyListState.animateScrollToItem(0)
         } else {
@@ -439,7 +456,8 @@ private fun ArtistScreenContent(
         }
     }
 
-    val artistLoading = artistPage == null && !showLocal
+    val artistLoadFailed = viewModel.artistPageLoadFailed && !showLocal
+    val artistLoading = artistPage == null && !showLocal && !artistLoadFailed
     val thumbnail = artistPage?.artist?.thumbnail ?: libraryArtist?.artist?.thumbnailUrl
     var artworkHeightPx by remember(viewModel.artistId) { mutableIntStateOf(0) }
     val artistArtworkScroll: () -> Float = {
@@ -447,7 +465,7 @@ private fun ArtistScreenContent(
         when {
             header != null -> (-header.offset).coerceAtLeast(0).toFloat()
             lazyListState.firstVisibleItemIndex > 0 -> artworkHeightPx.toFloat().coerceAtLeast(1f)
-            else -> 0f
+            else -> lazyListState.firstVisibleItemScrollOffset.toFloat()
         }
     }
     val statusTopPadding = iridePageStatusBarTopPadding()
@@ -458,7 +476,7 @@ private fun ArtistScreenContent(
     val blurLeadPx = with(density) { IrideFolio.ArtistPhotoBlurLead.toPx() }
     val blurFinishGapPx = with(density) { IrideFolio.TopScrimFadeHeight.toPx() }
     val initialArtistTitleTop: () -> Float = {
-        if (thumbnail != null || artistArtwork != null || headerVideoUrl != null || artistLoading) {
+        if (thumbnail != null || artistArtwork != null || artistLoading) {
             if (artworkHeightPx > 0) (artworkHeightPx - titleOverlapPx).coerceAtLeast(0f)
             else Float.POSITIVE_INFINITY
         } else with(density) { 80.dp.toPx() }
@@ -468,48 +486,52 @@ private fun ArtistScreenContent(
         when {
             header != null -> header.offset + lazyListState.layoutInfo.beforeContentPadding + initialArtistTitleTop()
             lazyListState.firstVisibleItemIndex > 0 -> Float.NEGATIVE_INFINITY
-            else -> Float.POSITIVE_INFINITY
+            else -> initialArtistTitleTop() - lazyListState.firstVisibleItemScrollOffset
         }
     }
     val artistBlurProgress: () -> Float = {
         artistPhotoBlurProgress(artistTitleTop(), initialArtistTitleTop(), controlsBottomPx, blurLeadPx, blurFinishGapPx)
     }
 
-    var pageFrame by remember { mutableStateOf(Rect.Zero) }
-    val panelContentMotion = remember(portraitSeed, pageContentAlpha) {
-        portraitSeed?.let { IrideExpansionContentMotion(it.bounds, pageContentAlpha) }
+    val restoringPortrait = portraitTransitionActive && panelContentMotion != null &&
+        expansionBackdrop?.returning == true && expansionBackdrop.entryId != pageEntryId
+    val closingPortrait = restoringPortrait && visibilityScope?.transition?.currentState != EnterExitState.PreEnter
+    val returnWithDissolve = remember(closingPortrait) {
+        closingPortrait && (artistArtwork == null || artworkHeightPx <= 0 ||
+            artistArtworkScroll() >= artworkHeightPx)
     }
-    panelContentMotion?.frame = pageFrame
-    // This frame must stay outside both animated layers. Measuring the transformed panel
-    // feeds its shrinking bounds back into the next frame's scale and outline.
-    Box(Modifier.fillMaxSize().onGloballyPositioned {
-        pageFrame = it.boundsInWindow()
-        panelContentMotion?.frame = pageFrame
-    }) {
+    val restorePortraitPosition = closingPortrait && !returnWithDissolve
+    Box(Modifier.fillMaxSize().measureIrideExpansion(panelContentMotion)) {
     Box(
         modifier = Modifier.fillMaxSize()
-            .then(if (portraitSeed != null) artistPortraitOverlayModifier(1f) {
-                visibilityScope?.transition?.isRunning == true ||
-                    expansionBackdrop?.inFlight == true || expansionBackdrop?.gesturePreview == true
-            } else Modifier)
-            .then(iridePanelGestureModifier(
-                progress = pageContentAlpha,
-                enabled = portraitSeed != null && portraitTransitionActive && !reducedMotion &&
-                    visibilityScope?.transition?.currentState == EnterExitState.Visible &&
-                    visibilityScope.transition.targetState == EnterExitState.Visible,
-                onDismiss = { navController.popBackStack() },
-            ))
-            .then(artistPortraitPanelModifier(pageContentAlpha) { pageFrame })
-            .then(pageEntryId?.let { irideExpansionBackdropModifier(it) } ?: Modifier)
+            .then(irideExpansionOverlayModifier {
+                portraitTransitionActive && panelContentMotion != null &&
+                    (visibilityScope?.transition?.isRunning == true || expansionBackdrop?.visible == true)
+            })
+            .clipIrideExpansion(panelContentMotion)
+            .then(if (panelContentMotion != null) irideExpansionPanelModifier(
+                panelContentMotion, sourceRoundness = 0.5f, continuousCorners = false, tileBorder = portraitSeed?.borderColor,
+            ) else Modifier)
+            .then(pageEntryId?.let { irideExpansionBackdropModifier(it, backgroundColor = artistBackdropColor) } ?: Modifier)
     ) {
         CompositionLocalProvider(
             LocalArtistControlMotion provides null,
+            LocalIrideExpansionContentMotion provides panelContentMotion,
         ) {
         IrideCollectionPageLayout(
+            lowPerformancePanelColor = artistBackdropColor,
             background = {
                 val backgroundTint = artistBackdropColor
                 Box(Modifier.fillMaxSize()) {
-                    IrideArtistBackground(tint = backgroundTint)
+                    IrideArtistBackground(
+                        tint = backgroundTint,
+                        modifier = Modifier.invalidateFrostOnChanges {
+                            visibilityScope?.transition?.currentState
+                            visibilityScope?.transition?.targetState
+                            expansionBackdrop?.visible
+                            backgroundTint
+                        },
+                    )
                     Box(
                         Modifier.fillMaxWidth()
                             .invalidateFrostOnChanges {
@@ -517,37 +539,52 @@ private fun ArtistScreenContent(
                                 headerPull.offset
                                 artistArtworkScroll()
                                 artistBlurProgress()
-                                pageContentAlpha.value
                                 backgroundTint
                             }
-                            .aspectRatio(imageAspectRatio),
+                            .aspectRatio(imageAspectRatio)
+                            // This layer is measured even when navigation restores the list below the header.
+                            .onSizeChanged { artworkHeightPx = it.height },
                     ) {
-                        val transitioning = portraitTransitionActive && portraitSeed != null && !reducedMotion
-                        val restoringPortrait = transitioning && visibilityScope?.transition?.targetState == EnterExitState.PostExit
-                        val portraitScrollFactor: () -> Float = {
-                            if (restoringPortrait) IrideExpansionMotion.restorationProgress(pageContentAlpha.value) else 1f
+                        val portraitRestorationFactor: () -> Float = {
+                            if (restorePortraitPosition) {
+                                IrideExpansionMotion.restorationProgress(panelContentMotion.fraction)
+                            } else {
+                                1f
+                            }
                         }
-                        val portraitScroll: () -> Float = { artistArtworkScroll() * portraitScrollFactor() }
-                        val portraitBlur: () -> Float = { artistBlurProgress() * portraitScrollFactor() }
+                        val portraitScroll: () -> Float = { artistArtworkScroll() * portraitRestorationFactor() }
+                        val portraitBlur: () -> Float = { artistBlurProgress() * portraitRestorationFactor() }
+                        val portraitStretch: () -> Float = {
+                            val height = artworkHeightPx.coerceAtLeast(1)
+                            1f + (headerPull.offset / height).coerceAtLeast(0f) * portraitRestorationFactor()
+                        }
                         Box(
                             Modifier.fillMaxSize()
                                 .graphicsLayer {
-                                    val stretch = (headerPull.offset / size.height.coerceAtLeast(1f)).coerceAtLeast(0f)
-                                    scaleX = 1f + stretch
-                                    scaleY = 1f + stretch
+                                    val stretch = portraitStretch()
+                                    scaleX = stretch
+                                    scaleY = stretch
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
                                 }
                                 .graphicsLayer {
                                     translationY = -portraitScroll()
+                                    // Keep the parallax image and its gradient inside the same header.
                                     clip = true
                                 }
                                 .artistPortraitFinish(backgroundTint) {
-                                    if (restoringPortrait) (pageContentAlpha.value / 0.22f).coerceIn(0f, 1f) else 1f
+                                    val motion = panelContentMotion
+                                    if (returnWithDissolve || motion == null || motion.frame.isEmpty) {
+                                        1f
+                                    } else {
+                                        val panel = motion.aperture
+                                        val panelScale = panel.width / motion.frame.width
+                                        val photoBottom = (artworkHeightPx - portraitScroll()) * portraitStretch()
+                                        IrideExpansionMotion.artistGradientAlpha(
+                                            motion.fraction, photoBottom * panelScale, panel.height,
+                                        )
+                                    }
                                 },
                         ) {
-                            Box(
-                                Modifier.fillMaxSize(),
-                            ) {
                             if (artistArtwork != null) {
                                 IrideArtistArtworkImage(
                                     artwork = artistArtwork,
@@ -559,17 +596,6 @@ private fun ArtistScreenContent(
                                     backingColor = backgroundTint,
                                 )
                             }
-                            if (headerVideoUrl != null) {
-                                IrideArtistEditorialMotion(
-                                    videoUrl = headerVideoUrl,
-                                    active = headerVisible,
-                                    scrollOffset = portraitScroll,
-                                    blurProgress = portraitBlur,
-                                    pullOffset = { 0f },
-                                    modifier = Modifier.fillMaxSize().graphicsLayer { alpha = pageContentAlpha.value },
-                                )
-                            }
-                            }
                         }
                     }
                 }
@@ -577,11 +603,28 @@ private fun ArtistScreenContent(
             title = artistName.orEmpty(),
             showTopBar = true,
             state = lazyListState,
-            listModifier = panelContentMotion?.let(::irideExpansionContentModifier) ?: Modifier,
-            topBarModifier = irideExpansionControlsModifier(pageContentAlpha),
+            pageTransitionKey = listOf(viewModel.artistId, showLocal),
+            listModifier = panelContentMotion?.let { irideExpansionContentModifier(it, closingPortrait) } ?: Modifier,
+            topBarModifier = irideExpansionControlsModifier(panelContentMotion, closing = closingPortrait),
             navigationIcon = if (gestureNavigationEnabled()) null else ({ IridePageBackButton(navController) }),
             actions = {
+                IrideOutlineIconButton(
+                    onClick = { viewModel.toggleChannelSubscription() },
+                    icon = if (isChannelSubscribed) {
+                        R.drawable.ic_widget_star_nav
+                    } else {
+                        R.drawable.ic_widget_star_outline_nav
+                    },
+                    contentDescription = stringResource(
+                        if (isChannelSubscribed) R.string.remove_from_library else R.string.add_to_library,
+                    ),
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                    enabled = artistPage != null || libraryArtist != null,
+                    pressEffect = IridePressEffect.Punch,
+                )
                 SongMenuIconButton(
+                    modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize),
                     enabled = libraryArtist != null || artistPage?.artist != null,
                     onClick = {
                         val savedArtist = libraryArtist
@@ -592,6 +635,10 @@ private fun ArtistScreenContent(
                                     originalArtist = savedArtist,
                                     coroutineScope = coroutineScope,
                                     onDismiss = menuState::dismiss,
+                                    onSelectLibraryView = if (savedArtist.artist.isLocal || onlineArtist == null) null else {
+                                        { useLibrary -> showLocal = useLibrary }
+                                    },
+                                    libraryViewActive = showLocal,
                                 )
                             } else if (onlineArtist != null) {
                                 YouTubeArtistMenu(
@@ -617,7 +664,7 @@ private fun ArtistScreenContent(
         ) {
             item(key = "header") {
                 val showRecentAlbumPanel = !showLocal && recentAlbum != null
-                val showArtistArtwork = artistArtwork != null || thumbnail != null || headerVideoUrl != null || artistLoading
+                val showArtistArtwork = artistArtwork != null || thumbnail != null || artistLoading
                 val titleOverlapPx = with(density) { IrideFolio.ArtistTitleOverlap.roundToPx() }
 
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -631,8 +678,7 @@ private fun ArtistScreenContent(
                         Spacer(
                             modifier =
                                 Modifier.fillMaxWidth()
-                                    .aspectRatio(imageAspectRatio)
-                                    .onSizeChanged { artworkHeightPx = it.height }
+                                        .aspectRatio(imageAspectRatio)
                         )
                     }
 
@@ -676,39 +722,98 @@ private fun ArtistScreenContent(
                                 color = MaterialTheme.colorScheme.onBackground,
                                 animateTitle = !headerRevealed,
                             )
-                            val monthlyListeners = artistPage?.monthlyListenerCount
-                            if (showMonthlyListeners && !monthlyListeners.isNullOrEmpty()) {
-                                val cleanListeners =
-                                    remember(monthlyListeners) {
-                                        monthlyListeners
-                                            .replace("monthly listeners", "", ignoreCase = true)
-                                            .replace("listeners this month", "", ignoreCase = true)
-                                            .replace("ascoltatori mensili", "", ignoreCase = true)
-                                            .replace("ascoltatori questo mese", "", ignoreCase = true)
-                                            .trim()
-                                    }
-                                val listenersProgress =
-                                    headerEnter(
-                                        revealed = headerRevealed,
-                                        play = artistName != null,
-                                        delayMillis = 0,
-                                        durationMillis = IrideMotion.Short,
-                                    )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(
-                                    text = stringResource(R.string.artist_monthly_listeners, cleanListeners),
-                                    style =
-                                        TextStyle(
-                                            fontFamily = IBMPlexMonoFontFamily,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                        ),
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    textAlign = TextAlign.Start,
-                                    modifier = Modifier.fillMaxWidth().revealMask(listenersProgress),
-                                )
+                            val shuffleEndpointForPlay = artistPage?.artist?.shuffleEndpoint
+                            val artistTopSongs = remember(artistPage, expandedTopSongs) {
+                                val shelfSongs = artistPage?.sections
+                                    ?.firstOrNull { (it.items.firstOrNull() as? SongItem)?.album != null }
+                                    ?.items
+                                    ?.filterIsInstance<SongItem>()
+                                    ?.distinctBy { it.id }
+                                    .orEmpty()
+                                expandedTopSongs?.takeIf { it.size > shelfSongs.size } ?: shelfSongs
                             }
-
+                            val canShufflePlay =
+                                shuffleEndpointForPlay != null || artistTopSongs.isNotEmpty() || libraryHasSongs
+                            val canPlayArtistSongs = artistTopSongs.isNotEmpty() || libraryHasSongs
+                            val isThisArtistQueueLoaded = queueSourceRoute == "artist/${viewModel.artistId}"
+                            IrideFolioCollectionControlPanel(
+                                leadingAction = IrideFolioCollectionAction(
+                                    icon = R.drawable.shuffle,
+                                    contentDescription = stringResource(R.string.shuffle),
+                                    onClick = {
+                                        if (!isGuest) {
+                                            if (shuffleEndpointForPlay != null) {
+                                                playerConnection.playQueue(
+                                                    YouTubeQueue(
+                                                        shuffleEndpointForPlay,
+                                                        sourceRoute = "artist/${viewModel.artistId}",
+                                                    )
+                                                )
+                                            } else {
+                                                coroutineScope.launch {
+                                                    val queueItems = if (artistTopSongs.isNotEmpty()) {
+                                                        withContext(Dispatchers.Default) {
+                                                            artistTopSongs.shuffled().map { it.toMediaItem() }
+                                                        }
+                                                    } else {
+                                                        val songs = librarySongs.takeIf { it.isNotEmpty() }
+                                                            ?: viewModel.loadLibrarySongsForPlayback()
+                                                        withContext(Dispatchers.Default) {
+                                                            songs.shuffled().map { it.toMediaItem() }
+                                                        }
+                                                    }
+                                                    if (queueItems.isNotEmpty()) {
+                                                        playerConnection.playQueue(
+                                                            ListQueue(
+                                                                sourceRoute = "artist/${viewModel.artistId}",
+                                                                title = artistName.orEmpty(),
+                                                                items = queueItems,
+                                                            )
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    enabled = canShufflePlay && !isGuest,
+                                    pressEffect = IridePressEffect.Spin,
+                                ),
+                                onPlayClick = {
+                                    if (isThisArtistQueueLoaded) {
+                                        playerConnection.togglePlayPause()
+                                    } else if (artistTopSongs.isNotEmpty()) {
+                                        playerConnection.playQueue(
+                                            ListQueue(
+                                                sourceRoute = "artist/${viewModel.artistId}",
+                                                title = artistName.orEmpty(),
+                                                items = artistTopSongs.map { it.toMediaItem() },
+                                            )
+                                        )
+                                    } else {
+                                        coroutineScope.launch {
+                                            val songs = librarySongs.takeIf { it.isNotEmpty() }
+                                                ?: viewModel.loadLibrarySongsForPlayback()
+                                            if (songs.isNotEmpty()) {
+                                                val queueItems = withContext(Dispatchers.Default) {
+                                                    songs.map { it.toMediaItem() }
+                                                }
+                                                playerConnection.playQueue(
+                                                    ListQueue(
+                                                        sourceRoute = "artist/${viewModel.artistId}",
+                                                        title = artistName.orEmpty(),
+                                                        items = queueItems,
+                                                        startIndex = 0,
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    }
+                                },
+                                isPlaying = isPlaying && isThisArtistQueueLoaded,
+                                playEnabled = (canPlayArtistSongs || isThisArtistQueueLoaded) && !isGuest,
+                                pressedScale = 0.88f,
+                                modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
+                            )
                             if (showRecentAlbumPanel) {
                                 val panelProgress =
                                     headerEnter(
@@ -724,6 +829,7 @@ private fun ArtistScreenContent(
                                     preciseDate = recentAlbumPreciseDate,
                                     useMonospace = true,
                                     enterProgress = panelProgress,
+                                    modifier = Modifier.padding(vertical = 4.dp),
                                     isActive = mediaMetadata?.album?.id == recentAlbum!!.album.id,
                                     isPlaying = isPlaying,
                                     onClick = {
@@ -733,6 +839,7 @@ private fun ArtistScreenContent(
                                         menuState.show(anchored = true) {
                                             AlbumMenu(
                                                 originalAlbum = recentAlbum!!.album,
+                                                loadOnlineTracks = true,
                                                 navController = navController,
                                                 onDismiss = menuState::dismiss,
                                             )
@@ -755,104 +862,34 @@ private fun ArtistScreenContent(
                 item(key = "artist_albums_loading") {
                     IrideFolioSectionSkeleton(180.dp)
                 }
+            } else if (artistLoadFailed) {
+                item(key = "artist_load_error") {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = irideHorizontalPadding, vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.artist_page_load_error),
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                        TextButton(onClick = viewModel::fetchArtistsFromYTM) {
+                            Text(stringResource(R.string.retry))
+                        }
+                    }
+                }
             }
 
             if (showLocal) {
                 if (librarySongs.isNotEmpty()) {
-                    val filteredLibrarySongs =
-                        if (hideExplicit) {
-                            librarySongs.filter { !it.song.explicit }
-                        } else {
-                            librarySongs
-                        }
-                    item(key = "local_songs_carousel") {
-                        IrideFolioSection(
-                            sectionKey = "local_songs",
-                            entranceReady = contentRevealed,
-                            presentedSections = presentedSections,
-                            modifier =
-                                Modifier.animateItem(
-                                    fadeInSpec = null,
-                                    placementSpec = if (reducedMotion) null else IrideMotion.PlacementSpec,
-                                    fadeOutSpec = null,
-                                ),
-                            artwork = filteredLibrarySongs.take(4).map { it.song.thumbnailUrl },
-                            placeholder = { IrideFolioSectionSkeleton(180.dp, songs = true) },
-                        ) {
-                            NavigationTitle(
-                                title = stringResource(R.string.songs),
-                                showDivider = false,
-                                useIrideStyle = true,
-                                onClick = { navController.navigate("artist/${viewModel.artistId}/songs") },
-                            )
-
-                            SongCarousel(items = filteredLibrarySongs, key = { "local_song_${it.id}" }) {
-                                song,
-                                itemWidth ->
-                                SongListItem(
-                                    song = song,
-                                    isActive = song.id == mediaMetadata?.id,
-                                    isPlaying = isPlaying,
-                                    isSwipeable = false,
-                                    trailingContent = {
-                                        SongMenuIconButton(
-                                            onClick = {
-                                                menuState.show(anchored = true) {
-                                                    SongMenu(
-                                                        originalSong = song,
-                                                        navController = navController,
-                                                        onDismiss = menuState::dismiss,
-                                                    )
-                                                }
-                                            }
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.more_vert),
-                                                contentDescription = null,
-                                            )
-                                        }
-                                    },
-                                    modifier =
-                                        Modifier.width(itemWidth)
-                                            .padding(horizontal = 8.dp)
-                                            .irideFolioCombinedClickable(
-                                                onClick = {
-                                                    if (!isGuest) {
-                                                        if (song.id == mediaMetadata?.id) {
-                                                            playerConnection.togglePlayPause()
-                                                        } else {
-                                                            playerConnection.playQueue(
-                                                                ListQueue(
-                                                                    sourceRoute = "artist/${viewModel.artistId}",
-                                                                    title =
-                                                                        libraryArtist?.artist?.name
-                                                                            ?: "Unknown Artist",
-                                                                    items =
-                                                                        filteredLibrarySongs.map {
-                                                                            it.toMediaItem()
-                                                                        },
-                                                                    startIndex =
-                                                                        filteredLibrarySongs.indexOfFirst {
-                                                                            it.id == song.id
-                                                                        },
-                                                                )
-                                                            )
-                                                        }
-                                                    }
-                                                },
-                                                onLongClick = {
-                                                    menuState.show(anchored = true) {
-                                                        SongMenu(
-                                                            originalSong = song,
-                                                            navController = navController,
-                                                            onDismiss = menuState::dismiss,
-                                                        )
-                                                    }
-                                                },
-                                            ),
-                                )
-                            }
-                        }
+                    item(key = "local_songs_link") {
+                        NavigationTitle(
+                            title = stringResource(R.string.songs),
+                            showDivider = false,
+                            useIrideStyle = true,
+                            sentenceCaseTitle = true,
+                            onClick = { navController.navigate("artist/${viewModel.artistId}/songs") },
+                        )
                     }
                 }
 
@@ -874,13 +911,13 @@ private fun ArtistScreenContent(
                                         placementSpec = if (reducedMotion) null else IrideMotion.PlacementSpec,
                                         fadeOutSpec = null,
                                     ),
-                                artwork = filteredLibraryAlbums.take(4).map { it.album.thumbnailUrl },
                                 placeholder = { IrideFolioSectionSkeleton(180.dp) },
                             ) {
                                 NavigationTitle(
                                     title = stringResource(R.string.albums),
                                     showDivider = false,
                                     useIrideStyle = true,
+                                    sentenceCaseTitle = true,
                                     onClick = { navController.navigate("artist/${viewModel.artistId}/albums") },
                                 )
 
@@ -925,12 +962,8 @@ private fun ArtistScreenContent(
                 }
             } else {
                 var essentialAlbumsRendered = false
-                var discographyButtonRendered = false
                 artistPage?.sections?.fastForEach { section ->
-                    val isFromYourLibrarySection =
-                        section.title.contains("your library", ignoreCase = true) ||
-                            section.title.contains("tua libreria", ignoreCase = true)
-                    if (section.items.isNotEmpty() && !isFromYourLibrarySection) {
+                    if (section.items.isNotEmpty()) {
                         val isSinglesSection =
                             section.title.contains("Single", ignoreCase = true) ||
                                 section.title.contains("EP", ignoreCase = true)
@@ -949,7 +982,7 @@ private fun ArtistScreenContent(
                                 section.title.contains("EP", ignoreCase = true)
                         val filteredItems =
                             if (isAlbumOrSingleEpSection) {
-                                filteredItemsUnsorted.filterIsInstance<AlbumItem>().sortedByReleaseDate()
+                                filteredItemsUnsorted.filterIsInstance<AlbumItem>()
                             } else {
                                 filteredItemsUnsorted
                             }
@@ -975,16 +1008,16 @@ private fun ArtistScreenContent(
                                                 placementSpec = if (reducedMotion) null else IrideMotion.PlacementSpec,
                                                 fadeOutSpec = null,
                                             ),
-                                        artwork = filteredItems.take(4).map { it.thumbnail },
-                                        placeholder = { IrideFolioSectionSkeleton(180.dp, songs = true) },
+                                        placeholder = { IrideFolioSectionSkeleton(180.dp, songs = true, songRows = 1) },
                                     ) {
                                         NavigationTitle(
-                                            title = section.title,
+                                            title = stringResource(R.string.most_played_songs),
                                             showDivider = false,
                                             useIrideStyle = true,
+                                            sentenceCaseTitle = true,
                                             onClick =
                                                 if (isAlbumOrSingleEpSection) {
-                                                    { navController.navigate("artist/${viewModel.artistId}/discography") }
+                                                    null
                                                 } else
                                                     section.moreEndpoint?.let {
                                                         {
@@ -995,15 +1028,21 @@ private fun ArtistScreenContent(
                                                     },
                                         )
 
-                                        val topSongsGridState = rememberLazyGridState()
-                                        SongCarousel(items = topSongs, key = { it.id }, gridState = topSongsGridState) {
-                                            song,
-                                            itemWidth ->
+                                        SharedQuickPicksCarousel(
+                                            items = topSongs,
+                                            key = { it.id },
+                                            loading = false,
+                                            contentPadding = irideHorizontalPadding - 4.dp,
+                                            usePager = true,
+                                            minimumRows = 1,
+                                        ) { song, itemWidth ->
+                                            CompositionLocalProvider(LocalItemHorizontalPadding provides false) {
                                             YouTubeListItem(
                                                 item = song,
                                                 isActive = mediaMetadata?.id == song.id,
                                                 isPlaying = isPlaying,
                                                 isSwipeable = false,
+                                                showDivider = false,
                                                 trailingContent = {
                                                     SongMenuIconButton(
                                                         onClick = {
@@ -1016,15 +1055,10 @@ private fun ArtistScreenContent(
                                                             }
                                                         }
                                                     ) {
-                                                        Icon(
-                                                            painter = painterResource(R.drawable.more_vert),
-                                                            contentDescription = null,
-                                                        )
+                                                        TrackOverflowIcon()
                                                     }
                                                 },
-                                                modifier =
-                                                    Modifier.width(itemWidth)
-                                                        .padding(horizontal = 8.dp)
+                                                modifier = Modifier.width(itemWidth)
                                                         .irideFolioCombinedClickable(
                                                             onClick = {
                                                                 if (!isGuest) {
@@ -1054,6 +1088,7 @@ private fun ArtistScreenContent(
                                                             },
                                                         ),
                                             )
+                                            }
                                         }
                                     }
                                 }
@@ -1072,13 +1107,13 @@ private fun ArtistScreenContent(
                                                     placementSpec = if (reducedMotion) null else IrideMotion.PlacementSpec,
                                                     fadeOutSpec = null,
                                                 ),
-                                            artwork = essentialAlbums.take(4).map { it.thumbnail },
                                             placeholder = { IrideFolioSectionSkeleton(270.dp) },
                                         ) {
                                             NavigationTitle(
                                                 title = stringResource(R.string.essential_albums),
                                                 showDivider = false,
                                                 useIrideStyle = true,
+                                                sentenceCaseTitle = true,
                                             )
 
                                             val rowState = rememberLazyListState()
@@ -1106,6 +1141,7 @@ private fun ArtistScreenContent(
                                                                         menuState.show(anchored = true) {
                                                                             AlbumMenu(
                                                                                 originalAlbum = album.toAlbumEntity(),
+                                                                                loadOnlineTracks = true,
                                                                                 navController = navController,
                                                                                 onDismiss = menuState::dismiss,
                                                                             )
@@ -1120,8 +1156,6 @@ private fun ArtistScreenContent(
                                     }
                                 }
                             } else {
-                                val showDiscographyButton = isSinglesSection && !discographyButtonRendered
-                                if (showDiscographyButton) discographyButtonRendered = true
                                 item(key = "section_list_${section.title}") {
                                     IrideFolioSection(
                                         sectionKey = "online_${section.title}",
@@ -1133,16 +1167,16 @@ private fun ArtistScreenContent(
                                                 placementSpec = if (reducedMotion) null else IrideMotion.PlacementSpec,
                                                 fadeOutSpec = null,
                                             ),
-                                        artwork = filteredItems.take(4).map { it.thumbnail },
                                         placeholder = { IrideFolioSectionSkeleton(180.dp, songs = false) },
                                     ) {
                                         NavigationTitle(
                                             title = section.title,
                                             showDivider = false,
                                             useIrideStyle = true,
+                                            sentenceCaseTitle = true,
                                             onClick =
                                                 if (isAlbumOrSingleEpSection) {
-                                                    { navController.navigate("artist/${viewModel.artistId}/discography") }
+                                                    null
                                                 } else
                                                     section.moreEndpoint?.let {
                                                         {
@@ -1159,6 +1193,14 @@ private fun ArtistScreenContent(
                                                 section.title.contains("Performance", ignoreCase = true) ||
                                                 section.items.all { it is SongItem && it.isVideoSong }
                                         val rowState = rememberLazyListState()
+                                        val orderedRowIds = remember(filteredItems) { filteredItems.map { it.id } }
+                                        var previousRowIds by rememberSaveable { mutableStateOf(orderedRowIds) }
+                                        LaunchedEffect(orderedRowIds) {
+                                            if (previousRowIds != orderedRowIds) {
+                                                rowState.scrollToItem(0)
+                                                previousRowIds = orderedRowIds
+                                            }
+                                        }
                                         LazyRow(
                                             state = rowState,
                                             overscrollEffect = null,
@@ -1170,6 +1212,7 @@ private fun ArtistScreenContent(
                                                 items = filteredItems.distinctBy { it.id },
                                                 key = { "youtube_album_${it.id}" },
                                             ) { item ->
+                                                val isVideo = item is SongItem && (isVideoSection || item.isVideoSong)
                                                 YouTubeGridItem(
                                                     item = item,
                                                     showAlbumArtistSubtitle = false,
@@ -1181,21 +1224,23 @@ private fun ArtistScreenContent(
                                                         },
                                                     isPlaying = isPlaying,
                                                     coroutineScope = coroutineScope,
-                                                    thumbnailRatio = if (isVideoSection) IrideFolio.VideoThumbnailRatio else 1f,
-                                                    forceThumbnailRatio = isVideoSection,
+                                                    thumbnailRatio = if (isVideo) IrideFolio.VideoThumbnailRatio else 1f,
+                                                    forceThumbnailRatio = isVideo,
+                                                    cropBlackBorders = isVideo,
+                                                    useThumbnailOverride = isVideo,
                                                     thumbnailUrlOverride =
-                                                        if (isVideoSection && item is SongItem)
+                                                        if (isVideo)
                                                             com.metrolist.music.playback.youtubeVideoThumbnail(
                                                                 item.id,
                                                                 item.thumbnail,
                                                             )
                                                         else null,
                                                     thumbnailCornerRadius =
-                                                        if (isVideoSection) IrideFolio.VideoThumbnailRadius else 3.dp,
+                                                        if (isVideo) IrideFolio.VideoThumbnailRadius else 3.dp,
                                                     size =
                                                         when {
+                                                            isVideo -> IrideFolio.VideoThumbnailHeight
                                                             isAlbumSection -> 180.dp
-                                                            isVideoSection -> IrideFolio.VideoThumbnailHeight
                                                             else -> 148.dp
                                                         },
                                                     modifier =
@@ -1203,7 +1248,7 @@ private fun ArtistScreenContent(
                                                                 onClick = {
                                                                     when (item) {
                                                                         is SongItem -> {
-                                                                            if (isVideoSection || item.isVideoSong) {
+                                                                            if (isVideo) {
                                                                                 if (!isGuest)
                                                                                     playerConnection.videoPlayback.playVideo(
                                                                                         item.toMediaMetadata(),
@@ -1265,6 +1310,7 @@ private fun ArtistScreenContent(
                                                                             is AlbumItem -> {
                                                                                 AlbumMenu(
                                                                                     originalAlbum = item.toAlbumEntity(),
+                                                                                    loadOnlineTracks = true,
                                                                                     navController = navController,
                                                                                     onDismiss = menuState::dismiss,
                                                                                 )
@@ -1309,41 +1355,6 @@ private fun ArtistScreenContent(
                                             }
                                         }
 
-                                        if (showDiscographyButton) {
-
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.Center,
-                                                modifier =
-                                                    Modifier.fillMaxWidth()
-                                                        .padding(horizontal = irideHorizontalPadding, vertical = 4.dp)
-                                                        .clip(SquircleShape(radius = 14.dp, cornerSmoothing = 0.48f))
-                                                        .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f))
-                                                        .clickable {
-                                                            navController.navigate("artist/${viewModel.artistId}/discography")
-                                                        }
-                                                        .padding(vertical = 14.dp),
-                                            ) {
-                                                Text(
-                                                    text = stringResource(R.string.view_discography).uppercase(),
-                                                    style =
-                                                        TextStyle(
-                                                            fontFamily = IBMPlexMonoFontFamily,
-                                                            fontWeight = FontWeight.Bold,
-                                                            fontSize = 12.sp,
-                                                            letterSpacing = 1.sp,
-                                                        ),
-                                                    color = MaterialTheme.colorScheme.onBackground,
-                                                )
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Icon(
-                                                    painter = painterResource(R.drawable.arrow_forward),
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(16.dp),
-                                                )
-                                            }
-                                        }
                                     }
                                 }
                             }
@@ -1351,16 +1362,14 @@ private fun ArtistScreenContent(
                     }
                 }
 
-                if (!showLocal && (showArtistDescription || showArtistSubscriberCount || showMonthlyListeners)) {
+                if (!showLocal && (showArtistDescription || showArtistSubscriberCount)) {
                     val description = artistPage?.description
                     val descriptionRuns = artistPage?.descriptionRuns
                     val subscriberCount = artistPage?.subscriberCountText
-                    val monthlyListeners = artistPage?.monthlyListenerCount
 
                     if (
                         (showArtistDescription && !description.isNullOrEmpty()) ||
-                            (showArtistSubscriberCount && !subscriberCount.isNullOrEmpty()) ||
-                            (showMonthlyListeners && !monthlyListeners.isNullOrBlank())
+                            (showArtistSubscriberCount && !subscriberCount.isNullOrEmpty())
                     ) {
                         item(key = "about_artist") {
                             IrideFolioSection(
@@ -1392,28 +1401,6 @@ private fun ArtistScreenContent(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(bottom = 16.dp),
                                     )
-
-                                    if (showMonthlyListeners && !monthlyListeners.isNullOrBlank()) {
-                                        val cleanListeners =
-                                            remember(monthlyListeners) {
-                                                monthlyListeners
-                                                    .replace("monthly listeners", "", ignoreCase = true)
-                                                    .replace("listeners this month", "", ignoreCase = true)
-                                                    .replace("ascoltatori mensili", "", ignoreCase = true)
-                                                    .replace("ascoltatori questo mese", "", ignoreCase = true)
-                                                    .trim()
-                                            }
-                                        Text(
-                                            text = stringResource(R.string.artist_monthly_listeners, cleanListeners),
-                                            style =
-                                                MaterialTheme.typography.bodyMedium.copy(
-                                                    fontFamily = IBMPlexMonoFontFamily
-                                                ),
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onBackground,
-                                            modifier = Modifier.padding(bottom = 16.dp),
-                                        )
-                                    }
 
                                     if (showArtistSubscriberCount && !subscriberCount.isNullOrEmpty()) {
                                         val formattedSubscribers = formatSubscriberCount(subscriberCount)
@@ -1473,15 +1460,11 @@ private fun ArtistScreenContent(
                                                 ?.url
 
                                         if (wikiLink != null) {
-                                            Text(
-                                                text = "Read more on Wikipedia",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = MaterialTheme.colorScheme.onBackground,
-                                                textDecoration = TextDecoration.Underline,
-                                                modifier =
-                                                    Modifier.padding(top = 12.dp).clickable {
-                                                        uriHandler.openUri(wikiLink)
-                                                    },
+                                            IrideFolioTertiaryButton(
+                                                label = stringResource(R.string.artist_read_more_wikipedia),
+                                                icon = R.drawable.open_in_new,
+                                                onClick = { uriHandler.openUri(wikiLink) },
+                                                modifier = Modifier.padding(top = 4.dp),
                                             )
                                         }
                                     }
@@ -1500,6 +1483,13 @@ private fun ArtistScreenContent(
                 Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current)
                     .align(Alignment.BottomCenter),
         )
+        if (returnWithDissolve && panelContentMotion != null && portraitSeed != null) {
+            val bitmap = (artistArtwork ?: portraitSeed.artwork).bitmap
+            val photo = remember(bitmap) { bitmap.asImageBitmap() }
+            Box(Modifier.matchParentSize().irideExpansionReturnArtwork(panelContentMotion) { bounds, _ ->
+                drawIrideReturnArtwork(photo, bounds)
+            })
+        }
     }
     }
 }
@@ -1517,28 +1507,35 @@ fun RecentAlbumPanel(
     enterProgress: Float = 1f,
     isActive: Boolean = false,
     isPlaying: Boolean = false,
+    captureArtworkTransition: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
+    val artistLocale = LocalConfiguration.current.locales[0]
     val panelInk = MaterialTheme.colorScheme.onBackground
-    val (collectionTap, collectionCover) = rememberCollectionExpansionTile(
-        CollectionExpansionKind.Album, album.id, artworkUrl = album.thumbnailUrl, title = album.title,
-    )
+    val (collectionTap, collectionCover) = if (captureArtworkTransition) {
+        rememberCollectionExpansionTile(
+            CollectionExpansionKind.Album, album.id, artworkUrl = album.thumbnailUrl, title = album.title,
+        )
+    } else {
+        Modifier to Modifier
+    }
     val panelSecondaryInk = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
     val panelShape = IrideFolio.ControlsShape
     Column(
         modifier =
-            Modifier.fillMaxWidth()
+            modifier.fillMaxWidth()
                 .then(collectionTap)
                 .irideEnter(enterProgress, 6.dp)
-                .clip(panelShape)
-                .border(
-                    IrideFolio.CollectionPanelBorderWidth,
-                    MaterialTheme.colorScheme.strokeCard.copy(alpha = IrideFolio.CollectionPanelBorderOpacity),
-                    panelShape,
-                )
                 .irideFolioCombinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )
+                .irideArtworkOverlayBorder(
+                    IrideFolio.PanelBorderWidth,
+                    MaterialTheme.colorScheme.strokeCard.copy(alpha = 0.14f),
+                    panelShape,
+                )
+                .clip(panelShape)
                 .padding(14.dp),
     ) {
         Row(
@@ -1550,14 +1547,11 @@ fun RecentAlbumPanel(
                 thumbnailUrl = album.thumbnailUrl?.resize(544, 544),
                 isActive = isActive,
                 isPlaying = isPlaying,
-                shape =
-                    if (useMonospace) {
-                        SquircleShape(radius = 9.dp, cornerSmoothing = 0.5f)
-                    } else {
-                        SquircleShape(radius = 6.dp, cornerSmoothing = 0.48f)
-                    },
+                shape = CollectionArtworkShape,
                 modifier = Modifier.size(if (useMonospace) 108.dp else 96.dp).then(collectionCover),
                 hairlineBorder = true,
+                softBorder = false,
+                showPausedOutline = false,
             )
 
             Column(
@@ -1607,7 +1601,7 @@ fun RecentAlbumPanel(
 
                 val extendedDate =
                     remember(album.album.releaseDate, preciseDate) {
-                        formatExtendedDate(album.album.releaseDate ?: preciseDate)
+                        formatExtendedDate(album.album.releaseDate ?: preciseDate, artistLocale)
                     }
                 val displayDate = extendedDate ?: album.album.year?.toString()
 
@@ -1666,7 +1660,7 @@ fun RecentAlbumPanel(
     }
 }
 
-fun formatExtendedDate(dateStr: String?): String? {
+fun formatExtendedDate(dateStr: String?, locale: Locale = Locale.getDefault()): String? {
     if (dateStr == null) return null
     return try {
         val parts = dateStr.split("-")
@@ -1679,9 +1673,9 @@ fun formatExtendedDate(dateStr: String?): String? {
 
         val formatter =
             when (parts.size) {
-                3 -> DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.US)
-                2 -> DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US)
-                else -> DateTimeFormatter.ofPattern("yyyy", Locale.US)
+                3 -> DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale)
+                2 -> DateTimeFormatter.ofPattern("LLLL yyyy", locale)
+                else -> DateTimeFormatter.ofPattern("yyyy", locale)
             }
 
         date.format(formatter)

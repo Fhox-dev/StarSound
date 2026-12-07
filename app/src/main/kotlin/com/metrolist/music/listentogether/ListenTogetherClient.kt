@@ -5,6 +5,8 @@
 
 package com.metrolist.music.listentogether
 
+import com.metrolist.innertube.respectOfflineMode
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -13,7 +15,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.PowerManager
-import android.widget.Toast
+import com.metrolist.music.ui.component.IrideFolioToast as Toast
 import androidx.annotation.RequiresPermission
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
@@ -485,7 +487,7 @@ class ListenTogetherClient
 
         private val client =
             OkHttpClient
-                .Builder()
+                .Builder().respectOfflineMode()
                 .connectTimeout(30, TimeUnit.SECONDS)
                 .readTimeout(60, TimeUnit.SECONDS)
                 .writeTimeout(30, TimeUnit.SECONDS)
@@ -668,7 +670,7 @@ class ListenTogetherClient
                 wakeLock =
                     powerManager?.newWakeLock(
                         PowerManager.PARTIAL_WAKE_LOCK,
-                        "Metrolist:ListenTogether",
+                        "StarSound:ListenTogether",
                     )
             }
             if (wakeLock?.isHeld == true) {

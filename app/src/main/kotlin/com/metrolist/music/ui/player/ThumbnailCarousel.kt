@@ -84,6 +84,7 @@ import com.metrolist.music.constants.irideArtworkBorderWidth
 import com.metrolist.music.ui.theme.strokeOverArtwork
 import com.metrolist.music.ui.utils.irideArtworkOverlayBorder
 import com.metrolist.music.ui.component.CastButton
+import com.metrolist.music.ui.component.SHOW_FOLIO_TOP_END_EXTRAS
 import com.metrolist.music.ui.utils.resize
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
@@ -131,7 +132,9 @@ fun ThumbnailCarousel(
         else -> Color.White.copy(alpha = 0.4f)
     }
 
-    val mediaItemsData = remember(mediaMetadata, swipeThumbnail) {
+    val queueWindows by playerConnection.queueWindows.collectAsState()
+    val currentQueueIndex by playerConnection.currentWindowIndex.collectAsState()
+    val mediaItemsData = remember(mediaMetadata, swipeThumbnail, queueWindows, currentQueueIndex) {
         val player = playerConnection.player
         val timeline = player.currentTimeline
         val currentIndex = player.currentMediaItemIndex
@@ -191,7 +194,7 @@ fun ThumbnailCarousel(
     }
 
     var isFirstComposition by remember { mutableStateOf(true) }
-    LaunchedEffect(mediaMetadata?.id) {
+    LaunchedEffect(mediaMetadata?.id, mediaItemsData) {
         val newData = mediaItemsData
         val oldData = displayedMediaItemsData
 
@@ -317,14 +320,14 @@ fun ThumbnailCarousel(
                                             lastTapTime = now
                                             val skipAmount = 5000 * skipMultiplier
                                             if (offset.x < size.width / 2) {
-                                                playerConnection.player.seekTo(
+                                                playerConnection.seekToLocal(
                                                     (currentPos - skipAmount).coerceAtLeast(0)
                                                 )
                                                 seekDirection = context.getString(
                                                     R.string.seek_backward_dynamic, skipAmount / 1000
                                                 )
                                             } else {
-                                                playerConnection.player.seekTo(
+                                                playerConnection.seekToLocal(
                                                     (currentPos + skipAmount).coerceAtMost(duration)
                                                 )
                                                 seekDirection = context.getString(
@@ -408,12 +411,14 @@ fun ThumbnailCarousel(
                                         )
                                     }
                                 }
-                                CastButton(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(8.dp),
-                                    tintColor = textColor
-                                )
+                                if (SHOW_FOLIO_TOP_END_EXTRAS) {
+                                    CastButton(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(8.dp),
+                                        tintColor = textColor
+                                    )
+                                }
                             }
                         }
                     }

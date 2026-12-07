@@ -9,7 +9,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.text.format.Formatter
-import android.widget.Toast
+import com.metrolist.music.ui.component.IrideFolioToast as Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -110,7 +110,7 @@ fun ShowMediaInfo(videoId: String) {
                             description = { Text(displayText) },
                             icon = painterResource(icon),
                             onClick = {
-                                cm.setPrimaryClip(ClipData.newPlainText("text", displayText))
+                                cm.setPrimaryClip(ClipData.newPlainText(label, displayText))
                                 Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
                             },
                         )
@@ -118,14 +118,15 @@ fun ShowMediaInfo(videoId: String) {
 
                     val generalItems = listOf(
                         copyable(stringResource(R.string.song_title), song?.title, R.drawable.music_note),
-                        copyable(stringResource(R.string.song_artists), song?.artists?.joinToString { it.name }, R.drawable.person),
+                        copyable(stringResource(R.string.song_artists), song?.artists?.joinToString { it.name }, R.drawable.artist),
                         copyable(stringResource(R.string.album), song?.song?.albumName, R.drawable.album),
                         copyable(stringResource(R.string.duration), song?.song?.duration?.let { makeTimeString(it * 1000L) }, R.drawable.timer),
                     )
 
                     Material3SettingsGroup(
                         title = stringResource(R.string.general),
-                        items = generalItems
+                        items = generalItems,
+                        showPanelBorder = true,
                     )
 
                     val fileSize = currentFormat?.contentLength?.let { Formatter.formatShortFileSize(context, it) }
@@ -150,11 +151,12 @@ fun ShowMediaInfo(videoId: String) {
                                 title = {},
                                 description = { Text(descriptionText) },
                                 onClick = {
-                                    cm.setPrimaryClip(ClipData.newPlainText("text", descriptionText))
+                                    cm.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.description), descriptionText))
                                     Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
                                 }
                             )
-                        )
+                        ),
+                        showPanelBorder = true,
                     )
 
                     if (advancedMode && currentFormat != null) {
@@ -177,7 +179,8 @@ fun ShowMediaInfo(videoId: String) {
 
                         Material3SettingsGroup(
                             title = stringResource(R.string.information),
-                            items = advancedItems
+                            items = advancedItems,
+                            showPanelBorder = true,
                         )
                     }
                 }

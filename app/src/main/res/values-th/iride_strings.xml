@@ -22,7 +22,7 @@
     <string name="my_top">เพลงที่คุณฟังบ่อยที่สุด</string>
     <string name="weekly_most_playlist_name">ยอดนิยมประจำสัปดาห์</string>
     <string name="monthly_most_playlist_name">ยอดนิยมประจำเดือน</string>
-    <string name="cached_playlist">แคชแล้ว</string>
+    <string name="cached_playlist">ดาวน์โหลดชั่วคราว</string>
     <string name="uploaded_playlist">อัปโหลดแล้ว</string>
     <string name="filter_uploaded">อัปโหลดแล้ว</string>
     <string name="sync_playlist">ซิงค์เพลย์ลิสต์</string>
@@ -138,7 +138,7 @@
     <string name="respect_agent_positioning_desc">จัดตำแหน่งเนื้อเพลงตามบทบาทของผู้ขับร้อง (เช่น เสียงประสานเบื้องหลัง)</string>
     <string name="lyrics_glow_effect">เปิดเอฟเฟกต์เรืองแสงของเนื้อเพลง</string>
     <string name="lyrics_glow_effect_desc">เพิ่มแอนิเมชันเรืองแสงและเอฟเฟกต์เด้งให้กับเนื้อเพลงที่กำลังแสดง</string>
-    <string name="lyrics_animation_style">รูปแบบแอนิเมชันแบบคำต่อคำ</string>
+    <string name="lyrics_animation_style">รูปแบบแอนิเมชันเนื้อเพลง</string>
     <string name="lyrics_animation_none">ไม่มี</string>
     <string name="lyrics_animation_fade">จางหาย</string>
     <string name="lyrics_animation_glow">เรืองแสง</string>
@@ -177,7 +177,7 @@
     <string name="shuffle_playlist_first_desc">เมื่อเปิดโหมดสุ่ม จะเล่นเพลงทั้งหมดจากเพลย์ลิสต์/อัลบั้มเดิมก่อน แล้วจึงเล่นเนื้อหาที่คล้ายกัน</string>
     <string name="prevent_duplicate_tracks_in_queue">ป้องกันแทร็กซ้ำในคิว</string>
     <string name="prevent_duplicate_tracks_in_queue_desc">เมื่อเพิ่มแทร็กลงในคิว หากมีอยู่แล้วให้ลบออกจากตำแหน่งเดิม</string>
-    <string name="show_wrapped_card">แสดงการ์ด Wrapped</string>
+    <string name="show_wrapped_card">แสดงการ์ดสรุปประจำปี</string>
     <string name="skip_silence_desc">ข้ามช่วงที่เงียบของเพลงอย่างรวดเร็ว</string>
     <string name="skip_silence_instant">ข้ามช่วงเงียบทันที</string>
     <string name="skip_silence_instant_desc">กระโดดข้ามช่วงเงียบแทนการเร่งความเร็วการเล่น</string>
@@ -187,7 +187,7 @@
     <string name="token_shown">แตะอีกครั้งเพื่อคัดลอกหรือแก้ไข</string>
     <string name="token_adv_login_description">นี่เป็นวิธีเข้าสู่ระบบขั้นสูง คุณสามารถกรอกหรืออัปเดตโทเค็นเข้าสู่ระบบได้โดยตรงแทนการใช้เว็บพอร์ทัล วิธีนี้ช่วยให้เข้าสู่ระบบบนหลายอุปกรณ์ได้รวดเร็วขึ้น โปรดทราบว่าโทเค็นที่มีรูปแบบไม่ถูกต้องจะไม่สามารถใช้งานได้</string>
     <string name="yt_sync">ซิงค์กับบัญชีโดยอัตโนมัติ</string>
-    <string name="settings_section_sync_data">ซิงก์ &amp; ข้อมูล</string>
+    <string name="settings_section_sync_data">ซิงค์และข้อมูล</string>
     <string name="auto_sync">ซิงก์อัตโนมัติ</string>
     <string name="more_content">เนื้อหาเพิ่มเติม</string>
     <string name="other_content">เนื้อหาอื่นๆ</string>
@@ -273,7 +273,7 @@
     <string name="view_changelog">ดูบันทึกการเปลี่ยนแปลง</string>
     <string name="failed_to_check_updates">ไม่สามารถตรวจสอบการอัปเดต: %s</string>
     <string name="update_dialog_title_new_version">มีเวอร์ชันใหม่พร้อมใช้งาน</string>
-    <string name="update_dialog_version_available">Iride %s พร้อมใช้งานแล้ว</string>
+    <string name="update_dialog_version_available">StarSound %s พร้อมใช้งานแล้ว</string>
     <string name="update_dialog_experimental_build">บิลด์นี้อาจเป็นเวอร์ชันทดลอง</string>
     <string name="update_dialog_no_compatible_package">ไม่พบแพ็กเกจที่รองรับสำหรับบิลด์นี้</string>
     <string name="update_dialog_back">ย้อนกลับ</string>
@@ -282,7 +282,7 @@
     <string name="update_action_retry">ลองอีกครั้ง</string>
     <string name="update_state_downloading_percent">กำลังดาวน์โหลด… %d%%</string>
     <string name="update_state_ready_to_install">ดาวน์โหลดอัปเดตแล้ว — แตะเพื่อติดตั้ง</string>
-    <string name="update_permission_explanation">หากต้องการติดตั้งอัปเดต ให้อนุญาต Iride ติดตั้งแอปในหน้าถัดไป</string>
+    <string name="update_permission_explanation">หากต้องการติดตั้งอัปเดต ให้อนุญาต StarSound ติดตั้งแอปในหน้าถัดไป</string>
     <string name="update_action_allow">อนุญาต</string>
     <string name="update_download_started">เริ่มดาวน์โหลดอัปเดตแล้ว</string>
     <string name="update_download_failed">ดาวน์โหลดอัปเดตไม่สำเร็จ</string>
@@ -426,8 +426,8 @@
     <string name="settings_section_privacy">ความเป็นส่วนตัวและความปลอดภัย</string>
     <string name="settings_section_player_content">เครื่องเล่นและเนื้อหา</string>
     <string name="settings_section_storage">พื้นที่จัดเก็บและข้อมูล</string>
-    <string name="app_data_storage">ข้อมูลแอป &amp; พื้นที่จัดเก็บ</string>
-    <string name="app_management_backup">ข้อมูล &amp; พื้นที่จัดเก็บ</string>
+    <string name="app_data_storage">ข้อมูลแอปและพื้นที่จัดเก็บ</string>
+    <string name="app_management_backup">ข้อมูลและพื้นที่จัดเก็บ</string>
     <string name="settings_section_system">ระบบและเกี่ยวกับแอป</string>
     <string name="settings_section_player">การเล่น</string>
     <string name="settings_section_content">เนื้อหา</string>
@@ -445,7 +445,7 @@
     <string name="updater">ตัวอัปเดต</string>
     <string name="check_for_updates">ตรวจสอบการอัปเดตอัตโนมัติ</string>
     <string name="update_notifications">เปิดการแจ้งเตือนการอัปเดต</string>
-    <string name="update_available_title">มีการอัปเดตใหม่</string>
+    <string name="update_available_title">มีอัปเดตใหม่</string>
     <string name="update_channel_name">การอัปเดตแอป</string>
     <string name="update_channel_desc">การแจ้งเตือนเกี่ยวกับเวอร์ชันใหม่</string>
 
@@ -472,16 +472,16 @@
 
     <!-- Last.fm -->
     <string name="lastfm_integration">การเชื่อมต่อ Last.fm</string>
-    <string name="enable_scrobbling">เปิดใช้งาน Scrobbling</string>
+    <string name="enable_scrobbling">เปิดใช้ Scrobble</string>
     <string name="lastfm_now_playing">ส่งสถานะ “กำลังเล่น”</string>
-    <string name="last_fm_send_likes">ส่งสถานะถูกใจ/ยกเลิกถูกใจ</string>
-    <string name="last_fm_send_likes_description">กด Love/Unlove เพลงใน Last.fm เมื่อมีการกดถูกใจ/ยกเลิกถูกใจใน Iride</string>
+    <string name="last_fm_send_likes">ซิงค์เพลงที่กดถูกใจและเลิกกดถูกใจ</string>
+    <string name="last_fm_send_likes_description">ซิงค์การกดถูกใจและเลิกถูกใจบน Last.fm ตามการกดถูกใจหรือเลิกถูกใจเพลงใน StarSound</string>
     <string name="logging_in">กำลังเข้าสู่ระบบ…</string>
 
-    <string name="scrobbling_configuration">การตั้งค่า Scrobbling</string>
-    <string name="scrobble_min_track_duration">Scrobble เพลงที่ยาวกว่า</string>
-    <string name="scrobble_delay_percent">เปอร์เซ็นต์หน่วงเวลาก่อน Scrobble</string>
-    <string name="scrobble_delay_minutes">หน่วงเวลาก่อน Scrobble (นาที)</string>
+    <string name="scrobbling_configuration">ตั้งค่า Scrobble</string>
+    <string name="scrobble_min_track_duration">ส่งเพลงที่ยาวเกิน (วินาที) ไปยัง Last.fm</string>
+    <string name="scrobble_delay_percent">หน่วงเวลา Scrobble (เปอร์เซ็นต์)</string>
+    <string name="scrobble_delay_minutes">หน่วงเวลา Scrobble (นาที)</string>
     <string name="hide_video_songs">ซ่อนเพลงที่เป็นวิดีโอ</string>
     <string name="square_video_thumbnail">รูปย่อวิดีโอแบบจัตุรัส</string>
     <string name="square_video_thumbnail_desc">ครอปรูปย่อวิดีโอให้เป็นสัดส่วนจัตุรัส</string>
@@ -507,17 +507,17 @@
     <string name="repeat_one_desc">เริ่มเพลงนี้ใหม่ตลอดไป ไม่เล่นเพลงอื่น</string>
     <string name="night_mode">โหมดกลางคืน</string>
     <string name="equalizer_desc">ปรับอีควอไลเซอร์เสียง</string>
-    <string name="enable_dynamic_icon">เปิดใช้งานไอคอนไดนามิก</string>
+    <string name="enable_dynamic_icon">เปิดใช้ไอคอนแบบไดนามิก</string>
     <string name="mini_player">มินิเพลเยอร์</string>
     <string name="pure_black_mini_player">มินิเพลเยอร์สีดำสนิท</string>
-    <string name="mini_player_background_style">สไตล์พื้นหลังมินิเพลเยอร์</string>
+    <string name="mini_player_background_style">รูปแบบพื้นหลังมินิเพลเยอร์</string>
     <string name="transparent">โปร่งใส</string>
-    <string name="mini_player_background_not_available">ไม่พร้อมใช้งานเมื่อปิดดีไซน์มินิเพลเยอร์ใหม่อยู่</string>
+    <string name="mini_player_background_not_available">ใช้ไม่ได้เมื่อปิดดีไซน์มินิเพลเยอร์ใหม่</string>
     <string name="cache_size_warning_title">เดี๋ยวก่อน!</string>
     <string name="cache_size_warning_message">คุณได้เลือกขีดจำกัดแคชที่น้อยกว่าที่แอปกำลังใช้อยู่ในขณะนี้ (%1$s) หากดำเนินการต่อ แอปอาจลบ %2$s บางส่วนที่ถูกแคชไว้เพื่อให้ตรงกับขีดจำกัดใหม่ ต้องการดำเนินการต่อหรือไม่?</string>
     <string name="cache_size_warning_confirm">ดำเนินการต่อ</string>
 
-    <string name="lyrics_animation_style_title">สไตล์แอนิเมชันระดับคำ</string>
+    <string name="lyrics_animation_style_title">รูปแบบแอนิเมชันทีละคำ</string>
     <string name="none">ไม่มี</string>
     <string name="fade">จางเข้า</string>
     <string name="glow">เรืองแสง</string>
@@ -546,23 +546,22 @@
     <string name="wrapped_total_artists_subtitle">ศิลปินที่ไม่ซ้ำกัน</string>
     <string name="wrapped_total_songs_title">คุณฟังไปทั้งหมด</string>
     <string name="wrapped_total_songs_subtitle">เพลงที่ไม่ซ้ำกัน</string>
-    <string name="wrapped_intro_title">IRIDE</string>
+    <string name="wrapped_intro_title">StarSound</string>
     <string name="wrapped_intro_subtitle">ได้เวลามาดูสิ่งที่คุณฟังไปตลอดปี</string>
     <string name="wrapped_intro_button">ไปดูกันเลย!</string>
-    <string name="wrapped_logo_content_description">โลโก้ Iride</string>
+    <string name="wrapped_logo_content_description">โลโก้ StarSound</string>
     <string name="wrapped_year">2025</string>
-    <string name="wrapped_ready_title">WRAPPED ของคุณพร้อมแล้ว!</string>
+    <string name="wrapped_ready_title">สรุปประจำปีของคุณพร้อมแล้ว!</string>
     <string name="wrapped_ready_subtitle">มาดูสิ่งที่คุณชื่นชอบในปีนี้กัน</string>
     <string name="wrapped_thank_you">ขอบคุณที่รับฟัง</string>
-    <string name="wrapped_special_thanks">ขอขอบคุณเป็นพิเศษแก่ MO Agamy ผู้สร้าง Iride</string>
-    <string name="wrapped_close">ปิด Wrapped</string>
-    <string name="wrapped_playlist_title">Wrapped %s ของคุณ</string>
+    <string name="wrapped_special_thanks">ขอขอบคุณเป็นพิเศษแก่ MO Agamy ผู้สร้าง StarSound</string>
+    <string name="wrapped_close">ปิดสรุปประจำปี</string>
+    <string name="wrapped_playlist_title">สรุปประจำปี %s ของคุณ</string>
     <string name="wrapped_create_playlist">สร้างเพลย์ลิสต์</string>
     <string name="wrapped_playlist_saved">บันทึกเพลย์ลิสต์แล้ว</string>
 
     <!-- Equalizer UI -->
         <plurals name="profiles_count">
-        <item quantity="one">1 โปรไฟล์</item>
         <item quantity="other">%d โปรไฟล์</item>
     </plurals>
     <string name="equalizer_header">อีควอไลเซอร์</string>
@@ -571,7 +570,6 @@
     <string name="system_equalizer">อีควอไลเซอร์ของระบบ</string>
     <string name="eq_disabled">ปิดใช้งาน</string>
         <plurals name="band_count">
-        <item quantity="one">1 แถบความถี่</item>
         <item quantity="other">%d แถบความถี่</item>
     </plurals>
     <string name="delete_profile_desc">ลบโปรไฟล์</string>
@@ -583,37 +581,37 @@
     <string name="error_eq_apply_failed">ไม่สามารถใช้โปรไฟล์ EQ : %1$s</string>
 
     <!-- Parametric equalizer editor -->
-    <string name="eq_editor_subtitle">Shape the sound for every output device</string>
-    <string name="eq_master_enable">Enable equalizer</string>
-    <string name="eq_output_source">Output</string>
-    <string name="eq_device_speaker">Phone speaker</string>
-    <string name="eq_device_wired">Wired headphones</string>
-    <string name="eq_device_unknown">Audio output</string>
-    <string name="eq_save_for_device">Save for this device</string>
-    <string name="eq_saved_for_device">Linked to %1$s</string>
-    <string name="eq_manage_devices">Saved devices</string>
-    <string name="eq_no_saved_devices">No linked devices yet</string>
-    <string name="eq_unbind_device">Remove link</string>
-    <string name="eq_unbind_done">Device link removed</string>
-    <string name="eq_preset_balanced">Balanced</string>
-    <string name="eq_preset_more_bass">More bass</string>
-    <string name="eq_preset_more_treble">More treble</string>
-    <string name="eq_preset_voice">Vocal</string>
-    <string name="eq_selected_band_label">Band %1$d · %2$s · Q %3$s</string>
-    <string name="eq_frequency">Frequency</string>
+    <string name="eq_editor_subtitle">ลากแถบเลื่อนเพื่อปรับโทนเสียงตามต้องการ</string>
+    <string name="eq_master_enable">เปิดใช้อีควอไลเซอร์</string>
+    <string name="eq_output_source">อุปกรณ์ส่งเสียง</string>
+    <string name="eq_device_speaker">ลำโพงโทรศัพท์</string>
+    <string name="eq_device_wired">หูฟังแบบมีสาย</string>
+    <string name="eq_device_unknown">อุปกรณ์เสียง</string>
+    <string name="eq_save_for_device">บันทึกสำหรับอุปกรณ์นี้</string>
+    <string name="eq_saved_for_device">เชื่อมกับ %1$s แล้ว</string>
+    <string name="eq_manage_devices">อุปกรณ์ที่บันทึกไว้</string>
+    <string name="eq_no_saved_devices">ยังไม่มีอุปกรณ์ที่เชื่อมไว้</string>
+    <string name="eq_unbind_device">ยกเลิกการเชื่อม</string>
+    <string name="eq_unbind_done">ยกเลิกการเชื่อมอุปกรณ์แล้ว</string>
+    <string name="eq_preset_balanced">สมดุล</string>
+    <string name="eq_preset_more_bass">เพิ่มเสียงเบส</string>
+    <string name="eq_preset_more_treble">เพิ่มเสียงแหลม</string>
+    <string name="eq_preset_voice">เสียงร้อง</string>
+    <string name="eq_selected_band_label">ย่านความถี่ %1$d · %2$s · Q %3$s</string>
+    <string name="eq_frequency">ความถี่</string>
     <string name="eq_q_factor">Q</string>
-    <string name="eq_bass_enhance">Bass enhance</string>
-    <string name="eq_bass_enhance_desc">Low-shelf boost around 90 Hz</string>
-    <string name="eq_transient_title">Duration</string>
-    <string name="eq_transient_desc">Full bass only on short transients: sustained low frequencies are softened. Great for low-quality devices that need punchy bass without constant rumble.</string>
-    <string name="eq_advanced_options">Advanced options</string>
-    <string name="eq_exact_gain_title">Exact gain</string>
-    <string name="eq_reset_band">Reset band</string>
-    <string name="eq_profile_saved">Equalizer saved</string>
-    <string name="queue_empty">Queue is empty</string>
-    <string name="queue_history_title">History</string>
-    <string name="queue_radio_section_title">Radio</string>
-    <string name="queue_radio_section_subtitle">These songs come from the radio</string>
+    <string name="eq_bass_enhance">เพิ่มเสียงเบส</string>
+    <string name="eq_bass_enhance_desc">เพิ่มน้ำหนักเสียงย่านประมาณ 90 Hz</string>
+    <string name="eq_transient_title">ระยะเวลา</string>
+    <string name="eq_transient_desc">เพิ่มเบสเต็มเฉพาะจังหวะกระแทก ส่วนเสียงทุ้มที่ต่อเนื่องจะยังคุมระดับไว้ได้</string>
+    <string name="eq_advanced_options">ตัวเลือกขั้นสูง</string>
+    <string name="eq_exact_gain_title">อัตราขยายที่แม่นยำ</string>
+    <string name="eq_reset_band">รีเซ็ตย่านความถี่</string>
+    <string name="eq_profile_saved">บันทึกอีควอไลเซอร์แล้ว</string>
+    <string name="queue_empty">คิวว่างเปล่า</string>
+    <string name="queue_history_title">ประวัติ</string>
+    <string name="queue_radio_section_title">เพลงจากวิทยุ</string>
+    <string name="queue_radio_section_subtitle">เพลงเหล่านี้มาจากวิทยุ</string>
 
     <!-- Hardcoded strings -->
     <string name="found_in_settings_content">ดูได้ที่ การตั้งค่า &gt; เนื้อหา</string>
@@ -621,7 +619,7 @@
     <string name="plays">ครั้ง</string>
     <string name="casting_to">กำลังแคสต์ไปยัง %s</string>
     <string name="progress_percent">ความคืบหน้า %s%%</string>
-    <string name="listening_to_metrolist">กำลังฟังผ่าน Iride</string>
+    <string name="listening_to_metrolist">กำลังฟังผ่าน StarSound</string>
     <string name="open">เปิด</string>
     <string name="failed_to_create_image">ไม่สามารถสร้างรูปภาพ: %s</string>
     <string name="copied_title">คัดลอกชื่อเพลงแล้ว</string>
@@ -640,32 +638,32 @@
     <!-- Widget strings -->
     <string name="album_art">ปกอัลบั้ม</string>
     <string name="no_song_playing">ไม่มีเพลงกำลังเล่น</string>
-    <string name="tap_to_open">แตะเพื่อเปิด Iride</string>
+    <string name="tap_to_open">แตะเพื่อเปิด StarSound</string>
     <string name="previous">ก่อนหน้า</string>
     <string name="play_pause">เล่น/หยุด</string>
     <string name="next">ถัดไป</string>
     <string name="like">ถูกใจ</string>
     <string name="not_playing">ไม่มีเพลงกำลังเล่น</string>
-    <string name="tap_to_play">แตะเพื่อเปิด Iride</string>
+    <string name="tap_to_play">แตะเพื่อเปิด StarSound</string>
     <string name="widget_description">วิดเจ็ตเครื่องเล่นเพลงพร้อมปุ่มควบคุมการเล่น</string>
     <string name="turntable_widget_description">วิดเจ็ตเพลงแบบวงกลม พร้อมปุ่มเล่นและถูกใจ</string>
     <string name="widget_music_player">เครื่องเล่นเพลง</string>
     <string name="widget_turntable">เทิร์นเทเบิล</string>
 
     <!-- Music Recognizer Widget strings -->
-    <string name="widget_recognizer_name">ระบบค้นหาเพลง</string>
+    <string name="widget_recognizer_name">การระบุเพลง</string>
     <string name="widget_recognizer_description">ระบุชื่อเพลงที่กำลังเล่นรอบตัวคุณได้จากหน้าจอหลักโดยตรง</string>
-    <string name="widget_recognizer_tap_to_search">แตะเพื่อค้นหาเพลง</string>
+    <string name="widget_recognizer_tap_to_search">แตะเพื่อระบุเพลง</string>
     <string name="widget_recognizer_listening">กำลังฟัง…</string>
     <string name="widget_recognizer_processing">กำลังระบุเพลง…</string>
     <string name="widget_recognizer_no_match">ไม่พบเพลงที่ตรงกัน ลองใหม่อีกครั้ง</string>
-    <string name="widget_recognizer_error">การค้นหาเพลงล้มเหลว</string>
+    <string name="widget_recognizer_error">ระบุเพลงไม่สำเร็จ</string>
     <string name="widget_recognizer_error_generic">เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง</string>
     <string name="widget_recognizer_unknown_song">ไม่ทราบชื่อเพลง</string>
     <string name="widget_recognizer_unknown_artist">ไม่ทราบชื่อศิลปิน</string>
-    <string name="widget_recognizer_mic_desc">ค้นหาเพลง</string>
-    <string name="widget_recognizer_channel_name">การค้นหาเพลง</string>
-    <string name="widget_recognizer_channel_desc">แสดงการแจ้งเตือนขณะกำลังค้นหาเพลงจากวิดเจ็ต</string>
+    <string name="widget_recognizer_mic_desc">ระบุเพลง</string>
+    <string name="widget_recognizer_channel_name">การระบุเพลง</string>
+    <string name="widget_recognizer_channel_desc">แสดงการแจ้งเตือนขณะระบุเพลงจากวิดเจ็ต</string>
     <string name="widget_recognizer_notification_text">กำลังบันทึกเสียงเพื่อระบุเพลง…</string>
 
     <!-- Player Client Settings -->
@@ -702,18 +700,18 @@
     <string name="listen_together_auto_approval_joins_desc">อนุมัติคำขอเข้าร่วมโดยอัตโนมัติ แทนการตรวจสอบด้วยตนเอง</string>
     <string name="listen_together_auto_approval_suggestions">อนุมัติคำแนะนำเพลงอัตโนมัติ</string>
     <string name="listen_together_auto_approval_suggestions_desc">อนุมัติและเพิ่มเพลงที่ผู้เข้าร่วมแนะนำเข้าสู่คิวโดยอัตโนมัติ</string>
-    <string name="listen_together_sync_volume">ซิงก์ระดับเสียงกับโฮสต์</string>
+    <string name="listen_together_sync_volume">ซิงค์ระดับเสียงกับโฮสต์</string>
     <string name="listen_together_sync_volume_desc">ผู้เข้าร่วมจะใช้ระดับเสียงเดียวกับโฮสต์</string>
-    <string name="listen_together_in_top_bar">แสดง Listen Together บนแถบด้านบน</string>
-    <string name="listen_together_in_top_bar_desc">แสดง Listen Together บนแถบด้านบนของแอป แทนแถบนำทางด้านล่าง</string>
+    <string name="listen_together_in_top_bar">แสดงฟังเพลงร่วมกันบนแถบด้านบน</string>
+    <string name="listen_together_in_top_bar_desc">แสดงฟังเพลงร่วมกันบนแถบแอปด้านบนแทนแถบนำทาง</string>
     <string name="listen_together_description">ฟังเพลงกับเพื่อนแบบเรียลไทม์ สร้างห้องเพื่อเป็นโฮสต์ หรือเข้าร่วมห้องที่มีอยู่แล้วด้วยรหัส</string>
     <string name="listen_together_background_disconnect_note">หมายเหตุ: คุณอาจถูกตัดการเชื่อมต่อ หากสร้างห้องในขณะที่ไม่มีเพลงเล่นอยู่ แล้วสลับไปใช้แอปอื่น</string>
-    <string name="listen_together_not_configured">ยังไม่ได้ตั้งค่า Listen Together โปรดกำหนด URL เซิร์ฟเวอร์ใน การตั้งค่า → การเชื่อมต่อบริการ → Listen Together</string>
+    <string name="listen_together_not_configured">ยังไม่ได้ตั้งค่าฟังเพลงร่วมกัน โปรดตั้งค่า URL เซิร์ฟเวอร์ที่ การตั้งค่า &gt; ฟังเพลงร่วมกัน &gt; URL เซิร์ฟเวอร์</string>
     <string name="listen_together_suggestion_received">%1$s ขอให้เล่น %2$s</string>
     <string name="listen_together_suggestion_sent">ส่งคำแนะนำไปยังโฮสต์แล้ว!</string>
     <string name="listen_together_join_request_notification">%1$s ต้องการเข้าร่วมห้อง</string>
-    <string name="listen_together_notification_channel_name">Listen Together</string>
-    <string name="listen_together_notification_channel_desc">การแจ้งเตือนเกี่ยวกับกิจกรรมของ Listen Together</string>
+    <string name="listen_together_notification_channel_name">ฟังเพลงร่วมกัน</string>
+    <string name="listen_together_notification_channel_desc">การแจ้งเตือนกิจกรรมฟังเพลงร่วมกัน</string>
     <string name="listen_together_room_created">สร้างห้อง %s แล้ว</string>
     <string name="listen_together_cannot_edit_username_in_room">ไม่สามารถแก้ไขชื่อผู้ใช้ขณะอยู่ในห้องได้</string>
     <string name="waiting_for_approval">กำลังรอการอนุมัติจากโฮสต์</string>
@@ -770,12 +768,12 @@
     <string name="ai_translating_lyrics">กำลังแปลเนื้อเพลง...</string>
     <string name="ai_lyrics_translated">แปลเนื้อเพลงแล้ว</string>
     <string name="ai_provider">ผู้ให้บริการ</string>
-    <string name="ai_base_url">Base URL</string>
-    <string name="ai_api_key">API Key</string>
-    <string name="ai_model">Model</string>
+    <string name="ai_base_url">URL ฐาน</string>
+    <string name="ai_api_key">คีย์ API</string>
+    <string name="ai_model">โมเดล</string>
     <string name="ai_translation_mode">โหมดการแปล</string>
     <string name="ai_target_language">ภาษาปลายทาง</string>
-    <string name="ai_setup_guide">API Credentials</string>
+    <string name="ai_setup_guide">ข้อมูลรับรอง API</string>
     <string name="ai_translation_literal">การแปลภาษา</string>
     <string name="ai_translation_literal_desc">แปลความหมายเป็นภาษาปลายทาง</string>
     <string name="ai_translation_transcribed">การถอดเสียง</string>
@@ -812,7 +810,7 @@
     <string name="crash_description">เกิดข้อผิดพลาดที่ไม่คาดคิด โปรดแชร์รายงานข้อขัดข้องเพื่อช่วยให้เราแก้ไขปัญหา</string>
     <string name="crash_share_logs">แชร์บันทึกข้อขัดข้อง</string>
     <string name="crash_share_title">แชร์รายงานข้อขัดข้อง</string>
-    <string name="crash_report_subject">รายงานข้อขัดข้องของ Iride</string>
+    <string name="crash_report_subject">รายงานข้อขัดข้องของ StarSound</string>
     <string name="crash_close">ปิด</string>
     <string name="crash_no_log">ไม่มีบันทึกข้อขัดข้อง</string>
 
@@ -864,28 +862,28 @@
     <string name="enable_high_refresh_rate_desc">บังคับให้หน้าจอทำงานที่อัตรารีเฟรชสูงสุดที่รองรับ (เช่น 120Hz)</string>
 
     <!-- Music Recognition -->
-    <string name="recognize_music">ค้นหาเพลงจากเสียง</string>
-    <string name="tap_to_recognize">แตะเพื่อค้นหาเพลง</string>
+    <string name="recognize_music">ระบุเพลง</string>
+    <string name="tap_to_recognize">แตะเพื่อระบุเพลง</string>
     <string name="listening">กำลังฟัง…</string>
     <string name="processing">กำลังประมวลผล…</string>
     <string name="no_match_found">ไม่พบเพลงที่ตรงกัน</string>
-    <string name="recognition_error">เกิดข้อผิดพลาดในการรู้จำเพลง</string>
+    <string name="recognition_error">ระบุเพลงไม่สำเร็จ</string>
     <string name="try_again">ลองอีกครั้ง</string>
     <string name="refresh">รีเฟรช</string>
-    <string name="recognition_history">ประวัติการค้นหาเพลง</string>
-    <string name="clear_recognition_history">ล้างประวัติการค้นหาเพลง</string>
-    <string name="clear_recognition_history_confirm">คุณแน่ใจหรือไม่ว่าต้องการล้างประวัติการค้นหาเพลงทั้งหมด?</string>
-    <string name="delete_from_history">ออก</string>
+    <string name="recognition_history">ประวัติการระบุเพลง</string>
+    <string name="clear_recognition_history">ล้างประวัติการระบุเพลง</string>
+    <string name="clear_recognition_history_confirm">ต้องการล้างประวัติการระบุเพลงทั้งหมดหรือไม่?</string>
+    <string name="delete_from_history">ลบออกจากประวัติ</string>
     <string name="re_listen">ฟังอีกครั้ง</string>
-    <string name="play_on_app">เล่นบน Iride</string>
+    <string name="play_on_app">เล่นบน StarSound</string>
     <string name="qs_tile_music_recognizer">ระบุเพลง</string>
     <string name="recognition_notification_channel_name">การระบุเพลง</string>
     <string name="recognition_notification_channel_desc">แสดงการแจ้งเตือนขณะระบุเพลงจากการตั้งค่าด่วน</string>
     <string name="recognition_notification_listening">กำลังฟังเพลง…</string>
     <string name="recognition_notification_processing">กำลังระบุ…</string>
     <string name="recognition_notification_no_match">ไม่พบผลลัพธ์ที่ตรงกัน</string>
-    <string name="recognition_notification_failed">การระบุเพลงล้มเหลว</string>
-    <string name="listen_on_metrolist">ฟังบน Iride</string>
+    <string name="recognition_notification_failed">ระบุเพลงไม่สำเร็จ</string>
+    <string name="listen_on_metrolist">ฟังบน StarSound</string>
 
     <!-- CSV Import Strings -->
     <string name="map_csv_columns">จับคู่คอลัมน์ CSV</string>
@@ -919,18 +917,18 @@
     <string name="discord_rpc_preview">ตัวอย่าง Rich Presence</string>
     <string name="discord_presence">สถานะการแสดงตัว</string>
     <string name="discord_connect_description">เข้าสู่ระบบด้วย Discord เพื่อแชร์สิ่งที่คุณกำลังฟัง</string>
-    <string name="discord_playing_metrolist">กำลังเล่น Iride</string>
-    <string name="discord_watching_metrolist">กำลังรับชม Iride</string>
-    <string name="discord_competing_metrolist">กำลังแข่งขันใน Iride</string>
+    <string name="discord_playing_metrolist">กำลังเล่น StarSound</string>
+    <string name="discord_watching_metrolist">กำลังรับชม StarSound</string>
+    <string name="discord_competing_metrolist">กำลังแข่งขันใน StarSound</string>
     <string name="discord_activity_name">ชื่อกิจกรรม</string>
     <string name="discord_activity_name_description">กำหนดชื่อกิจกรรมเอง (เว้นว่างเพื่อใช้ค่าเริ่มต้น)</string>
     <string name="discord_advanced_mode">โหมดขั้นสูง</string>
     <string name="discord_advanced_mode_description">แสดงตัวเลือกการปรับแต่งเพิ่มเติมสำหรับ Rich Presence</string>
     <string name="enable_advanced_settings">เปิดใช้การตั้งค่าขั้นสูง</string>
     <string name="disable_advanced_settings">ปิดใช้การตั้งค่าขั้นสูง</string>
-    <string name="speed_dial">ปุ่มลัด</string>
-    <string name="pin_to_speed_dial">ปักหมุดไว้ในปุ่มลัด</string>
-    <string name="unpin_from_speed_dial">เอาหมุดออกจากปุ่มลัด</string>
+    <string name="speed_dial">เมนูลัด</string>
+    <string name="pin_to_speed_dial">ปักหมุดในเมนูลัด</string>
+    <string name="unpin_from_speed_dial">นำออกจากเมนูลัด</string>
     <string name="randomize_home_order">สุ่มลำดับหน้าแรก</string>
     <string name="randomize_home_order_desc">สุ่มจัดเรียงส่วนต่าง ๆ ในหน้าแรกใหม่ตามลำดับความสำคัญแบบถ่วงน้ำหนัก</string>
     <string name="hero_carousel_title">แบนเนอร์หมุนเวียนหลัก</string>
@@ -956,7 +954,7 @@
 
     <!-- Credits / About Screen -->
     <string name="credits_lead_developer">หัวหน้านักพัฒนา</string>
-    <string name="about_creator_role">ผู้สร้าง Iride</string>
+    <string name="about_creator_role">ผู้สร้าง StarSound</string>
     <string name="about_release_badge">เวอร์ชันแรกเร็วๆ นี้</string>
     <string name="credits_special_thanks">ขอขอบคุณเป็นพิเศษ</string>
     <string name="credits_collaborator">ผู้ร่วมพัฒนา</string>
@@ -975,7 +973,7 @@
     <string name="like_what_i_do">ชอบผลงานของฉันไหม?</string>
     <string name="buy_mo_a_coffee">เลี้ยงกาแฟฉันสักแก้ว</string>
     <string name="community_and_info">ชุมชนและข้อมูล</string>
-    <string name="metrolist">IRIDE</string>
+    <string name="metrolist">StarSound</string>
     <string name="wanna_play_favorite_song">อยากเปิดเพลงโปรดของพวกเขาไหม?</string>
     <string name="yeah">ใช่เลย</string>
     <string name="stands_with_palestine">โปรเจกต์นี้ขอยืนหยัดเคียงข้างปาเลสไตน์ 🇵🇸</string>
@@ -1075,19 +1073,19 @@
     <string name="settings_playback_desc">คุณภาพเสียง การครอสเฟด และพฤติกรรม</string>
     <string name="settings_content_desc">ภาษา ตัวกรอง และการค้นพบ</string>
     <string name="settings_ai_desc">การแปลเนื้อเพลงและผู้ให้บริการ AI</string>
-    <string name="settings_integrations_desc">Discord, Last.fm และ Listen Together</string>
+    <string name="settings_integrations_desc">Discord, Last.fm และฟังเพลงร่วมกัน</string>
     <string name="settings_privacy_desc">ประวัติการฟังและความเป็นส่วนตัว</string>
-    <string name="settings_storage_desc">ดาวน์โหลด แคช และข้อมูลสำรอง</string>
+    <string name="settings_storage_desc">จัดการรายการดาวน์โหลด แคช และพื้นที่ที่ใช้</string>
     <string name="settings_system_desc">เครดิต ลิขสิทธิ์ และเวอร์ชัน</string>
     <string name="settings_account_desc">การลงชื่อเข้าใช้ ซิงก์ สถิติ และความเป็นส่วนตัว</string>
     <string name="android_auto_settings_desc">ส่วนที่แสดงและเพลย์ลิสต์</string>
     <string name="manage_account">จัดการบัญชี</string>
     <string name="spotify_import_title">นำเข้าคลังเพลง</string>
     <string name="spotify_import_desc">เพลย์ลิสต์และเพลงจาก Spotify</string>
-    <string name="sign_in_desc">เชื่อมต่อบัญชีของคุณเพื่อเข้าถึงเพลย์ลิสต์และคำแนะนำ</string>
+    <string name="sign_in_desc">ซิงค์บัญชี YouTube ในเมนูบัญชีของฉันเพื่อเข้าถึงเพลย์ลิสต์และคำแนะนำ</string>
     <string name="settings_theme">ธีม</string>
-    <string name="player_appearance">เพลเยอร์</string>
-    <string name="interface_settings">หน้าแรก &amp; การนำทาง</string>
+    <string name="player_appearance">เครื่องเล่น</string>
+    <string name="interface_settings">หน้าแรกและการนำทาง</string>
     <string name="hide_duration_standard_songs">ซ่อนระยะเวลาของเพลงปกติ</string>
     <string name="hide_duration_standard_songs_desc">ซ่อนตัวบอกเวลาสำหรับเพลงที่ยาว 1 ถึง 5 นาที จะแสดงเฉพาะชื่อศิลปิน</string>
     <string name="auto_link_featured_artists">ตรวจจับศิลปินร่วมร้องอัตโนมัติ</string>
@@ -1097,16 +1095,16 @@
     <string name="resume_album">เล่นอัลบั้มต่อ</string>
     <string name="resume">เล่นต่อ</string>
     <string name="resume_album_track_progress">เพลงที่ %1$d จาก %2$d</string>
-    <string name="muzza_player_logic">เอนจินเล่นแบบเร็ว</string>
+    <string name="muzza_player_logic">เอนจินเล่นเพลงความเร็วสูง</string>
     <string name="muzza_player_logic_desc">โหลดเพลงได้เร็วขึ้นด้วยวิธีสตรีมมิงแบบอื่น</string>
 
     <!-- News screen -->
     <string name="compact_top_navigation_bar">แถบด้านบนแบบกระชับ</string>
     <string name="compact_top_navigation_bar_desc">หน้าแรกและคลังเพลงเป็นข้อความด้านซ้าย ค้นหาและรูปโปรไฟล์ของคุณเป็นไอคอนด้านขวา ปิดเพื่อกลับไปใช้แถบแบบเดิมที่แสดงชื่อทุกแท็บ</string>
-    <string name="iride_animations">แอนิเมชันของ Iride</string>
+    <string name="iride_animations">แอนิเมชันของ StarSound</string>
     <string name="iride_animations_desc">ชื่อเรื่องแบบพิมพ์ดีด พารัลแลกซ์ และทรานซิชันการเข้าฉาก ปิดหากแอปกระตุก</string>
     <string name="player_auto_hide_top_panel">ซ่อนแผงปุ่มกลับอัตโนมัติ</string>
-    <string name="player_auto_hide_top_panel_desc">จางแผงปุ่มกลับไปยังแอปด้านบนหลังไม่มีการใช้งาน 5 วินาทีในเพลเยอร์แบบขยาย เลื่อนลงเพื่อเรียกคืน</string>
+    <string name="player_auto_hide_top_panel_desc">ค่อย ๆ ซ่อนแผงกลับไปยังแอปด้านบนเมื่อไม่มีการใช้งาน 5 วินาทีในหน้าเครื่องเล่นแบบขยาย เลื่อนลงเพื่อแสดงอีกครั้ง</string>
 
     <string name="better_library_beta">คลังเพลงที่ดีขึ้น BETA</string>
     <string name="better_library_beta_desc">เปิดใช้คลังเพลงที่ปรับปรุงใหม่ด้วย Material 3 (Top App Bar, FAB และการแก้ไข UI)</string>
@@ -1128,7 +1126,7 @@
     <string name="comments_sort_newest">ใหม่สุดก่อน</string>
     <string name="comments_reply_count">%d การตอบกลับ</string>
     <string name="enable_comments">เปิดใช้ความคิดเห็น</string>
-    <string name="enable_comments_desc">แสดงความคิดเห็น YouTube สำหรับเพลงในเพลเยอร์ (แบบทดลอง อาจโหลดไม่ได้เสมอไป)</string>
+    <string name="enable_comments_desc">แสดงความคิดเห็นจาก YouTube สำหรับเพลงในเครื่องเล่น (ฟีเจอร์ทดลอง อาจโหลดไม่สำเร็จเสมอไป)</string>
 
     <!-- Song menu redesign -->
     <string name="add_note">เพิ่มโน้ต คะแนน หรือความคิด…</string>
@@ -1145,7 +1143,7 @@
     <string name="notes_empty_albums">ยังไม่มีโน้ตอัลบั้ม</string>
     <string name="notes_empty_tracks">ยังไม่มีโน้ตเพลง</string>
     <string name="notes_delete_title">ลบโน้ตหรือไม่?</string>
-    <string name="notes_delete_message">การกระทำนี้จะลบชื่อเรื่อง คะแนน และข้อความที่คุณเขียนไว้สำหรับสิ่งนี้</string>
+    <string name="notes_delete_message">ลบชื่อ คะแนน และข้อความที่คุณเขียนไว้สำหรับรายการนี้</string>
 
     <!-- Download all favorite albums -->
     <string name="download_all_favorite_albums">ดาวน์โหลดอัลบั้มโปรดทั้งหมด</string>
@@ -1155,40 +1153,155 @@
     <string name="no_favorite_albums_to_download">ไม่มีอัลบั้มโปรดให้ดาวน์โหลด</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_welcome_tagline">Music you can feel and see.\nA complete sensory experience — not just sound, but visual emotion.</string>
-    <string name="onboarding_get_started">Get Started</string>
-    <string name="onboarding_notifications_title">Stay Updated</string>
-    <string name="onboarding_notifications_desc">Notifications let you know when music is playing and control the player directly from the lock screen.</string>
-    <string name="onboarding_notifications_enable">Enable Notifications</string>
-    <string name="onboarding_notifications_skip">No Thanks</string>
-    <string name="onboarding_login_title">Connect Your Account</string>
-    <string name="onboarding_login_desc">Sign in with your YouTube account to sync playlists, liked songs and listening history.</string>
-    <string name="onboarding_login_cta">Sign in with YouTube</string>
-    <string name="onboarding_login_skip">Continue Without Account</string>
+    <string name="onboarding_welcome_tagline">สัมผัสและมองเห็นเสียงเพลง\nประสบการณ์เต็มทุกประสาทสัมผัส ทั้งเสียงและอารมณ์ผ่านภาพ</string>
+    <string name="onboarding_get_started">เริ่มต้นใช้งาน</string>
+    <string name="onboarding_notifications_title">ไม่พลาดข่าวสาร</string>
+    <string name="onboarding_notifications_desc">การแจ้งเตือนช่วยให้ทราบเมื่อมีเพลงเล่น และควบคุมเครื่องเล่นได้จากหน้าจอล็อก</string>
+    <string name="onboarding_notifications_enable">เปิดการแจ้งเตือน</string>
+    <string name="onboarding_notifications_skip">ไม่เป็นไร</string>
+    <string name="onboarding_login_title">เชื่อมต่อบัญชีของคุณ</string>
+    <string name="onboarding_login_desc">ลงชื่อเข้าใช้บัญชี YouTube เพื่อซิงค์เพลย์ลิสต์ เพลงที่กดถูกใจ และประวัติการฟัง</string>
+    <string name="onboarding_login_cta">ลงชื่อเข้าใช้ด้วย YouTube</string>
+    <string name="onboarding_login_skip">ดำเนินการต่อโดยไม่ใช้บัญชี</string>
 
     <!-- Update announcement interstitial -->
-    <string name="update_interstitial_title">New update ready</string>
-    <string name="update_interstitial_version">Version %1$s</string>
-    <string name="update_interstitial_update_now">Update now</string>
-    <string name="update_interstitial_not_now">Not now</string>
-    <string name="update_interstitial_enable_install_desc">Android requires a one-time permission to install this update. Enable \"Allow from this source\" on the next screen, then come back.</string>
-    <string name="update_interstitial_enable_install">Allow installation</string>
-    <string name="update_interstitial_preparing">Finishing preparation…</string>
+    <string name="update_interstitial_title">อัปเดตใหม่พร้อมแล้ว</string>
+    <string name="update_interstitial_version">เวอร์ชัน %1$s</string>
+    <string name="update_interstitial_update_now">อัปเดตตอนนี้</string>
+    <string name="update_interstitial_not_now">ไว้ทีหลัง</string>
+    <string name="update_interstitial_enable_install_desc">อนุญาตให้ StarSound ติดตั้งอัปเดตจากแหล่งนี้</string>
+    <string name="update_interstitial_enable_install">อนุญาตให้ติดตั้ง</string>
+    <string name="update_interstitial_preparing">กำลังเตรียมให้เสร็จ…</string>
 
     <!-- About -->
-    <string name="about_check_updates">Check for updates</string>
+    <string name="about_check_updates">ตรวจหาการอัปเดต</string>
 
     <!-- Extra keys -->
-<string name="new_player_design">ดีไซน์เครื่องเล่นใหม่</string>
-<string name="new_mini_player_design">ดีไซน์มินิเพลเยอร์ใหม่</string>
+<string name="new_player_design">รูปแบบเครื่องเล่นใหม่</string>
+<string name="new_mini_player_design">รูปแบบมินิเพลเยอร์ใหม่</string>
     <string name="featured_for_you">แนะนำสำหรับคุณ</string>
     <string name="trending_artist_subtitle">กำลังมาแรงในฟีดของคุณ</string>
-    <string name="artist_radio_subtitle">มิกซ์ไม่รู้จบจากแรงบันดาลใจของศิลปินนี้</string>
+    <string name="artist_radio_subtitle">มิกซ์ต่อเนื่องที่ได้แรงบันดาลใจจากศิลปินนี้</string>
     <string name="artist_radio_title">วิทยุ %1$s</string>
     <string name="mood_and_playlists_for_you">อารมณ์และเพลย์ลิสต์สำหรับคุณ</string>
-    <string name="syncing_library">กำลังซิงค์คลัง</string>
+    <string name="syncing_library">กำลังซิงค์คลังเพลง</string>
     <string name="network_sync_warning">ฟีเจอร์เครือข่ายอาจใช้งานไม่ได้จนกว่าการซิงค์จะเสร็จ</string>
-    <string name="syncing_your_library">กำลังซิงค์คลังของคุณ…</string>
+    <string name="syncing_your_library">กำลังซิงค์คลังเพลงของคุณ…</string>
     <string name="collapse_section">ย่อส่วนนี้</string>
     <string name="expand_section">ขยายส่วนนี้</string>
-    </resources>
+        <string name="recently_added">เพิ่มล่าสุด</string>
+    <string name="recently_downloaded">ดาวน์โหลดล่าสุด</string>
+    <string name="artist_page_load_error">ไม่สามารถโหลดหน้าศิลปินได้</string>
+    <string name="update_action_install_update">ติดตั้งการอัปเดต</string>
+    <string name="update_state_starting_download">กำลังเริ่มดาวน์โหลด...</string>
+    <string name="update_download_ready_title">อัปเดตพร้อมแล้ว! StarSound %1$s</string>
+    <string name="update_download_ready_description">StarSound จะรีสตาร์ทเพื่อติดตั้ง</string>
+    <string name="update_ready_toast">อัปเดตพร้อมแล้ว! StarSound จะรีสตาร์ทเพื่อติดตั้ง</string>
+    <string name="update_permission_required_toast">อัปเดตพร้อมแล้ว! อนุญาตให้ StarSound ติดตั้งอัปเดตในการตั้งค่า Android</string>
+    <string name="update_size_unknown">ขนาดไม่พร้อมใช้งาน</string>
+    <string name="update_roaming_title">อัปเดตพร้อมใช้งาน</string>
+    <string name="update_roaming_message">StarSound %1$s พร้อมใช้งาน (%2$s) ขณะนี้โทรศัพท์ใช้เน็ตมือถือขณะโรมมิ่ง ซึ่งอาจมีค่าใช้จ่ายเพิ่ม</string>
+    <string name="update_roaming_question">ดาวน์โหลดตอนนี้เลย?</string>
+    <string name="update_roaming_download_now">ดาวน์โหลดเลย</string>
+    <string name="update_roaming_wait_wifi">รอสัญญาณ Wi-Fi</string>
+    <string name="update_home_title">พบเวอร์ชันใหม่</string>
+    <string name="update_home_version">StarSound %s พร้อมใช้งาน</string>
+    <string name="update_home_downloading">กำลังดาวน์โหลด...</string>
+    <string name="iride_backup_screen_title">สำเนาสำรองของ StarSound</string>
+    <string name="iride_save_copy">บันทึกสำเนาของ StarSound</string>
+    <string name="iride_load_copy">โหลดสำเนาที่บันทึกไว้</string>
+    <string name="iride_backup_notice">การถ่ายโอนโทรศัพท์จำเป็นต้องสำรองข้อมูลอุปกรณ์ Android</string>
+    <string name="iride_choose_backup">เลือกสำเนาที่บันทึกไว้</string>
+    <string name="iride_choose_file">ค้นหาสำเนาที่บันทึกไว้</string>
+    <string name="iride_no_backups">ไม่พบสำเนาที่บันทึกไว้ในอุปกรณ์นี้</string>
+    <string name="track_favorite_saved">ที่ชื่นชอบ</string>
+    <string name="track_favorite_not_saved">ไม่ใช่ของโปรด</string>
+    <string name="track_download_status_not_downloaded">ไม่ได้ดาวน์โหลด</string>
+    <string name="track_download_status_queued">ดาวน์โหลดอยู่ในคิว</string>
+    <string name="track_download_status_downloading">กำลังดาวน์โหลด</string>
+    <string name="track_download_status_downloaded">ดาวน์โหลดแล้ว</string>
+    <string name="track_download_status_failed">การดาวน์โหลดล้มเหลว</string>
+    <string name="track_download_status_removing">กำลังนำการดาวน์โหลดออก</string>
+    <string name="eq_preset_standard">แบน</string>
+    <string name="eq_preset_custom">กำหนดเอง</string>
+    <string name="eq_desc_standard">เสียงเป็นกลาง ไม่แต่งสีเสียง</string>
+    <string name="eq_desc_balanced">เพิ่มเสียงทุ้มและเสียงแหลมอย่างพอดี</string>
+    <string name="eq_desc_more_bass">เบสหนักแน่น เพิ่มแรงปะทะ</string>
+    <string name="eq_desc_more_treble">เสียงแหลมชัดขึ้น รายละเอียดคมขึ้น</string>
+    <string name="eq_desc_voice">ดันเสียงร้องให้เด่นและชัด</string>
+    <string name="eq_desc_custom">กราฟเสียงในแบบของคุณ</string>
+    <string name="eq_preset_modified">แก้ไข</string>
+    <string name="eq_help_title">มันทำงานอย่างไร</string>
+    <string name="eq_help_drag">ลากแถบเลื่อนขึ้นหรือลงเพื่อเพิ่มหรือลดส่วนของเสียงนั้น แตะตัวเลขเหนือแถบเลื่อนเพื่อพิมพ์ค่าที่แน่นอน</string>
+    <string name="eq_help_exact">\"รีเซ็ตแบนด์\" ส่งคืนแบนด์ที่เลือกให้เป็นศูนย์: ความถี่ดั้งเดิม, Q และเกน</string>
+    <string name="eq_help_q">Q กำหนดความกว้างของแบนด์: ความกว้างยังส่งผลต่อความถี่ใกล้เคียง ทำให้เป้าหมายแคบลงอย่างแม่นยำ</string>
+    <string name="eq_help_reset_style">แตะสไตล์ที่เลือกอีกครั้งเพื่อคืนค่าทุกอย่างกลับเป็นค่าพื้นฐาน</string>
+    <string name="reconnect">เชื่อมต่อใหม่</string>
+    <string name="diagnostic_copy_log">คัดลอกบันทึกการวินิจฉัย</string>
+    <string name="ai_fast_integration_title">ตั้งค่า Gemini อย่างรวดเร็ว</string>
+    <string name="ai_fast_integration_body">ใช้ Gemini สำหรับการแปลและฟีเจอร์ AI อื่นๆ Google เสนอโควต้าฟรีพร้อมขีดจำกัดการใช้งานที่อาจเปลี่ยนแปลงได้</string>
+    <string name="ai_fast_integration_step_1">เปิด Google AI Studio แล้วลงชื่อเข้าใช้</string>
+    <string name="ai_fast_integration_step_2">เลือกหรือสร้างโปรเจ็กต์ จากนั้นเลือก “สร้างคีย์ API”</string>
+    <string name="ai_fast_integration_step_3">คัดลอกคีย์และวางด้านล่าง</string>
+    <string name="ai_fast_integration_open_google">เปิด Google AI Studio</string>
+    <string name="ai_fast_integration_key_label">คีย์ Gemini API</string>
+    <string name="ai_fast_integration_key_placeholder">วางคีย์ที่นี่</string>
+    <string name="ai_fast_integration_key_hint">รหัสนี้ช่วยให้ StarSound ใช้ Gemini ผ่านโปรเจ็กต์ Google ที่คุณเลือก</string>
+    <string name="ai_fast_integration_checking">กำลังตรวจสอบคีย์…</string>
+    <string name="ai_fast_integration_connected">เชื่อมต่อ Gemini แล้ว</string>
+    <string name="ai_fast_integration_verified">เชื่อมต่อแล้ว · โมเดล %1$s</string>
+    <string name="ai_fast_integration_failed">คีย์ไม่ถูกต้องหรือเชื่อมต่อบริการไม่ได้ ตรวจสอบคีย์แล้วลองอีกครั้ง</string>
+    <string name="ai_fast_integration_retry">ลองอีกครั้ง</string>
+    <string name="ai_advanced_settings">การตั้งค่าขั้นสูง</string>
+    <string name="ai_hide_advanced_settings">ซ่อนการตั้งค่าขั้นสูง</string>
+    <string name="crash_restarting">กำลังรีสตาร์ท StarSound...</string>
+    <string name="crash_report_copied">คัดลอกรายงานข้อขัดข้องแล้ว</string>
+    <string name="home_app_version">แอพเวอร์ชัน %1$s</string>
+    <string name="clear_search_on_open">ล้างการค้นหา</string>
+    <string name="settings_storage_title">พื้นที่จัดเก็บและหน่วยความจำ</string>
+    <string name="sync_youtube_account">ซิงค์บัญชี YouTube</string>
+    <string name="youtube_account_synced">ซิงค์บัญชี YouTube แล้ว</string>
+    <string name="youtube_account_sync_desc">ซิงค์เพลย์ลิสต์ เพลงที่ชอบ และประวัติการฟัง</string>
+    <string name="spotify_import_playlists">นำเข้าเพลย์ลิสต์จาก Spotify</string>
+    <string name="reduced_folio_mode">โหมดพลังงานต่ำ</string>
+    <string name="reduced_folio_mode_desc">ใช้การเฟดแบบเรียบง่าย ปิดภาพเบลอฉากหลังหน้าแรก จำกัดการโหลดปกล่วงหน้า และลดความสว่างหน้าจอเริ่มต้น MP3</string>
+    <string name="reduced_folio_mode_low_end_desc">แนะนำสำหรับอุปกรณ์นี้ หากปิด เอฟเฟกต์ภาพอาจกระตุก</string>
+    <string name="update_interstitial_whats_new">มีอะไรใหม่</string>
+    <string name="adv_home_settings_title">หน้าแรกขั้นสูง</string>
+    <string name="adv_home_settings_desc">หน้าแรกที่เรียบง่ายและสงบขึ้น พร้อมตัวเลือกอารมณ์และเพลงแนะนำประจำวัน ปิดเพื่อกลับไปใช้หน้าแรกแบบเดิม</string>
+    <string name="adv_feelings_question">เป็นยังไงบ้าง?</string>
+    <string name="adv_feeling_energy">พลังงาน</string>
+    <string name="adv_feeling_chill">ผ่อนคลาย</string>
+    <string name="adv_feeling_focus">มีสมาธิ</string>
+    <string name="adv_feeling_nostalgia">ความคิดถึง</string>
+    <string name="adv_feeling_party">งานสังสรรค์</string>
+    <string name="adv_feeling_surprise">สุ่มให้ฉัน</string>
+    <string name="adv_thread_section">ฟังต่อ</string>
+    <string name="adv_daily_pick">เพลงแนะนำประจำวัน</string>
+    <string name="adv_all_news">ผลงานใหม่ทั้งหมด</string>
+    <string name="adv_badge_new">ใหม่</string>
+    <string name="adv_badge_rotation">ฟังซ้ำบ่อย</string>
+    <string name="adv_badge_foryou">สำหรับคุณ</string>
+    <string name="adv_badge_trending">กำลังมาแรง</string>
+    <string name="adv_badge_radio">วิทยุ</string>
+    <string name="iride_monthly_drop_home_title">อัปเดตใหม่ของ StarSound!</string>
+    <string name="iride_monthly_drop_title">มีอะไรใหม่ใน %1$s</string>
+    <plurals name="iride_monthly_drop_changes"><item quantity="other">การเปลี่ยนแปลง %d</item></plurals>
+    <string name="iride_monthly_drop_tap_to_read">ดูว่ามีอะไรใหม่</string>
+    <string name="iride_monthly_drop_settings_section">อัปเดตรายเดือน</string>
+    <string name="iride_monthly_drop_guide_title">การอัปเดตรายเดือนทำงานอย่างไร</string>
+    <string name="iride_monthly_drop_guide_subtitle">อธิบายการอัปเดตรายเดือน</string>
+    <string name="iride_monthly_drop_guide_schedule_title">ฟีเจอร์ใหม่จะเริ่มใช้เมื่อไร</string>
+    <string name="iride_monthly_drop_guide_schedule">ฟีเจอร์ประจำเดือนอาจรวมอยู่ในการอัปเดตก่อนวันเปิดใช้ และจะเริ่มใช้เวลา 00:00 น. ของวันแรกในเดือนนั้น ตามเวลาท้องถิ่นของโทรศัพท์</string>
+    <string name="iride_monthly_drop_guide_fixes_title">การแก้ไขอย่างเร่งด่วน</string>
+    <string name="iride_monthly_drop_guide_fixes">การแก้ไขบั๊กสำคัญและปัญหาด้านความปลอดภัยเผยแพร่ได้ทันทีเมื่อพร้อม</string>
+    <string name="iride_monthly_drop_guide_download_title">กำลังดาวน์โหลดการอัพเดต</string>
+    <string name="iride_monthly_drop_guide_download">StarSound ดาวน์โหลดอัปเดตอัตโนมัติผ่าน Wi-Fi หรือเน็ตมือถือในประเทศที่คุณใช้งานเป็นประจำ หากตรวจพบว่าเน็ตมือถือกำลังโรมมิ่ง StarSound จะถามก่อนดาวน์โหลด</string>
+    <string name="iride_monthly_drop_guide_install">เมื่อดาวน์โหลดเสร็จ Android อาจขอให้คุณยืนยันการติดตั้ง StarSound จะรีสตาร์ทระหว่างติดตั้งอัปเดต</string>
+    <string name="playlist_set_image">ตั้งค่ารูปภาพ</string>
+    <string name="playlist_change_image">เปลี่ยนภาพ</string>
+    <string name="playlist_image_failed">นำเข้าภาพนี้ไม่ได้ โปรดเลือกรูปอื่น</string>
+    <string name="iride_search_top_results">ผลลัพธ์ยอดนิยม</string>
+    <string name="update_download_from_github">ดาวน์โหลดจาก GitHub</string>
+    <string name="update_install_open_failed">ไม่สามารถเปิดตัวติดตั้ง Android ได้</string>
+</resources>

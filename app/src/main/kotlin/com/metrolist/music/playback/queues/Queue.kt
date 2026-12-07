@@ -14,6 +14,12 @@ interface Queue {
 
     val sourceRoute: String? get() = null
 
+    /** True when initial tracks were intentionally selected as a user queue. */
+    val initialItemsAreManualQueueItems: Boolean get() = false
+
+    /** True when paginated tracks belong to an explicitly selected playlist. */
+    val pagedItemsAreManualQueueItems: Boolean get() = false
+
     /** True when pagination completes a finite playlist rather than extending recommendations. */
     val requiresPagination: Boolean get() = false
 
@@ -30,22 +36,22 @@ interface Queue {
         val position: Long = 0L,
     ) {
         fun filterExplicit(enabled: Boolean = true) =
-            if (enabled) {
-                copy(
-                    items = items.filterExplicit(),
-                )
-            } else {
-                this
-            }
+            if (enabled) filterItems { it.metadata?.explicit != true } else this
 
         fun filterVideoSongs(disableVideos: Boolean = false) =
-            if (disableVideos) {
-                copy(
-                    items = items.filterVideoSongs(true),
-                )
-            } else {
-                this
-            }
+            if (disableVideos) filterItems { !it.isFilteredVideo() } else this
+
+        private fun filterItems(keep: (MediaItem) -> Boolean): Status {
+            val retained = items.withIndex().filter { keep(it.value) }
+            val requestedIndex = mediaItemIndex.coerceIn(0, items.lastIndex.coerceAtLeast(0))
+            val index = retained.indexOfFirst { it.index >= requestedIndex }
+                .takeIf { it >= 0 } ?: retained.lastIndex.coerceAtLeast(0)
+            return copy(
+                items = retained.map { it.value },
+                mediaItemIndex = index,
+                position = if (retained.getOrNull(index)?.index == requestedIndex) position else 0L,
+            )
+        }
     }
 }
 
@@ -60,7 +66,10 @@ fun List<MediaItem>.filterExplicit(enabled: Boolean = true) =
 
 fun List<MediaItem>.filterVideoSongs(disableVideos: Boolean = false) =
     if (disableVideos) {
-        filterNot { it.metadata?.isVideoSong == true && it.localConfiguration?.uri?.scheme != "iride-video" }
+        filterNot { it.isFilteredVideo() }
     } else {
         this
     }
+
+private fun MediaItem.isFilteredVideo() =
+    metadata?.isVideoSong == true && localConfiguration?.uri?.scheme != "iride-video"

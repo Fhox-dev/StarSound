@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="connected_users_count">
+        <item quantity="other">%1$d人が接続中</item>
+    </plurals>
+    <string name="top_playlist_with_count">マイトップ %1$d</string>
+    <string name="alarm_disabled_at">%1$s（無効）</string>
+    <string name="music_import_coming_soon">%1$s · 近日対応予定</string>
+    <string name="ai_translation_label">翻訳：</string>
+    <string name="ai_transcription_label">文字起こし：</string>
+    <string name="ai_deepl_api_key">DeepL APIキー</string>
+    <string name="reverie_brand_title">StarSound / %1$s</string>
+    <string name="generating_image_please_wait">画像を生成しています…
+しばらくお待ちください</string>
+    <string name="join_request_denied_reason">参加リクエストは拒否されました：%1$s</string>
+    <string name="listen_together_removed_by_host">ホストによってルームから退出させられました</string>
+    <string name="listen_together_rejected_by_host">ホストに参加を拒否されました</string>
+    <string name="listen_together_invite_link">「一緒に聴く」の招待リンク</string>
+    <string name="ai_no_compatible_gemini_model">Geminiに対応するモデルがありません</string>
+    <string name="clipboard_lyrics_image">歌詞画像</string>
+    <string name="clipboard_debug_info">デバッグ情報</string>
+    <string name="clipboard_iride_log">Irideのログ</string>
+</resources>

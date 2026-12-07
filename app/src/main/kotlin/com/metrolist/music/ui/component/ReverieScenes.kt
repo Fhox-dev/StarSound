@@ -356,7 +356,7 @@ private fun ReveriePosterScene(recap: ReverieRecap, images: Map<String, Bitmap>,
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(R.drawable.ic_logo), null, colorFilter = ColorFilter.tint(FilmInk), modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                FilmText("IRIDE / " + stringResource(R.string.reverie_name).uppercase(Locale.ROOT), 12f, maxLines = 1,
+                FilmText(stringResource(R.string.reverie_brand_title, stringResource(R.string.reverie_name).uppercase(Locale.ROOT)), 12f, maxLines = 1,
                     modifier = Modifier.weight(1f))
                 FilmText(recap.month.year.toString(), 11f, maxLines = 1)
             }

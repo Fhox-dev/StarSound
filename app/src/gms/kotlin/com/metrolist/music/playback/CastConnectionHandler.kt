@@ -13,6 +13,7 @@ import com.google.android.gms.cast.MediaQueueItem
 import com.google.android.gms.cast.MediaSeekOptions
 import com.google.android.gms.cast.MediaStatus
 import com.google.android.gms.cast.framework.CastContext
+import com.metrolist.innertube.OfflineNetwork
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManager
 import com.google.android.gms.cast.framework.SessionManagerListener
@@ -325,6 +326,7 @@ class CastConnectionHandler(
         override fun onSessionSuspended(session: CastSession, reason: Int) {}
     }
     fun initialize(): Boolean {
+        if (OfflineNetwork.enabled.value) return false
         return try {
             castContext = CastContext.getSharedInstance(context)
             sessionManager = castContext?.sessionManager
@@ -354,6 +356,7 @@ class CastConnectionHandler(
         }
     }
     fun connectToRoute(route: MediaRouter.RouteInfo) {
+        if (OfflineNetwork.enabled.value) return
         if (mediaRouter == null) {
             initialize()
         }

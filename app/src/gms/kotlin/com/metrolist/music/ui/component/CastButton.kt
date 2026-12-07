@@ -5,7 +5,7 @@
 
 package com.metrolist.music.ui.component
 
-import android.widget.Toast
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,6 +37,7 @@ import com.google.android.gms.cast.framework.CastContext
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.EnableGoogleCastKey
+import com.metrolist.music.constants.OfflineModeKey
 import com.metrolist.music.utils.rememberPreference
 import timber.log.Timber
 
@@ -49,6 +50,9 @@ fun CastButton(
     modifier: Modifier = Modifier,
     tintColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
+    val offlineMode by rememberPreference(OfflineModeKey, false)
+    if (offlineMode) return
+
     val context = LocalContext.current
     val playerConnection = LocalPlayerConnection.current
     val menuState = LocalMenuState.current
@@ -136,7 +140,7 @@ fun CastButton(
                     .clip(RoundedCornerShape(20.dp))
                     .clickable {
                     if (currentMetadata == null && !isCasting) {
-                        Toast.makeText(context, "Play a song first to cast", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, R.string.cast_start_playback_first, Toast.LENGTH_SHORT).show()
                         return@clickable
                     }
                     val currentRoute = if (isCasting) {
@@ -167,7 +171,7 @@ fun CastButton(
                     painter = painterResource(
                         if (isCasting) R.drawable.cast_connected else R.drawable.cast
                     ),
-                    contentDescription = if (isCasting) "Stop casting" else "Cast",
+                    contentDescription = stringResource(if (isCasting) R.string.cast_stop else R.string.cast_to_device),
                     colorFilter = ColorFilter.tint(
                         if (isCasting) MaterialTheme.colorScheme.primary else tintColor
                     ),

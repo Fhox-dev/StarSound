@@ -13,12 +13,12 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.windowInsetsPadding
-import android.widget.Toast
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,11 +26,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import com.metrolist.music.viewmodels.LyricsMenuViewModel
 import com.metrolist.music.viewmodels.LyricsSearchStatus
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.animateDpAsState
@@ -45,9 +48,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -55,7 +57,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -90,18 +91,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -109,8 +107,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import android.text.Layout
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -152,6 +148,7 @@ import com.metrolist.music.ui.component.shimmer.TextPlaceholder
 import com.metrolist.music.ui.screens.settings.LyricsPosition
 import com.metrolist.music.ui.screens.settings.defaultList
 import com.metrolist.music.ui.utils.fadingEdge
+import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.utils.ComposeToImage
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
@@ -164,7 +161,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -211,14 +208,22 @@ private fun LyricsPill(
     }
 }
 
-private const val LYRICS_ANCHOR_RATIO = 0.35f
-private val LYRICS_ITEM_FALLBACK_HEIGHT_DP = 68.dp
-private val LYRICS_ITEM_GAP_DP = 16.dp
+private const val LYRICS_ANCHOR_RATIO = 0.22f
+private val LYRICS_ITEM_FALLBACK_HEIGHT_DP = 58.dp
+private val LYRICS_ITEM_GAP_DP = 14.dp
 private val LYRICS_FADE_TOP_DP = 130.dp
 private val LYRICS_FADE_BOTTOM_DP = 160.dp
-private const val LYRICS_STAGGER_DELAY_PER_DISTANCE = 20
-private const val LYRICS_STAGGER_DELAY_MAX_MS = 200
 private const val LAST_LINE_TAIL_MS = 10000L
+private const val LYRICS_POSITION_DISCONTINUITY_THRESHOLD_MS = 600L
+private const val LYRICS_ENTRANCE_DURATION_MS = 480
+private const val LYRICS_SEEK_TIMEOUT_MS = 1000L
+
+private data class LyricsLineSeek(
+    val positionMs: Long,
+    val requestedAt: Long,
+    val lineIndex: Int,
+    val manualAnchorOffset: Float?,
+)
 
 // Once playback passes the last line, the whole block drifts down so that it rests in the
 // lower part of the screen instead of hovering at the reading anchor.
@@ -247,8 +252,8 @@ fun ExperimentalLyrics(
     fullness: () -> Float = { if (isFullScreen) 1f else 0f },
     morphing: () -> Boolean = { false },
 ) {
-    val currentSliderPositionProvider by rememberUpdatedState(sliderPositionProvider)
     val playerConnection = LocalPlayerConnection.current ?: return
+    val currentSliderPositionProvider by rememberUpdatedState(sliderPositionProvider)
     val database = LocalDatabase.current
     val density = LocalDensity.current
     val context = LocalContext.current
@@ -277,6 +282,8 @@ fun ExperimentalLyrics(
     val aiSystemPrompt by rememberPreference(AiSystemPromptKey, "")
 
     val scope = rememberCoroutineScope()
+    val lightweightMode by rememberLightweightFolioMode()
+    val simplifiedMotion = rememberReducedMotion() || lightweightMode
 
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
     val translationStatus by LyricsTranslationHelper.status.collectAsState()
@@ -332,7 +339,7 @@ fun ExperimentalLyrics(
             val lastEndMs = if (lastIdx >= 0) {
                 val entry = padded[lastIdx]
                 if (!entry.words.isNullOrEmpty()) {
-                    (entry.words.last().endTime * 1000).toLong()
+                    entry.sungEndMs ?: entry.time
                 } else {
                     entry.time + LAST_LINE_TAIL_MS
                 }
@@ -350,36 +357,6 @@ fun ExperimentalLyrics(
     val mergedLyricsList by lyricsViewModel.mergedLyricsList.collectAsState()
     val lyricsSearchStatus by lyricsViewModel.lyricsSearchStatus.collectAsState()
 
-    // Loading is owned by the shared LyricsViewModel (pre-warmed eagerly by the player
-    // host); this composable only reacts to manual refetch requests so that re-entering
-    // the lyrics panel never tears down a live load nor a word-level result.
-    // Additionally, if the shared state settled on a poor tier (plain/line/not-found)
-    // the panel retries once per mount, silently (no shimmer, current text stays),
-    // so a slow word-level provider still gets its chance to upgrade the display.
-    var autoRetryDone by remember(mediaMetadata?.id) { mutableStateOf(false) }
-    LaunchedEffect(mediaMetadata?.id, lyricsSearchStatus, refetchRequested) {
-        if (refetchRequested) return@LaunchedEffect
-        if (autoRetryDone) return@LaunchedEffect
-        val metadata = mediaMetadata ?: return@LaunchedEffect
-        // Never interrupt a fetch that is still running: its word-level result may
-        // simply not have arrived yet. Retry only once it settled on a poor tier.
-        if (lyricsViewModel.isProgressiveLoading(metadata.id)) return@LaunchedEffect
-        val poorTier = lyricsSearchStatus is LyricsSearchStatus.FoundPlain ||
-            lyricsSearchStatus is LyricsSearchStatus.FoundLine ||
-            lyricsSearchStatus is LyricsSearchStatus.NotFoundTemporary ||
-            lyricsSearchStatus is LyricsSearchStatus.NotFoundFinal
-        if (poorTier && lines.isNotEmpty()) {
-            autoRetryDone = true
-            lyricsViewModel.loadProgressiveLyrics(
-                metadata,
-                enabledLanguages,
-                romanizeCyrillicByLine,
-                showIntervalIndicator,
-                force = true,
-                silent = true,
-            )
-        }
-    }
     LaunchedEffect(refetchRequested) {
         if (refetchRequested) {
             lyricsMenuViewModel.clearRefetchRequest()
@@ -395,7 +372,6 @@ fun ExperimentalLyrics(
     }
 
     val isSynced = remember(lyricsText) { !lyricsText.isNullOrEmpty() && lyricsText.startsWith("[") }
-    val hasWordTimings = remember(lines) { lines.any { it.words?.isNotEmpty() == true } }
 
     DisposableEffect(Unit) {
         LyricsTranslationHelper.setCompositionActive(true)
@@ -467,36 +443,47 @@ fun ExperimentalLyrics(
 
     var activeLineIndices by remember { mutableStateOf(emptySet<Int>()) }
     var scrollTargetIndex by rememberSaveable { mutableIntStateOf(-1) }
-    var previousScrollActiveIndices by remember { mutableStateOf(emptySet<Int>()) }
-
-    // Value scrollTargetIndex held right before its last assignment; -1 while the very
-    // first positioning is still pending, which must snap instead of animating.
-    var lastAssignedScrollTarget by remember { mutableIntStateOf(-1) }
-
     // End-of-lyrics state: once playback passes the final main line, the block settles
     // toward the bottom of the screen and the fade masks are released.
     var lyricsEnded by remember { mutableStateOf(false) }
     val endSettleOffset = remember { Animatable(0f) }
 
-    val lastMainLineEndMs = remember(lines) {
+    val lastLyricEndMs = remember(lines) {
         val idx = lines.indexOfLast { !it.isBackground }
         if (idx < 0) null
         else {
             val entry = lines[idx]
-            val endMs = if (!entry.words.isNullOrEmpty()) {
-                (entry.words.last().endTime * 1000).toLong()
-            } else {
-                entry.time + LAST_LINE_TAIL_MS
-            }
-            endMs
+            val mainEnd = entry.sungEndMs ?: (entry.time + LAST_LINE_TAIL_MS)
+            maxOf(mainEnd, lines.maxOf { it.sungEndMs ?: 0L })
         }
     }
     val lastMainIndex = remember(lines) { lines.indexOfLast { !it.isBackground } }
+    val backingVocalOwners = remember(lines) {
+        var leadIndex = -1
+        IntArray(lines.size) { index ->
+            val line = lines[index]
+            if (line.isBackground) {
+                leadIndex
+            } else {
+                if (line.text.isNotBlank()) leadIndex = index
+                -1
+            }
+        }
+    }
+    val hasWordTiming = remember(lines) { lines.any { !it.words.isNullOrEmpty() } }
 
     var currentPositionState by remember { mutableLongStateOf(0L) }
+    val lyricsOffset by rememberUpdatedState(
+        if (hasWordTiming) currentSong?.song?.lyricsOffset?.toLong() ?: 0L
+        else currentSong?.song?.effectiveLyricsOffset ?: LYRICS_OFFSET_BIAS_MS,
+    )
+    val readPlaybackPosition = remember { { currentPositionState + lyricsOffset } }
     var deferredCurrentLineIndex by rememberSaveable { mutableIntStateOf(0) }
     val scrollPause = remember { LyricsScrollPause() }
-    var isSeeking by remember { mutableStateOf(false) }
+    var pendingLineSeek by remember(mediaMetadata?.id) { mutableStateOf<LyricsLineSeek?>(null) }
+    var userManualOffset by remember { mutableFloatStateOf(0f) }
+    var offsetAnimationRevision by remember { mutableIntStateOf(0) }
+    var playheadReady by remember(mediaMetadata?.id, lyricsText, lines) { mutableStateOf(false) }
     var showProgressDialog by remember { mutableStateOf(false) }
     var showShareDialog by remember { mutableStateOf(false) }
     var showColorPickerDialog by remember { mutableStateOf(false) }
@@ -579,132 +566,80 @@ fun ExperimentalLyrics(
         }
     }
 
-    var lastMainMaxSeen by remember(lyricsText, lines) { mutableIntStateOf(-1) }
-    var smoothPositionForSync by remember { mutableLongStateOf(0L) }
-
-    LaunchedEffect(lyricsText, lines) {
-        if (lyricsText.isNullOrEmpty() || lines.isEmpty()) {
+    LaunchedEffect(mediaMetadata?.id, lyricsText, lines) {
+        scrollTargetIndex = -1
+        if (!isSynced || lines.isEmpty()) {
             activeLineIndices = emptySet()
+            deferredCurrentLineIndex = 0
+            lyricsEnded = false
             return@LaunchedEffect
         }
 
-        var lastPlayerPos = playerConnection.player.currentPosition
-        var lastUpdateTime = System.currentTimeMillis()
+        var lastPosition = playerConnection.player.currentPosition
+        var lastSampleTime = SystemClock.elapsedRealtime()
 
         while (isActive) {
-            // Full-rate tracking only while playback runs: a paused song needs no 60 fps
-            // sampling, and the extrapolation below keeps position smooth either way.
-            delay(if (playerConnection.player.isPlaying) 16L else 80L)
-            val now = System.currentTimeMillis()
+            val now = SystemClock.elapsedRealtime()
+            val player = playerConnection.player
             val sliderPosition = currentSliderPositionProvider()
-            isSeeking = sliderPosition != null
+            val isSeeking = sliderPosition != null
+            val cast = playerConnection.service.castConnectionHandler?.takeIf { it.isCasting.value }
+            val position = sliderPosition ?: cast?.castPosition?.value ?: player.currentPosition
+            val isPlaying = cast?.castIsPlaying?.value ?: player.isPlaying
+            val expectedAdvance = if (isPlaying) {
+                ((now - lastSampleTime) * player.playbackParameters.speed).toLong()
+            } else 0L
+            val discontinuity = abs(position - lastPosition - expectedAdvance) >
+                LYRICS_POSITION_DISCONTINUITY_THRESHOLD_MS
+            lastPosition = position
+            lastSampleTime = now
 
-            val position = if (isSeeking) {
-                sliderPosition!!
-            } else {
-                val playerPos = playerConnection.player.currentPosition
-                if (playerPos != lastPlayerPos) {
-                    lastPlayerPos = playerPos
-                    lastUpdateTime = now
+            val requestedSeek = pendingLineSeek
+            val seekArrived = !isSeeking && requestedSeek != null && abs(position - requestedSeek.positionMs) <= 120L
+            if (requestedSeek != null && (isSeeking || seekArrived || now - requestedSeek.requestedAt >= LYRICS_SEEK_TIMEOUT_MS)) {
+                pendingLineSeek = null
+            }
+            val effectivePosition = position + lyricsOffset
+            val sungIndices = findActiveLineIndices(lines, effectivePosition)
+            val newActiveIndices = sungIndices.toMutableSet()
+            for (index in sungIndices) {
+                if (lines[index].isBackground) {
+                    val mainIndex = backingVocalOwners[index]
+                    if (mainIndex >= 0) newActiveIndices.add(mainIndex)
                 }
-                val elapsed = now - lastUpdateTime
-                lastPlayerPos + (if (playerConnection.player.isPlaying) elapsed else 0)
+            }
+
+            val moveToPlayhead = !playheadReady || isSeeking || seekArrived || discontinuity
+            val sungMainIndex = sungIndices.lastOrNull { !lines[it].isBackground }
+            val nextTarget = when {
+                sungMainIndex != null -> sungMainIndex
+                newActiveIndices.isNotEmpty() ->
+                    newActiveIndices.asSequence().filter { !lines[it].isBackground }.maxOrNull()
+                        ?: newActiveIndices.maxOrNull() ?: -1
+                moveToPlayhead || activeLineIndices.isNotEmpty() ->
+                    lines.indexOfFirst { !it.isBackground && it.time > effectivePosition }
+                        .takeIf { it >= 0 } ?: lastMainIndex
+                else -> scrollTargetIndex
+            }
+            if (requestedSeek != null && seekArrived && !isSelectionModeActive) {
+                val manualAnchorOffset = requestedSeek.manualAnchorOffset
+                if (manualAnchorOffset != null && requestedSeek.lineIndex == nextTarget) {
+                    // Rebase the rows around the tapped line while keeping it at its current screen position.
+                    userManualOffset = manualAnchorOffset
+                    offsetAnimationRevision++
+                }
+                isAutoScrollEnabled = true
+            }
+            if (nextTarget >= 0 && (moveToPlayhead || nextTarget > scrollTargetIndex)) {
+                scrollTargetIndex = nextTarget
+                if (isAutoScrollEnabled) deferredCurrentLineIndex = nextTarget
             }
 
             currentPositionState = position
-            smoothPositionForSync = position
-
-            val lyricsOffset = currentSong?.song?.effectiveLyricsOffset ?: LYRICS_OFFSET_BIAS_MS
-            val effectivePosition = position + lyricsOffset
-
-            val initialActiveIndices = findActiveLineIndices(lines, effectivePosition)
-            val scrollActiveIndicesRaw = findActiveLineIndices(lines, effectivePosition + (if (hasWordTimings) 0L else 250L))
-
-            val scrollActiveIndices = scrollActiveIndicesRaw.toMutableSet()
-            for (i in scrollActiveIndicesRaw) {
-                if (lines.getOrNull(i)?.isBackground == true) {
-                    for (j in i - 1 downTo 0) {
-                        if (lines.getOrNull(j)?.isBackground == false) {
-                            scrollActiveIndices.add(j)
-                            break
-                        }
-                    }
-                }
-            }
-
-            val newActiveIndices = initialActiveIndices.toMutableSet()
-            for (i in initialActiveIndices) {
-                if (lines.getOrNull(i)?.isBackground == true) {
-                    for (j in i - 1 downTo 0) {
-                        if (lines.getOrNull(j)?.isBackground == false) {
-                            newActiveIndices.add(j)
-                            break
-                        }
-                    }
-                }
-            }
-
-            val scrollMax = scrollActiveIndices
-                .filter { lines.getOrNull(it)?.isBackground == false }
-                .maxOrNull() ?: (scrollActiveIndices.maxOrNull() ?: -1)
-
-            val isCurrentTargetStillActive = scrollTargetIndex in scrollActiveIndices
-            val anyStillActive = scrollActiveIndices.isNotEmpty()
-
-            val shouldScroll = when {
-                isSeeking -> true
-                !isCurrentTargetStillActive && anyStillActive && scrollMax > scrollTargetIndex -> true
-
-                !isCurrentTargetStillActive && !anyStillActive && previousScrollActiveIndices.isNotEmpty() -> true
-
-                scrollTargetIndex == -1 && anyStillActive -> true
-
-                previousScrollActiveIndices.isEmpty() && anyStillActive && scrollMax > scrollTargetIndex -> true
-
-                else -> false
-            }
-
-            if (shouldScroll) {
-                val targetToScroll = when {
-                    isSeeking -> scrollMax
-                    !isCurrentTargetStillActive && anyStillActive -> scrollMax
-                    !isCurrentTargetStillActive && !anyStillActive -> {
-                        (lastMainMaxSeen + 1 until lines.size).firstOrNull {
-                            lines.getOrNull(it)?.isBackground == false
-                        } ?: scrollTargetIndex
-                    }
-                    else -> scrollMax
-                }
-                if (targetToScroll != -1 && (isSeeking || targetToScroll > scrollTargetIndex)) {
-                    lastAssignedScrollTarget = scrollTargetIndex
-                    scrollTargetIndex = targetToScroll
-                }
-            }
-
-            // Assign-on-change: writing this state every tick would needlessly dirty
-            // recomposition scopes downstream. Two triggers, whichever comes first:
-            // playback past the final line's end, or the tracker having reached the last
-            // main line with nothing left active.
-            val endedNow = !isSeeking && lines.isNotEmpty() && (
-                effectivePosition > (lastMainLineEndMs ?: Long.MAX_VALUE) ||
-                    (scrollActiveIndicesRaw.isEmpty() &&
-                        scrollTargetIndex != -1 &&
-                        scrollTargetIndex >= lastMainIndex)
-                )
-            if (endedNow != lyricsEnded) lyricsEnded = endedNow
-
-            // Once ended, the anchor must never advance again — pin it to the final line.
-            if (lyricsEnded && scrollTargetIndex > lastMainIndex) {
-                lastAssignedScrollTarget = scrollTargetIndex
-                scrollTargetIndex = lastMainIndex
-            }
-
-            if (scrollMax > lastMainMaxSeen && scrollMax != -1) {
-                lastMainMaxSeen = scrollMax
-            }
-
-            previousScrollActiveIndices = scrollActiveIndices
+            lyricsEnded = !isSeeking && effectivePosition > (lastLyricEndMs ?: Long.MAX_VALUE)
             activeLineIndices = newActiveIndices
+            playheadReady = true
+            if (isPlaying) withFrameMillis { } else delay(80L)
         }
     }
 
@@ -714,7 +649,6 @@ fun ExperimentalLyrics(
         }
     }
 
-    var userManualOffset by remember { mutableFloatStateOf(0f) }
     var flingJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     LaunchedEffect(isSelectionModeActive) {
@@ -738,7 +672,6 @@ fun ExperimentalLyrics(
                     anchorLineIndex = maxMainIndex
                     if (lineChanged && scrollPause.canResume()) {
                         flingJob?.cancel()
-                        userManualOffset = 0f
                         isAutoScrollEnabled = true
                     }
                 }
@@ -751,11 +684,8 @@ fun ExperimentalLyrics(
     LaunchedEffect(mediaMetadata?.id) {
         isAutoScrollEnabled = true
         userManualOffset = 0f
-        scrollTargetIndex = -1
-        lastAssignedScrollTarget = -1
         isSelectionModeActive = false
         selectedIndices.clear()
-        previousScrollActiveIndices = emptySet()
         pillsVisible = true
     }
 
@@ -775,11 +705,14 @@ fun ExperimentalLyrics(
         val currentSize = mergedLyricsList.size
         itemHeights.keys.toList().forEach { key -> if (key >= currentSize) itemHeights.remove(key) }
     }
-    var isInitialLayout by remember(mediaMetadata?.id) { mutableStateOf(true) }
+    var isInitialLayout by remember(mediaMetadata?.id, isSynced) { mutableStateOf(isSynced) }
+    val entrance = remember(showLyrics) { Animatable(if (showLyrics) 0f else 1f) }
+    var entranceAnchor by remember(showLyrics) { mutableIntStateOf(0) }
 
-    val activeListIndex by remember(mergedLyricsList, deferredCurrentLineIndex) {
+    val latestMergedLyricsList by rememberUpdatedState(mergedLyricsList)
+    val activeListIndex by remember {
         derivedStateOf {
-            mergedLyricsList.indexOfFirst {
+            latestMergedLyricsList.indexOfFirst {
                 (it is LyricsListItem.Line && it.index == deferredCurrentLineIndex) ||
                         (it is LyricsListItem.Indicator && it.afterLineIndex == deferredCurrentLineIndex)
             }.coerceAtLeast(0)
@@ -803,6 +736,7 @@ fun ExperimentalLyrics(
             }
     ) {
         val maxHeightPx = constraints.maxHeight.toFloat()
+        val visualFullness = fullness().coerceIn(0f, 1f)
         val anchorY = maxHeightPx * LYRICS_ANCHOR_RATIO
 
         // End-of-lyrics settle: drift the whole block toward the lower part of the screen
@@ -811,7 +745,7 @@ fun ExperimentalLyrics(
         LaunchedEffect(lyricsEnded, endSettleTargetPx) {
             endSettleOffset.animateTo(
                 if (lyricsEnded) endSettleTargetPx else 0f,
-                tween(END_SETTLE_DURATION_MS, easing = FastOutSlowInEasing),
+                if (simplifiedMotion) snap() else tween(END_SETTLE_DURATION_MS, easing = FastOutSlowInEasing),
             )
         }
 
@@ -819,7 +753,8 @@ fun ExperimentalLyrics(
         val indicatorHeightPx = with(density) { 72.dp.toPx() }
         val constraintLineHeightPx = with(density) { 120.dp.toPx() }
 
-        val positions = remember(itemHeights.toMap(), activeListIndex, mergedLyricsList) {
+        val measuredHeights = itemHeights.toMap()
+        val positions = remember(measuredHeights, activeListIndex, mergedLyricsList) {
             val map = mutableMapOf<Int, Float>()
             if (activeListIndex == -1 || mergedLyricsList.isEmpty()) return@remember map
 
@@ -827,7 +762,7 @@ fun ExperimentalLyrics(
             var currentY = 0f
             for (i in activeListIndex - 1 downTo 0) {
                 val item = mergedLyricsList[i]
-                val height = itemHeights[i]?.toFloat() ?: (if (item is LyricsListItem.Indicator) indicatorHeightPx else lineHeightPx)
+                val height = measuredHeights[i]?.toFloat() ?: (if (item is LyricsListItem.Indicator) indicatorHeightPx else lineHeightPx)
                 val noGap = (item as? LyricsListItem.Line)?.entry?.isBackground == true || item is LyricsListItem.Indicator
                 currentY -= (height + if (noGap) 0f else with(density) { LYRICS_ITEM_GAP_DP.toPx() })
                 map[i] = currentY
@@ -836,7 +771,7 @@ fun ExperimentalLyrics(
             for (i in activeListIndex until mergedLyricsList.size - 1) {
                 val currentItem = mergedLyricsList[i]
                 val nextItem = mergedLyricsList[i + 1]
-                val height = itemHeights[i]?.toFloat() ?: (if (currentItem is LyricsListItem.Indicator) indicatorHeightPx else lineHeightPx)
+                val height = measuredHeights[i]?.toFloat() ?: (if (currentItem is LyricsListItem.Indicator) indicatorHeightPx else lineHeightPx)
                 val nextNoGap = (nextItem as? LyricsListItem.Line)?.entry?.isBackground == true || nextItem is LyricsListItem.Indicator
                 currentY += (height + if (nextNoGap) 0f else with(density) { LYRICS_ITEM_GAP_DP.toPx() })
                 map[i + 1] = currentY
@@ -872,6 +807,31 @@ fun ExperimentalLyrics(
         val constraintBuffer = with(density) { 1000.dp.toPx() }
         val safeMinOffset = minOf(minOffset, maxOffset - maxHeightPx) - constraintBuffer
         val safeMaxOffset = maxOf(maxOffset, 0f) + constraintBuffer
+        val dragBounds by rememberUpdatedState(safeMinOffset..safeMaxOffset)
+        val visibleLyricsItems = remember(
+            activeListIndex,
+            positions,
+            userManualOffset,
+            endSettleOffset.value,
+            maxHeightPx,
+            anchorY,
+            itemHeights.toMap(),
+            mergedLyricsList,
+        ) {
+            val overscan = maxHeightPx * 0.5f
+            buildSet {
+                mergedLyricsList.forEachIndexed { index, item ->
+                    val relativeOffset = positions.getOrDefault(
+                        index,
+                        (index - activeListIndex) * lineHeightPx,
+                    )
+                    val top = anchorY + relativeOffset + userManualOffset + endSettleOffset.value
+                    val height = itemHeights[index]?.toFloat()
+                        ?: if (item is LyricsListItem.Indicator) indicatorHeightPx else lineHeightPx
+                    if (top + height >= -overscan && top <= maxHeightPx + overscan) add(index)
+                }
+            }
+        }
 
         SideEffect {
             pillsController?.scrollAction = { direction ->
@@ -897,7 +857,7 @@ fun ExperimentalLyrics(
         LaunchedEffect(isAutoScrollEnabled, lines) {
             if (isAutoScrollEnabled) {
                 val start = userManualOffset
-                if (abs(start) < 1f) {
+                if (simplifiedMotion || abs(start) < 1f) {
                     userManualOffset = 0f
                     return@LaunchedEffect
                 }
@@ -911,43 +871,10 @@ fun ExperimentalLyrics(
             }
         }
 
-        LaunchedEffect(showLyrics, lyrics, mergedLyricsList.size) {
-            if (showLyrics && mergedLyricsList.isNotEmpty()) {
-                val alreadyMeasured = run {
-                    val h = itemHeights.toMap()
-                    val windowStart = (activeListIndex - 2).coerceAtLeast(0)
-                    val windowEnd = (activeListIndex + 4).coerceAtMost(mergedLyricsList.size - 1)
-                    (windowStart..windowEnd).all { h.containsKey(it) }
-                }
-                if (alreadyMeasured) {
-                    isInitialLayout = false
-                    return@LaunchedEffect
-                }
-                isInitialLayout = true
-                snapshotFlow {
-                    val h = itemHeights.toMap()
-                    val windowStart = (activeListIndex - 2).coerceAtLeast(0)
-                    val windowEnd = (activeListIndex + 4).coerceAtMost(mergedLyricsList.size - 1)
-                    (windowStart..windowEnd).all { h.containsKey(it) }
-                }.first { it }
+        LaunchedEffect(mediaMetadata?.id, lines, isInitialLayout) {
+            if (isInitialLayout) {
+                snapshotFlow { playheadReady && itemHeights.containsKey(activeListIndex) }.first { it }
                 isInitialLayout = false
-            }
-        }
-
-        LaunchedEffect(activeListIndex) {
-            if (mergedLyricsList.isNotEmpty()) {
-                val h = itemHeights.toMap()
-                val windowStart = (activeListIndex - 3).coerceAtLeast(0)
-                val windowEnd = (activeListIndex + 3).coerceAtMost(mergedLyricsList.size - 1)
-                val needsMeasurement = (windowStart..windowEnd).any { !h.containsKey(it) }
-                if (needsMeasurement) {
-                    isInitialLayout = true
-                    snapshotFlow {
-                        val hh = itemHeights.toMap()
-                        (windowStart..windowEnd).all { hh.containsKey(it) }
-                    }.first { it }
-                    isInitialLayout = false
-                }
             }
         }
 
@@ -963,8 +890,8 @@ fun ExperimentalLyrics(
 
         AnimatedVisibility(
             visible = effectivePillsVisible && (!isFullScreen || isSelectionModeActive),
-            enter = slideInVertically { -it } + fadeIn(),
-            exit = slideOutVertically { -it } + fadeOut(),
+            enter = if (simplifiedMotion) EnterTransition.None else slideInVertically { -it } + fadeIn(),
+            exit = if (simplifiedMotion) ExitTransition.None else slideOutVertically { -it } + fadeOut(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .zIndex(3f)
@@ -1043,8 +970,8 @@ fun ExperimentalLyrics(
                 if (showPills) {
                     AnimatedVisibility(
                         visible = !isAutoScrollEnabled && isSynced && !isSelectionModeActive,
-                        enter = slideInVertically { -it } + fadeIn(),
-                        exit = slideOutVertically { -it } + fadeOut(),
+                        enter = if (simplifiedMotion) EnterTransition.None else slideInVertically { -it } + fadeIn(),
+                        exit = if (simplifiedMotion) ExitTransition.None else slideOutVertically { -it } + fadeOut(),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
@@ -1060,7 +987,7 @@ fun ExperimentalLyrics(
                                         flingJob?.cancel()
                                         var target = scrollTargetIndex
                                         if (target == -1) {
-                                            target = findActiveLineIndices(lines, currentPositionState + (currentSong?.song?.effectiveLyricsOffset ?: LYRICS_OFFSET_BIAS_MS)).maxOrNull() ?: -1
+                                            target = findActiveLineIndices(lines, readPlaybackPosition()).maxOrNull() ?: -1
                                         }
                                         if (target != -1) {
                                             userManualOffset = 0f
@@ -1129,116 +1056,115 @@ fun ExperimentalLyrics(
 
         val lyricsVisible = lyricsText != null && lyricsText != LYRICS_NOT_FOUND
         val lyricsContentReady = lyricsVisible && mergedLyricsList.isNotEmpty()
-        val lyricsAlpha by animateFloatAsState(
-            targetValue = if (lyricsContentReady) 1f else 0f,
-            animationSpec = tween(durationMillis = 350),
-            label = "lyricsAlpha"
-        )
+        LaunchedEffect(showLyrics, lyricsContentReady, isInitialLayout, simplifiedMotion) {
+            if (showLyrics && lyricsContentReady && !isInitialLayout && entrance.value < 1f) {
+                entranceAnchor = activeListIndex
+                if (simplifiedMotion) entrance.snapTo(1f)
+                else entrance.animateTo(1f, tween(LYRICS_ENTRANCE_DURATION_MS, easing = LinearEasing))
+            }
+        }
         // Fade masks collapse smoothly once the lyrics have finished so the resting text
         // stays crisp instead of dissolving into the background.
         val baseTopFade = if (showPills && pillsVisible && !isFullScreen) 200.dp else 80.dp
         val fadeTop by animateDpAsState(
             targetValue = if (lyricsEnded) 1.dp else baseTopFade,
-            animationSpec = tween(END_SETTLE_DURATION_MS),
+            animationSpec = if (simplifiedMotion) snap() else tween(END_SETTLE_DURATION_MS),
             label = "lyricsFadeTop",
         )
         val fadeBottom by animateDpAsState(
             targetValue = if (lyricsEnded) 1.dp else 40.dp,
-            animationSpec = tween(END_SETTLE_DURATION_MS),
+            animationSpec = if (simplifiedMotion) snap() else tween(END_SETTLE_DURATION_MS),
             label = "lyricsFadeBottom",
         )
 
         if (lyricsContentReady) {
-            Box(modifier = Modifier.fillMaxSize().alpha(lyricsAlpha)) {
-            Box(
+            val layoutMorphing = morphing()
+            val entranceLift = maxHeightPx * 0.50f
+            Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
+            Layout(
                 modifier = Modifier
                     .fillMaxSize()
                     .fadingEdge(top = fadeTop, bottom = fadeBottom)
                     .clipToBounds()
                     .trackLyricsTouch(scrollPause)
-                    .nestedScroll(remember {
-                        object : NestedScrollConnection {
-                            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                                if (source == NestedScrollSource.UserInput && consumed.y != 0f) {
+                    .pointerInput(mediaMetadata?.id, isSynced) {
+                        var dragging = false
+                        detectVerticalDragGestures(
+                            onDragStart = {
+                                dragging = !isInitialLayout
+                                if (dragging) {
+                                    pendingLineSeek = null
+                                    flingJob?.cancel()
+                                    velocityTracker.resetTracking()
                                     isAutoScrollEnabled = false
                                     scrollPause.manualScroll()
                                 }
-                                return super.onPostScroll(consumed, available, source)
-                            }
-                            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                                return super.onPostFling(consumed, available)
-                            }
-                        }
-                    })
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                if (isInitialLayout) continue
-                                flingJob?.cancel()
-                                velocityTracker.resetTracking()
-                                isAutoScrollEnabled = false
-                                velocityTracker.addPosition(down.uptimeMillis, down.position)
-                                verticalDrag(down.id) { change ->
-                                    val dy = change.positionChange().y
+                            },
+                            onVerticalDrag = { change, dy ->
+                                if (dragging) {
                                     if (dy < -8f) pillsVisible = false
                                     else if (dy > 8f) pillsVisible = true
-                                    userManualOffset = (userManualOffset + dy).coerceIn(safeMinOffset, safeMaxOffset)
+                                    userManualOffset = (userManualOffset + dy).coerceIn(dragBounds)
                                     velocityTracker.addPosition(change.uptimeMillis, change.position)
-                                    change.consume()
                                 }
-                                val velocity = velocityTracker.calculateVelocity().y
-                                flingJob = scope.launch {
-                                    AnimationState(initialValue = userManualOffset, initialVelocity = velocity).animateDecay(decayAnimSpec) {
-                                        val clamped = value.coerceIn(safeMinOffset, safeMaxOffset)
-                                        userManualOffset = clamped
-                                        if (value != clamped) cancelAnimation()
+                            },
+                            onDragEnd = {
+                                if (dragging) {
+                                    val velocity = velocityTracker.calculateVelocity().y
+                                    flingJob = scope.launch {
+                                        AnimationState(initialValue = userManualOffset, initialVelocity = velocity)
+                                            .animateDecay(decayAnimSpec) {
+                                                val clamped = value.coerceIn(dragBounds)
+                                                userManualOffset = clamped
+                                                if (value != clamped) cancelAnimation()
+                                            }
                                     }
                                 }
-                            }
-                        }
-                    }
-            ) {
-                val lyricsOffsetVal = currentSong?.song?.effectiveLyricsOffset ?: LYRICS_OFFSET_BIAS_MS
-                val currentEffectivePosition = currentPositionState + lyricsOffsetVal
+                                dragging = false
+                            },
+                            onDragCancel = { dragging = false },
+                        )
+                    },
+                content = {
+                val lyricsOffsetVal = lyricsOffset
 
                 mergedLyricsList.forEachIndexed { listIndex, listItem ->
-                    key(listItem) {
-                        val distance = abs(listIndex - activeListIndex)
+                    if (listIndex in visibleLyricsItems) key(listItem) {
+                        val distance = listIndex - activeListIndex
                         val compactOpacity by animateFloatAsState(
                             targetValue = if (!singleLineOnly || !isSynced ||
                                 listIndex == activeListIndex || isSelectionModeActive) 1f else 0f,
-                            animationSpec = tween(350),
+                            animationSpec = if (simplifiedMotion) snap() else tween(350),
                             label = "compactLyricOpacity_$listIndex",
                         )
                         val targetOffset = anchorY + positions.getOrDefault(listIndex, (listIndex - activeListIndex) * lineHeightPx)
-                        val frozenOffset = remember { mutableFloatStateOf(targetOffset) }
-                        LaunchedEffect(isAutoScrollEnabled, targetOffset, isInitialLayout) {
-                            if (isAutoScrollEnabled || isInitialLayout) frozenOffset.floatValue = targetOffset
+                        val animatedOffset by key(offsetAnimationRevision) {
+                            animateFloatAsState(
+                                targetValue = targetOffset,
+                                animationSpec = if (simplifiedMotion || isInitialLayout || layoutMorphing) snap()
+                                else tween(
+                                    durationMillis = if (isFullScreen) 520 else 570,
+                                    delayMillis = if (isFullScreen) (distance * 42).coerceIn(0, 250)
+                                        else (abs(distance) * 18).coerceAtMost(140),
+                                    easing = FastOutSlowInEasing,
+                                ),
+                                label = "lyricStaggeredOffset_$listIndex"
+                            )
                         }
-                        val animatedOffset by animateFloatAsState(
-                            targetValue = if (isAutoScrollEnabled) targetOffset else frozenOffset.floatValue,
-                            animationSpec = if (isInitialLayout || !isAutoScrollEnabled ||
-                                // First positioning of a freshly opened lyrics panel must
-                                // land on the current line instantly, without the staggered
-                                // "catch-up" sweep.
-                                (lastAssignedScrollTarget == -1 && scrollTargetIndex != -1) ||
-                                // While the container morphs (panel↔fullscreen) offsets
-                                // must track the layout EXACTLY every frame: snapping is
-                                // what keeps lines from ever overlapping during reflow.
-                                morphing()
-                            ) snap()
-                            else tween(750, (distance * LYRICS_STAGGER_DELAY_PER_DISTANCE).coerceAtMost(LYRICS_STAGGER_DELAY_MAX_MS), FastOutSlowInEasing),
-                            label = "lyricStaggeredOffset_$listIndex"
-                        )
                         val lineOpacity = if (compactPresentation && isSynced &&
                             listIndex != activeListIndex && !isSelectionModeActive) fullness() else compactOpacity
                         Box(
-                            modifier = Modifier.fillMaxWidth().layout { m, c ->
-                                val p = m.measure(c.copy(maxHeight = Constraints.Infinity))
-                                layout(p.width, 0) { p.place(0, 0) }
-                            }.offset { IntOffset(0, (animatedOffset + userManualOffset + endSettleOffset.value).roundToInt()) }
-                                .graphicsLayer { alpha = lineOpacity }
+                            modifier = Modifier.fillMaxWidth().layoutId(listIndex)
+                                .graphicsLayer {
+                                    val delay = ((listIndex - entranceAnchor).coerceIn(0, 5)) * 0.045f
+                                    val progress = if (!showLyrics || (simplifiedMotion && !isInitialLayout)) 1f
+                                        else ((entrance.value - delay) / (1f - delay)).coerceIn(0f, 1f)
+                                    val eased = FastOutSlowInEasing.transform(progress)
+                                    alpha = lineOpacity * eased
+                                    val lineOffset = if (layoutMorphing) targetOffset else animatedOffset
+                                    translationY = lineOffset + userManualOffset + endSettleOffset.value +
+                                        entranceLift * (1f - eased)
+                                }
                         ) {
                             when (listItem) {
                                 is LyricsListItem.Indicator -> {
@@ -1265,14 +1191,18 @@ fun ExperimentalLyrics(
                                     val index = listItem.index
                                     val item = listItem.entry
                                     val isActiveLine = activeLineIndices.contains(index)
-                                    val pairedMainLineIndex = if (item.isBackground) {
-                                        (index - 1 downTo 0).firstOrNull { lines.getOrNull(it)?.isBackground == false } ?: -1
-                                    } else -1
-                                    val isInGapWithMain = if (item.isBackground && pairedMainLineIndex != -1) {
-                                        val pairedMainLine = lines[pairedMainLineIndex]
-                                        currentEffectivePosition > pairedMainLine.time && currentEffectivePosition < item.time
+                                    val pairedMainLineIndex = backingVocalOwners.getOrElse(index) { -1 }
+                                    val isInGapWithMain = if (pairedMainLineIndex >= 0) {
+                                        val mainTime = lines[pairedMainLineIndex].time
+                                        val inGap by remember(mainTime, item.time, readPlaybackPosition) {
+                                            derivedStateOf { readPlaybackPosition() in mainTime until item.time }
+                                        }
+                                        inGap
                                     } else false
-                                    val bgVisible = item.isBackground && (activeLineIndices.contains(pairedMainLineIndex) || activeLineIndices.contains(index) || isInGapWithMain)
+                                    val bgVisible = item.isBackground && (
+                                        !isSynced || !isAutoScrollEnabled || isActiveLine ||
+                                            pairedMainLineIndex in activeLineIndices || isInGapWithMain
+                                        )
                                     LyricsLine(
                                         index = index,
                                         item = item,
@@ -1281,14 +1211,12 @@ fun ExperimentalLyrics(
                                         bgVisible = bgVisible,
                                         isSelected = selectedIndices.contains(index),
                                         isSelectionModeActive = isSelectionModeActive,
-                                        currentPositionState = currentPositionState,
-                                        lyricsOffset = currentSong?.song?.effectiveLyricsOffset ?: LYRICS_OFFSET_BIAS_MS,
-                                        playerConnection = playerConnection,
+                                        playbackPosition = readPlaybackPosition,
                                         // Font follows the panel↔fullscreen morph: the
                                         // container is the frame itself, so text always
                                         // lives inside it — no cross-surface math.
-                                        lyricsTextSize = 32.4f * textScale * (0.7f + 0.3f * fullness()),
-                                        lyricsLineSpacing = 1.05f,
+                                        lyricsTextSize = 34f * textScale * (0.85f + 0.15f * visualFullness),
+                                        lyricsLineSpacing = 1.12f,
                                         expressiveAccent = expressiveAccent,
                                         lyricsTextPosition = lyricsTextPosition,
                                         respectAgentPositioning = respectAgentPositioning,
@@ -1298,6 +1226,11 @@ fun ExperimentalLyrics(
                                         enabledLanguages = enabledLanguages,
                                         romanizeLyrics = (currentSong?.romanizeLyrics ?: true) && romanizeEnabled,
                                         lyricsBlurEnabled = true,
+                                        inactiveLyricsAlphaMultiplier = if (pillsController != null) 1.2f else 1f,
+                                        simplifiedMotion = simplifiedMotion,
+                                        providerText = if (isLyricsProviderShown && index == lastMainIndex) {
+                                            stringResource(R.string.lyrics_from_provider, lyricsEntity?.provider.orEmpty())
+                                        } else null,
                                         onSizeChanged = { itemHeights[listIndex] = it },
                                         onClick = {
                                             if (isSelectionModeActive) {
@@ -1309,19 +1242,18 @@ fun ExperimentalLyrics(
                                                 } else {
                                                     showMaxSelectionToast = true
                                                 }
-                                            } else if (changeLyrics && !isGuest) {
-                                                if (item.time < playerConnection.player.duration - 30000L) {
-                                                    playerConnection.seekTo(item.time - (currentSong?.song?.effectiveLyricsOffset ?: LYRICS_OFFSET_BIAS_MS).coerceAtLeast(0))
-                                                    scrollTargetIndex = index
-                                                    deferredCurrentLineIndex = index
-                                                    isAutoScrollEnabled = true
-                                                    userManualOffset = 0f
-                                                } else {
-                                                    scrollTargetIndex = index
-                                                    deferredCurrentLineIndex = index
-                                                    isAutoScrollEnabled = true
-                                                    userManualOffset = 0f
-                                                }
+                                            } else if (isSynced && changeLyrics && !isGuest) {
+                                                val seekPosition = (item.time - lyricsOffsetVal).coerceAtLeast(0L)
+                                                val manualAnchorOffset = if (isAutoScrollEnabled) null
+                                                    else userManualOffset + positions.getOrDefault(listIndex, 0f)
+                                                pendingLineSeek = LyricsLineSeek(
+                                                    seekPosition,
+                                                    SystemClock.elapsedRealtime(),
+                                                    index,
+                                                    manualAnchorOffset,
+                                                )
+                                                flingJob?.cancel()
+                                                playerConnection.seekTo(seekPosition)
                                             }
                                         },
                                         onLongClick = {
@@ -1337,32 +1269,32 @@ fun ExperimentalLyrics(
                     }
                 }
 
-                if (isLyricsProviderShown && mergedLyricsList.isNotEmpty()) {
-                    val lastIdx = mergedLyricsList.size - 1
-                    val lastItemHeight = itemHeights[lastIdx]?.toFloat() ?: lineHeightPx
-                    val lastItemPos = positions.getOrDefault(lastIdx, (lastIdx - activeListIndex) * lineHeightPx)
-                    val targetProviderBase = anchorY + lastItemPos + lastItemHeight + with(density) { 16.dp.toPx() }
-                    val frozenProviderBase = remember { mutableFloatStateOf(targetProviderBase) }
-                    LaunchedEffect(isAutoScrollEnabled, targetProviderBase, isInitialLayout) {
-                        if (isAutoScrollEnabled || isInitialLayout) frozenProviderBase.floatValue = targetProviderBase
+                },
+            ) { measurables, constraints ->
+                val rowConstraints = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+                val rows = measurables.map { (it.layoutId as Int) to it.measure(rowConstraints) }
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    if (pillsController == null || activeListIndex < 0) {
+                        rows.forEach { (_, row) -> row.placeRelative(0, 0) }
+                    } else {
+                        // The scroll targets use cached heights. Correct for rows that rewrapped
+                        // in this measure pass before drawing any of them at the new size.
+                        var correction = 0f
+                        for ((index, row) in rows.asReversed()) {
+                            if (index >= activeListIndex) continue
+                            val fallback = if (mergedLyricsList[index] is LyricsListItem.Indicator) indicatorHeightPx else lineHeightPx
+                            correction -= row.height - (measuredHeights[index]?.toFloat() ?: fallback)
+                            row.placeRelative(0, correction.roundToInt())
+                        }
+                        correction = 0f
+                        for ((index, row) in rows) {
+                            if (index < activeListIndex) continue
+                            row.placeRelative(0, correction.roundToInt())
+                            val fallback = if (mergedLyricsList[index] is LyricsListItem.Indicator) indicatorHeightPx else lineHeightPx
+                            correction += row.height - (measuredHeights[index]?.toFloat() ?: fallback)
+                        }
                     }
-                    val animatedProviderBase by animateFloatAsState(
-                        targetValue = if (isAutoScrollEnabled) targetProviderBase else frozenProviderBase.floatValue,
-                        animationSpec = if (isInitialLayout || !isAutoScrollEnabled || morphing()) snap()
-                        else tween(750, 0, FastOutSlowInEasing),
-                        label = "lyricsProviderOffset"
-                    )
-                    Text(
-                        text = stringResource(R.string.lyrics_from_provider, lyricsEntity.provider),
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                             .offset { IntOffset(0, (animatedProviderBase + userManualOffset + endSettleOffset.value).roundToInt()) }
-                            .padding(horizontal = 32.dp, vertical = 4.dp)
-                    )
                 }
-
             }
             }
         } else if (lyricsVisible) {
@@ -1431,13 +1363,13 @@ fun ExperimentalLyrics(
         }
 
         if (showProgressDialog) {
-            IrideFolioDialog(onDismissRequest = {}) {
+            IrideFolioDialog(onDismissRequest = {}, backGestureEnabled = false) {
                 Card(
                     shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Box(Modifier.padding(32.dp)) {
-                        Text("Generating image..." + "\n" + "Please wait")
+                        Text(stringResource(R.string.generating_image_please_wait))
                     }
                 }
             }
@@ -1503,9 +1435,9 @@ fun ExperimentalLyrics(
                                 type = "image/png"
                                 putExtra(Intent.EXTRA_STREAM, uri)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }, "Share lyrics"))
+                            }, context.getString(R.string.share_lyrics)))
                         } catch (e: Exception) {
-                            Toast.makeText(context, "Failed to create image: ${e.message}", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.failed_to_create_image, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
                         } finally {
                             showProgressDialog = false
                         }
@@ -1522,7 +1454,7 @@ fun ExperimentalLyrics(
                             clipboard.setPrimaryClip(ClipData.newUri(context.contentResolver, "Lyrics image", uri))
                             Toast.makeText(context, context.getString(R.string.copied), Toast.LENGTH_SHORT).show()
                         } catch (e: Exception) {
-                            Toast.makeText(context, "Failed to create image: ${e.message}", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.failed_to_create_image, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
                         } finally {
                             showProgressDialog = false
                         }

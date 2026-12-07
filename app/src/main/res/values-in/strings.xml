@@ -1,13 +1,13 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home">Beranda</string>
-    <string name="new_home">Home</string>
-    <string name="old_home">Old Home</string>
+    <string name="new_home">Beranda</string>
+    <string name="old_home">Beranda lama</string>
     <string name="songs">Lagu</string>
     <string name="artists">Artis</string>
     <string name="albums">Album</string>
     <string name="playlists">Playlist</string>
-    <string name="mixes">Mixes</string>
+    <string name="mixes">Mix</string>
     <plurals name="n_selected">
         <item quantity="other">%d dipilih</item>
     </plurals>
@@ -29,7 +29,7 @@
     <string name="search_yt_music">Cari di YouTube Music…</string>
     <string name="search_library">Cari di pustaka…</string>
     <string name="filter_library">Pustaka</string>
-    <string name="filter_liked">Starred</string>
+    <string name="filter_liked">Lagu yang disukai</string>
     <string name="filter_downloaded">Diunduh</string>
     <string name="filter_all">Semua</string>
     <string name="filter_songs">Lagu</string>
@@ -42,7 +42,7 @@
     <string name="filter_bookmarked">Ditandai</string>
     <string name="no_results_found">Tidak ada hasil yang ditemukan</string>
     <string name="from_your_library">Dari pustaka Anda</string>
-    <string name="liked_songs">Starred</string>
+    <string name="liked_songs">Lagu yang disukai</string>
     <string name="downloaded_songs">Lagu yang diunduh</string>
     <string name="playlist_is_empty">Playlist kosong</string>
     <string name="retry">Coba lagi</string>
@@ -68,7 +68,7 @@
     <string name="share">Bagikan</string>
     <string name="delete">Hapus</string>
     <string name="remove_from_history">Hapus dari riwayat</string>
-    <string name="search_online">Cari online</string>
+    <string name="search_online">Cari daring</string>
     <string name="action_sync">Sinkronkan</string>
     <string name="advanced">Lanjutan</string>
     <string name="sort_by_create_date">Tanggal ditambahkan</string>
@@ -140,8 +140,8 @@
     <string name="error_no_internet">Tidak ada koneksi jaringan</string>
     <string name="error_timeout">Waktu habis</string>
     <string name="error_unknown">Terjadi kesalahan yang tidak diketahui</string>
-    <string name="action_like">Star</string>
-    <string name="action_remove_like">Remove star</string>
+    <string name="action_like">Sukai</string>
+    <string name="action_remove_like">Hapus dari lagu yang disukai</string>
     <string name="action_shuffle_on">Acak aktif</string>
     <string name="action_shuffle_off">Acak nonaktif</string>
     <string name="repeat_mode_off">Mode ulangi nonaktif</string>
@@ -165,7 +165,7 @@
     <string name="center">Tengah</string>
     <string name="right">Kanan</string>
     <string name="content">Konten</string>
-    <string name="login">Login</string>
+    <string name="login">Masuk</string>
     <string name="content_language">Bahasa konten bawaan</string>
     <string name="content_country">Negara konten bawaan</string>
     <string name="system_default">Bawaan sistem</string>
@@ -205,7 +205,7 @@
     <string name="backup_restore">Pencadangan dan Pemulihan</string>
     <string name="action_backup">Cadangkan</string>
     <string name="action_restore">Pulihkan</string>
-    <string name="imported_playlist">Playlist diimpor</string>
+    <string name="imported_playlist">Playlist yang diimpor</string>
     <string name="backup_create_success">Cadangan berhasil dibuat</string>
     <string name="backup_create_failed">Gagal membuat cadangan</string>
     <string name="restore_failed">Gagal memulihkan cadangan</string>
@@ -245,8 +245,8 @@
     <string name="duplicates_description_single">Lagu tersebut sudah ada di dalam playlist Anda</string>
     <string name="duplicates_description_multiple">%d lagu sudah ada di dalam playlist Anda</string>
     <string name="theme">Tema</string>
-    <string name="action_like_all">Star all</string>
-    <string name="action_remove_like_all">Remove all stars</string>
+    <string name="action_like_all">Sukai semua</string>
+    <string name="action_remove_like_all">Hapus semua dari lagu yang disukai</string>
     <string name="player_text_alignment">Perataan teks pemutar</string>
     <string name="player_slider_style">Gaya slider pemutar</string>
     <string name="player">Pemutar</string>
@@ -256,21 +256,21 @@
     <string name="small">Kecil</string>
     <string name="big">Besar</string>
     <string name="auto_load_more">Memuat lebih banyak lagu secara otomatis</string>
-    <string name="not_logged_in">Belum login</string>
+    <string name="not_logged_in">Belum masuk</string>
     <string name="auto_load_more_desc">Otomatis menambahkan lebih banyak lagu ketika akhir antrean tercapai, jika memungkinkan</string>
     <string name="auto_skip_next_on_error_desc">Memastikan pengalaman pemutaran Anda yang mulus</string>
     <string name="stop_music_on_task_clear">Hentikan musik saat menghapus tugas</string>
     <string name="listen_history">Riwayat mendengarkan</string>
     <string name="search_history">Riwayat pencarian</string>
     <string name="disable_screenshot">Nonaktifkan tangkapan layar</string>
-    <string name="disable_screenshot_desc">Saat opsi ini aktif, tangkapan layar dan tampilan aplikasi pada daftar Aplikasi Terkini akan dinonaktifkan.</string>
+    <string name="disable_screenshot_desc">Jika opsi ini aktif, tangkapan layar dan tampilan aplikasi di daftar Aplikasi terkini dinonaktifkan.</string>
     <string name="enable_lrclib">Aktifkan penyedia lirik LrcLib</string>
     <string name="discord_integration">Integrasi Discord</string>
-    <string name="discord_information">Metrolist menggunakan library KizzyRPC untuk mengatur status akun Discord Anda. Hal ini melibatkan penggunaan koneksi Discord Gateway, yang dapat dianggap sebagai pelanggaran TOS Discord. Namun, tidak ada kasus yang diketahui tentang akun pengguna yang ditangguhkan karena alasan ini. Gunakan dengan risiko Anda sendiri.\n\nMetrolist hanya akan mengekstrak token Anda, dan semua data lainnya disimpan secara lokal.</string>
+    <string name="discord_information">StarSound menggunakan pustaka KizzyRPC untuk mengatur status akun Discord Anda. Ini menggunakan koneksi Discord Gateway dan dapat dianggap melanggar ketentuan layanan Discord. Namun, belum ada laporan akun pengguna ditangguhkan karena alasan ini. Gunakan dengan risiko sendiri.\n\nIride hanya mengambil token Anda; data lainnya disimpan secara lokal.</string>
     <string name="dismiss">Tutup</string>
     <string name="preview">Pratinjau</string>
     <string name="enable_discord_rpc">Aktifkan Rich Presence</string>
     <string name="use_login_for_browse">Login untuk menjelajahi konten</string>
-    <string name="use_login_for_browse_desc">Ini dapat memengaruhi konten yang Anda lihat dan misalnya menampilkan album khusus premium jika Anda login dengan akun Premium</string>
+    <string name="use_login_for_browse_desc">Konten yang ditampilkan dapat berubah. Misalnya, album khusus Premium akan terlihat jika Anda masuk dengan akun Premium.</string>
     <string name="action_login">Masuk</string>
 </resources>

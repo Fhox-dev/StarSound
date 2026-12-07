@@ -5,6 +5,8 @@
 
 package com.metrolist.music.viewmodels
 
+import com.metrolist.innertube.OfflineNetwork
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.metrolist.music.db.MusicDatabase
@@ -57,8 +59,8 @@ class LyricsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            networkConnectivity.networkChanged.debounce(1_000L).collect {
-                if (networkConnectivity.networkStatus.value &&
+            networkConnectivity.networkChanged.debounce(500L).collect {
+                if (!OfflineNetwork.enabled.value && networkConnectivity.networkStatus.value &&
                     lyricsSearchStatus.value != LyricsSearchStatus.FoundWord
                 ) {
                     retryLyrics?.invoke()
@@ -343,13 +345,7 @@ class LyricsViewModel @Inject constructor(
             }
             if (showIntervalIndicator && i < lines.size - 1) {
                 val nextStart = lines[i + 1].time
-                val currentEnd = if (!entry.words.isNullOrEmpty()) {
-                    (entry.words.last().endTime * 1000).toLong()
-                } else if (entry.text.isBlank()) {
-                    entry.time
-                } else {
-                    null
-                }
+                val currentEnd = entry.sungEndMs ?: entry.time.takeIf { entry.text.isBlank() }
 
                 if (currentEnd != null && currentEnd < nextStart) {
                     val gap = nextStart - currentEnd

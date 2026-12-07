@@ -5,7 +5,6 @@
 
 package com.metrolist.music.ui.component
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
@@ -44,9 +43,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -57,7 +59,9 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
@@ -102,14 +106,42 @@ fun BottomSheet(
     collapsedFadeStart: Float = 0f,
     collapsedFadeEnd: Float = if (backgroundFollowsContent) 0.25f else 0.15f,
     collapsedAlpha: (() -> Float)? = null,
+    backgroundRevealStart: Float = 0f,
+    backgroundRevealEnd: Float = 0.25f,
+    fullscreen: Boolean = false,
+    dockNavigationClearance: Dp? = null,
+    minimalPlayer: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val gestureLock = remember { mutableStateOf(false) }
+    val backGesture = rememberIrideFolioBackGestureState()
+    IrideFolioBackGestureHandler(
+        state = backGesture,
+        enabled = !fullscreen && !state.isCollapsed && !state.isDismissed,
+        onBack = state::collapseSoft,
+    )
     val cornerRadius = when {
         !selfPositions -> 0.dp
+        dockNavigationClearance != null || minimalPlayer -> iridePlayerPanelCornerRadius(state.progress)
         expandedTopInset > 0.dp -> 16.dp + 16.dp * state.progress.coerceIn(0f, 1f)
         !state.isExpanded -> 16.dp
         else -> 0.dp
+    }
+    val sheetHeight = state.value
+    val visibleHeight = dockNavigationClearance?.let { (sheetHeight - it).coerceAtLeast(0.dp) }
+    val sheetShape = remember(cornerRadius, visibleHeight) {
+        val topShape = FolioShape(topStart = cornerRadius, topEnd = cornerRadius)
+        if (visibleHeight == null) topShape else object : Shape {
+            override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+                // Clip drawing and hit testing at the moving divider while measuring the full player.
+                val height = with(density) { visibleHeight.toPx().coerceAtMost(size.height) }
+                return topShape.createOutline(
+                    size.copy(height = height),
+                    layoutDirection,
+                    density,
+                )
+            }
+        }
     }
     if (!backgroundFollowsContent) {
         Box(
@@ -128,25 +160,33 @@ fun BottomSheet(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (expandedTopInset > 0.dp) Modifier.height(state.expandedBound) else Modifier.fillMaxSize())
+            .then(if (expandedTopInset > 0.dp && !fullscreen) Modifier.height(state.expandedBound) else Modifier.fillMaxSize())
             // Use graphicsLayer for offset to ensure hardware acceleration and 120Hz support
             .graphicsLayer {
-                if (selfPositions) {
-                    translationY = (expandedTopInset + state.expandedBound - state.value)
+                if (selfPositions && !fullscreen) {
+                    translationY = (expandedTopInset + state.expandedBound - sheetHeight)
                         .toPx()
                         .coerceAtLeast(0f)
                 }
             }
-            .pointerInput(state, isExpandable, backgroundFollowsContent, expandedTopInset) {
-                if (!isExpandable) return@pointerInput
+            .irideFolioBackMotion(backGesture)
+            .graphicsLayer {
+                if (selfPositions) {
+                    shape = sheetShape
+                    clip = !fullscreen
+                }
+            }
+            .pointerInput(state, isExpandable, backgroundFollowsContent, expandedTopInset, fullscreen) {
+                if (!isExpandable || fullscreen) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     // The sheet is translated inside this full-screen layer. Convert the down
                     // point back to window coordinates so the guard stays aligned with the
                     // system navigation handle while the sheet is collapsed.
                     val densityScale = density
+                    val height = state.value
                     val screenStartY =
-                        (down.position.y + (expandedTopInset + state.expandedBound - state.value).toPx()) / densityScale
+                        (down.position.y + (expandedTopInset + state.expandedBound - height).toPx()) / densityScale
                     val curtainGestures = backgroundFollowsContent && expandedTopInset > 0.dp
                     val sideDragSlop = if (backgroundFollowsContent && state.isCollapsed) {
                         viewConfiguration.touchSlop
@@ -200,12 +240,6 @@ fun BottomSheet(
                     }
                 }
             }
-            .graphicsLayer {
-                if (selfPositions) {
-                    shape = FolioShape(topStart = cornerRadius, topEnd = cornerRadius)
-                    clip = true
-                }
-            }
             .then(if (topEdgeColor.alpha > 0f) Modifier.drawWithCache {
                 val strokeWidth = 1.dp.toPx()
                 val inset = strokeWidth / 2f
@@ -243,14 +277,14 @@ fun BottomSheet(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = (state.progress / 0.25f).coerceIn(0f, 1f) },
+                    .graphicsLayer {
+                        alpha = ((state.progress - backgroundRevealStart) /
+                            (backgroundRevealEnd - backgroundRevealStart).coerceAtLeast(0.01f))
+                            .coerceIn(0f, 1f)
+                    },
                 content = background,
             )
         }
-        if (!state.isCollapsed && !state.isDismissed) {
-            BackHandler(onBack = state::collapseSoft)
-        }
-
         // main content
         if (!state.isCollapsed) {
             BoxWithConstraints(

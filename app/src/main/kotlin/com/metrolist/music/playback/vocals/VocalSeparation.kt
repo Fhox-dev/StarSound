@@ -1,5 +1,7 @@
 package com.metrolist.music.playback.vocals
 
+import com.metrolist.innertube.respectOfflineMode
+
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -54,7 +56,7 @@ data class VocalSeparationState(
 internal class VocalSeparation(private val context: Context) {
     private val models = File(context.filesDir, "vocal-models/spleeter-fp16-v1")
     private val mutex = Mutex()
-    private val client = OkHttpClient.Builder().connectTimeout(30, TimeUnit.SECONDS)
+    private val client = OkHttpClient.Builder().respectOfflineMode().connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS).build()
 
     private data class PendingWindow(

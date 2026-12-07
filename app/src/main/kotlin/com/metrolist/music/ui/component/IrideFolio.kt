@@ -1,6 +1,5 @@
 package com.metrolist.music.ui.component
 
-import androidx.compose.foundation.shape.CircleShape
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Animatable
@@ -14,6 +13,7 @@ import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -26,9 +26,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -53,6 +54,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.Density
@@ -60,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.music.R
 import com.metrolist.music.ui.theme.strokeCard
+import com.metrolist.music.ui.theme.strokeHairline
 import com.metrolist.music.ui.utils.rememberReducedMotion
 
 /**
@@ -173,7 +176,7 @@ import com.metrolist.music.ui.utils.rememberReducedMotion
  * Ogni sezione Folio, inclusi menu, coda e cronologia del player, usa irideFolioGestures:
  * inerzia nativa, resistenza progressiva ai bordi e ritorno elastico, senza stretch Android.
  * Il fullscreen si richiama accanto alla stella; nella coda lo stesso slot passa alla cronologia.
- * IrideMp3DisplayHost sposta la composizione dell'intero display, incluso il footer, tra le finestre.
+ * IrideMp3DisplayHost ridimensiona il display e il footer nella finestra del player.
  * Nessun secondo pannello sostituisce l'originale: geometria, inset, raggi e trasporto dipendono
  * dallo stesso avanzamento reversibile. IrideFolioPlayerPanel allarga il footer fino ai bordi;
  * il minutaggio resta sopra la barra, titolo e autore restano sotto. Fullscreen resta a destra;
@@ -192,31 +195,24 @@ import com.metrolist.music.ui.utils.rememberReducedMotion
  * corrispondenze reali, anche nessuna, e ne anticipa la riproduzione senza eliminare gli altri
  * brani. ALL ripristina l'ordine manuale. Solo la cronologia mostra IridePageTitle.
  *
- * CONTROLLI DELLE COLLEZIONI
+ * SUPERFICI E AZIONI
  *
- * Artisti, album e playlist (incluse automatiche e Top) usano
- * IrideFolioCollectionControlPanel. Le pagine forniscono solo azioni, icone e stato;
- * capsula, cerchi, dimensioni e colori dipendono dai valori Collection qui sotto.
- * IridePlaylistControlPanel traduce shuffle e download nello stesso pannello.
- * La ricerca delle playlist usa IrideFolioCollectionSearchBox, senza bordo e con
- * il raggio CollectionSearchCornerRadius. Non aggiungere copie grafiche nelle pagine.
+ * Il menu di Libreria > Album definisce il vetro Folio, il raggio di 18 dp e il bordo da 1 dp.
+ * Menu, controlli flottanti, ultima uscita e finestre usano la stessa cornice sottile.
+ * Le impostazioni usano una cornice per gruppo, con divisori tra le righe.
+ * Copertine e avatar mantengono il filetto sottile di Libreria.
  *
- * CLASSIFICHE
+ * I comandi di riproduzione delle collezioni usano la capsula di alpha33, con
+ * Play/Pausa pieno e azioni complementari circolari con bordo.
+ * Le azioni terziarie usano testo o icone di direzione.
+ * I filtri esprimono la selezione con un riempimento più forte e lo stato accessibile.
  *
- * IrideFolioRankedSongRow riserva un margine esterno al numero della posizione.
- * Solo il numero usa questa eccezione: copertina, titolo e menu restano nel renderer
- * dei brani condiviso. Le pagine passano posizione e contenuto, senza copie dello stile.
- * Le intestazioni generate usano i valori GeneratedPlaylist qui sotto.
- *
- * BOTTONI E POPUP
- *
- * IrideFolioPrimaryButton e IrideFolioSecondaryButton possiedono lo stile delle azioni
- * piene e con solo bordo. Anche i controlli circolari delle collezioni passano dallo
- * stesso renderer di superficie in IrideFolioButtons: forma, colori, pressione e stati
- * disabilitati non si ricreano nelle schermate. I valori Button qui sotto valgono per tutti.
- * IrideFolioDialog possiede finestra, superficie e tipografia dei popup IRIDE.
- * DefaultDialog, ListDialog e IrideFolioAlertDialog ne adattano soltanto il contenuto;
- * aggiornamenti, importazioni e configurazioni usano lo stesso contenitore e valori Dialog.
+ * Artisti, album e playlist condividono IrideFolioCollectionControlPanel. Play e pausa
+ * occupano un box da 64 dp, con le azioni adiacenti da 48 dp e il gruppo centrato.
+ * Campi di ricerca a fondo tenue e raggio fisso. La ricerca principale richiama
+ * il vetro e il bordo quando il contenuto scorre sotto i controlli.
+ * Le classifiche usano IrideFolioRankedSongRow per aggiungere il numero al renderer
+ * condiviso dei brani. IrideFolioDialog possiede superficie e tipografia dei popup.
  *
  * Il movimento elastico appartiene all'intera pagina (titolo, contenuto e pulsanti insieme). Vale a
  * entrambi i bordi anche con zero elementi o con contenuto più corto dello schermo. Non usare
@@ -258,9 +254,10 @@ import com.metrolist.music.ui.utils.rememberReducedMotion
  * lo scorrimento del titolo, ma il box dei pulsanti dipende sempre dalla posizione reale del
  * viewport. Usare IrideFolioWebView per inoltrare al frame i gesti rimasti ai bordi del documento.
  */
+/** First-version visibility switch for optional top-end indicators and overlays. */
+internal const val SHOW_FOLIO_TOP_END_EXTRAS = false
+
 object IrideFolio {
-    val SettingsCornerRadius = 20.dp
-    val SettingsBorderWidth = 1.dp
     val SettingsRowHorizontalPadding = 16.dp
     val SettingsRowVerticalPadding = 16.dp
     val SettingsTitleBottomSpacing = 8.dp
@@ -268,7 +265,14 @@ object IrideFolio {
 
     val ShelfPagerFooterHeight = 18.dp
     val ShelfMosaicGap = 4.05.dp
-    const val FadeDurationMillis = 440
+    val PlaylistBadgeMinSize = 18.dp
+    val PlaylistBadgeMaxSize = 24.dp
+    val PlaylistBadgeInset = 5.dp
+    val PlaylistBadgeShadowOffset = 1.dp
+    val PlaylistBadgeShadowBlur = 1.dp
+    const val PlaylistBadgeShadowAlpha = 0.28f
+    const val PlaylistBadgeWhiteAlpha = 0.88f
+    const val FadeDurationMillis = 700
     const val TopScrimOpacity = 1f
     val TopScrimFadeHeight = 12.dp
     val TopScrimCameraGap = 8.dp
@@ -333,9 +337,8 @@ object IrideFolio {
     const val BackgroundGrainOpacity = 0.065f
     const val LyricsGrainOpacity = 0.05f
     const val SurfaceGrainOpacity = 0.05f
-    const val ButtonGrainOpacity = 0.065f
     const val VideoThumbnailRatio = 16f / 9f
-    val VideoThumbnailHeight = 112.dp
+    val VideoThumbnailHeight = 148.dp
     val VideoThumbnailRadius = 12.dp
     val PlayerDisplayInset = 8.dp
     val PlayerViewportFooterGap = 12.dp
@@ -344,9 +347,8 @@ object IrideFolio {
     val PlayerTransportHeight = 48.dp
     val PlayerOverlayHeight = 80.dp
     val PlayerOverlayTopSpacing = 0.dp
-    val CompactButtonMinHeight = 28.dp
-    const val CompactChoiceSelectedOpacity = 0.08f
-    const val CompactChoiceSelectedBorderOpacity = 0.3f
+    val CompactButtonMinHeight = 32.dp
+    val CompactButtonShape = FolioShape(10.dp)
     val CompactButtonHorizontalPadding = 8.dp
     val PlayerActionSize = 40.dp
     val PlayerActionTouchTargetSize = 48.dp
@@ -364,6 +366,9 @@ object IrideFolio {
     val ShelfSelectorIconSize = 18.dp
     val ShelfSelectorMaxWidth = 150.dp
     val SongRowHorizontalPadding = 12.dp
+    val ListRowThumbnailPadding = 4.dp
+    val TrackArtworkInset = SongRowHorizontalPadding + ListRowThumbnailPadding
+    val CompactTrackArtworkInset = 14.dp
     val ReleaseSpotlightHeight = 176.dp
     val ReleaseSpotlightCoverSize = 72.dp
     val ReleaseSpotlightPadding = 14.dp
@@ -384,7 +389,6 @@ object IrideFolio {
     val GeneratedPlaylistArtworkSize = 240.dp
     val GeneratedPlaylistArtworkRadius = 12.dp
     const val GeneratedPlaylistArtworkSmoothing = 0.45f
-    const val GeneratedPlaylistBadgeSizeFraction = 0.65f
     val GeneratedPlaylistArtworkShadow = 24.dp
     val GeneratedPlaylistTopPadding = 12.dp
     val GeneratedPlaylistBottomPadding = 20.dp
@@ -403,6 +407,8 @@ object IrideFolio {
     val ControlsHeight = 48.dp
     val ControlsTouchTargetSize = 40.dp
     const val ControlsScale = 0.875f
+    // Shrink Material's default 24.dp menu glyph to 20.dp, matching collection stars.
+    const val ControlsMenuIconScale = 20f / 24f
     val ControlSurfaceSize = 44.dp
     val NavigationSurfaceHeight = 52.dp
     val NavigationHeight = NavigationSurfaceHeight + 8.dp
@@ -418,6 +424,7 @@ object IrideFolio {
     const val NavigationTurnDurationMillis = 680
     val NavigationMotionEasing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
     val ControlsTopSpacing = 4.dp
+    val PanelBorderWidth = 1.dp
     val ControlsCornerRadius = 18.dp
     val ControlsShape = FolioShape(ControlsCornerRadius)
     val ControlsDividerWidth = 1.dp
@@ -429,7 +436,7 @@ object IrideFolio {
     val MenuVerticalPadding = 8.dp
     val MenuItemHeight = 42.dp
     val MenuContentPadding = 2.dp
-    val MenuBorderWidth = 1.dp
+    val MenuBorderWidth = PanelBorderWidth
     val MenuScrollbarTopInset = ControlsCornerRadius
     val MenuScrollbarBottomInset = 8.dp
     val MenuContentShape = FolioShape(ControlsCornerRadius - MenuBorderWidth)
@@ -446,18 +453,24 @@ object IrideFolio {
     const val ScrollbarThumbOpacity = 0.65f
     const val FlingVelocityScale = 0.6f
     // Button and popup presentation belongs to Folio; callers supply only content and behavior.
-    val ButtonShape = CircleShape
-    val ButtonMinHeight = 40.dp
-    val ButtonHorizontalPadding = 20.dp
+    val ButtonShape = ControlsShape
+    val ButtonMinHeight = 48.dp
+    val ButtonHorizontalPadding = 12.dp
     val ButtonVerticalPadding = 10.dp
-    val ButtonBorderWidth = 1.dp
+    val ButtonBorderWidth = PanelBorderWidth
     const val ButtonBorderOpacity = 0.22f
     const val ButtonDisabledOpacity = 0.4f
     const val ButtonPressedScale = 0.92f
-    val DialogShape = FolioShape(16.dp)
+    const val PrimaryActionFillOpacity = 0.12f
+    val DialogShape = ControlsShape
+    val DialogMaxWidth = 440.dp
+    val ModalSheetShape = FolioShape(topStart = ControlsCornerRadius, topEnd = ControlsCornerRadius)
+    const val ModalSurfaceTintOpacity = 0.055f
+    val DialogBorderWidth = PanelBorderWidth
+    val BackGestureTravel = 50.dp
+    val BackGestureInfluenceDistance = 88.dp
     val DialogOuterPadding = 24.dp
     val DialogContentPadding = 24.dp
-    val DialogBorderWidth = 1.dp
     val DialogSectionSpacing = 16.dp
     val DialogActionSpacing = 8.dp
     val DialogActionsTopSpacing = 24.dp
@@ -470,9 +483,7 @@ object IrideFolio {
     val PlaylistDraftNameLineHeight = 29.sp
     val PlaylistPickerMaxHeight = 560.dp
     // Collection transport controls share one renderer across artists, albums and playlists.
-    val CollectionPanelShape = CircleShape
-    val CollectionPanelBorderWidth = 1.dp
-    val CollectionPanelHorizontalPadding = 12.dp
+    val CollectionButtonShape = CircleShape
     val CollectionPanelVerticalPadding = 8.dp
     val CollectionPanelButtonSpacing = 10.dp
     val CollectionActionTouchTargetSize = 48.dp
@@ -481,20 +492,34 @@ object IrideFolio {
     val CollectionPlaySize = 64.dp
     val CollectionPlayIconSize = 40.dp
     val CollectionPlayIconOffset = 1.5.dp
+    const val CollectionPressedScale = 0.96f
+    const val CollectionPlayPunchScale = 0.08f
     val CollectionPlayIcon = R.drawable.ic_iride_play_rounded
     val CollectionPauseIcon = R.drawable.ic_iride_pause_rounded
-    val CollectionSearchCornerRadius = 5.dp
-    const val CollectionPanelBorderOpacity = 0.14f
     const val RubberBandResistance = 0.55f
     const val RubberBandDamping = 1f
     const val RubberBandStiffness = Spring.StiffnessLow
 }
 
 internal val LocalIrideFolioScrimColor = staticCompositionLocalOf { Color.Black }
+private val LocalCompactFolioHeaderActions = staticCompositionLocalOf { false }
+private val LocalFolioControlsCompacted = staticCompositionLocalOf { false }
 
 /** Scale only header controls; page typography and popup rows keep their original density. */
 @Composable
-internal fun IrideFolioCompactControls(content: @Composable () -> Unit) {
+internal fun IrideFolioCompactControls(
+    normalizeHeaderActionIcons: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    if (LocalFolioControlsCompacted.current) {
+        CompositionLocalProvider(
+            LocalCompactFolioHeaderActions provides
+                (LocalCompactFolioHeaderActions.current || normalizeHeaderActionIcons),
+            content = content,
+        )
+        return
+    }
+
     val density = LocalDensity.current
     val viewConfiguration = LocalViewConfiguration.current
     val controlsDensity = remember(density) {
@@ -512,6 +537,8 @@ internal fun IrideFolioCompactControls(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalDensity provides controlsDensity,
         LocalViewConfiguration provides controlsViewConfiguration,
+        LocalCompactFolioHeaderActions provides normalizeHeaderActionIcons,
+        LocalFolioControlsCompacted provides true,
         content = content,
     )
 }
@@ -559,7 +586,7 @@ internal fun IrideFolioOverflowMenu(
     if (sections.none { it.isNotEmpty() }) return
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IrideFolioCompactControls {
+        IrideFolioCompactControls(normalizeHeaderActionIcons = true) {
             IrideFolioMenuButton(
                 expanded = expanded,
                 onClick = { expanded = true },
@@ -591,6 +618,7 @@ internal fun IrideFolioMenuButton(
 ) {
     val progress = rememberIrideFolioFade(if (expanded) 1f else 0f)
     val stroke = MaterialTheme.colorScheme.strokeCard
+    val compactControl = LocalCompactFolioHeaderActions.current
     Box(modifier, contentAlignment = Alignment.Center) {
         Box(
             Modifier.size(IrideFolio.ControlSurfaceSize)
@@ -602,7 +630,22 @@ internal fun IrideFolioMenuButton(
                 ),
         )
         CompositionLocalProvider(LocalRippleConfiguration provides null) {
-            IconButton(onClick = onClick, enabled = enabled, content = content)
+            IconButton(
+                onClick = onClick,
+                enabled = enabled,
+            ) {
+                Box(
+                    Modifier.graphicsLayer {
+                        if (compactControl) {
+                            scaleX = IrideFolio.ControlsMenuIconScale
+                            scaleY = IrideFolio.ControlsMenuIconScale
+                        }
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    content()
+                }
+            }
         }
     }
 }
@@ -623,18 +666,27 @@ private fun IrideFolioMenu(
 }
 
 @Composable
-internal fun Modifier.irideFolioMenuSurface(): Modifier {
+internal fun Modifier.irideFolioPanelBorder(shape: Shape, progress: Float = 1f): Modifier {
+    val stroke = MaterialTheme.colorScheme.strokeHairline
+    return border(IrideFolio.PanelBorderWidth, stroke.copy(alpha = stroke.alpha * progress), shape)
+}
+
+@Composable
+internal fun Modifier.irideFolioMenuSurface(
+    backdrop: FrostBackdrop? = LocalScreenFrostBackdrop.current,
+): Modifier {
     val menuInk = LocalArtworkContentColor.current ?: Color.White
     val artworkBackground = LocalArtworkBackgroundColor.current
     return frostedNavigationSurface(
-        LocalScreenFrostBackdrop.current,
+        backdrop,
         IrideFolio.frostedSurfaceColor(menuInk, artworkBackground),
         IrideFolio.ControlsShape,
         surfaceAlpha = IrideFolio.frostedSurfaceAlpha(menuInk, artworkBackground)
             ?: IrideFolio.FrostedSurfaceOpacity,
         observeBackdrop = true,
+        lowPerformanceSurface = artworkBackground ?: LocalFloatingPanelAppearance.current.backgroundColor,
     )
-        .border(IrideFolio.MenuBorderWidth, MaterialTheme.colorScheme.strokeCard, IrideFolio.ControlsShape)
+        .irideFolioPanelBorder(IrideFolio.ControlsShape)
         // Keep scrolling rows inside the border, including its rounded corners.
         .padding(IrideFolio.MenuBorderWidth)
         .clip(IrideFolio.MenuContentShape)
@@ -658,9 +710,11 @@ internal fun IrideFolioMenuItem(
     leadingIcon: (@Composable () -> Unit)? = null,
     selected: Boolean = false,
     enabled: Boolean = true,
+    destructive: Boolean = false,
+    itemHeight: Dp = IrideFolio.MenuItemHeight,
     onClick: () -> Unit,
 ) {
-    val menuInk = LocalArtworkContentColor.current ?: Color.White
+    val menuInk = if (destructive) MaterialTheme.colorScheme.error else LocalArtworkContentColor.current ?: Color.White
     val opacity = remember { Animatable(1f) }
     val reducedMotion = rememberReducedMotion()
     LaunchedEffect(enabled, reducedMotion) {
@@ -685,7 +739,7 @@ internal fun IrideFolioMenuItem(
                 disabledLeadingIconColor = menuInk,
                 disabledTrailingIconColor = menuInk,
             ),
-        modifier = Modifier.height(IrideFolio.MenuItemHeight)
+        modifier = Modifier.height(itemHeight)
             .graphicsLayer { alpha = opacity.value }
             .semantics { this.selected = selected },
     )
@@ -711,11 +765,16 @@ internal fun Modifier.irideFolioControlSurface(
     progress: Float,
     backdrop: FrostBackdrop?,
     forceArtworkSurface: Boolean = true,
+    shape: Shape = IrideFolio.ControlsShape,
+    showBorder: Boolean = true,
+    opaqueBackground: Boolean = true,
+    lowPerformanceSurface: Color? = null,
+    lowPerformanceSurfaceAlpha: Float = 1f,
 ): Modifier {
-    val stroke = MaterialTheme.colorScheme.strokeCard
     val artworkInk = LocalArtworkContentColor.current
     val artworkBackground = LocalArtworkBackgroundColor.current
     val surfaceProgress = if (forceArtworkSurface && artworkInk != null) 1f else progress
+    val controlBackdrop = backdrop ?: LocalFolioButtonBackdrop.current ?: LocalScreenFrostBackground.current
     return layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
             // actions can be empty; the surface's own padding must not create a tiny ghost box.
@@ -723,14 +782,21 @@ internal fun Modifier.irideFolioControlSurface(
             else layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
         }
         .frostedNavigationSurface(
-            backdrop ?: LocalFolioButtonBackdrop.current ?: LocalScreenFrostBackground.current,
+            controlBackdrop,
             IrideFolio.frostedSurfaceColor(artworkInk ?: Color.White, artworkBackground),
-            IrideFolio.ControlsShape,
+            shape,
             surfaceProgress,
             surfaceAlpha = IrideFolio.frostedSurfaceAlpha(artworkInk ?: Color.White, artworkBackground),
             observeBackdrop = surfaceProgress > 0f,
+            opaqueBackground = opaqueBackground,
+            lowPerformanceSurface = lowPerformanceSurface ?: artworkBackground
+                ?: LocalFloatingPanelAppearance.current.backgroundColor,
+            lowPerformanceSurfaceAlpha = lowPerformanceSurfaceAlpha,
         )
-        .border(1.dp, stroke.copy(alpha = stroke.alpha * surfaceProgress), IrideFolio.ControlsShape)
+        .then(
+            if (showBorder) Modifier.irideFolioPanelBorder(shape, surfaceProgress)
+            else Modifier,
+        )
         .padding(2.dp)
 }
 

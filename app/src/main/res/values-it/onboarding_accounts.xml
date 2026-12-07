@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_artists_title">Parti da ciò che ami</string>
+    <string name="onboarding_artists_next">Avanti</string>
+    <string name="onboarding_accounts_title">Porta con te la tua musica.</string>
+    <string name="onboarding_sign_in_spotify">Accedi con Spotify</string>
+    <string name="onboarding_sign_in_youtube_music">Accedi con YouTube Music</string>
+    <string name="onboarding_accounts_continue">Continua</string>
+    <string name="onboarding_continue_without_account">Continua senza un account</string>
+    <string name="onboarding_accounts_cancel">Annulla</string>
+    <string name="onboarding_accounts_connected">Collegato</string>
+    <string name="onboarding_spotify_email">Email</string>
+    <string name="onboarding_spotify_code">Codice di verifica</string>
+    <string name="onboarding_spotify_send_code">Invia codice</string>
+    <string name="onboarding_spotify_verify_code">Verifica codice</string>
+    <string name="onboarding_spotify_code_sent">Spotify ha inviato un codice a %1$s.</string>
+    <string name="onboarding_spotify_sign_in_error">Accesso a Spotify non riuscito. Riprova.</string>
+    <string name="onboarding_youtube_sign_in_error">Accesso a YouTube Music non riuscito. Riprova.</string>
+    <string name="onboarding_retry_youtube_music">Riprova con YouTube Music</string>
+    <string name="spotify_unmatched_track">Brano non ancora associato</string>
+    <string name="spotify_like_sync_error">Alcuni brani salvati non sono stati sincronizzati.</string>
+    <string name="spotify_library_title">La tua musica</string>
+    <string name="account_playlists_title">Le tue playlist</string>
+</resources>

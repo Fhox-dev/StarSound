@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="connected_users_count">
+        <item quantity="one">%1$d połączony użytkownik</item>
+        <item quantity="few">%1$d połączeni użytkownicy</item>
+        <item quantity="many">%1$d połączonych użytkowników</item>
+        <item quantity="other">%1$d połączonych użytkowników</item>
+    </plurals>
+    <string name="top_playlist_with_count">Moja lista Top %1$d</string>
+    <string name="alarm_disabled_at">%1$s (wyłączony)</string>
+    <string name="music_import_coming_soon">%1$s · Wkrótce</string>
+    <string name="ai_translation_label">Tłumaczenie:</string>
+    <string name="ai_transcription_label">Transkrypcja:</string>
+    <string name="ai_deepl_api_key">Klucz API DeepL</string>
+    <string name="reverie_brand_title">StarSound / %1$s</string>
+    <string name="generating_image_please_wait">Generowanie obrazu…\nPoczekaj</string>
+    <string name="join_request_denied_reason">Odrzucono prośbę o dołączenie: %1$s</string>
+    <string name="listen_together_removed_by_host">Gospodarz usunął Cię z pokoju</string>
+    <string name="listen_together_rejected_by_host">Gospodarz odrzucił prośbę o dołączenie</string>
+    <string name="listen_together_invite_link">Link do słuchania razem</string>
+    <string name="ai_no_compatible_gemini_model">Brak zgodnego modelu Gemini</string>
+    <string name="clipboard_lyrics_image">Obraz z tekstem utworu</string>
+    <string name="clipboard_debug_info">Informacje diagnostyczne</string>
+    <string name="clipboard_iride_log">Dziennik StarSound</string>
+</resources>

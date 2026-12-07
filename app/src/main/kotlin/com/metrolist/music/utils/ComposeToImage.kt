@@ -228,7 +228,7 @@ object ComposeToImage {
                 padding + LyricsShareStyle.LogoWidth,
                 footerY + LyricsShareStyle.LogoHeight,
             )
-            ContextCompat.getDrawable(context, R.drawable.lyrics_share_wordmark)?.toBitmap(
+            ContextCompat.getDrawable(context, R.drawable.starsound_wordmark)?.toBitmap(
                 width = LyricsShareStyle.LogoWidth.toInt(),
                 height = LyricsShareStyle.LogoHeight.toInt(),
             )?.let {

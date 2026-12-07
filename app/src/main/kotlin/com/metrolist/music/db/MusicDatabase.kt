@@ -119,7 +119,7 @@ class MusicDatabase(
         SortedSongAlbumMap::class,
         PlaylistSongMapPreview::class,
     ],
-    version = 50,
+    version = 51,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 2, to = 3),
@@ -188,6 +188,7 @@ abstract class InternalDatabase : RoomDatabase() {
                     MIGRATION_24_25,
                     MIGRATION_43_44,
                     MIGRATION_48_49,
+                    MIGRATION_50_51,
                 ).fallbackToDestructiveMigration()
                 .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = false)
                 .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
@@ -813,5 +814,15 @@ val MIGRATION_48_49 =
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_playlist_song_map_playlistId` ON `playlist_song_map` (`playlistId`)")
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_playlist_song_map_songId` ON `playlist_song_map` (`songId`)")
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_playlist_category_playlistId` ON `playlist_category` (`playlistId`)")
+        }
+    }
+
+val MIGRATION_50_51 =
+    object : Migration(50, 51) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("DROP VIEW IF EXISTS `playlist_song_map_preview`")
+            db.execSQL(
+                "CREATE VIEW `playlist_song_map_preview` AS SELECT * FROM playlist_song_map WHERE position <= 4 ORDER BY position",
+            )
         }
     }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_artists_title">Start with what you love</string>
+    <string name="onboarding_artists_next">Next</string>
+    <string name="onboarding_accounts_title">Bring your music with you.</string>
+    <string name="onboarding_sign_in_spotify">Sign in with Spotify</string>
+    <string name="onboarding_sign_in_youtube_music">Sign in with YouTube Music</string>
+    <string name="onboarding_accounts_continue">Continue</string>
+    <string name="onboarding_continue_without_account">Continue without an account</string>
+    <string name="onboarding_accounts_cancel">Cancel</string>
+    <string name="onboarding_accounts_connected">Connected</string>
+    <string name="onboarding_spotify_email">Email</string>
+    <string name="onboarding_spotify_code">Verification code</string>
+    <string name="onboarding_spotify_send_code">Send code</string>
+    <string name="onboarding_spotify_verify_code">Verify code</string>
+    <string name="onboarding_spotify_code_sent">Spotify sent a code to %1$s.</string>
+    <string name="onboarding_spotify_sign_in_error">Spotify sign-in failed. Try again.</string>
+    <string name="onboarding_youtube_sign_in_error">YouTube Music sign-in failed. Try again.</string>
+    <string name="onboarding_retry_youtube_music">Retry YouTube Music</string>
+    <string name="spotify_unmatched_track">Song not matched yet</string>
+    <string name="spotify_like_sync_error">Some saved tracks could not be synced.</string>
+    <string name="spotify_library_title">Your music</string>
+    <string name="account_playlists_title">Your playlists</string>
+</resources>

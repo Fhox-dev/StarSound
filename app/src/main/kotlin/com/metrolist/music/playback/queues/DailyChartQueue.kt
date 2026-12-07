@@ -17,6 +17,8 @@ class DailyChartQueue(
 ) : Queue {
     private val pager = ChartTrackPager(tracks, hideExplicit, resolve)
     override val preloadItem: MediaMetadata? = null
+    override val initialItemsAreManualQueueItems: Boolean = true
+    override val pagedItemsAreManualQueueItems: Boolean = true
     override val requiresPagination: Boolean = true
 
     override suspend fun getInitialStatus() = Queue.Status(title, listOf(firstSong.toMediaItem()), 0)

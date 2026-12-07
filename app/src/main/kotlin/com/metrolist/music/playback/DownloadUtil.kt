@@ -5,22 +5,21 @@
 
 package com.metrolist.music.playback
 
+import com.metrolist.innertube.respectOfflineMode
+
 import android.content.Context
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.media3.database.DatabaseProvider
 import androidx.media3.datasource.ResolvingDataSource
-import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper
-import coil3.SingletonImageLoader
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
+import com.metrolist.innertube.OfflineNetwork
 import com.metrolist.innertube.YouTube
 import com.metrolist.music.constants.AudioQuality
 import com.metrolist.music.constants.AudioQualityKey
@@ -29,11 +28,11 @@ import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.FormatEntity
 import com.metrolist.music.db.entities.SongEntity
 import com.metrolist.music.di.DownloadCache
-import com.metrolist.music.di.PlayerCache
+import com.metrolist.music.utils.NetworkConnectivityObserver
+import com.metrolist.music.utils.OfflineArtwork
 import com.metrolist.music.utils.YTPlayerUtils
 import com.metrolist.music.utils.enumPreference
 import com.metrolist.music.utils.preference
-import com.metrolist.music.ui.utils.resize
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -43,6 +42,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -62,53 +65,36 @@ constructor(
     val database: MusicDatabase,
     val databaseProvider: DatabaseProvider,
     @DownloadCache val downloadCache: SimpleCache,
-    @PlayerCache val playerCache: SimpleCache,
 ) {
     private val TAG = "DownloadUtil"
     private val connectivityManager = context.getSystemService<ConnectivityManager>()!!
     private val audioQuality by enumPreference(context, AudioQualityKey, AudioQuality.AUTO)
     private val muzzaPlayerLogicEnabled by preference(context, MuzzaPlayerLogicKey, true)
     private val songUrlCache = HashMap<String, Pair<String, Long>>()
-    private val artworkPrefetches = mutableSetOf<String>()
-    private val artworkPrefetchLock = Any()
+    private val network = NetworkConnectivityObserver(context)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val downloads = MutableStateFlow<Map<String, Download>>(emptyMap())
+    val artworkRevision = MutableStateFlow(0)
 
     private val dataSourceFactory =
         ResolvingDataSource.Factory(
-            CacheDataSource
-                .Factory()
-                .setCache(playerCache)
-                .setUpstreamDataSourceFactory(
-                    OkHttpDataSource.Factory(
-                        OkHttpClient.Builder()
-                            .proxy(YouTube.proxy)
-                            .proxyAuthenticator { _, response ->
-                                YouTube.proxyAuth?.let { auth ->
-                                    response.request.newBuilder()
-                                        .header("Proxy-Authorization", auth)
-                                        .build()
-                                } ?: response.request
-                            }
-                            .build(),
-                    ),
-                ),
-        ) { dataSpec ->
-            val mediaId = dataSpec.key ?: error("No media id")
-            val length = if (dataSpec.length >= 0) dataSpec.length else 1
-
-            if (playerCache.isCached(mediaId, dataSpec.position, length)) {
-                scope.launch {
-                    val capabilities = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
-                    if (capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) {
-                        val artworkUrl = database.getSongByIdBlocking(mediaId)?.song?.thumbnailUrl
-                        if (artworkUrl != null) prefetchArtwork(mediaId, artworkUrl)
+            OkHttpDataSource.Factory(
+                OkHttpClient.Builder().respectOfflineMode()
+                    .proxy(YouTube.proxy)
+                    .proxyAuthenticator { _, response ->
+                        YouTube.proxyAuth?.let { auth ->
+                            response.request.newBuilder()
+                                .header("Proxy-Authorization", auth)
+                                .build()
+                        } ?: response.request
                     }
-                }
-                return@Factory dataSpec
-            }
+                    .build(),
+            ),
+        ) { dataSpec ->
+            OfflineNetwork.requireOnline()
+            val mediaId = dataSpec.key ?: error("No media id")
 
             songUrlCache[mediaId]?.takeIf { it.second > System.currentTimeMillis() }?.let {
                 return@Factory dataSpec.withUri(it.first.toUri())
@@ -147,29 +133,19 @@ constructor(
                     ),
                 )
 
-                val now = LocalDateTime.now()
                 val existing = getSongByIdBlocking(mediaId)?.song
 
-                val updatedSong = if (existing != null) {
-                    if (existing.dateDownload == null) {
-                        existing.copy(dateDownload = now)
-                    } else {
-                        existing
-                    }
-                } else {
-                    SongEntity(
+                val updatedSong =
+                    existing ?: SongEntity(
                         id = mediaId,
                         title = playbackData.videoDetails?.title ?: "Unknown",
                         duration = playbackData.videoDetails?.lengthSeconds?.toIntOrNull() ?: 0,
                         thumbnailUrl = playbackData.videoDetails?.thumbnail?.thumbnails?.lastOrNull()?.url,
-                        dateDownload = now,
-                        isDownloaded = false
+                        isDownloaded = false,
                     )
-                }
 
                 upsert(updatedSong)
             }
-            database.getSongByIdBlocking(mediaId)?.song?.thumbnailUrl?.let { prefetchArtwork(mediaId, it) }
 
             val streamUrl = playbackData.streamUrl.let {
                 "${it}&range=0-${format.contentLength ?: 10000000}"
@@ -178,28 +154,6 @@ constructor(
             songUrlCache[mediaId] = streamUrl to (System.currentTimeMillis() + playbackData.streamExpiresInSeconds * 1000L)
             dataSpec.withUri(streamUrl.toUri())
         }
-
-    private fun prefetchArtwork(songId: String, url: String) {
-        val capabilities = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
-        if (capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true ||
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI).not() ||
-            !synchronized(artworkPrefetchLock) { artworkPrefetches.add(songId) }
-        ) return
-
-        scope.launch {
-            runCatching {
-                SingletonImageLoader.get(context).execute(
-                    ImageRequest.Builder(context)
-                        .data(url.resize(1024, 1024))
-                        .size(1024, 1024)
-                        .memoryCachePolicy(CachePolicy.DISABLED)
-                        .diskCachePolicy(CachePolicy.ENABLED)
-                        .networkCachePolicy(CachePolicy.ENABLED)
-                        .build(),
-                )
-            }
-        }
-    }
 
     val downloadNotificationHelper =
         DownloadNotificationHelper(context, ExoDownloadService.CHANNEL_ID)
@@ -221,16 +175,21 @@ constructor(
                         download: Download,
                         finalException: Exception?,
                     ) {
+                        val id = download.request.id
+                        val completed = download.state == Download.STATE_COMPLETED
+                        val invalid = completed && cachedDownloadLength(download) == null
                         downloads.update { map ->
-                            map.toMutableMap().apply {
-                                set(download.request.id, download)
-                            }
+                            if (invalid) map - id else map + (id to download)
                         }
 
                         scope.launch {
                             when (download.state) {
                                 Download.STATE_COMPLETED -> {
-                                    database.updateDownloadedInfo(download.request.id, true, LocalDateTime.now())
+                                    database.updateDownloadedInfo(
+                                        id,
+                                        !invalid,
+                                        if (invalid) null else LocalDateTime.now(),
+                                    )
                                 }
                                 Download.STATE_FAILED,
                                 Download.STATE_STOPPED,
@@ -268,16 +227,85 @@ constructor(
 
     init {
         val result = mutableMapOf<String, Download>()
-        val cursor = downloadManager.downloadIndex.getDownloads()
-        while (cursor.moveToNext()) {
-            result[cursor.download.request.id] = cursor.download
+        val invalid = mutableListOf<String>()
+        downloadManager.downloadIndex.getDownloads().use { cursor ->
+            while (cursor.moveToNext()) {
+                val download = cursor.download
+                val id = download.request.id
+                if (download.state == Download.STATE_COMPLETED && cachedDownloadLength(download) == null) {
+                    invalid += id
+                } else {
+                    result[id] = download
+                }
+            }
         }
         downloads.value = result
+        scope.launch {
+            invalid.forEach { id ->
+                if (id !in downloads.value) database.updateDownloadedInfo(id, false, null)
+            }
+        }
+
+        scope.launch(Dispatchers.Main.immediate) {
+            OfflineNetwork.enabled.collect { offline ->
+                if (offline) downloadManager.pauseDownloads()
+                else downloadManager.resumeDownloads()
+            }
+        }
+        scope.launch {
+            val completedIds = downloads.map { entries ->
+                entries.values.filter { it.state == Download.STATE_COMPLETED }.map { it.request.id }.toSet()
+            }.distinctUntilChanged()
+            combine(completedIds, OfflineNetwork.enabled, network.networkStatus) { ids, offline, connected ->
+                if (offline || !connected) emptySet() else ids
+            }.collectLatest { ids ->
+                if (ids.isEmpty()) return@collectLatest
+                val songs = ids.filter { cachedDownloadLength(it) != null }
+                    .chunked(500).flatMap { database.getSongsByIds(it) }
+                val albumIds = songs.mapNotNull { it.album?.id ?: it.song.albumId }.distinct()
+                val albums = albumIds.chunked(500).flatMap { database.albumsByIds(it).first() }
+                (songs.mapNotNull { it.song.thumbnailUrl } + albums.mapNotNull { it.thumbnailUrl })
+                    .distinct()
+                    .forEach { url -> runCatching { OfflineArtwork.save(context, url) } }
+                artworkRevision.update { it + 1 }
+            }
+        }
+    }
+
+    fun cachedDownloadLength(songId: String): Long? =
+        downloads.value[songId]?.takeIf { it.state == Download.STATE_COMPLETED }?.let(::cachedDownloadLength)
+
+    fun isSongFullyDownloaded(songId: String, artworkUrl: String?): Boolean =
+        cachedDownloadLength(songId) != null && OfflineArtwork.isSaved(context, artworkUrl)
+
+    fun hasLocalArtwork(artworkUrl: String?): Boolean = OfflineArtwork.isSaved(context, artworkUrl)
+
+    suspend fun isAlbumFullyDownloaded(albumId: String): Boolean {
+        val album = database.albumWithSongs(albumId).first() ?: return false
+        val artwork = album.album.thumbnailUrl
+        return album.album.songCount > 0 &&
+            album.songs.size == album.album.songCount &&
+            OfflineArtwork.isSaved(context, artwork) &&
+            album.songs.all { song ->
+                isSongFullyDownloaded(song.id, song.thumbnailUrl ?: artwork)
+            }
+    }
+
+    private fun cachedDownloadLength(download: Download): Long? {
+        if (download.state != Download.STATE_COMPLETED) return null
+        val songId = download.request.id
+        val length = ContentMetadata.getContentLength(downloadCache.getContentMetadata(songId))
+            .takeIf { it > 0 }
+            ?: download.contentLength.takeIf { it > 0 }
+            ?: download.bytesDownloaded.takeIf { it > 0 }
+            ?: return null
+        return length.takeIf { it > 0 && downloadCache.isCached(songId, 0, it) }
     }
 
     fun getDownload(songId: String): Flow<Download?> = downloads.map { it[songId] }
 
     fun release() {
         scope.cancel()
+        network.unregister()
     }
 }

@@ -1,8 +1,6 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.settings
 
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,17 +19,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,49 +36,33 @@ import com.metrolist.music.BuildConfig
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
-import com.metrolist.music.constants.CheckForUpdatesKey
 import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.OptionalNotificationsEnabled
 import com.metrolist.music.constants.PlayerBackgroundStyle
 import com.metrolist.music.constants.PlayerBackgroundStyleKey
-import com.metrolist.music.constants.UpdateNotificationsEnabledKey
 import com.metrolist.music.models.MediaMetadata
+import com.metrolist.music.ui.component.AvailableUpdateActions
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageFrame
-import com.metrolist.music.ui.component.IrideSwitch
 import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.component.TopScreenGradientBackground
-import com.metrolist.music.utils.UpdateDownloadState
-import com.metrolist.music.utils.UpdateDownloader
 import com.metrolist.music.utils.Updater
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpdaterScreen(navController: NavController) {
-    val (checkForUpdates, onCheckForUpdatesChange) = rememberPreference(CheckForUpdatesKey, true)
-    val (updateNotifications, onUpdateNotificationsChange) =
-        rememberPreference(UpdateNotificationsEnabledKey, true)
-
-    val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
     var isChecking by remember { mutableStateOf(false) }
-    var updateAvailable by remember { mutableStateOf(false) }
-    var latestVersion by remember { mutableStateOf<String?>(null) }
-    var downloadUrl by remember { mutableStateOf<String?>(null) }
-    var showChangelog by remember { mutableStateOf(false) }
-    var changelogContent by remember { mutableStateOf<String?>(null) }
+    val availableUpdate by Updater.availableUpdate.collectAsStateWithLifecycle()
+    var checkedVersion by remember { mutableStateOf<String?>(null) }
+    val latestVersion = availableUpdate?.versionName ?: checkedVersion
     var checkError by remember { mutableStateOf<String?>(null) }
     val failedToCheckUpdatesTemplate = stringResource(R.string.failed_to_check_updates)
+    val unknownError = stringResource(R.string.error_unknown)
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -91,26 +70,11 @@ fun UpdaterScreen(navController: NavController) {
         coroutineScope.launch {
             isChecking = true
             checkError = null
-            withContext(Dispatchers.IO) {
-                Updater.checkForAnyUpdate(forceRefresh = true)
-                    .onSuccess { (releaseInfo, hasUpdate) ->
-                        if (releaseInfo != null) {
-                            latestVersion = releaseInfo.versionName
-                            updateAvailable = hasUpdate
-                            changelogContent = releaseInfo.description
-                            downloadUrl =
-                                if (hasUpdate) Updater.getDownloadUrlForCurrentVariant(releaseInfo)
-                                else null
-                        }
-                    }
-                    .onFailure {
-                        checkError =
-                            String.format(
-                                failedToCheckUpdatesTemplate,
-                                it.message ?: "Unknown error",
-                            )
-                    }
-            }
+            Updater.checkForAnyUpdate(forceRefresh = true)
+                .onSuccess { (releaseInfo, _) -> checkedVersion = releaseInfo?.versionName }
+                .onFailure {
+                    checkError = String.format(failedToCheckUpdatesTemplate, it.message ?: unknownError)
+                }
             isChecking = false
         }
     }
@@ -191,36 +155,6 @@ fun UpdaterScreen(navController: NavController) {
 
                 Spacer(Modifier.height(16.dp))
 
-                if (OptionalNotificationsEnabled) {
-                    Material3SettingsGroup(
-                        title = stringResource(R.string.update_settings),
-                        items =
-                            buildList {
-                                if (checkForUpdates) {
-                                    add(
-                                        Material3SettingsItem(
-                                            title = {
-                                                Text(stringResource(R.string.update_notifications))
-                                            },
-                                            icon = painterResource(R.drawable.notification),
-                                            trailingContent = {
-                                                IrideSwitch(
-                                                    checked = updateNotifications,
-                                                    onCheckedChange = onUpdateNotificationsChange,
-                                                )
-                                            },
-                                            onClick = {
-                                                onUpdateNotificationsChange(!updateNotifications)
-                                            },
-                                        )
-                                    )
-                                }
-                            },
-                    )
-
-                    Spacer(Modifier.height(16.dp))
-                }
-
                 Material3SettingsGroup(
                     title = stringResource(R.string.check_for_updates_title),
                     items =
@@ -234,7 +168,7 @@ fun UpdaterScreen(navController: NavController) {
                                         Text(
                                             stringResource(
                                                 R.string.latest_version_format,
-                                                latestVersion!!,
+                                                latestVersion,
                                             )
                                         )
                                     } else {
@@ -247,7 +181,7 @@ fun UpdaterScreen(navController: NavController) {
                                             modifier = Modifier.padding(end = 16.dp),
                                             strokeWidth = 2.dp,
                                         )
-                                    } else if (updateAvailable) {
+                                    } else if (availableUpdate != null) {
                                         Icon(
                                             painter = painterResource(R.drawable.download),
                                             contentDescription =
@@ -271,139 +205,9 @@ fun UpdaterScreen(navController: NavController) {
                     )
                 }
 
-                if (updateAvailable) {
-                    val downloadState by
-                        produceState<UpdateDownloadState>(
-                            UpdateDownloadState.Idle,
-                            updateAvailable,
-                        ) {
-                            while (isActive) {
-                                value = UpdateDownloader.queryDownloadState(context)
-                                delay(1_000)
-                            }
-                        }
-                    var canInstallPackages by remember {
-                        mutableStateOf(UpdateDownloader.canInstallPackages(context))
-                    }
-                    LaunchedEffect(updateAvailable) {
-                        while (isActive) {
-                            canInstallPackages = UpdateDownloader.canInstallPackages(context)
-                            delay(1_000)
-                        }
-                    }
-
-                    when (val state = downloadState) {
-                        is UpdateDownloadState.Downloading ->
-                            Text(
-                                text =
-                                    stringResource(
-                                        R.string.update_state_downloading_percent,
-                                        state.progressPercent,
-                                    ),
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(top = 12.dp),
-                            )
-                        is UpdateDownloadState.Failed ->
-                            Text(
-                                text =
-                                    state.reason ?: stringResource(R.string.update_download_failed),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(top = 12.dp),
-                            )
-                        is UpdateDownloadState.ReadyToInstall -> {
-                            Text(
-                                text = stringResource(R.string.update_state_ready_to_install),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = 12.dp),
-                            )
-                            if (!canInstallPackages) {
-                                Text(
-                                    text = stringResource(R.string.update_permission_explanation),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.outline,
-                                    modifier = Modifier.padding(top = 4.dp),
-                                )
-                            }
-                        }
-                        is UpdateDownloadState.Idle -> Unit
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-                    IrideFolioPrimaryButton(
-                        onClick = {
-                            when {
-                                downloadState is UpdateDownloadState.ReadyToInstall &&
-                                    canInstallPackages -> UpdateDownloader.promptInstall(context)
-                                downloadState is UpdateDownloadState.ReadyToInstall ->
-                                    UpdateDownloader.openInstallPermissionSettings(context)
-                                else ->
-                                    downloadUrl?.let { url ->
-                                        val version = latestVersion
-                                        if (version != null) {
-                                            coroutineScope.launch {
-                                                runCatching {
-                                                    UpdateDownloader.enqueueUpdate(
-                                                        context,
-                                                        url,
-                                                        version,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                            }
-                        },
-                        enabled =
-                            when (downloadState) {
-                                is UpdateDownloadState.ReadyToInstall -> true
-                                is UpdateDownloadState.Downloading -> false
-                                else -> downloadUrl != null
-                            },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    ) {
-                        Text(
-                            when (val state = downloadState) {
-                                is UpdateDownloadState.ReadyToInstall ->
-                                    if (canInstallPackages) {
-                                        stringResource(R.string.update_action_install)
-                                    } else {
-                                        stringResource(R.string.update_action_allow)
-                                    }
-                                is UpdateDownloadState.Downloading ->
-                                    stringResource(
-                                        R.string.update_state_downloading_percent,
-                                        state.progressPercent,
-                                    )
-                                is UpdateDownloadState.Failed ->
-                                    stringResource(R.string.update_action_retry)
-                                is UpdateDownloadState.Idle ->
-                                    stringResource(R.string.update_action_download)
-                            }
-                        )
-                    }
-                }
-
-                if (updateAvailable && latestVersion != null) {
-                    Spacer(Modifier.height(16.dp))
-                    IrideFolioPrimaryButton(
-                        onClick = { showChangelog = !showChangelog },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    ) {
-                        Text(
-                            if (showChangelog) stringResource(R.string.hide_changelog)
-                            else stringResource(R.string.view_changelog)
-                        )
-                    }
-
-                    if (showChangelog && changelogContent != null) {
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            text = changelogContent!!,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        )
+                availableUpdate?.let { release ->
+                    key(release.tagName) {
+                        AvailableUpdateActions(release)
                     }
                 }
 

@@ -1,5 +1,7 @@
 package com.metrolist.music.recognition
 
+import com.metrolist.innertube.OfflineNetwork
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -25,7 +27,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.net.HttpURLConnection
 import java.net.URL
 
 class RecognitionForegroundService : Service() {
@@ -287,8 +288,7 @@ class RecognitionForegroundService : Service() {
     private suspend fun loadBitmap(url: String): Bitmap? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val connection = (URL(url).openConnection() as? HttpURLConnection)
-                    ?: return@runCatching null
+                val connection = OfflineNetwork.openConnection(URL(url))
                 try {
                     connection.connectTimeout = BITMAP_CONNECT_TIMEOUT_MS
                     connection.readTimeout = BITMAP_READ_TIMEOUT_MS
@@ -297,7 +297,7 @@ class RecognitionForegroundService : Service() {
                     connection.connect()
                     connection.inputStream.use(BitmapFactory::decodeStream)
                 } finally {
-                    connection.disconnect()
+                    OfflineNetwork.closeConnection(connection)
                 }
             }.getOrNull()
         }

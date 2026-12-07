@@ -5,10 +5,8 @@
 
 package com.metrolist.music.ui.component.shimmer
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.music.constants.ListItemHeight
 import com.metrolist.music.constants.ListThumbnailSize
 import com.metrolist.music.constants.ThumbnailCornerRadius
+import com.metrolist.music.ui.component.ArtworkPlaceholder
 
 @Composable
 fun ListItemPlaceHolder(
@@ -36,13 +35,13 @@ fun ListItemPlaceHolder(
             .height(ListItemHeight)
             .padding(horizontal = 6.dp),
     ) {
-        Spacer(
+        ArtworkPlaceholder(
             modifier =
             Modifier
                 .padding(4.dp)
                 .size(ListThumbnailSize)
-                .clip(thumbnailShape)
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                .clip(thumbnailShape),
+            backgroundColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
         )
 
         Column(

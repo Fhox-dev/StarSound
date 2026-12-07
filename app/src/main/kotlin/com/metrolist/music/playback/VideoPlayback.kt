@@ -1,5 +1,7 @@
 package com.metrolist.music.playback
 
+import com.metrolist.innertube.respectOfflineMode
+
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -11,19 +13,24 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import com.metrolist.innertube.YouTube
+import com.metrolist.innertube.models.ArtistItem
 import com.metrolist.innertube.models.SongItem
+import com.metrolist.innertube.pages.ArtistPage
 import com.metrolist.music.extensions.metadata
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.queues.ListQueue
+import com.metrolist.music.utils.ArtistNameMatcher
 import com.metrolist.music.utils.YTPlayerUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,7 +78,7 @@ class VideoPlayback(
     private var surfacePlayer: ExoPlayer? = null
     private val httpFactory by lazy {
         OkHttpDataSource.Factory(
-            OkHttpClient.Builder().proxy(YouTube.proxy).proxyAuthenticator { _, response ->
+            OkHttpClient.Builder().respectOfflineMode().proxy(YouTube.proxy).proxyAuthenticator { _, response ->
                 val auth = YouTube.proxyAuth ?: return@proxyAuthenticator null
                 if (response.request.header("Proxy-Authorization") != null) null
                 else response.request.newBuilder().header("Proxy-Authorization", auth).build()
@@ -86,6 +93,59 @@ class VideoPlayback(
     private var networkRecoveryJob: Job? = null
     private var audioMatch: Deferred<MediaMetadata>? = null
     private var radioVideoId: String? = null
+
+    private suspend fun officialArtistPage(name: String, artistId: String?): ArtistPage? {
+        val expectedName = ArtistNameMatcher.normalize(name)
+        if (expectedName.isBlank()) return null
+        val profiles = YouTube.search(name, YouTube.SearchFilter.FILTER_ARTIST).getOrNull()
+            ?.items.orEmpty().filterIsInstance<ArtistItem>()
+            .filter {
+                it.id.startsWith("UC") && !it.isProfile &&
+                    ArtistNameMatcher.normalize(it.title) == expectedName
+            }
+            .distinctBy { it.id }
+        val profile = artistId?.let { id -> profiles.singleOrNull { it.id == id } }
+            ?: profiles.singleOrNull()
+            ?: return null
+        val page = YouTube.artist(profile.id).getOrNull() ?: return null
+        val channelId = page.artist.channelId ?: return null
+        return page.takeIf {
+            it.artist.id == profile.id && channelId.startsWith("UC") &&
+                ArtistNameMatcher.normalize(it.artist.title) == expectedName
+        }
+    }
+
+    private suspend fun officialVideoCandidates(metadata: MediaMetadata): List<SongItem> = coroutineScope {
+        val artistPageCandidates = metadata.artists
+            .filter { ArtistNameMatcher.normalize(it.name).isNotBlank() }
+            .distinctBy { ArtistNameMatcher.normalize(it.name) }
+            .map { sourceArtist ->
+                async {
+                    try {
+                        val page = officialArtistPage(sourceArtist.name, sourceArtist.id) ?: return@async emptyList()
+                        val artistIds = setOfNotNull(page.artist.id, page.artist.channelId)
+                        page.sections.flatMap { it.items }.filterIsInstance<SongItem>()
+                            .filter { isOfficialMusicVideoForArtist(it, page.artist.title, artistIds) }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                }
+            }
+            .awaitAll()
+            .flatten()
+            .distinctBy { it.id }
+        val rankedArtistPageCandidates = rankVideoEditions(metadata, artistPageCandidates)
+        val candidates = rankedArtistPageCandidates.ifEmpty {
+            val query = "${metadata.title} ${metadata.artists.joinToString(" ") { it.name }}"
+            YouTube.search(query, YouTube.SearchFilter.FILTER_VIDEO).getOrNull()
+                ?.items.orEmpty()
+                .filterIsInstance<SongItem>()
+                .filter { isOfficialVideoEdition(metadata, it) }
+        }
+        rankVideoEditions(metadata, candidates).take(12)
+    }
 
     fun isVideoItem(item: MediaItem?): Boolean = item?.localConfiguration?.uri?.scheme == "iride-video"
 
@@ -128,6 +188,8 @@ class VideoPlayback(
             active.trackSelectionParameters = active.trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, videoSurface == null).build()
             item?.metadata?.let(::prepareAudioEdition)
+        } else if (videoModeRequested) {
+            item?.metadata?.takeUnless { it.isEpisode }?.let(::enterVideoMode)
         }
     }
 
@@ -185,7 +247,8 @@ class VideoPlayback(
         if (!metadata.isVideoSong && !(state.isVideo && state.mediaId == metadata.id)) return metadata
         prepareAudioEdition(metadata, retryMissing = true)
         val audio = audioSources.get(metadata.id) ?: audioMatch?.await()
-        return favoriteMetadataForEdition(metadata, metadata.id, audio)
+        // If no audio edition can be matched, keep the actual video as favorite target.
+        return favoriteMetadataForEdition(metadata, metadata.id, audio) ?: metadata
     }
 
     fun detachSurface(active: ExoPlayer, surface: android.view.TextureView) {
@@ -237,9 +300,7 @@ class VideoPlayback(
             mutableState.value = mutableState.value.copy(searching = true, failed = false)
             try {
                 val candidates = withContext(Dispatchers.IO) {
-                    val query = "${metadata.title} ${metadata.artists.joinToString(" ") { it.name }}"
-                    rankVideoEditions(metadata, YouTube.search(query, YouTube.SearchFilter.FILTER_VIDEO)
-                        .getOrThrow().items.filterIsInstance<SongItem>()).take(12)
+                    officialVideoCandidates(metadata)
                 }
                 ensureActive()
                 if (player().currentMediaItem?.mediaId == metadata.id) {
@@ -272,17 +333,15 @@ class VideoPlayback(
                     switchEdition(cached, metadata)
                     return@launch
                 }
-                if (metadata.isVideoSong) {
+                if (isOfficialVideoMetadata(metadata)) {
                     mutableState.value = state.value.copy(searching = false)
                     showCurrentVideo()
                     return@launch
                 }
-                val candidates = state.value.candidates.takeIf { !force && it.isNotEmpty() }
-                    ?: withContext(Dispatchers.IO) {
-                        val query = "${metadata.title} ${metadata.artists.joinToString(" ") { it.name }}"
-                        rankVideoEditions(metadata, YouTube.search(query, YouTube.SearchFilter.FILTER_VIDEO)
-                            .getOrThrow().items.filterIsInstance<SongItem>()).take(12)
-                    }
+                val candidates = state.value.candidates
+                    .takeIf { !force && state.value.mediaId == metadata.id && it.isNotEmpty() }
+                    ?.let { rankVideoEditions(metadata, it) }
+                    ?: withContext(Dispatchers.IO) { officialVideoCandidates(metadata) }
                 ensureActive()
                 if (videoModeRequested && player().currentMediaItem?.mediaId == metadata.id) {
                     mutableState.value = state.value.copy(searching = false, candidates = candidates)
@@ -346,14 +405,13 @@ class VideoPlayback(
     }
 
     fun playVideo(metadata: MediaMetadata, sourceRoute: String? = null) {
-        if (!canChangePlayback()) return
+        if (!canChangePlayback() || !isOfficialVideoMetadata(metadata)) return
         videoModeRequested = true
         requestedMediaId = metadata.id
         radioVideoId = metadata.id
         val thumbnailUrl = if (metadata.isExternalAlbumTrack) metadata.thumbnailUrl
             else youtubeVideoThumbnail(metadata.id, metadata.thumbnailUrl)
-        val entry = metadata.copy(thumbnailUrl = thumbnailUrl,
-            musicVideoType = "MUSIC_VIDEO_TYPE_OMV")
+        val entry = metadata.copy(thumbnailUrl = thumbnailUrl)
         preloadArtwork(entry)
         playQueue(ListQueue(items = listOf(videoItem(entry)), sourceRoute = sourceRoute))
         mutableOpenPlayerRequests.value++
@@ -363,6 +421,10 @@ class VideoPlayback(
         if (!canChangePlayback()) return
         val current = player().currentMediaItem?.metadata ?: return
         val original = audioSources.get(current.id) ?: current
+        if (mutableState.value.mediaId != current.id ||
+            mutableState.value.candidates.none { it.id == candidate.id } ||
+            !isOfficialVideoEdition(original, candidate)
+        ) return
         val candidateMetadata = candidate.toMediaMetadata()
         val metadata = candidateMetadata.copy(
             album = if (original.isExternalAlbumTrack) original.album else candidateMetadata.album,
@@ -374,6 +436,7 @@ class VideoPlayback(
 
     fun showCurrentVideo() {
         val current = player().currentMediaItem?.metadata ?: return
+        if (!isOfficialVideoMetadata(current)) return
         switchEdition(
             current.copy(
                 thumbnailUrl = if (current.isExternalAlbumTrack) current.thumbnailUrl
@@ -453,14 +516,17 @@ class VideoPlayback(
     fun onPlayerError(error: PlaybackException) {
         qualityRecoveryJob?.cancel()
         networkRecoveryJob?.cancel()
-        val lower = VideoPlaybackPolicy.lowerHeight(maxVideoHeight)
-        if (videoModeRequested && canChangePlayback() && lower != null && error.errorCode in 4001..4005) {
+        fun lowerResolution(): Boolean {
+            if (!videoModeRequested || !canChangePlayback()) return false
+            val lower = VideoPlaybackPolicy.lowerHeight(maxVideoHeight) ?: return false
+            val current = player().currentMediaItem?.metadata ?: return false
             maxVideoHeight = lower
-            val current = player().currentMediaItem?.metadata
-            if (current != null) {
-                switchEdition(current, audioSources.get(current.id) ?: current)
-                return
-            }
+            switchEdition(current, audioSources.get(current.id) ?: current)
+            return true
+        }
+
+        if (error.errorCode in 4001..4005 && lowerResolution()) {
+            return
         }
         val retryDelay = VideoPlaybackPolicy.retryDelay(retryCount)
         if (videoModeRequested && canChangePlayback() && error.errorCode in 2000..2999 && retryDelay != null) {
@@ -476,9 +542,10 @@ class VideoPlayback(
                 // prepare() preserves the user's pause state and the current media position.
                 active.prepare()
             }
-        } else {
-            mutableState.value = mutableState.value.copy(failed = true)
+            return
         }
+        if (lowerResolution()) return
+        mutableState.value = mutableState.value.copy(failed = true)
     }
 
     fun retry() {

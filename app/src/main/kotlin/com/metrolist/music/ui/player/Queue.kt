@@ -5,8 +5,6 @@
 
 package com.metrolist.music.ui.player
 
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
 
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
@@ -61,7 +59,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -74,8 +71,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,14 +91,11 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.datastore.preferences.core.edit
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
@@ -119,38 +111,31 @@ import com.metrolist.music.extensions.move
 import com.metrolist.music.extensions.toggleRepeatMode
 import com.metrolist.music.listentogether.RoomRole
 import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.ui.component.ActionPromptDialog
+import com.metrolist.music.ui.component.PlaybackSleepTimerDialog
 import com.metrolist.music.ui.component.BottomSheet
 import com.metrolist.music.ui.component.BottomSheetState
 import com.metrolist.music.ui.component.GenreSongInfo
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.MediaMetadataListItem
+import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.UnderlinePill
 import com.metrolist.music.ui.component.rememberGenreFilter
 import com.metrolist.music.ui.menu.PlayerMenu
 import com.metrolist.music.ui.menu.QueueMenu
 import com.metrolist.music.ui.menu.SelectionMediaMetadataMenu
 import com.metrolist.music.ui.utils.ShowMediaInfo
-import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.makeTimeString
-import com.metrolist.music.utils.rememberPreference
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import sh.calvin.reorderable.rememberScroller
-import kotlin.math.roundToInt
-import com.metrolist.music.constants.SleepTimerDefaultKey
-import com.metrolist.music.constants.SleepTimerFadeOutKey
-import com.metrolist.music.constants.SleepTimerStopAfterCurrentSongKey
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.toMediaMetadata
 import kotlinx.coroutines.flow.first
-import android.widget.Toast
-import androidx.compose.runtime.derivedStateOf
+import com.metrolist.music.ui.component.IrideFolioToast as Toast
 import androidx.compose.runtime.snapshotFlow
 
 // A single reorderable list backs the "recently played", queue, and autoplay sections of
@@ -204,7 +189,6 @@ fun InlineQueuePanel(
     val menuState = LocalMenuState.current
     val bottomSheetPageState = LocalBottomSheetPageState.current
     val playerConnection = LocalPlayerConnection.current ?: return
-    val sleepTimerDefaultSetTemplate = stringResource(R.string.sleep_timer_default_set)
 
     val isPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
     val repeatMode by playerConnection.repeatMode.collectAsState()
@@ -235,30 +219,6 @@ fun InlineQueuePanel(
     var dismissJob: Job? by remember { mutableStateOf(null) }
 
     var showSleepTimerDialog by remember { mutableStateOf(false) }
-    val sleepTimerDefault by rememberPreference(SleepTimerDefaultKey, 30f)
-    var sleepTimerValue by remember { mutableFloatStateOf(sleepTimerDefault) }
-    val isAtDefault by remember { derivedStateOf { sleepTimerValue.roundToInt() == sleepTimerDefault.roundToInt() } }
-    val sleepTimerStopAfterCurrentSong by rememberPreference(SleepTimerStopAfterCurrentSongKey, false)
-    val sleepTimerFadeOut by rememberPreference(SleepTimerFadeOutKey, false)
-    val sleepTimerEnabled = remember(
-        playerConnection.service.sleepTimer.triggerTime,
-        playerConnection.service.sleepTimer.pauseWhenSongEnd,
-    ) { playerConnection.service.sleepTimer.isActive }
-    var sleepTimerTimeLeft by remember { mutableLongStateOf(0L) }
-
-    LaunchedEffect(sleepTimerEnabled) {
-        if (sleepTimerEnabled) {
-            while (isActive) {
-                sleepTimerTimeLeft =
-                    if (playerConnection.service.sleepTimer.pauseWhenSongEnd) {
-                        playerConnection.player.duration - playerConnection.player.currentPosition
-                    } else {
-                        playerConnection.service.sleepTimer.triggerTime - System.currentTimeMillis()
-                    }
-                delay(1000L)
-            }
-        }
-    }
 
     val lazyListState = rememberLazyListState()
 
@@ -551,99 +511,14 @@ fun InlineQueuePanel(
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.sp,
                 color = textButtonColor,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
             )
             Box(modifier = Modifier.weight(1f)) {
 
         if (showSleepTimerDialog) {
-            ActionPromptDialog(
-                titleBar = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.sleep_timer),
-                            overflow = TextOverflow.Ellipsis,
-                            maxLines = 1,
-                            style = MaterialTheme.typography.headlineSmall,
-                        )
-                    }
-                },
+            PlaybackSleepTimerDialog(
+                timer = playerConnection.service.sleepTimer,
                 onDismiss = { showSleepTimerDialog = false },
-                onConfirm = {
-                    showSleepTimerDialog = false
-                    playerConnection.service.sleepTimer.start(
-                        minute = sleepTimerValue.roundToInt(),
-                        stopAfterCurrentSong = sleepTimerStopAfterCurrentSong,
-                        fadeOut = sleepTimerFadeOut,
-                    )
-                },
-                onCancel = { showSleepTimerDialog = false },
-                onReset = { sleepTimerValue = sleepTimerDefault },
-                content = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = pluralStringResource(
-                                R.plurals.minute,
-                                sleepTimerValue.roundToInt(),
-                                sleepTimerValue.roundToInt(),
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Slider(
-                            value = sleepTimerValue,
-                            onValueChange = { sleepTimerValue = it },
-                            valueRange = 5f..120f,
-                            steps = (120 - 5) / 5 - 1,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (isAtDefault) {
-                                IrideFolioPrimaryButton(
-                                    onClick = {
-                                        coroutineScope.launch {
-                                            context.dataStore.edit { settings ->
-                                                settings[SleepTimerDefaultKey] = sleepTimerValue
-                                            }
-                                        }
-                                        Toast.makeText(
-                                            context,
-                                            String.format(sleepTimerDefaultSetTemplate, sleepTimerValue.roundToInt()),
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
-                                    },
-                                ) { Text(stringResource(R.string.set_as_default)) }
-                            } else {
-                                IrideFolioSecondaryButton(
-                                    onClick = {
-                                        coroutineScope.launch {
-                                            context.dataStore.edit { settings ->
-                                                settings[SleepTimerDefaultKey] = sleepTimerValue
-                                            }
-                                        }
-                                        Toast.makeText(
-                                            context,
-                                            String.format(sleepTimerDefaultSetTemplate, sleepTimerValue.roundToInt()),
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
-                                    },
-                                ) { Text(stringResource(R.string.set_as_default)) }
-                            }
-                            IrideFolioSecondaryButton(
-                                onClick = {
-                                    showSleepTimerDialog = false
-                                    playerConnection.service.sleepTimer.start(minute = -1)
-                                },
-                            ) { Text(stringResource(R.string.end_of_song)) }
-                        }
-                    }
-                },
             )
         }
 
@@ -675,7 +550,7 @@ fun InlineQueuePanel(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(vertical = 8.dp),
                     ) {
                         HorizontalDivider(
                             modifier = Modifier.weight(1f),
@@ -715,7 +590,7 @@ fun InlineQueuePanel(
                                 letterSpacing = 0.8.sp,
                                 color = textButtonColor.copy(alpha = 0.85f),
                                 modifier = Modifier
-                                    .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
+                                    .padding(top = 4.dp, bottom = 4.dp)
                                     .animateItem(),
                             )
                         }
@@ -728,7 +603,7 @@ fun InlineQueuePanel(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .horizontalScroll(rememberScrollState())
-                                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                                        .padding(vertical = 4.dp)
                                         .animateItem(),
                                 ) {
                                     automixFilters.forEach { filter ->
@@ -744,11 +619,11 @@ fun InlineQueuePanel(
                         item(key = "inline_automix_divider") {
                             Column(modifier = Modifier.animateItem()) {
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                                    modifier = Modifier.padding(vertical = 8.dp),
                                 )
                                 Text(
                                     text = stringResource(R.string.queue_autoplay).uppercase(),
-                                    modifier = Modifier.padding(start = 16.dp, bottom = 4.dp),
+                                    modifier = Modifier.padding(bottom = 4.dp),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     letterSpacing = 0.8.sp,
@@ -762,7 +637,7 @@ fun InlineQueuePanel(
                         ReorderableItem(
                             state = reorderableState,
                             key = slot.key,
-                        ) {
+                        ) { isDragging ->
                             when (slot) {
                                 is QueueSlot.History -> {
                                     val historyItem = slot.metadata
@@ -770,6 +645,10 @@ fun InlineQueuePanel(
                                         mediaMetadata = historyItem,
                                         isActive = false,
                                         isPlaying = false,
+                                        thumbnailSize = 52.dp,
+                                        rowMinHeight = 64.dp,
+                                        titleTextStyle = MaterialTheme.typography.bodyLarge,
+                                        subtitleTextStyle = MaterialTheme.typography.bodyMedium,
                                         trailingContent = {
                                             if (!isListenTogetherGuest) {
                                                 IconButton(
@@ -788,10 +667,7 @@ fun InlineQueuePanel(
                                                         }
                                                     },
                                                 ) {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.more_vert),
-                                                        contentDescription = null,
-                                                    )
+                                                    TrackOverflowIcon()
                                                 }
                                                 IconButton(
                                                     onClick = {},
@@ -876,6 +752,10 @@ fun InlineQueuePanel(
                                             mediaMetadata = window.mediaItem.metadata!!,
                                             isActive = isActive,
                                             isPlaying = isPlaying && isActive,
+                                            thumbnailSize = 52.dp,
+                                            rowMinHeight = 64.dp,
+                                            titleTextStyle = MaterialTheme.typography.bodyLarge,
+                                            subtitleTextStyle = MaterialTheme.typography.bodyMedium,
                                             trailingContent = {
                                                 if (!isListenTogetherGuest) {
                                                     IconButton(
@@ -896,10 +776,7 @@ fun InlineQueuePanel(
                                                             }
                                                         },
                                                     ) {
-                                                        Icon(
-                                                            painter = painterResource(R.drawable.more_vert),
-                                                            contentDescription = null,
-                                                        )
+                                                        TrackOverflowIcon()
                                                     }
                                                     IconButton(
                                                         onClick = {},
@@ -947,6 +824,10 @@ fun InlineQueuePanel(
                                         mediaMetadata = item.metadata!!,
                                         isActive = false,
                                         isPlaying = false,
+                                        thumbnailSize = 52.dp,
+                                        rowMinHeight = 64.dp,
+                                        titleTextStyle = MaterialTheme.typography.bodyLarge,
+                                        subtitleTextStyle = MaterialTheme.typography.bodyMedium,
                                         trailingContent = {
                                             if (!isListenTogetherGuest) {
                                                 IconButton(
@@ -967,10 +848,7 @@ fun InlineQueuePanel(
                                                         }
                                                     },
                                                 ) {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.more_vert),
-                                                        contentDescription = null,
-                                                    )
+                                                    TrackOverflowIcon()
                                                 }
                                                 IconButton(
                                                     onClick = {},

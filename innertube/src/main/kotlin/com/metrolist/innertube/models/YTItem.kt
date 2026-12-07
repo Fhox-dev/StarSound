@@ -69,7 +69,9 @@ data class AlbumItem(
         get() = if (browseId.startsWith("itunes:")) {
             val parts = browseId.split(':')
             "https://music.apple.com/${parts[1]}/album/${parts[2]}"
-        } else "https://music.youtube.com/playlist?list=$playlistId"
+        } else if (playlistId.isNotBlank()) {
+            "https://music.youtube.com/playlist?list=$playlistId"
+        } else "https://music.youtube.com/browse/$browseId"
 }
 
 @Serializable

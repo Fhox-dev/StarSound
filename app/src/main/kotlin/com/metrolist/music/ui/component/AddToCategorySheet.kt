@@ -106,18 +106,6 @@ fun AddToCategorySheet(
     AnimatedBottomSheet(
         isVisible = isVisible,
         onDismissRequest = onDismissRequest,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.textPrimary,
-        shape = FolioShape(topStart = 16.dp, topEnd = 16.dp),
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = 12.dp)
-                    .size(width = 40.dp, height = 4.dp)
-                    .clip(FolioShape(2.dp))
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)),
-            )
-        },
         modifier = Modifier.fillMaxHeight(fraction = 0.7f),
     ) {
         Column(

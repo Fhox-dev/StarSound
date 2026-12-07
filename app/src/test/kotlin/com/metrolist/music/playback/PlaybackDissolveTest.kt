@@ -11,6 +11,27 @@ import org.junit.Test
 
 class PlaybackDissolveTest {
     @Test
+    fun outgoingEndCompletesFadeEvenIfIncomingIsBuffering() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        var outgoingEnded = false
+        var progress = -1f
+        val dissolve = launch {
+            runPlaybackDissolve(5000, isPlaying = { false }, isComplete = { outgoingEnded }) {
+                progress = it
+                started.complete(Unit)
+            }
+        }
+
+        withTimeout(2000) {
+            started.await()
+            assertEquals(0f, progress, 0f)
+            outgoingEnded = true
+            dissolve.join()
+        }
+        assertEquals(1f, progress, 0f)
+    }
+
+    @Test
     fun cancellingWhileLoadingCannotRestoreTheOldEnvelopeOnResume() = runBlocking {
         val started = CompletableDeferred<Unit>()
         var sounding = false
