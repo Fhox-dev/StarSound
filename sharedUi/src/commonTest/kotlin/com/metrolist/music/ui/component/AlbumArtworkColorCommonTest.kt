@@ -1,10 +1,10 @@
 package com.metrolist.music.ui.component
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
-class AlbumArtworkColorTest {
+class AlbumArtworkColorCommonTest {
     private val white = 0xFFFFFFFF.toInt()
     private val black = 0xFF000000.toInt()
     private val blue = 0xFF244ACC.toInt()

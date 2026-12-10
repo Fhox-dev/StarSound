@@ -1,11 +1,12 @@
 package com.metrolist.music.ui.component
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.math.round
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
-class ArtworkContrastTest {
+class ArtworkContrastCommonTest {
     @Test
     fun artistSecondaryInkIsReadableForEverySampledPigment() {
         for (r in 0..255 step 17) for (g in 0..255 step 17) for (b in 0..255 step 17) {
@@ -14,13 +15,13 @@ class ArtworkContrastTest {
             val secondary = (0..2).fold(0xFF000000.toInt()) { color, channel ->
                 val shift = channel * 8
                 val value = (background ushr shift) and 255
-                color or (kotlin.math.round(value * 0.30 + 255 * 0.70).toInt() shl shift)
+                color or (round(value * 0.30 + 255 * 0.70).toInt() shl shift)
             }
             val backgroundLuminance = artworkLuminance(background)
             val secondaryLuminance = artworkLuminance(secondary)
             val contrast = (maxOf(backgroundLuminance, secondaryLuminance) + 0.05) /
                 (minOf(backgroundLuminance, secondaryLuminance) + 0.05)
-            assertTrue("Artist pigment $original: secondary contrast $contrast", contrast >= 3.0)
+            assertTrue(contrast >= 3.0, "Artist pigment $original: secondary contrast $contrast")
             for (shift in listOf(0, 8, 16)) {
                 assertTrue(((background ushr shift) and 255) <= ((original ushr shift) and 255))
             }
@@ -41,7 +42,7 @@ class ArtworkContrastTest {
             val color = 0xFF000000.toInt() or (r shl 16) or (g shl 8) or b
             val luminance = artworkLuminance(readableArtistArtworkPigment(color))
             val contrast = 1.05 / (luminance + 0.05)
-            assertTrue("Artist pigment $color: contrast $contrast", contrast >= 4.5)
+            assertTrue(contrast >= 4.5, "Artist pigment $color: contrast $contrast")
         }
     }
 
@@ -79,7 +80,7 @@ class ArtworkContrastTest {
             } else {
                 1.05 / (artworkLuminance(selected) + 0.05)
             }
-            assertTrue("Gray $value: contrast $contrast", contrast >= 7.0)
+            assertTrue(contrast >= 7.0, "Gray $value: contrast $contrast")
         }
     }
 }

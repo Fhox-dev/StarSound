@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam/Paxsenix, i modelli e le politiche condivise, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client, parser URL, trasformazioni Innertube, risoluzione immagini artista e animazione copertina sono ora condivisi; trasporto/NewPipe rimangono Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 84%. Le schermate dell'app e gli adapter playback/persistenza restano da migrare; test runtime iOS e confronti su device richiedono ambienti esterni.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam/Paxsenix, i modelli e le politiche condivise, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client, parser URL, trasformazioni Innertube, risoluzione immagini artista, animazione copertina, estrazione colori e contrasto artwork sono ora condivisi; trasporto/NewPipe e conversione bitmap restano Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 86%. Le schermate dell'app e gli adapter playback/persistenza restano da migrare; test runtime iOS e confronti su device richiedono ambienti esterni.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -174,6 +174,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - `artistArtworkCanUpgrade`, calcolo della risoluzione cache e lato quadrato ora sono in `sharedUi/commonMain`; anche timeline e rotazione di `AlbumSleeveMotion` sono condivise. I callsite Android mantengono package e formule, senza cambiare composable o rendering.
 - I test JUnit esistenti sono stati spostati in `commonTest`. `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows.
 - Le schermate artista e Folio restano in Android; nessuno screenshot/device disponibile per un confronto visivo. Avanzamento complessivo stimato: 84%.
+
+## Avanzamento operativo — 10 dicembre 2026, colore e contrasto artwork condivisi
+
+- Estrazione pigmenti da pixel, posizionamento per popolazione, soglie di visibilità/contrasto e correzione di leggibilità sono ora in `sharedUi/commonMain`. L'adapter che legge pixel da `Bitmap` resta Android; le routine comuni producono gli stessi valori RGB e coordinate.
+- Spostati in `commonTest` i test di estrazione colore e contrasto, inclusi campionamenti sistematici dei colori. `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows.
+- Nessuna modifica ai composable o al rendering. Avanzamento complessivo stimato: 86%.
 
 ## Obiettivo e vincoli
 

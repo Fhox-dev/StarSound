@@ -3,7 +3,7 @@ package com.metrolist.music.ui.component
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
-internal data class AlbumArtworkPigment(
+data class AlbumArtworkPigment(
     val color: Int,
     val population: Int,
     val centerX: Float,
@@ -11,7 +11,7 @@ internal data class AlbumArtworkPigment(
 )
 
 /** Rank visible accents before neutral paper/ink, keeping every pigment a real source pixel. */
-internal fun albumArtworkPigments(
+fun albumArtworkPigments(
     pixels: IntArray,
     width: Int,
     height: Int,
