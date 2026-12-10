@@ -70,6 +70,8 @@ object IrideDesignTokens {
     val SettingsRowVerticalPadding = 16.dp
     val SettingsTitleBottomSpacing = 8.dp
     val SettingsGroupTitleTopPadding = 4.dp
+    val SettingsPageHorizontalInset = 16.dp
+    val SettingsPageBottomInset = 16.dp
     val SettingsGroupDividerHorizontalPadding = 16.dp
     val SettingsLeadingContentGap = 16.dp
     val SettingsTrailingContentGap = 8.dp
