@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici e tipografia. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 53%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, tipografia e palette neutra dark/light. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 54%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -319,6 +319,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - `AppTypography` resta come adapter Android con le stesse famiglie Satoshi e DM Sans. Aggiunto un test comune per famiglia e dimensioni rappresentative.
 - Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64, `:app:compileDebugKotlin` e controllo classi duplicate passano. Runtime iOS e confronto visuale restano da eseguire su device.
 - Stima progetto: 53%. Tipografia e palette semantica ora hanno implementazione condivisa; font Android e schermate complete sono ancora da migrare.
+
+## Avanzamento operativo — palette neutra condivisa
+
+- Estratta in `sharedUi/commonMain` la trasformazione della palette Material 3: conserva i ruoli d'accento generati dal tema dinamico Android e sostituisce solo background, superfici e contorni con gli stessi token monocromatici dark/light.
+- `IrideTheme` continua a scegliere colore dinamico Android e modalità chiara/scura come prima; ora delega la trasformazione a funzione comune. Aggiunti test per entrambe le palette e la conservazione del colore primary.
+- Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale restano indisponibili su questa macchina.
+- Stima progetto: 54%. Risoluzione neutra dark/light condivisa; sorgenti tema dinamico e integrazioni Android restano nell'host.
 ## Obiettivo e vincoli
 
 - Un solo repository Gradle con UI Compose condivisa su Android, iOS/iPadOS e desktop JVM per Windows, macOS e Linux.
