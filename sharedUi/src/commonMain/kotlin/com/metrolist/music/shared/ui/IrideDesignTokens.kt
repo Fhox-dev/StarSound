@@ -64,6 +64,8 @@ object IrideDesignTokens {
     val FolioHomeShelfHeadingFontSize = 20.sp
     val FolioHomeShelfHeadingLineHeight = 27.sp
     const val FolioHomeShelfHeadingScaleX = 1.1f
+    val PanelBorderWidth = 1.dp
+    val ControlsCornerRadius = 18.dp
     val ScrollbarWidth = 3.dp
     val ScrollbarTouchTargetWidth = 20.dp
     val ScrollbarEdgeInset = 6.dp

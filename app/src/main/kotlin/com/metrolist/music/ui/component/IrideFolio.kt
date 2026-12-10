@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import com.metrolist.music.ui.theme.FolioShape
+import com.metrolist.music.ui.theme.IrideShapes
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -63,7 +64,6 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.R
 import com.metrolist.music.ui.theme.strokeCard
-import com.metrolist.music.ui.theme.strokeHairline
 import com.metrolist.music.ui.utils.rememberReducedMotion
 
 /**
@@ -425,9 +425,9 @@ object IrideFolio {
     const val NavigationTurnDurationMillis = 680
     val NavigationMotionEasing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
     val ControlsTopSpacing = 4.dp
-    val PanelBorderWidth = 1.dp
-    val ControlsCornerRadius = 18.dp
-    val ControlsShape = FolioShape(ControlsCornerRadius)
+    val PanelBorderWidth = IrideDesignTokens.PanelBorderWidth
+    val ControlsCornerRadius = IrideDesignTokens.ControlsCornerRadius
+    val ControlsShape = IrideShapes.Controls
     val ControlsDividerWidth = 1.dp
     val ControlsDividerHeight = 20.dp
     val TitleAfterControls = ControlsTopSpacing + ControlsHeight + TitleTopSpacing
@@ -664,12 +664,6 @@ private fun IrideFolioMenu(
         actions = sections.flatten(),
         sections = sections,
     )
-}
-
-@Composable
-internal fun Modifier.irideFolioPanelBorder(shape: Shape, progress: Float = 1f): Modifier {
-    val stroke = MaterialTheme.colorScheme.strokeHairline
-    return border(IrideFolio.PanelBorderWidth, stroke.copy(alpha = stroke.alpha * progress), shape)
 }
 
 @Composable

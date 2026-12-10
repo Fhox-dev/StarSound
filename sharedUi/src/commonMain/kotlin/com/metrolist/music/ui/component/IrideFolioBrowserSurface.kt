@@ -8,6 +8,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.material3.MaterialTheme
+import com.metrolist.music.ui.theme.IrideShapes
 
 /** Browser content uses the same rounded tonal surface as Iride settings. */
 @Composable
@@ -15,7 +16,7 @@ fun IrideFolioBrowserSurface(
     modifier: Modifier = Modifier.fillMaxWidth(),
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val shape = IrideFolio.ControlsShape
+    val shape = IrideShapes.Controls
     Box(
         modifier = modifier
             .clip(shape)

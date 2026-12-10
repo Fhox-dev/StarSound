@@ -44,6 +44,8 @@ class IrideDesignTokensTest {
         assertEquals(20.sp, IrideDesignTokens.FolioHomeShelfHeadingFontSize)
         assertEquals(27.sp, IrideDesignTokens.FolioHomeShelfHeadingLineHeight)
         assertEquals(1.1f, IrideDesignTokens.FolioHomeShelfHeadingScaleX)
+        assertEquals(1.dp, IrideDesignTokens.PanelBorderWidth)
+        assertEquals(18.dp, IrideDesignTokens.ControlsCornerRadius)
         assertEquals(3.dp, IrideDesignTokens.ScrollbarWidth)
         assertEquals(20.dp, IrideDesignTokens.ScrollbarTouchTargetWidth)
         assertEquals(6.dp, IrideDesignTokens.ScrollbarEdgeInset)

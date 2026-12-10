@@ -4,6 +4,7 @@ import androidx.compose.material3.Shapes
 import com.metrolist.music.shared.ui.IrideDesignTokens
 
 object IrideShapes {
+    val Controls = FolioShape(IrideDesignTokens.ControlsCornerRadius)
     val Folio = Shapes(
         extraSmall = FolioShape(IrideDesignTokens.FolioExtraSmallCorner),
         small = FolioShape(IrideDesignTokens.FolioSmallCorner),
