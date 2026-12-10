@@ -3,7 +3,9 @@ package com.metrolist.music.shared.logic.eq
 import com.metrolist.music.eq.data.EQPreset
 import com.metrolist.music.eq.data.ParametricEQBand
 import kotlin.math.abs
+import kotlin.math.ln
 import kotlin.math.round
+import kotlin.math.pow
 
 /** Editable, in-memory EQ state for one output device. */
 data class EqEditorWorkingProfile(
@@ -112,6 +114,26 @@ object EqEditorProfilePolicy {
         2 -> 0.5f
         else -> 0.85f
     }
+
+    fun frequencyFraction(index: Int, frequency: Double): Float {
+        val bounds = EQPreset.frequencyBounds(index)
+        return (ln(frequency / bounds.start) / ln(bounds.endInclusive / bounds.start))
+            .toFloat()
+            .coerceIn(0f, 1f)
+    }
+
+    fun frequencyAtFraction(index: Int, fraction: Float): Double {
+        val bounds = EQPreset.frequencyBounds(index)
+        return bounds.start * (bounds.endInclusive / bounds.start).pow(fraction.toDouble())
+    }
+
+    fun qFraction(q: Double): Float =
+        ((ln(q) - ln(EQPreset.MIN_Q)) / (ln(EQPreset.MAX_Q) - ln(EQPreset.MIN_Q)))
+            .toFloat()
+            .coerceIn(0f, 1f)
+
+    fun qAtFraction(fraction: Float): Double =
+        EQPreset.MIN_Q * (EQPreset.MAX_Q / EQPreset.MIN_Q).pow(fraction.toDouble())
 
     fun toSavedProfile(profile: EqEditorWorkingProfile, displayName: String): SavedEQProfile {
         val bassBoostDb = profile.bassBoost.toDouble() * EQPreset.MAX_BASS_BOOST_DB

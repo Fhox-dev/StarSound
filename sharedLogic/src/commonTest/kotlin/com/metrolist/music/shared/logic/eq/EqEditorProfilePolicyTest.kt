@@ -80,4 +80,18 @@ class EqEditorProfilePolicyTest {
         assertTrue(EqEditorProfilePolicy.sameBands(baseBands, close))
         assertFalse(EqEditorProfilePolicy.sameBands(baseBands, outside))
     }
+
+    @Test
+    fun frequencyAndQTrimMappingsRoundTripOnLogarithmicScales() {
+        val frequencyBounds = EQPreset.frequencyBounds(3)
+        val frequency = frequencyBounds.start * 1.7
+        val frequencyFraction = EqEditorProfilePolicy.frequencyFraction(3, frequency)
+        val q = 1.3
+        val qFraction = EqEditorProfilePolicy.qFraction(q)
+
+        assertTrue(kotlin.math.abs(EqEditorProfilePolicy.frequencyAtFraction(3, frequencyFraction) - frequency) < 0.001)
+        assertTrue(kotlin.math.abs(EqEditorProfilePolicy.qAtFraction(qFraction) - q) < 0.001)
+        assertEquals(0f, EqEditorProfilePolicy.frequencyFraction(3, frequencyBounds.start))
+        assertEquals(1f, EqEditorProfilePolicy.qFraction(EQPreset.MAX_Q))
+    }
 }

@@ -46,6 +46,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -107,8 +108,6 @@ import com.metrolist.music.ui.utils.rememberEnterProgress
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import kotlin.math.abs
-import kotlin.math.ln
-import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -941,113 +940,45 @@ private fun BandTrimControls(
 ) {
     if (index !in bands.indices) return
     val band = bands[index]
-    val bounds = EQPreset.frequencyBounds(index)
-    val freqFraction =
-        (ln(band.frequency / bounds.start) / ln(bounds.endInclusive / bounds.start))
-            .toFloat()
-            .coerceIn(0f, 1f)
-    val qFraction =
-        ((ln(band.q) - ln(EQPreset.MIN_Q)) / (ln(EQPreset.MAX_Q) - ln(EQPreset.MIN_Q)))
-            .toFloat()
-            .coerceIn(0f, 1f)
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text =
-                    stringResource(
-                        R.string.eq_selected_band_label,
-                        index + 1,
-                        EqCurve.formatFrequency(band.frequency),
-                        "%.2f".format(band.q),
-                    ),
-                style =
-                    TextStyle(
-                        fontFamily = IBMPlexMonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                    ),
-                color = MaterialTheme.colorScheme.textPrimary.copy(alpha = 0.9f),
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stringResource(R.string.eq_reset_band).uppercase(),
-                style =
-                    TextStyle(
-                        fontFamily = IBMPlexMonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                    ),
-                color = MaterialTheme.colorScheme.textSecondary,
-                modifier =
-                    Modifier.clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            onReset(index)
-                        }
-                        .padding(vertical = 6.dp, horizontal = 4.dp),
-            )
-        }
-        FlatSliderRow(
-            label = stringResource(R.string.eq_frequency),
-            valueText = EqCurve.formatFrequency(band.frequency),
-            sliderValue = freqFraction,
-            onSliderChange = { fraction ->
-                val frequency =
-                    bounds.start * (bounds.endInclusive / bounds.start).pow(fraction.toDouble())
-                onFrequencyChange(index, frequency)
-            },
-        )
-        Spacer(Modifier.height(6.dp))
-        FlatSliderRow(
-            label = stringResource(R.string.eq_q_factor),
-            valueText = "%.2f".format(band.q),
-            sliderValue = qFraction,
-            onSliderChange = { fraction ->
-                val q = EQPreset.MIN_Q * (EQPreset.MAX_Q / EQPreset.MIN_Q).pow(fraction.toDouble())
-                onQChange(index, q)
-            },
-        )
-    }
-}
-
-@Composable
-private fun FlatSliderRow(
-    label: String,
-    valueText: String,
-    sliderValue: Float,
-    onSliderChange: (Float) -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = label,
-                style =
-                    TextStyle(
-                        fontFamily = IBMPlexMonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                    ),
-                color = MaterialTheme.colorScheme.textSecondary,
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = valueText,
-                style =
-                    TextStyle(
-                        fontFamily = IBMPlexMonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                    ),
-                color = MaterialTheme.colorScheme.textPrimary,
-            )
-        }
-        IrideSlider(
-            value = sliderValue,
-            onValueChange = onSliderChange,
-            modifier = Modifier.padding(top = 2.dp),
-        )
-    }
+    val frequencyText = EqCurve.formatFrequency(band.frequency)
+    val qValueText = "%.2f".format(band.q)
+    val localTextStyle = LocalTextStyle.current
+    val headerStyle = localTextStyle.merge(
+        TextStyle(fontFamily = IBMPlexMonoFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp),
+    )
+    val resetStyle = localTextStyle.merge(
+        TextStyle(fontFamily = IBMPlexMonoFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp),
+    )
+    val valueStyle = localTextStyle.merge(
+        TextStyle(fontFamily = IBMPlexMonoFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp),
+    )
+    IrideBandTrimControls(
+        index = index,
+        bands = bands,
+        selectedBandLabel = stringResource(
+            R.string.eq_selected_band_label,
+            index + 1,
+            frequencyText,
+            qValueText,
+        ),
+        resetLabel = stringResource(R.string.eq_reset_band).uppercase(),
+        frequencyLabel = stringResource(R.string.eq_frequency),
+        frequencyValueText = frequencyText,
+        qFactorLabel = stringResource(R.string.eq_q_factor),
+        qValueText = qValueText,
+        primaryColor = MaterialTheme.colorScheme.textPrimary,
+        secondaryColor = MaterialTheme.colorScheme.textSecondary,
+        headerStyle = headerStyle,
+        resetStyle = resetStyle,
+        valueStyle = valueStyle,
+        slider = { value, onValueChange, sliderModifier ->
+            IrideSlider(value = value, onValueChange = onValueChange, modifier = sliderModifier)
+        },
+        onFrequencyChange = onFrequencyChange,
+        onQChange = onQChange,
+        onReset = onReset,
+        modifier = modifier,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
