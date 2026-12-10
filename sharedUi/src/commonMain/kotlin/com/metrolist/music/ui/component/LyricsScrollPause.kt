@@ -1,9 +1,7 @@
 package com.metrolist.music.ui.component
 
-import android.os.SystemClock
-
 /** Resume on a lyric change only after the finger has had time to leave the page. */
-internal class LyricsScrollPause(private val clock: () -> Long = SystemClock::elapsedRealtime) {
+class LyricsScrollPause(private val clock: () -> Long = ::elapsedRealtimeMillis) {
     private var touching = false
     private var releasedAt = 0L
 
@@ -23,3 +21,5 @@ internal class LyricsScrollPause(private val clock: () -> Long = SystemClock::el
     fun canResume(): Boolean =
         !touching && clock() - releasedAt >= 1_500L
 }
+
+internal expect fun elapsedRealtimeMillis(): Long
