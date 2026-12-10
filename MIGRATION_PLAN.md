@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 completata come audit statico e isolamento del lavoro (circa 90% della preparazione; circa 5% della migrazione complessiva). Baseline visiva/runtime resta bloccata e diventa gate prima di design system e schermate. Nessun codice KMP è stato migrato.
+Fase 0 completata. Fase 1 completata con i moduli KMP condivisi, target Android/JVM/iOS ARM64 e compilazione Android verificata; avanzamento complessivo circa 10%. Fase 2 è iniziata con lo spostamento graduale delle regole pure, senza cambiare UI o comportamento Android. Baseline visiva/runtime resta gate prima di migrare design system e schermate.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -23,6 +23,15 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Identità del checkout: `Fhox006/Iride` reindirizza al remote locale `Fhox-dev/StarSound`. I file Android locali sono stati aggiornati il 9 dicembre; il commit GitHub più recente è del 30 novembre e i file core remoti risultano aggiornati a ottobre. Il checkout locale è quindi la sorgente di lavoro più recente; tutte le sue modifiche restano preservate.
 - Baseline visiva Android ancora aperta: nessun device collegato; APK esistente è del 7 dicembre, precedente alle modifiche locali del 9 dicembre, quindi non usato come riferimento esatto. Nessun APK è stato assemblato.
 - Fase 0 chiusa: backup/worktree, inventario dei moduli, sorgenti, dipendenze, varianti, persistence, risorse, servizi, build e test registrati. Audit grafico/runtime rimandato al gate prima della fase 5; nessun codice KMP modificato.
+
+## Avanzamento operativo — 10 dicembre 2026, continuazione
+
+- Sincronizzazione controllata: `git fetch --all --prune` conferma che il branch GitHub `fix/artist-cover-continuity-hq` punta ancora a `0fa1c92`; il checkout Android locale contiene il commit `d791693` non presente sul remote. Il branch di migrazione ora parte da `d791693`, che è il codice più recente disponibile localmente; il checkout Android originale resta intatto e non è stato eseguito alcun push.
+- Fase 1: aggiunti `:sharedLogic` e `:sharedUi` con Kotlin Multiplatform, Compose Multiplatform e Android KMP Library Plugin. `:app` resta l'applicazione Android con i suoi flavor e build type; usa `:sharedLogic`. Target: Android, JVM per desktop, iOS device ARM64 e iOS Simulator ARM64. Il target Intel `iosX64` è stato escluso: la release scelta di Compose non pubblica le relative dipendenze e Kotlin sta rimuovendo i target Apple x64; iOS e iPadOS device restano ARM64.
+- Risoluzione plugin: aggiunti `google()`, `mavenCentral()` e `gradlePluginPortal()` a `pluginManagement`; senza repository Google il marker del plugin Android KMP non si risolveva.
+- Versioni candidate ora verificate dal progetto: KGP 2.4.20, Compose Multiplatform 1.13.0, AGP 9.2.0 e Gradle 9.4.1. `:app:compileDebugKotlin` è passato; compilati anche `sharedUi` su JVM, Android e iOS Simulator ARM64. I task di test iOS non si eseguono su Windows.
+- `:sharedUi` contiene ancora solo uno scheletro Compose. Nessuna schermata, token grafico, font o animazione è stata spostata; l'app Android mantiene il rendering attuale.
+- Test Android: rese esplicite tre chiamate generiche a `flightSpec<Float>` per permettere al compilatore aggiornato di compilare la suite. La suite ha eseguito 679 test e ne fallisce 18 in NewReleases, SearchDiscovery, AlbumReleaseDate, VideoEdition, ArtistBackgroundColor e SearchSuggestionRanking. Nessuno dei file di produzione di queste aree è stato cambiato da questa fase; fallimenti registrati per triage separato.
 
 ## Obiettivo e vincoli
 

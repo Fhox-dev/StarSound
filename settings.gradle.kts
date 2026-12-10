@@ -1,5 +1,13 @@
 @file:Suppress("UnstableApiUsage")
 
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
 val fastIdeBuild = providers.gradleProperty("android.injected.invoked.from.ide")
     .map(String::toBoolean).getOrElse(false) &&
     providers.gradleProperty("iride.fastIdeBuild").map(String::toBoolean).getOrElse(true)
@@ -42,4 +50,6 @@ include(":lastfm")
 include(":betterlyrics")
 include(":shazamkit")
 include(":paxsenix")
+include(":sharedLogic")
+include(":sharedUi")
 
