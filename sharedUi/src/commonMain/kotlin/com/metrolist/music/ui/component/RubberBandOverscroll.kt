@@ -30,7 +30,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import com.metrolist.music.ui.utils.rememberReducedMotion
+import com.metrolist.music.shared.ui.IrideDesignTokens
+import com.metrolist.music.ui.utils.LocalReducedMotion
 
 /**
  * Upper bound for how long the nav gate may stay latched after the last overscroll event. The
@@ -48,8 +49,8 @@ class RubberBandPull internal constructor(internal val raw: Animatable<Float, An
             val d = dimension
             if (r == 0f || d <= 0f) return 0f
             val ar = abs(r)
-            return sign(r) * (ar * d * IrideFolio.RubberBandResistance) /
-                (d + IrideFolio.RubberBandResistance * ar)
+            return sign(r) * (ar * d * IrideDesignTokens.RubberBandResistance) /
+                (d + IrideDesignTokens.RubberBandResistance * ar)
         }
 }
 
@@ -77,7 +78,7 @@ fun Modifier.rubberBandOverscroll(
     pull: RubberBandPull = rememberRubberBandPull(),
     translateContent: Boolean = true,
 ): Modifier {
-    val reducedMotion = rememberReducedMotion()
+    val reducedMotion = LocalReducedMotion.current
     LaunchedEffect(pull, reducedMotion) {
         if (reducedMotion) pull.raw.snapTo(0f)
     }
@@ -105,8 +106,8 @@ private class RubberBandConnection(
 ) : NestedScrollConnection {
     private val settle =
         spring<Float>(
-            dampingRatio = IrideFolio.RubberBandDamping,
-            stiffness = IrideFolio.RubberBandStiffness,
+            dampingRatio = IrideDesignTokens.RubberBandDamping,
+            stiffness = IrideDesignTokens.RubberBandStiffness,
         )
 
     private var isPulling = false

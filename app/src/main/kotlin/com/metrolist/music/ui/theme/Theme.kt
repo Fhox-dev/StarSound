@@ -25,6 +25,7 @@ import com.materialkolor.rememberDynamicColorScheme
 import com.materialkolor.score.Score
 import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.utils.rememberPreference
+import com.metrolist.music.ui.utils.rememberReducedMotion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -45,6 +46,7 @@ fun IrideTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    val reducedMotion = rememberReducedMotion()
     val dark = darkTheme || ForceDarkTheme
     val useSystemDynamicColor = (themeColor == DefaultThemeColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
 
@@ -62,6 +64,7 @@ fun IrideTheme(
     IrideThemeProvider(
         baseColorScheme = baseColorScheme,
         darkTheme = dark,
+        reducedMotion = reducedMotion,
         content = content,
     )
 }

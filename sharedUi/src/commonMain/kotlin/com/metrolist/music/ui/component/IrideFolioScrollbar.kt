@@ -1,6 +1,8 @@
 package com.metrolist.music.ui.component
 
 import com.metrolist.music.ui.theme.drawFolioRoundRect
+import com.metrolist.music.shared.ui.IrideDesignTokens
+import com.metrolist.music.ui.utils.LocalReducedMotion
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.Animatable
@@ -30,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
-import com.metrolist.music.ui.utils.rememberReducedMotion
 
 private class FolioScrollbarBounds {
     var height = 0
@@ -38,7 +39,7 @@ private class FolioScrollbarBounds {
 
 /** A shared Folio scroll indicator and drag target, usable with lists or scrollable columns. */
 @Composable
-internal fun IrideFolioScrollbar(
+fun IrideFolioScrollbar(
     scrollState: ScrollableState,
     modifier: Modifier = Modifier,
     overscrollPull: RubberBandPull? = null,
@@ -50,7 +51,7 @@ internal fun IrideFolioScrollbar(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val ink = LocalContentColor.current
-    val reducedMotion = rememberReducedMotion()
+    val reducedMotion = LocalReducedMotion.current
     val indicatorAlpha = remember(autoHide) { Animatable(if (autoHide) 0f else 1f) }
     LaunchedEffect(autoHide, scrollState.isScrollInProgress, reducedMotion) {
         if (!autoHide) {
@@ -62,8 +63,8 @@ internal fun IrideFolioScrollbar(
             indicatorAlpha.animateTo(0f, tween(if (reducedMotion) 0 else 280))
         }
     }
-    val padding = with(density) { IrideFolio.ScrollbarVerticalPadding.toPx() }
-    val minimumThumbHeight = with(density) { IrideFolio.ScrollbarMinimumThumbHeight.toPx() }
+    val padding = with(density) { IrideDesignTokens.ScrollbarVerticalPadding.toPx() }
+    val minimumThumbHeight = with(density) { IrideDesignTokens.ScrollbarMinimumThumbHeight.toPx() }
     val overscrollOffset = overscrollPull?.offset ?: 0f
     val thumb: () -> FolioScrollbarThumb? = {
         folioScrollbarThumb(
@@ -80,7 +81,7 @@ internal fun IrideFolioScrollbar(
         }
     }
     Canvas(
-        modifier.width(IrideFolio.ScrollbarTouchTargetWidth)
+        modifier.width(IrideDesignTokens.ScrollbarTouchTargetWidth)
             .graphicsLayer { alpha = indicatorAlpha.value }
             .onSizeChanged { bounds.height = it.height }
             .draggable(
@@ -105,8 +106,8 @@ internal fun IrideFolioScrollbar(
             },
     ) {
         val metrics = thumb() ?: return@Canvas
-        val width = IrideFolio.ScrollbarWidth.toPx()
-        val x = size.width - IrideFolio.ScrollbarEdgeInset.toPx() - width
+        val width = IrideDesignTokens.ScrollbarWidth.toPx()
+        val x = size.width - IrideDesignTokens.ScrollbarEdgeInset.toPx() - width
         val radius = CornerRadius(width / 2)
         val trackHeight = size.height - padding * 2
         val compressionDistance = (trackHeight * 0.55f).coerceAtLeast(1f)
@@ -120,14 +121,14 @@ internal fun IrideFolioScrollbar(
         }
         if (showTrack) {
             drawFolioRoundRect(
-                color = ink.copy(alpha = IrideFolio.ScrollbarTrackOpacity),
+                color = ink.copy(alpha = IrideDesignTokens.ScrollbarTrackOpacity),
                 topLeft = Offset(x, padding),
                 size = Size(width, size.height - padding * 2),
                 cornerRadius = radius,
             )
         }
         drawFolioRoundRect(
-            color = ink.copy(alpha = IrideFolio.ScrollbarThumbOpacity),
+            color = ink.copy(alpha = IrideDesignTokens.ScrollbarThumbOpacity),
             topLeft = Offset(x, padding + thumbOffset),
             size = Size(width, thumbHeight),
             cornerRadius = radius,

@@ -1,5 +1,6 @@
 package com.metrolist.music.shared.ui
 
+import androidx.compose.animation.core.Spring
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -63,6 +64,16 @@ object IrideDesignTokens {
     val FolioHomeShelfHeadingFontSize = 20.sp
     val FolioHomeShelfHeadingLineHeight = 27.sp
     const val FolioHomeShelfHeadingScaleX = 1.1f
+    val ScrollbarWidth = 3.dp
+    val ScrollbarTouchTargetWidth = 20.dp
+    val ScrollbarEdgeInset = 6.dp
+    val ScrollbarVerticalPadding = 10.dp
+    val ScrollbarMinimumThumbHeight = 20.dp
+    const val ScrollbarTrackOpacity = 0.12f
+    const val ScrollbarThumbOpacity = 0.65f
+    const val RubberBandResistance = 0.55f
+    const val RubberBandDamping = 1f
+    val RubberBandStiffness = Spring.StiffnessLow
     val FolioBackGestureTravel = 50.dp
     val FolioBackGestureInfluenceDistance = 88.dp
 

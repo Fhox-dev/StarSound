@@ -445,13 +445,13 @@ object IrideFolio {
     val MenuSectionVerticalPadding = 2.dp
     val MenuDividerThickness = 1.dp
     // Shared scroll indicators: every Folio surface uses these dimensions and ink opacities.
-    val ScrollbarWidth = 3.dp
-    val ScrollbarTouchTargetWidth = 20.dp
-    val ScrollbarEdgeInset = 6.dp
-    val ScrollbarVerticalPadding = 10.dp
-    val ScrollbarMinimumThumbHeight = 20.dp
-    const val ScrollbarTrackOpacity = 0.12f
-    const val ScrollbarThumbOpacity = 0.65f
+    val ScrollbarWidth = IrideDesignTokens.ScrollbarWidth
+    val ScrollbarTouchTargetWidth = IrideDesignTokens.ScrollbarTouchTargetWidth
+    val ScrollbarEdgeInset = IrideDesignTokens.ScrollbarEdgeInset
+    val ScrollbarVerticalPadding = IrideDesignTokens.ScrollbarVerticalPadding
+    val ScrollbarMinimumThumbHeight = IrideDesignTokens.ScrollbarMinimumThumbHeight
+    const val ScrollbarTrackOpacity = IrideDesignTokens.ScrollbarTrackOpacity
+    const val ScrollbarThumbOpacity = IrideDesignTokens.ScrollbarThumbOpacity
     const val FlingVelocityScale = 0.6f
     // Button and popup presentation belongs to Folio; callers supply only content and behavior.
     val ButtonShape = ControlsShape
@@ -497,9 +497,9 @@ object IrideFolio {
     const val CollectionPlayPunchScale = 0.08f
     val CollectionPlayIcon = R.drawable.ic_iride_play_rounded
     val CollectionPauseIcon = R.drawable.ic_iride_pause_rounded
-    const val RubberBandResistance = 0.55f
-    const val RubberBandDamping = 1f
-    const val RubberBandStiffness = Spring.StiffnessLow
+    const val RubberBandResistance = IrideDesignTokens.RubberBandResistance
+    const val RubberBandDamping = IrideDesignTokens.RubberBandDamping
+    val RubberBandStiffness = IrideDesignTokens.RubberBandStiffness
 }
 
 internal val LocalIrideFolioScrimColor = staticCompositionLocalOf { Color.Black }

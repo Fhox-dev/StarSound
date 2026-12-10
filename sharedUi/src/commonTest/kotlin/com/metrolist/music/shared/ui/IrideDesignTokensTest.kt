@@ -1,5 +1,6 @@
 package com.metrolist.music.shared.ui
 
+import androidx.compose.animation.core.Spring
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,16 @@ class IrideDesignTokensTest {
         assertEquals(20.sp, IrideDesignTokens.FolioHomeShelfHeadingFontSize)
         assertEquals(27.sp, IrideDesignTokens.FolioHomeShelfHeadingLineHeight)
         assertEquals(1.1f, IrideDesignTokens.FolioHomeShelfHeadingScaleX)
+        assertEquals(3.dp, IrideDesignTokens.ScrollbarWidth)
+        assertEquals(20.dp, IrideDesignTokens.ScrollbarTouchTargetWidth)
+        assertEquals(6.dp, IrideDesignTokens.ScrollbarEdgeInset)
+        assertEquals(10.dp, IrideDesignTokens.ScrollbarVerticalPadding)
+        assertEquals(20.dp, IrideDesignTokens.ScrollbarMinimumThumbHeight)
+        assertEquals(0.12f, IrideDesignTokens.ScrollbarTrackOpacity)
+        assertEquals(0.65f, IrideDesignTokens.ScrollbarThumbOpacity)
+        assertEquals(0.55f, IrideDesignTokens.RubberBandResistance)
+        assertEquals(1f, IrideDesignTokens.RubberBandDamping)
+        assertEquals(Spring.StiffnessLow, IrideDesignTokens.RubberBandStiffness)
         assertEquals(57.sp, IrideDesignTokens.DisplayLargeFontSize)
         assertEquals(64.sp, IrideDesignTokens.DisplayLargeLineHeight)
         assertEquals((-0.25).sp, IrideDesignTokens.DisplayLargeLetterSpacing)
