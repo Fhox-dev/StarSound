@@ -1,13 +1,13 @@
 package com.metrolist.music.ui.component
 
-internal data class LyricsGlyphCell(
+data class LyricsGlyphCell(
     val clusterIndex: Int,
     val left: Float,
     val right: Float,
     val isWhitespace: Boolean = false,
 )
 
-internal fun lyricsGlyphClips(
+fun lyricsGlyphClips(
     cells: List<LyricsGlyphCell>,
     maskLeft: Float,
     maskRight: Float,

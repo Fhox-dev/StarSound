@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, tipografia e palette neutra dark/light, gesture lyrics e chapter model Reverie, preferenze display/playback, qualità audio/video, filtri e ordinamenti libreria, filtri cronologia, ricerca e disegno track standard del player. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 62%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, tipografia e palette neutra dark/light, gesture e geometria glyph lyrics, chapter model Reverie, preferenze display/playback, qualità audio/video, filtri e ordinamenti libreria, filtri cronologia, ricerca e disegno track standard del player. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 63%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -386,6 +386,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - `LyricsScrollPause` e `Modifier.trackLyricsTouch` sono in `sharedUi/commonMain`. Android continua a usare `SystemClock.elapsedRealtime()` attraverso `actual`; iOS e JVM usano `TimeSource.Monotonic`. Le schermate Android conservano gli stessi call site e la stessa finestra di pausa di 1.500 ms.
 - I quattro test di `LyricsScrollPause` sono passati in `:sharedUi:allTests`; compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS non si eseguono su Windows.
 - Stima progetto: 62%. È stato condiviso stato/gestione touch, non il rendering o la schermata lyrics.
+
+## Avanzamento operativo — geometria glyph lyrics condivisa
+
+- `LyricsGlyphCell` e `lyricsGlyphClips` sono in `sharedUi/commonMain`; i limiti di clipping, l'ordine visivo RTL, la gestione whitespace e gli overhang restano invariati. `LyricsLine` Android consuma gli stessi helper dal modulo condiviso.
+- I sei test geometrici sono in `sharedUi/commonTest`; i sei test di movimento e accentuazione testo restano nel modulo app. `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64, `:app:compileDebugKotlin` e `:app:testFossDebugUnitTest --tests com.metrolist.music.ui.component.LyricsGlyphMotionTest` passano.
+- Stima progetto: 63%. La schermata e il rendering lyrics restano Android-only; nessun confronto visivo su device eseguito.
 
 ## Obiettivo e vincoli
 
