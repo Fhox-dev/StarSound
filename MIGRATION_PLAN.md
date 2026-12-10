@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i modelli/query di LRCLIB, Kugou, Last.fm e Shazam in `commonMain`; i client HTTP restano negli adapter Android. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 35%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i modelli/query di LRCLIB, Kugou, Last.fm e Shazam in `commonMain`; il client LRCLIB è ora KMP con engine per Android, Apple e JVM. I restanti client HTTP sono ancora negli adapter Android. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 40%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -72,6 +72,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - I moduli Android client espongono `sharedLogic` via `api(...)`; il loro compile SDK è 37 per consumare il modulo condiviso. Nessun minSdk, engine HTTP, URL o flusso di rete è cambiato.
 - Aggiunti test comuni di serializzazione sui nomi JSON di Kugou, Last.fm e Shazam. `compileDebugKotlin` e `:sharedLogic:allTests` passano; i sorgenti e i test comuni compilano per iOS Simulator ARM64. Esecuzione nativa iOS resta su macOS/Xcode.
 - Avanzamento complessivo stimato: 35%; UI Android e comportamento a runtime restano invariati.
+
+## Avanzamento operativo — 10 dicembre 2026, modulo LRCLIB KMP
+
+- `:lrclib` è stato convertito da Android Library a modulo KMP: query e logica sono in `commonMain`; `androidMain` usa ancora `OfflineAwareOkHttp`, `iosMain` usa Ktor Darwin, `jvmMain` usa CIO.
+- Android mantiene `expectSuccess`, URL base, JSON, timeout richiesta/socket da 15 s e timeout connessione da 10 s. Su iOS il timeout richiesta/socket è configurato; il timeout di connessione separato non è supportato dall'engine Darwin secondo la matrice Ktor, perciò resta null e si applica il limite complessivo di 15 s.
+- Verifica completata: `compileDebugKotlin` e `:sharedLogic:allTests` passano; `:lrclib` compila per Android, JVM, iOS device ARM64 e iOS Simulator ARM64. Nessun test nativo Apple o smoke test su dispositivo è stato eseguito da Windows.
+- Nessuna schermata è stata spostata o modificata. Avanzamento complessivo stimato: 40%.
 
 ## Obiettivo e vincoli
 

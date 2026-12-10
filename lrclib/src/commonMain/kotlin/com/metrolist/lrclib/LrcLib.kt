@@ -1,7 +1,5 @@
 package com.metrolist.lrclib
 
-import com.metrolist.innertube.OfflineAwareOkHttp
-
 import com.metrolist.lrclib.models.Track
 import com.metrolist.lrclib.models.bestMatchingFor
 import com.metrolist.lrclib.models.bestMatchingForRelaxed
@@ -19,11 +17,12 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
+import kotlin.jvm.JvmInline
 import kotlin.math.abs
 
 object LrcLib {
     private val client by lazy {
-        HttpClient(OfflineAwareOkHttp) {
+        HttpClient(lrcLibHttpClientEngine) {
             install(ContentNegotiation) {
                 json(
                     Json {
@@ -40,7 +39,7 @@ object LrcLib {
             // Never hang forever on a dead network (wifi switch): bound every request.
             install(HttpTimeout) {
                 requestTimeoutMillis = 15000
-                connectTimeoutMillis = 10000
+                connectTimeoutMillis = lrcLibConnectTimeoutMillis
                 socketTimeoutMillis = 15000
             }
 
