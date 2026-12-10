@@ -1,8 +1,8 @@
 package com.metrolist.music.utils
 
-internal enum class SystemNavigationMode { Gestures, ThreeButtons, TwoButtons, Unknown }
+enum class SystemNavigationMode { Gestures, ThreeButtons, TwoButtons, Unknown }
 
-internal fun navigationModeFromSignals(
+fun navigationModeFromSignals(
     edgeGestures: Boolean,
     platformMode: Int?,
     xiaomiGestures: Int? = null,
@@ -16,19 +16,19 @@ internal fun navigationModeFromSignals(
     else -> SystemNavigationMode.Unknown
 }
 
-internal enum class NavigationSettingsLabel {
+enum class NavigationSettingsLabel {
     Settings, System, Gestures, NavigationMode, GestureNavigation, Display, NavigationBar,
     SwipeGestures, HomeScreen, SystemNavigation, SystemUpdates, AdditionalSettings,
 }
 
-internal data class NavigationSettingsGuide(
+data class NavigationSettingsGuide(
     val steps: List<NavigationSettingsLabel>,
     val selection: NavigationSettingsLabel,
     val verifiedFamily: Boolean = true,
 )
 
-internal fun navigationSettingsGuide(manufacturer: String, brand: String, sdk: Int): NavigationSettingsGuide {
-    val names = setOf(manufacturer.lowercase(java.util.Locale.ROOT), brand.lowercase(java.util.Locale.ROOT))
+fun navigationSettingsGuide(manufacturer: String, brand: String, sdk: Int): NavigationSettingsGuide {
+    val names = setOf(manufacturer.lowercase(), brand.lowercase())
     fun guide(vararg steps: NavigationSettingsLabel, selection: NavigationSettingsLabel) =
         NavigationSettingsGuide(listOf(NavigationSettingsLabel.Settings) + steps, selection)
     return when {
@@ -71,15 +71,15 @@ internal fun navigationSettingsGuide(manufacturer: String, brand: String, sdk: I
     }
 }
 
-internal fun needsAndroid14Acknowledgement(sdk: Int, currentBuild: String, acceptedBuild: String): Boolean =
+fun needsAndroid14Acknowledgement(sdk: Int, currentBuild: String, acceptedBuild: String): Boolean =
     sdk == 34 && currentBuild != acceptedBuild
 
-internal fun needsNavigationSetup(mode: SystemNavigationMode): Boolean =
+fun needsNavigationSetup(mode: SystemNavigationMode): Boolean =
     mode == SystemNavigationMode.ThreeButtons || mode == SystemNavigationMode.TwoButtons
 
-internal enum class DeviceExperiencePanel { None, Android14, Navigation }
+enum class DeviceExperiencePanel { None, Android14, Navigation }
 
-internal fun deviceExperiencePanel(
+fun deviceExperiencePanel(
     sdk: Int,
     currentBuild: String,
     acceptedBuild: String,
