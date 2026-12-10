@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 completata. Fase 1 completata con i moduli KMP condivisi, target Android/JVM/iOS ARM64 e compilazione Android verificata; avanzamento complessivo circa 10%. Fase 2 è iniziata con lo spostamento graduale delle regole pure, senza cambiare UI o comportamento Android. Baseline visiva/runtime resta gate prima di migrare design system e schermate.
+Fase 0 completata. Fase 1 completata con i moduli KMP condivisi; primo passaggio di Fase 2 completato portando una regola di performance in `commonMain`. Avanzamento complessivo stimato circa 12%. Android mantiene la UI e il comportamento attuali; baseline visiva/runtime resta gate prima di migrare design system e schermate.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -32,6 +32,8 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Versioni candidate ora verificate dal progetto: KGP 2.4.20, Compose Multiplatform 1.13.0, AGP 9.2.0 e Gradle 9.4.1. `:app:compileDebugKotlin` è passato; compilati anche `sharedUi` su JVM, Android e iOS Simulator ARM64. I task di test iOS non si eseguono su Windows.
 - `:sharedUi` contiene ancora solo uno scheletro Compose. Nessuna schermata, token grafico, font o animazione è stata spostata; l'app Android mantiene il rendering attuale.
 - Test Android: rese esplicite tre chiamate generiche a `flightSpec<Float>` per permettere al compilatore aggiornato di compilare la suite. La suite ha eseguito 679 test e ne fallisce 18 in NewReleases, SearchDiscovery, AlbumReleaseDate, VideoEdition, ArtistBackgroundColor e SearchSuggestionRanking. Nessuno dei file di produzione di queste aree è stato cambiato da questa fase; fallimenti registrati per triage separato.
+- Fase 2, primo passaggio: introdotta `FolioPerformancePolicy` in `sharedLogic/commonMain` per la raccomandazione sui dispositivi low-RAM/motion e per la scelta esplicita/automatica della modalità leggera quando Android segnala risparmio energetico. `FolioPerformanceMode.kt` continua a raccogliere stato tramite `ActivityManager` e `PowerManager`, delegando solo la decisione pura; condizioni e preferenze restano identiche.
+- Verifica della regola condivisa: 2 test comuni passano su JVM; `:app:compileDebugKotlin` passa; il codice comune compila anche per iOS Simulator ARM64. I test runtime iOS restano disabilitati su Windows. `sharedUi:allTests` non ha ancora test sorgente.
 
 ## Obiettivo e vincoli
 

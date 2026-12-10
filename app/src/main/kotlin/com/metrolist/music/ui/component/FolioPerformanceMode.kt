@@ -24,6 +24,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import com.metrolist.music.R
 import com.metrolist.music.constants.AutoReducedFolioModeKey
 import com.metrolist.music.constants.ReducedFolioModeKey
+import com.metrolist.music.shared.logic.FolioPerformancePolicy
 import com.metrolist.music.utils.rememberPreference
 
 internal val FolioLowPerformanceSurfaceColor = Color(0xFF101012)
@@ -31,7 +32,8 @@ internal val FolioLowPerformanceSurfaceColor = Color(0xFF101012)
 internal data class FolioDeviceProfile(val lowRam: Boolean, val sdk: Int) {
     val defaultLightweightMode: Boolean get() = false
     val supportsFullMotion: Boolean get() = sdk >= Build.VERSION_CODES.VANILLA_ICE_CREAM
-    val recommendedLowPowerMode: Boolean get() = lowRam || !supportsFullMotion
+    val recommendedLowPowerMode: Boolean
+        get() = FolioPerformancePolicy.recommendsLightweightMode(lowRam, supportsFullMotion)
     val needsIntroduction: Boolean get() = recommendedLowPowerMode
     fun lightweight(preference: Boolean): Boolean = preference
 }
@@ -100,7 +102,11 @@ internal fun rememberLightweightFolioMode(): State<Boolean> {
 
     return remember(device, preference, autoEnabled, powerSaveMode) {
         derivedStateOf {
-            device.lightweight(preference.value) || (autoEnabled.value && powerSaveMode)
+            FolioPerformancePolicy.shouldUseLightweightMode(
+                userSelectedLightweight = device.lightweight(preference.value),
+                automaticPowerSaveMode = autoEnabled.value,
+                systemPowerSaveEnabled = powerSaveMode,
+            )
         }
     }
 }

@@ -329,7 +329,7 @@ class IrideExpansionMotionTest {
     @Test
     fun sharedTimingAndOpacityAreContinuousMonotonicAndBounded() {
         for (opening in listOf(true, false)) {
-            val easing = IrideExpansionMotion.flightSpec(opening).easing
+            val easing = IrideExpansionMotion.flightSpec<Float>(opening).easing
             var previous = 0f
             for (step in 0..1000) {
                 val p = step / 1000f
@@ -348,8 +348,8 @@ class IrideExpansionMotionTest {
 
     @Test
     fun restoredFlightLetsArtworkLeadTheRevealAndClosesMoreGently() {
-        val opening = IrideExpansionMotion.flightSpec(opening = true)
-        val closing = IrideExpansionMotion.flightSpec(opening = false)
+        val opening = IrideExpansionMotion.flightSpec<Float>(opening = true)
+        val closing = IrideExpansionMotion.flightSpec<Float>(opening = false)
         assertEquals(560, opening.durationMillis)
         assertEquals(opening.durationMillis, closing.durationMillis)
         val early = 210f / opening.durationMillis
