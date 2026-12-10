@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, curva, fader e controlli di trim EQ. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 49%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader e controlli di trim EQ. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 50%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -291,6 +291,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Spostate in `sharedLogic/commonMain` le conversioni logaritmiche fra frequenza/Q e frazione slider; i limiti e le formule sono gli stessi dell'editor Android. Aggiunto un test comune di round-trip ed estremi.
 - `:sharedLogic:allTests` (63 test), `:sharedUi:allTests` (186 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS non disponibili su Windows.
 - Stima progetto: 49%. Resta Android-only gran parte della schermata EQ, del repository e della navigazione.
+
+## Avanzamento operativo — applicazione dei preset EQ condivisa
+
+- Portate in `sharedLogic/commonMain` le transizioni dei preset dell'editor: preset custom conserva le bande e segna il profilo modificato; il preset standard azzera bass boost/transient; gli altri preset conservano tali controlli. Gli ID sconosciuti restano ignorati.
+- Il ViewModel Android conserva scheduling, aggiornamento della baseline e salvataggio; applica il nuovo stato puro comune senza cambiare l'ordine degli effetti collaterali.
+- Aggiunti test di preset custom, standard, preset con boost e ID sconosciuti. `:sharedLogic:allTests` (65 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; iOS runtime richiede macOS/Xcode.
+- Stima progetto: 50%. Modelli e trasformazioni principali dell'editor EQ sono condivisi; repository persistente e schermata completa restano Android-only.
 
 ## Obiettivo e vincoli
 

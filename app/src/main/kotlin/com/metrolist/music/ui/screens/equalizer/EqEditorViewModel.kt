@@ -226,22 +226,17 @@ class EqEditorViewModel @Inject constructor(
 
     fun applyPreset(key: String, presetId: String) {
         if (presetId == EQPreset.PRESET_CUSTOM) {
-            updateWorking(key) { w -> w.copy(presetId = EQPreset.PRESET_CUSTOM, modified = true) }
+            updateWorking(key) { w ->
+                EqEditorProfilePolicy.applyPreset(w, presetId)?.workingProfile ?: w
+            }
             baseBandsByKey[key] = workingForKey(key)?.bands ?: EQPreset.defaultBands()
             scheduleSave(key)
             return
         }
         val bands = EQPreset.bandsForPreset(presetId) ?: return
-        val flat = presetId == EQPreset.PRESET_STANDARD
         baseBandsByKey[key] = bands
         updateWorking(key) { w ->
-            w.copy(
-                bands = bands,
-                presetId = presetId,
-                modified = false,
-                bassBoost = if (flat) 0f else w.bassBoost,
-                transientStrength = if (flat) 0f else w.transientStrength
-            )
+            EqEditorProfilePolicy.applyPreset(w, presetId)?.workingProfile ?: w
         }
         scheduleSave(key)
     }

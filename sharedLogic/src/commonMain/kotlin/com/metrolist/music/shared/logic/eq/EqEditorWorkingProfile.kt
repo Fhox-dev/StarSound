@@ -19,8 +19,37 @@ data class EqEditorWorkingProfile(
     val modified: Boolean = false,
 )
 
+data class EqPresetApplication(
+    val workingProfile: EqEditorWorkingProfile,
+    val baseBands: List<ParametricEQBand>,
+)
+
 /** Pure state transformations used by the Android editor and future shared UI. */
 object EqEditorProfilePolicy {
+    fun applyPreset(
+        profile: EqEditorWorkingProfile,
+        presetId: String,
+    ): EqPresetApplication? {
+        if (presetId == EQPreset.PRESET_CUSTOM) {
+            return EqPresetApplication(
+                workingProfile = profile.copy(presetId = EQPreset.PRESET_CUSTOM, modified = true),
+                baseBands = profile.bands,
+            )
+        }
+        val bands = EQPreset.bandsForPreset(presetId) ?: return null
+        val isStandard = presetId == EQPreset.PRESET_STANDARD
+        return EqPresetApplication(
+            workingProfile = profile.copy(
+                bands = bands,
+                presetId = presetId,
+                modified = false,
+                bassBoost = if (isStandard) 0f else profile.bassBoost,
+                transientStrength = if (isStandard) 0f else profile.transientStrength,
+            ),
+            baseBands = bands,
+        )
+    }
+
     fun fromProfile(profile: SavedEQProfile): EqEditorWorkingProfile = EqEditorWorkingProfile(
         id = profile.id,
         name = profile.name,

@@ -94,4 +94,29 @@ class EqEditorProfilePolicyTest {
         assertEquals(0f, EqEditorProfilePolicy.frequencyFraction(3, frequencyBounds.start))
         assertEquals(1f, EqEditorProfilePolicy.qFraction(EQPreset.MAX_Q))
     }
+
+    @Test
+    fun standardPresetResetsBoostsWhileOtherPresetsKeepThem() {
+        val edited = base.copy(bassBoost = 0.5f, transientStrength = 0.75f, modified = true)
+        val balanced = EqEditorProfilePolicy.applyPreset(edited, EQPreset.PRESET_BALANCED)!!
+        val standard = EqEditorProfilePolicy.applyPreset(edited, EQPreset.PRESET_STANDARD)!!
+
+        assertEquals(0.5f, balanced.workingProfile.bassBoost)
+        assertEquals(0.75f, balanced.workingProfile.transientStrength)
+        assertEquals(false, balanced.workingProfile.modified)
+        assertEquals(0f, standard.workingProfile.bassBoost)
+        assertEquals(0f, standard.workingProfile.transientStrength)
+        assertEquals(standard.workingProfile.bands, standard.baseBands)
+    }
+
+    @Test
+    fun customAndUnknownPresetHandlingKeepExistingBehavior() {
+        val edited = base.copy(modified = false)
+        val custom = EqEditorProfilePolicy.applyPreset(edited, EQPreset.PRESET_CUSTOM)!!
+
+        assertEquals(EQPreset.PRESET_CUSTOM, custom.workingProfile.presetId)
+        assertTrue(custom.workingProfile.modified)
+        assertEquals(edited.bands, custom.baseBands)
+        assertEquals(null, EqEditorProfilePolicy.applyPreset(edited, "missing"))
+    }
 }
