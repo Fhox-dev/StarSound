@@ -13,7 +13,7 @@ data class Track(
     val syncedLyrics: String?,
 )
 
-internal fun List<Track>.bestMatchingFor(duration: Int): Track? {
+fun List<Track>.bestMatchingFor(duration: Int): Track? {
     if (isEmpty()) return null
 
     if (duration == -1) {
@@ -24,7 +24,7 @@ internal fun List<Track>.bestMatchingFor(duration: Int): Track? {
         ?.takeIf { abs(it.duration.toInt() - duration) <= 2 }
 }
 
-internal fun List<Track>.bestMatchingForRelaxed(
+fun List<Track>.bestMatchingForRelaxed(
     duration: Int,
     artistName: String? = null,
 ): Track? {
@@ -55,7 +55,7 @@ internal fun List<Track>.bestMatchingForRelaxed(
         ?.takeIf { abs(it.duration.toInt() - duration) <= 5 }
 }
 
-internal fun List<Track>.bestMatchingFor(
+fun List<Track>.bestMatchingFor(
     duration: Int,
     trackName: String? = null,
     artistName: String? = null

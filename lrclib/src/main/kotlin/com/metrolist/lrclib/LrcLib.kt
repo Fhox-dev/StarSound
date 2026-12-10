@@ -201,18 +201,20 @@ object LrcLib {
         sortedTracks.forEach { track ->
             currentCoroutineContext().ensureActive()
             if (count <= 4) {
-                if (track.syncedLyrics != null && duration == -1) {
+                val syncedLyrics = track.syncedLyrics
+                val plainLyrics = track.plainLyrics
+                if (syncedLyrics != null && duration == -1) {
                     count++
-                    track.syncedLyrics.let(callback)
+                    callback(syncedLyrics)
                 } else {
-                    if (track.syncedLyrics != null && abs(track.duration.toInt() - duration) <= 5) {
+                    if (syncedLyrics != null && abs(track.duration.toInt() - duration) <= 5) {
                         count++
-                        track.syncedLyrics.let(callback)
+                        callback(syncedLyrics)
                     }
-                    if (track.plainLyrics != null && abs(track.duration.toInt() - duration) <= 5 && plain == 0) {
+                    if (plainLyrics != null && abs(track.duration.toInt() - duration) <= 5 && plain == 0) {
                         count++
                         plain++
-                        track.plainLyrics.let(callback)
+                        callback(plainLyrics)
                     }
                 }
             }

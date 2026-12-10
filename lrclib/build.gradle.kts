@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.metrolist.lrclib"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26
@@ -23,6 +23,7 @@ kotlin {
 }
 
 dependencies {
+    api(project(":sharedLogic"))
     implementation(project(":innertube"))
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)

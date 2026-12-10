@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Primo passaggio di Fase 2 completato con la politica di performance in `commonMain`; primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Il secondo passaggio di Fase 2 condivide ora le regole pure del player video. Avanzamento complessivo stimato: 23%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i modelli/matching LRCLIB in `commonMain`; la rete LRCLIB resta nell'adapter Android. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 26%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -50,6 +50,14 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - I test di zoom e rotazione sono stati portati in `commonTest`; aggiunti test comuni per le soglie di qualità e i ritardi di retry. Tutti passano su JVM; sorgenti e test compilano anche per iOS Simulator ARM64.
 - Verifica completata: `compileDebugKotlin :sharedLogic:allTests` passa. L'esecuzione nativa dei test iOS resta limitata a macOS/Xcode.
 - Avanzamento complessivo stimato: 23%; nessuna schermata o effetto Android è stato modificato.
+
+## Avanzamento operativo — 10 dicembre 2026, modelli LRCLIB
+
+- `Track` serializzabile e algoritmi di scelta per titolo, artista e durata sono ora in `sharedLogic/commonMain`; le firme e le regole di matching restano uguali. `lrclib` espone il modulo condiviso come API.
+- Plugin Kotlin Serialization aggiunto a `sharedLogic`; `kotlinx-serialization-core` fissato a 1.11.0, già la versione risolta nella baseline Android. Il modulo `lrclib` usa compile SDK 37 per consumare il modulo condiviso, senza cambiare minSdk o comportamento runtime.
+- Il client LRCLIB, le richieste HTTP, gli engine OkHttp e i timeout restano in `lrclib`; adattati solo i riferimenti nullable ai campi del DTO, con stesso ordine e stesse condizioni delle callback.
+- Aggiunti test comuni sul matching. `:sharedLogic:allTests` passa e i sorgenti/test iOS Simulator ARM64 compilano; `compileDebugKotlin` passa per l'app e tutti i moduli. `:lrclib:testDebugUnitTest` è `NO-SOURCE` perché il modulo non aveva test JVM.
+- Avanzamento complessivo stimato: 26%; nessuna schermata o effetto Android è stato modificato.
 
 ## Obiettivo e vincoli
 
