@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 completata. Fase 1 completata con i moduli KMP condivisi; primo passaggio di Fase 2 completato portando una regola di performance in `commonMain`. Avanzamento complessivo stimato circa 12%. Android mantiene la UI e il comportamento attuali; baseline visiva/runtime resta gate prima di migrare design system e schermate.
+Fase 0 e Fase 1 completate. Primo passaggio di Fase 2 completato con la politica di performance in `commonMain`; primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 20%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -29,11 +29,20 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Sincronizzazione controllata: `git fetch --all --prune` conferma che il branch GitHub `fix/artist-cover-continuity-hq` punta ancora a `0fa1c92`; il checkout Android locale contiene il commit `d791693` non presente sul remote. Il branch di migrazione ora parte da `d791693`, che è il codice più recente disponibile localmente; il checkout Android originale resta intatto e non è stato eseguito alcun push.
 - Fase 1: aggiunti `:sharedLogic` e `:sharedUi` con Kotlin Multiplatform, Compose Multiplatform e Android KMP Library Plugin. `:app` resta l'applicazione Android con i suoi flavor e build type; usa `:sharedLogic`. Target: Android, JVM per desktop, iOS device ARM64 e iOS Simulator ARM64. Il target Intel `iosX64` è stato escluso: la release scelta di Compose non pubblica le relative dipendenze e Kotlin sta rimuovendo i target Apple x64; iOS e iPadOS device restano ARM64.
 - Risoluzione plugin: aggiunti `google()`, `mavenCentral()` e `gradlePluginPortal()` a `pluginManagement`; senza repository Google il marker del plugin Android KMP non si risolveva.
-- Versioni candidate ora verificate dal progetto: KGP 2.4.20, Compose Multiplatform 1.13.0, AGP 9.2.0 e Gradle 9.4.1. `:app:compileDebugKotlin` è passato; compilati anche `sharedUi` su JVM, Android e iOS Simulator ARM64. I task di test iOS non si eseguono su Windows.
-- `:sharedUi` contiene ancora solo uno scheletro Compose. Nessuna schermata, token grafico, font o animazione è stata spostata; l'app Android mantiene il rendering attuale.
+- Versioni verificate dal progetto: KGP 2.4.20, Compose Multiplatform 1.10.3, AGP 9.2.0 e Gradle 9.4.1. CMP 1.13.0 richiedeva metadata Android per compile SDK 37.1, oltre al compile SDK 37.0/AGP 9.2.0 del progetto, quindi non è stato mantenuto. `:app:compileDebugKotlin` e la compilazione di `sharedUi` su JVM, Android e iOS Simulator ARM64 passano. I test runtime iOS non si eseguono su Windows.
+- `:sharedUi` contiene ora lo scheletro Compose, token colore e motion condivisi; nessuna schermata o font è stata spostata e l'app Android mantiene il rendering attuale.
 - Test Android: rese esplicite tre chiamate generiche a `flightSpec<Float>` per permettere al compilatore aggiornato di compilare la suite. La suite ha eseguito 679 test e ne fallisce 18 in NewReleases, SearchDiscovery, AlbumReleaseDate, VideoEdition, ArtistBackgroundColor e SearchSuggestionRanking. Nessuno dei file di produzione di queste aree è stato cambiato da questa fase; fallimenti registrati per triage separato.
 - Fase 2, primo passaggio: introdotta `FolioPerformancePolicy` in `sharedLogic/commonMain` per la raccomandazione sui dispositivi low-RAM/motion e per la scelta esplicita/automatica della modalità leggera quando Android segnala risparmio energetico. `FolioPerformanceMode.kt` continua a raccogliere stato tramite `ActivityManager` e `PowerManager`, delegando solo la decisione pura; condizioni e preferenze restano identiche.
-- Verifica della regola condivisa: 2 test comuni passano su JVM; `:app:compileDebugKotlin` passa; il codice comune compila anche per iOS Simulator ARM64. I test runtime iOS restano disabilitati su Windows. `sharedUi:allTests` non ha ancora test sorgente.
+- Verifica della regola condivisa: 2 test comuni passano su JVM; `:app:compileDebugKotlin` passa; il codice comune compila anche per iOS Simulator ARM64. I test runtime iOS restano disabilitati su Windows.
+
+## Avanzamento operativo — 10 dicembre 2026, fase grafica condivisa
+
+- `sharedUi` ora contiene `IrideDesignTokens.FolioLowPerformanceSurface` con il colore Android esistente `#101012`; la schermata Android continua a leggere lo stesso colore tramite alias.
+- L'oggetto puro `IrideMotion` (curve easing, durate, spring e placement spec) è stato spostato in `sharedUi/commonMain`; gli helper Android che leggono impostazioni di sistema restano in `app`. Valori e curve sono invariati.
+- CMP è fissato a 1.10.3: con 1.13.0 il controllo AAR falliva per requisiti compile SDK 37.1; 1.10.3 passa lasciando intatto compile SDK 37.0. La risoluzione dei principali artifact Compose Android è identica al checkout sorgente: Animation, Foundation, Runtime e UI 1.11.0-beta02, Material 3 1.5.0-alpha16.
+- Verifica completata: `:app:compileDebugKotlin`, `:sharedLogic:allTests`, `:sharedUi:allTests` e il test mirato `IrideExpansionMotionTest` passano. La suite app completa continua ad avere 18 asserzioni fallite già registrate nella sezione precedente; nessuna appartiene a file di produzione modificati da questa fase.
+- Nessuna schermata è stata ridisegnata o spostata. Nessun dispositivo Android è collegato per uno smoke test o un confronto screenshot; i target test iOS richiedono macOS/Xcode.
+- Avanzamento complessivo stimato: 20%. Il remote GitHub risulta ancora indietro rispetto al commit locale `d791693`; il branch di migrazione continua dal codice locale più recente disponibile, senza push.
 
 ## Obiettivo e vincoli
 
@@ -85,7 +94,7 @@ Gate: backup verificabile, inventario dipendenze e risultati di compilazione/tes
 
 ### 1. Compatibilità e scheletro KMP
 
-Verificare la matrice di compatibilità ufficiale per versioni correnti di Gradle, AGP, Kotlin, Compose Multiplatform, KSP e librerie. KGP 2.4.20 + CMP 1.13.0 sono candidati iniziali, soggetti a compilazione sul progetto. Aggiungere moduli KMP separati (`:sharedLogic`, `:sharedUi`) e i source set necessari (`commonMain`, `androidMain`, `iosMain`, `jvmMain`) mantenendo `:app` application con flavor/build type; il modulo Android KMP usa la variante unica prevista dal plugin. Abilitare in CI la compilazione dei target disponibili.
+Verificare la matrice di compatibilità ufficiale per versioni correnti di Gradle, AGP, Kotlin, Compose Multiplatform, KSP e librerie. KGP 2.4.20 + CMP 1.10.3 sono le versioni verificate sul progetto; CMP 1.13.0 è stata scartata per metadata AAR incompatibili con compile SDK 37.0. Aggiungere moduli KMP separati (`:sharedLogic`, `:sharedUi`) e i source set necessari (`commonMain`, `androidMain`, `iosMain`, `jvmMain`) mantenendo `:app` application con flavor/build type; il modulo Android KMP usa la variante unica prevista dal plugin. Abilitare in CI la compilazione dei target disponibili.
 
 Gate: Android continua a compilare e avviarsi; il modulo condiviso vuoto compila per Android e JVM. I target Apple sono verificati su runner macOS con Xcode.
 
@@ -109,9 +118,9 @@ Gate: matrice funzionale per piattaforma approvata; nessuna integrazione Android
 
 ### 5. Design system e risorse condivise
 
-Creare nel codice condiviso token per colori, typography, font, dimensioni, spaziature, forme, elevazioni, blur, trasparenze, animazioni e breakpoint. Portare componenti riutilizzabili e accesso a risorse/font/stringhe in Compose Multiplatform. Mappare API grafiche Android-only, shader e rendering personalizzato a implementazioni condivise o `expect/actual`, senza semplificare effetti per comodità.
+Creare nel codice condiviso token per colori, typography, font, dimensioni, spaziature, forme, elevazioni, blur, trasparenze, animazioni e breakpoint. Il primo passaggio reversibile ha condiviso il colore della superficie low-power e i token motion senza cambiare rendering; la fase resta aperta. Portare componenti riutilizzabili e accesso a risorse/font/stringhe in Compose Multiplatform. Mappare API grafiche Android-only, shader e rendering personalizzato a implementazioni condivise o `expect/actual`, senza semplificare effetti per comodità.
 
-Gate: screenshot aggiornati dell'app originale acquisiti prima di iniziare questa fase; schermata campione Android confrontata con baseline; differenze visive documentate e corrette prima di migrare gruppi di schermate.
+Gate: prima di migrare componenti o schermate che cambiano rendering, acquisire screenshot aggiornati dell'app originale; confrontare una schermata campione Android con baseline e correggere differenze visive prima di procedere. Non attestare la parità visiva senza confronto su device.
 
 ### 6. Schermate, una alla volta
 

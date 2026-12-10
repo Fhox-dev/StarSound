@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -25,9 +24,10 @@ import com.metrolist.music.R
 import com.metrolist.music.constants.AutoReducedFolioModeKey
 import com.metrolist.music.constants.ReducedFolioModeKey
 import com.metrolist.music.shared.logic.FolioPerformancePolicy
+import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.utils.rememberPreference
 
-internal val FolioLowPerformanceSurfaceColor = Color(0xFF101012)
+internal val FolioLowPerformanceSurfaceColor = IrideDesignTokens.FolioLowPerformanceSurface
 
 internal data class FolioDeviceProfile(val lowRam: Boolean, val sdk: Int) {
     val defaultLightweightMode: Boolean get() = false

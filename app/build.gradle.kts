@@ -376,6 +376,7 @@ dependencies {
     implementation(project(":shazamkit"))
     implementation(project(":paxsenix"))
     implementation(project(":sharedLogic"))
+    implementation(project(":sharedUi"))
 
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)

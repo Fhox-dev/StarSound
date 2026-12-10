@@ -35,6 +35,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.compose.multiplatform.runtime)
+            implementation(libs.compose.multiplatform.animation)
             implementation(libs.compose.multiplatform.foundation)
             implementation(libs.compose.multiplatform.ui)
         }
