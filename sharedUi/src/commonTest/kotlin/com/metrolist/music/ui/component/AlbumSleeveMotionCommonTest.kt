@@ -1,10 +1,10 @@
 package com.metrolist.music.ui.component
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
-class AlbumSleeveMotionTest {
+class AlbumSleeveMotionCommonTest {
     @Test
     fun quickAndSlowFlightsFinishOnTheFrontBeforeHandover() {
         for (duration in listOf(1, 70, 150, 500, 1000)) {
@@ -35,8 +35,10 @@ class AlbumSleeveMotionTest {
             assertTrue(samples.zipWithNext().all { (a, b) -> b <= a + .001f })
             var last = samples.last()
             for (step in 100 downTo 0) {
-                val restoring = AlbumSleeveMotion.rotation(180f,
-                    AlbumSleeveMotion.closeProgress(amount * step / 100f, 1f))
+                val restoring = AlbumSleeveMotion.rotation(
+                    180f,
+                    AlbumSleeveMotion.closeProgress(amount * step / 100f, 1f),
+                )
                 assertEquals(samples[step], restoring, 0f)
                 assertTrue(restoring >= last - .001f)
                 last = restoring

@@ -1,7 +1,7 @@
 package com.metrolist.music.ui.component
 
 /** Gesture and closing flight form one reversible timeline, not two competing animations. */
-internal object AlbumSleeveMotion {
+object AlbumSleeveMotion {
     fun closeProgress(gestureProgress: Float, flightProgress: Float): Float =
         1f - (1f - gestureProgress.coerceIn(0f, 1f)) * flightProgress.coerceIn(0f, 1f)
 

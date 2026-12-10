@@ -1,11 +1,12 @@
 package com.metrolist.music.ui.component
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Assert.assertFalse
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
-class ArtistArtworkResolutionTest {
+class ArtistArtworkResolutionCommonTest {
     @Test
     fun flightOnlyAcceptsSharperPixelsOfTheSamePhoto() {
         assertTrue(artistArtworkCanUpgrade("photo", "photo", 192, 1200))
@@ -43,8 +44,8 @@ class ArtistArtworkResolutionTest {
         assertEquals(1200, artistArtworkSquareSide(3840, 3840, 1200))
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun rejectsInvalidImageDimensions() {
-        artistArtworkSquareSide(0, 640, 3840)
+        assertFailsWith<IllegalArgumentException> { artistArtworkSquareSide(0, 640, 3840) }
     }
 }

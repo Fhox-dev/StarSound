@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam/Paxsenix, i modelli e le politiche condivise, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client, parser URL e 25 trasformazioni Innertube sono ora in `commonMain`; trasporto/NewPipe rimangono Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 82%. Le schermate dell'app e gli adapter playback/persistenza restano da migrare; test runtime iOS e confronti su device richiedono ambienti esterni.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam/Paxsenix, i modelli e le politiche condivise, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client, parser URL, trasformazioni Innertube, risoluzione immagini artista e animazione copertina sono ora condivisi; trasporto/NewPipe rimangono Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 84%. Le schermate dell'app e gli adapter playback/persistenza restano da migrare; test runtime iOS e confronti su device richiedono ambienti esterni.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -168,6 +168,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Flusso di ricerca Spotify, selezione dei testi Apple Music, fallback Musixmatch, parsing JSON e conversione TTML sono ora in `sharedLogic/commonMain`; la facciata pubblica Android resta invariata. Android continua a usare `OfflineAwareOkHttp`, stesso URL, timeout, user agent e configurazione JSON.
 - Aggiunti test comuni per precedenza degli ID Spotify, fallback campi e formato LRC con sincronizzazione parole. `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64, `:paxsenix:compileDebugKotlin` e `:app:compileDebugKotlin` passano. I test runtime iOS sono saltati su Windows.
 - Nessuna schermata o rendering modificato. Avanzamento complessivo stimato: 82%.
+
+## Avanzamento operativo — 10 dicembre 2026, logiche UI Folio condivise
+
+- `artistArtworkCanUpgrade`, calcolo della risoluzione cache e lato quadrato ora sono in `sharedUi/commonMain`; anche timeline e rotazione di `AlbumSleeveMotion` sono condivise. I callsite Android mantengono package e formule, senza cambiare composable o rendering.
+- I test JUnit esistenti sono stati spostati in `commonTest`. `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows.
+- Le schermate artista e Folio restano in Android; nessuno screenshot/device disponibile per un confronto visivo. Avanzamento complessivo stimato: 84%.
 
 ## Obiettivo e vincoli
 

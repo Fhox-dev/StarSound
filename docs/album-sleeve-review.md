@@ -41,6 +41,6 @@ Verifiche dei ritocchi:
 - 8 composizioni: 1, 4, 8, 12, 18, 40, 40 con titoli lunghi e 48 tracce limitate a 40; controlli su allineamento, margini e assenza di sovrapposizioni.
 - 9 angoli di rotazione e immagini del contorno originale.
 - Campioni di chiusura, commit rapido e cancellazione con la funzione di movimento usata dall'app: `closing.png`.
-- `:app:testFossDebugUnitTest --tests com.metrolist.music.ui.component.AlbumSleeveMotionTest`: 2 test superati, zero errori. Scenari con durate da 1 a 1000 ms, progressi di gesture diversi e recupero inverso.
+- `:sharedUi:allTests`: i test comuni di `AlbumSleeveMotion` verificano durate da 1 a 1000 ms, progressi di gesture diversi e recupero inverso.
 
 Si tratta di verifiche del renderer e del modello di movimento. Non sono state eseguite gesture manuali sulla schermata completa dell'app o prove su dispositivo fisico.
