@@ -5,8 +5,8 @@
     <string name="credits_simpmusic_adaptations">SimpMusic 기여자 · 아티스트 애니메이션 아트워크, 댓글, 함께 듣기 기능 적용</string>
     <string name="credits_archivetune_adaptations">© Rukamori 및 ArchiveTune 기여자 · AI 통합 및 오디오 품질 선택</string>
     <string name="mp3_listen_together_buffering">%1$s를 기다리는 중…</string>
-    <string name="audio_quality_highest">최고 · YouTube Music Premium</string>
-    <string name="audio_quality_highest_description">로그인한 계정에서 제공하는 최고 품질을 사용합니다. 프리미엄 오디오를 이용하려면 활성 YouTube Music 구독이 필요합니다. 그렇지 않으면 사용 가능한 최상의 스트림이 사용됩니다.</string>
+    <string name="audio_quality_highest">최고</string>
+    <string name="audio_quality_highest_description">YouTube Music Premium에서만 이용할 수 있습니다</string>
     <string name="video_quality">동영상 화질</string>
     <string name="video_quality_description">최대 %1$dp · 동영상, 네트워크, 기기에 따라 다름</string>
     <string name="artist_show_animated_artwork">애니메이션 아트워크 표시</string>
@@ -520,7 +520,7 @@
     <string name="onboarding_performance_full">StarSound 전체 경험</string>
     <string name="onboarding_performance_optional">이 휴대전화에서는 느리게 느껴질 수 있습니다.</string>
     <string name="experience_account_body">YouTube 계정을 연결하면 재생목록, 좋아요 표시한 곡, 청취 기록을 가져올 수 있습니다.</string>
-    <string name="experience_gesture_easter_egg">지금은 아니야, 친구.</string>
+    <string name="experience_gesture_easter_egg">제법인데!</string>
     <string name="experience_diagram_account">YouTube와 StarSound 사이에 음악이 흐릅니다.</string>
     <string name="experience_setup_title">제스처로\n전환하세요.</string>
     <string name="experience_search_settings">설정 / “내비게이션” 검색 / 제스처</string>

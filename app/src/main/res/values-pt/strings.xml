@@ -197,7 +197,7 @@
     <string name="disable_screenshot_desc">Quando esta opção está ativada, as capturas de ecrã e a visualização da aplicação em \"Recentes\" estão desativadas.</string>
     <string name="enable_lrclib">Ativar provedor de letras LrcLib</string>
     <string name="enable_kugou">Ativar provedor de letras KuGou</string>
-    <string name="hide_explicit">Ocultar conteúdo explícito</string>
+    <string name="hide_explicit">Bloquear músicas com conteúdo explícito</string>
     <string name="backup_restore">Cópia de segurança e restauro</string>
     <string name="audio_quality_low">Baixa</string>
     <string name="queue">Fila</string>
@@ -378,7 +378,7 @@
     <string name="delete_downloads">Eliminar músicas transferidas</string>
     <string name="clear_temporary_songs">Limpar músicas temporárias</string>
     <string name="space_used">%s utilizados</string>
-    <string name="hide_explicit_desc">Ocultar músicas explícitas dos resultados de pesquisa e navegação</string>
+    <string name="hide_explicit_desc">Atenua as músicas com conteúdo explícito e impede a sua reprodução</string>
     <string name="show_explicit_badge">Mostrar selo de conteúdo explícito</string>
     <string name="show_explicit_badge_desc">Mostrar o ícone \"E\" para músicas explícitas</string>
     <string name="advanced_mode">Modo avançado</string>

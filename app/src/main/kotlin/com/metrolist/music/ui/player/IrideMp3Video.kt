@@ -44,7 +44,6 @@ import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.IrideFolio
 import com.metrolist.music.ui.component.IrideFolioFrostedButton
 import com.metrolist.music.ui.component.irideFolioPlayerArtworkRequest
-import com.metrolist.music.ui.component.rememberLightweightFolioMode
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.rememberReducedMotion
@@ -63,7 +62,6 @@ internal fun IrideMp3Video(
     morphing: Boolean,
     usePlayerBackground: Boolean = false,
     onLandscapeChanged: (Boolean) -> Unit = {},
-    perceivedCenterOffset: Float = 0f,
 ) {
     val connection = LocalPlayerConnection.current ?: return
     val video = connection.videoPlayback
@@ -74,8 +72,7 @@ internal fun IrideMp3Video(
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val surfaceVisible = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
     val reducedMotion = rememberReducedMotion()
-    val lightweightMode by rememberLightweightFolioMode()
-    val simplifiedMotion = reducedMotion || lightweightMode
+    val simplifiedMotion = reducedMotion
     val context = LocalContext.current
     val activity = remember(context) { context.videoActivity() }
     var enlarged by remember(metadata.id, active) { mutableStateOf(false) }
@@ -202,7 +199,6 @@ internal fun IrideMp3Video(
             if (state.isVideo) {
                 Box(
                     Modifier.size(frameWidth, frameHeight)
-                        .offset(y = -maxHeight * perceivedCenterOffset)
                         .clip(FolioShape(IrideFolio.PlayerPanelCornerRadius)),
                     contentAlignment = Alignment.Center,
                 ) {

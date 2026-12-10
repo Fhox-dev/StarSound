@@ -589,7 +589,7 @@ internal fun IrideFolioOverflowMenu(
         IrideFolioCompactControls(normalizeHeaderActionIcons = true) {
             IrideFolioMenuButton(
                 expanded = expanded,
-                onClick = { expanded = true },
+                onClick = { expanded = !expanded },
                 modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize),
             ) {
                 Icon(
@@ -685,6 +685,7 @@ internal fun Modifier.irideFolioMenuSurface(
             ?: IrideFolio.FrostedSurfaceOpacity,
         observeBackdrop = true,
         lowPerformanceSurface = artworkBackground ?: LocalFloatingPanelAppearance.current.backgroundColor,
+        effect = FolioEffect.Menus,
     )
         .irideFolioPanelBorder(IrideFolio.ControlsShape)
         // Keep scrolling rows inside the border, including its rounded corners.
@@ -770,6 +771,7 @@ internal fun Modifier.irideFolioControlSurface(
     opaqueBackground: Boolean = true,
     lowPerformanceSurface: Color? = null,
     lowPerformanceSurfaceAlpha: Float = 1f,
+    effect: FolioEffect = FolioEffect.ActionButtons,
 ): Modifier {
     val artworkInk = LocalArtworkContentColor.current
     val artworkBackground = LocalArtworkBackgroundColor.current
@@ -792,6 +794,7 @@ internal fun Modifier.irideFolioControlSurface(
             lowPerformanceSurface = lowPerformanceSurface ?: artworkBackground
                 ?: LocalFloatingPanelAppearance.current.backgroundColor,
             lowPerformanceSurfaceAlpha = lowPerformanceSurfaceAlpha,
+            effect = effect,
         )
         .then(
             if (showBorder) Modifier.irideFolioPanelBorder(shape, surfaceProgress)

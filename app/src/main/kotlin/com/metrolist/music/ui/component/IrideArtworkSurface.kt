@@ -46,7 +46,7 @@ internal fun rememberFloatingPanelAppearance(
     backdrop: FrostBackdrop?,
 ): FloatingPanelAppearance {
     val reducedMotion = rememberReducedMotion()
-    val lightweightMode by rememberLightweightFolioMode()
+    val lightweightMode by rememberSimplifiedFolioEffect(FolioEffect.DetailOpening)
     val targetContent = pageAppearance.contentColor ?: Color.White
     val targetBackground = pageAppearance.backgroundColor
     val panelBackground = if (lightweightMode) {

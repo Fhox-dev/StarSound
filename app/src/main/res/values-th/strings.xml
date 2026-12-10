@@ -404,8 +404,8 @@
     <string name="disable_screenshot_desc">เมื่อเปิดใช้งาน จะไม่สามารถจับภาพหน้าจอหรือดูตัวอย่างแอปในหน้าจอแอปล่าสุดได้</string>
     <string name="enable_lrclib">เปิดใช้งานผู้ให้บริการเนื้อเพลง LrcLib</string>
     <string name="enable_kugou">เปิดใช้งานผู้ให้บริการเนื้อเพลง KuGou</string>
-    <string name="hide_explicit">ซ่อนเนื้อหาที่ไม่เหมาะสม</string>
-    <string name="hide_explicit_desc">ลบเพลงที่มีเนื้อหาไม่เหมาะสมออกจากผลการค้นหาและการเรียกดู</string>
+    <string name="hide_explicit">บล็อกเพลงที่มีเนื้อหาไม่เหมาะสม</string>
+    <string name="hide_explicit_desc">แสดงเพลงที่มีเนื้อหาไม่เหมาะสมแบบจางและปิดการเล่น</string>
     <string name="show_explicit_badge">แสดงป้ายเนื้อหาไม่เหมาะสม</string>
     <string name="show_explicit_badge_desc">แสดงไอคอน \"E\" สำหรับเพลงที่มีเนื้อหาไม่เหมาะสม</string>
 

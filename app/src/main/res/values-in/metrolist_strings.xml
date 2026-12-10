@@ -5,8 +5,8 @@
     <string name="credits_simpmusic_adaptations">Kontributor SimpMusic · Artwork animasi artis, komentar, dan adaptasi ruang dengar</string>
     <string name="credits_archivetune_adaptations">© Rukamori dan kontributor ArchiveTune · Integrasi AI dan pemilihan kualitas audio</string>
     <string name="mp3_listen_together_buffering">Menunggu %1$s…</string>
-    <string name="audio_quality_highest">Tertinggi · Premium YouTube Music</string>
-    <string name="audio_quality_highest_description">Menggunakan kualitas tertinggi yang tersedia untuk akun Anda. Audio Premium memerlukan langganan YouTube Music aktif; jika tidak, kualitas streaming terbaik yang tersedia akan digunakan.</string>
+    <string name="audio_quality_highest">Tertinggi</string>
+    <string name="audio_quality_highest_description">Hanya dengan YouTube Music Premium</string>
     <string name="video_quality">Kualitas video</string>
     <string name="video_quality_description">Hingga %1$dp · bergantung pada video, jaringan, dan perangkat</string>
     <string name="artist_show_animated_artwork">Tampilkan artwork animasi</string>
@@ -527,7 +527,7 @@
     <string name="onboarding_performance_full">Pengalaman StarSound penuh</string>
     <string name="onboarding_performance_optional">Mungkin terasa lebih lambat di ponsel ini</string>
     <string name="experience_account_body">Hubungkan YouTube untuk membawa serta playlist, lagu yang disukai, dan riwayat mendengarkan Anda.</string>
-    <string name="experience_gesture_easter_egg">Nanti saja, ya.</string>
+    <string name="experience_gesture_easter_egg">Keren juga!</string>
     <string name="experience_diagram_account">Musik mengalir antara YouTube dan StarSound.</string>
     <string name="experience_setup_title">Beralih ke\nkontrol gestur.</string>
     <string name="experience_search_settings">Pengaturan / Pencarian / Navigasi / Gestur</string>

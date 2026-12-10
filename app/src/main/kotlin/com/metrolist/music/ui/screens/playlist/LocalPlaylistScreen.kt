@@ -1018,6 +1018,7 @@ fun LocalPlaylistScreen(
                                 modifier =
                                     Modifier.fillMaxWidth()
                                         .irideFolioCombinedClickable(
+                                            explicitTrack = !inSelectMode && song.song.song.explicit,
                                             onClick = {
                                                 if (inSelectMode) {
                                                     onCheckedChange(

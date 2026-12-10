@@ -78,23 +78,36 @@ internal fun SearchEditorPredictiveBack(
     val commit by rememberUpdatedState(onCommit)
     LifecycleResumeEffect(view, revision) {
         val dispatcher = view.findOnBackInvokedDispatcher()
+        var gestureInProgress = false
         val callback = object : OnBackAnimationCallback {
             override fun onBackStarted(backEvent: BackEvent) {
+                gestureInProgress = true
                 start()
                 onBackProgressed(backEvent)
             }
 
             override fun onBackProgressed(backEvent: BackEvent) {
-                sample(backEvent.touchY, backEvent.swipeEdge, backEvent.progress)
+                if (gestureInProgress) sample(backEvent.touchY, backEvent.swipeEdge, backEvent.progress)
             }
 
-            override fun onBackCancelled() = cancel()
-            override fun onBackInvoked() = commit()
+            override fun onBackCancelled() {
+                if (!gestureInProgress) return
+                gestureInProgress = false
+                cancel()
+            }
+
+            override fun onBackInvoked() {
+                gestureInProgress = false
+                commit()
+            }
         }
         dispatcher?.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
         onPauseOrDispose {
             dispatcher?.unregisterOnBackInvokedCallback(callback)
-            cancel()
+            if (gestureInProgress) {
+                gestureInProgress = false
+                cancel()
+            }
         }
     }
 }

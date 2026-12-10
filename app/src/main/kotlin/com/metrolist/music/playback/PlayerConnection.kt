@@ -168,6 +168,7 @@ class PlayerConnection(
     val queueWindows = MutableStateFlow<List<Timeline.Window>>(emptyList())
     val currentMediaItemIndex = MutableStateFlow(-1)
     val currentWindowIndex = MutableStateFlow(-1)
+    val repeatMode = MutableStateFlow(REPEAT_MODE_OFF)
     private val artworkDuration = MutableStateFlow<Pair<String, Long>?>(null)
     internal val playbackArtwork = PlaybackArtwork(
         context.applicationContext,
@@ -176,11 +177,11 @@ class PlayerConnection(
         mediaMetadata,
         queueWindows,
         currentWindowIndex,
+        repeatMode,
         artworkDuration,
     )
 
     val shuffleModeEnabled = MutableStateFlow(false)
-    val repeatMode = MutableStateFlow(REPEAT_MODE_OFF)
 
     val canSkipPrevious = MutableStateFlow(true)
     val canSkipNext = MutableStateFlow(true)
@@ -257,7 +258,7 @@ class PlayerConnection(
         try { service.prefetchStreamUrls(mediaIds) } catch (_: Exception) { }
     }
 
-    fun startRadioSeamlessly() {
+    fun startRadioSeamlessly(seed: MediaMetadata? = null) {
         if (shouldBlockPlaybackChanges?.invoke() == true) {
             Timber.tag("PlayerConnection").d("startRadioSeamlessly blocked - Listen Together guest")
             return
@@ -266,7 +267,7 @@ class PlayerConnection(
             Timber.tag(TAG).w("startRadioSeamlessly called before player ready; delegating to service")
         }
         try {
-            service.startRadioSeamlessly()
+            service.startRadioSeamlessly(seed, replacePendingRequest = seed != null)
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error in startRadioSeamlessly")
             throw e
@@ -283,9 +284,7 @@ class PlayerConnection(
     }
 
     /**
-     * Single debounced radio toggle (MP3 wheel, queue pill, …). Returns true when
-     * the radio is ON after this call. The read-toggle race lives inside the
-     * service lock, so the UI must not branch on [isAutoMixQueueActive] itself.
+     * Toggles manual radio. Returns true when the radio is ON after this call.
      */
     fun toggleRadio(mediaMetadata: MediaMetadata): Boolean {
         if (!allowInternalSync && shouldBlockPlaybackChanges?.invoke() == true) return false

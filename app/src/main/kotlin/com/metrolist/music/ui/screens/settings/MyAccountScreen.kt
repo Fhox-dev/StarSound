@@ -39,6 +39,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Text
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -56,6 +59,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -100,6 +107,7 @@ import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.AccountSettingsViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import com.metrolist.music.ui.component.IrideFolioSettingsPanel
 import com.metrolist.music.ui.theme.strokeHairline
 import com.metrolist.music.ui.screens.ACCOUNT_SIGN_IN_ROUTE
@@ -134,15 +142,53 @@ fun MyAccountScreen(navController: NavController) {
     var showToken by remember { mutableStateOf(false) }
     var showTokenEditor by rememberSaveable { mutableStateOf(false) }
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
+    var logoutTarget by rememberSaveable { mutableStateOf<AccountService?>(null) }
+    var signingOut by remember { mutableStateOf(false) }
+
+    fun closeLogoutDialog() {
+        showLogoutDialog = false
+        logoutTarget = null
+    }
+
+    fun signOut(service: AccountService) {
+        if (signingOut) return
+        signingOut = true
+        scope.launch {
+            try {
+                when (service) {
+                    AccountService.SPOTIFY -> sync.accountFavorites.signOut()
+                    AccountService.YOUTUBE_MUSIC -> accountSettingsViewModel.logoutKeepData(
+                        context,
+                        onInnerTubeCookieChange,
+                    )
+                }
+            } finally {
+                signingOut = false
+                closeLogoutDialog()
+            }
+        }
+    }
 
     LaunchedEffect(sync.accountFavorites) {
         sync.accountFavorites.restoreSpotifySignIn()
     }
 
     if (showLogoutDialog) {
+        val target = logoutTarget
         DefaultDialog(
-            onDismiss = { showLogoutDialog = false },
-            title = { Text(stringResource(R.string.logout_choose_account_title)) },
+            onDismiss = { if (!signingOut) closeLogoutDialog() },
+            title = {
+                Text(
+                    if (target == null) stringResource(R.string.logout_choose_account_title)
+                    else stringResource(
+                        R.string.account_remove_access_confirmation,
+                        when (target) {
+                            AccountService.SPOTIFY -> "Spotify"
+                            AccountService.YOUTUBE_MUSIC -> "YouTube Music"
+                        },
+                    )
+                )
+            },
             content = {
                 Text(
                     text = stringResource(R.string.logout_keep_library_message),
@@ -156,45 +202,50 @@ fun MyAccountScreen(navController: NavController) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 ) {
-                    if (spotifyStatus.connected) {
-                        Button(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954), contentColor = Color.White),
-                            onClick = {
-                                scope.launch {
-                                    try {
-                                        sync.accountFavorites.signOut()
-                                    } finally {
-                                        showLogoutDialog = false
-                                    }
-                                }
+                    if (target == null) {
+                        if (spotifyStatus.connected) {
+                            Button(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954), contentColor = Color.White),
+                                enabled = !signingOut,
+                                onClick = { signOut(AccountService.SPOTIFY) },
+                            ) {
+                                Icon(painterResource(R.drawable.spotify_logo), contentDescription = null)
+                                Spacer(Modifier.width(10.dp))
+                                Text(stringResource(R.string.logout_spotify))
+                            }
+                        }
+                        if (isLoggedIn) {
+                            Button(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF0033), contentColor = Color.White),
+                                enabled = !signingOut,
+                                onClick = { signOut(AccountService.YOUTUBE_MUSIC) },
+                            ) {
+                                Icon(painterResource(R.drawable.youtube_music_logo), contentDescription = null)
+                                Spacer(Modifier.width(10.dp))
+                                Text(stringResource(R.string.logout_youtube_music))
+                            }
+                        }
+                    } else {
+                        IrideFolioPrimaryButton(
+                            onClick = { signOut(target) },
+                            enabled = !signingOut && when (target) {
+                                AccountService.SPOTIFY -> spotifyStatus.connected
+                                AccountService.YOUTUBE_MUSIC -> isLoggedIn
                             },
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Icon(painterResource(R.drawable.spotify_logo), contentDescription = null)
-                            Spacer(Modifier.width(10.dp))
-                            Text(stringResource(R.string.logout_spotify))
+                            Text(stringResource(R.string.action_logout))
                         }
                     }
-                    if (isLoggedIn) {
-                        Button(
+                    if (target != null) {
+                        IrideFolioSecondaryButton(
+                            onClick = ::closeLogoutDialog,
+                            enabled = !signingOut,
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF0033), contentColor = Color.White),
-                            onClick = {
-                                scope.launch {
-                                    try {
-                                        accountSettingsViewModel.logoutKeepData(
-                                            context,
-                                            onInnerTubeCookieChange,
-                                        )
-                                    } finally {
-                                        showLogoutDialog = false
-                                    }
-                                }
-                            },
                         ) {
-                            Icon(painterResource(R.drawable.youtube_music_logo), contentDescription = null)
-                            Spacer(Modifier.width(10.dp))
-                            Text(stringResource(R.string.logout_youtube_music))
+                            Text(stringResource(R.string.cancel))
                         }
                     }
                 }
@@ -609,70 +660,80 @@ fun MyAccountScreen(navController: NavController) {
                         modifier = Modifier.fillMaxWidth().heightIn(max = 184.dp),
                         userScrollEnabled = false,
                     ) {
-                    itemsIndexed(serviceOrder, key = { _, service -> service.name }) { index, service ->
-                        ReorderableItem(state = reorderableState, key = service.name) { dragging ->
-                            val isSpotify = service == AccountService.SPOTIFY
-                            val connected = if (isSpotify) spotifyStatus.connected else isLoggedIn
-                            Column {
-                                if (index > 0) {
-                                    HorizontalDivider(
-                                        color = rowDividerColor,
-                                        modifier = Modifier.padding(horizontal = 16.dp),
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .animateItem(
-                                            placementSpec = spring(
-                                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                                stiffness = Spring.StiffnessMediumLow,
-                                            ),
-                                        )
-                                        .then(if (dragging) Modifier.alpha(0.72f) else Modifier)
-                                        .clickable {
-                                            navController.navigate(ACCOUNT_SIGN_IN_ROUTE) {
-                                                launchSingleTop = true
-                                            }
-                                        }
-                                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        painter = painterResource(
-                                            if (isSpotify) R.drawable.spotify_logo else R.drawable.youtube_music_logo
+                        itemsIndexed(serviceOrder, key = { _, service -> service.name }) { index, service ->
+                            ReorderableItem(state = reorderableState, key = service.name) { dragging ->
+                                val isSpotify = service == AccountService.SPOTIFY
+                                val connected = if (isSpotify) spotifyStatus.connected else isLoggedIn
+                                Column(
+                                    Modifier.animateItem(
+                                        placementSpec = spring(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMediumLow,
                                         ),
-                                        contentDescription = null,
-                                        tint = if (isSpotify) Color(0xFF1DB954) else Color(0xFFFF0033),
-                                        modifier = Modifier.size(22.dp),
                                     )
-                                    Spacer(Modifier.width(16.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(
-                                                if (isSpotify) R.string.onboarding_sign_in_spotify
-                                                else R.string.onboarding_sign_in_youtube_music,
-                                            ),
-                                            style = rowTextStyle,
-                                            color = rowTextColor(true),
-                                        )
-                                        if (connected) Text(
-                                            text = stringResource(R.string.account_signed_in),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ) {
+                                    if (index > 0) {
+                                        HorizontalDivider(
+                                            color = rowDividerColor,
+                                            modifier = Modifier.padding(horizontal = 16.dp),
                                         )
                                     }
-                                    IconButton(onClick = {}, modifier = Modifier.draggableHandle()) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.drag_handle),
-                                            contentDescription = stringResource(R.string.account_sync_reorder),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                                    SwipeToSignOut(
+                                        connected = connected,
+                                        actionLabel = stringResource(service.logoutLabel()),
+                                        onSignOut = {
+                                            logoutTarget = service
+                                            showLogoutDialog = true
+                                        },
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .then(if (dragging) Modifier.alpha(0.72f) else Modifier)
+                                                .clickable {
+                                                    navController.navigate(ACCOUNT_SIGN_IN_ROUTE) {
+                                                        launchSingleTop = true
+                                                    }
+                                                }
+                                                .padding(horizontal = 16.dp, vertical = 16.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(
+                                                    if (isSpotify) R.drawable.spotify_logo else R.drawable.youtube_music_logo
+                                                ),
+                                                contentDescription = null,
+                                                tint = if (isSpotify) Color(0xFF1DB954) else Color(0xFFFF0033),
+                                                modifier = Modifier.size(22.dp),
+                                            )
+                                            Spacer(Modifier.width(16.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(
+                                                    text = stringResource(
+                                                        if (isSpotify) R.string.onboarding_sign_in_spotify
+                                                        else R.string.onboarding_sign_in_youtube_music,
+                                                    ),
+                                                    style = rowTextStyle,
+                                                    color = rowTextColor(true),
+                                                )
+                                                if (connected) Text(
+                                                    text = stringResource(R.string.account_signed_in),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            IconButton(onClick = {}, modifier = Modifier.draggableHandle()) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.drag_handle),
+                                                    contentDescription = stringResource(R.string.account_sync_reorder),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
                     }
                 }
 
@@ -721,4 +782,66 @@ fun MyAccountScreen(navController: NavController) {
             }
         }
     }
+}
+
+
+private fun AccountService.logoutLabel(): Int = when (this) {
+    AccountService.SPOTIFY -> R.string.logout_spotify
+    AccountService.YOUTUBE_MUSIC -> R.string.logout_youtube_music
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeToSignOut(
+    connected: Boolean,
+    actionLabel: String,
+    onSignOut: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (!connected) {
+        content()
+        return
+    }
+
+    val revealWidth = with(LocalDensity.current) { 64.dp.toPx() }
+    val state = rememberSwipeToDismissBoxState(
+        positionalThreshold = { distance -> minOf(distance, revealWidth * 1.5f) },
+    )
+    LaunchedEffect(state.settledValue) {
+        if (state.settledValue == SwipeToDismissBoxValue.EndToStart) {
+            onSignOut()
+            state.reset()
+        }
+    }
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromStartToEnd = false,
+        modifier = Modifier.semantics {
+            customActions = listOf(CustomAccessibilityAction(actionLabel) {
+                onSignOut()
+                true
+            })
+        },
+        backgroundContent = {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.delete),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier
+                        .padding(end = 12.dp)
+                        .alpha(if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
+                            ((abs(state.requireOffset()) / revealWidth - 0.75f) * 4f).coerceIn(0f, 1f)
+                        } else 0f)
+                        .size(40.dp)
+                        .clip(FolioShape(12.dp))
+                        .background(MaterialTheme.colorScheme.errorContainer)
+                        .padding(9.dp),
+                )
+            }
+        },
+    ) { content() }
 }

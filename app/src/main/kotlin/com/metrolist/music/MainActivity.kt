@@ -31,6 +31,9 @@ import com.metrolist.music.ui.component.IrideArtistNavigationTransitions
 import com.metrolist.music.ui.component.IrideExpansionMotion
 import com.metrolist.music.ui.component.isIrideArtworkDetailPage
 import com.metrolist.music.ui.component.isIrideLibrarySectionPage
+import com.metrolist.music.ui.component.FolioEffect
+import com.metrolist.music.ui.component.LocalFolioLowPowerMode
+import com.metrolist.music.ui.component.rememberSimplifiedFolioEffect
 import com.metrolist.music.ui.component.rememberLightweightFolioMode
 import com.metrolist.music.ui.component.LocalArtistPortraitNavigation
 import com.metrolist.music.ui.component.usesSimpleSearchSectionMotion
@@ -142,6 +145,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.util.Consumer
 import androidx.core.view.WindowCompat
 import androidx.datastore.preferences.core.edit
+import java.time.LocalDate
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -169,6 +173,7 @@ import com.metrolist.innertube.OfflineNetwork
 import com.metrolist.music.constants.OfflineModeKey
 import com.metrolist.music.constants.AppBarHeight
 import com.metrolist.music.constants.AppLanguageKey
+import com.metrolist.music.constants.AutoReducedFolioModeKey
 import com.metrolist.music.constants.FullyTranslatedAppLanguageNames
 import com.metrolist.music.constants.DarkModeKey
 import com.metrolist.music.constants.DefaultOpenTabKey
@@ -180,6 +185,7 @@ import com.metrolist.music.constants.InnerTubeCookieKey
 import com.metrolist.music.constants.LauncherIconReturnKey
 import com.metrolist.music.constants.OnboardingCompletedKey
 import com.metrolist.music.constants.LastUpdateCheckKey
+import com.metrolist.music.constants.OpeningRevealDateKey
 import com.metrolist.music.constants.PendingUpdateNotesKey
 import com.metrolist.music.constants.PendingUpdateTagKey
 import com.metrolist.music.constants.PendingUpdateVersionNameKey
@@ -569,10 +575,23 @@ class MainActivity : ComponentActivity() {
             )
         }
         // A task can restore saved state on the first launch of a new process.
-        val lowCapacityMode = dataStore[ReducedFolioModeKey] == true ||
-            getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true
-        if (!lowCapacityMode && (savedInstanceState == null || !hasStartedOpeningReveal)) {
+        val lowPowerMode = dataStore[ReducedFolioModeKey] == true ||
+            ((dataStore[AutoReducedFolioModeKey] ?: true) &&
+                getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true)
+        val skipOpeningReveal =
+            (lowPowerMode && dataStore[FolioEffect.HomeOpening.simplifyKey] != false) ||
+                getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true
+        val today = LocalDate.now().toString()
+        if (!skipOpeningReveal &&
+            dataStore[OpeningRevealDateKey] != today &&
+            (savedInstanceState == null || !hasStartedOpeningReveal)
+        ) {
             hasStartedOpeningReveal = splash.installOpeningReveal(findViewById(android.R.id.content))
+            if (hasStartedOpeningReveal) {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    dataStore.edit { it[OpeningRevealDateKey] = today }
+                }
+            }
         }
     }
 
@@ -798,7 +817,10 @@ class MainActivity : ComponentActivity() {
                         .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface),
             ) {
                 val density = LocalDensity.current
-                val lightweightFolioMode by rememberLightweightFolioMode()
+                val lowPowerMode by rememberLightweightFolioMode()
+                val simplifiedPlayerOpening by rememberSimplifiedFolioEffect(FolioEffect.PlayerOpening, lowPowerMode)
+                val simplifiedDetailOpening by rememberSimplifiedFolioEffect(FolioEffect.DetailOpening, lowPowerMode)
+                val simplifiedDock by rememberSimplifiedFolioEffect(FolioEffect.FloatingBar, lowPowerMode)
                 val configuration = LocalWindowInfo.current
                 val cutoutInsets = WindowInsets.displayCutout
                 val windowsInsets = WindowInsets.systemBars
@@ -1248,8 +1270,8 @@ class MainActivity : ComponentActivity() {
                     captureOnly = true,
                 )
                 // Cache the small blur steps instead of allocating a native effect on each animation frame.
-                val playerPageBlurEffects = remember(density.density, lightweightFolioMode) {
-                    if (!lightweightFolioMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val playerPageBlurEffects = remember(density.density, simplifiedPlayerOpening) {
+                    if (!simplifiedPlayerOpening && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         List(21) { step ->
                             if (step == 0) null else {
                                 val radius = with(density) { 5.dp.toPx() } * step / 20f
@@ -1270,6 +1292,7 @@ class MainActivity : ComponentActivity() {
                 }
                 CompositionLocalProvider(
                     com.metrolist.music.ui.screens.LocalSystemNavigationMode provides systemNavigationMode,
+                    LocalFolioLowPowerMode provides lowPowerMode,
                     LocalHomeScrollSample provides homeScrollPerformance.sample,
                     com.metrolist.music.ui.screens.LocalOnboardingLaunchReveal provides onboardingLaunchReveal,
                     androidx.compose.foundation.LocalOverscrollFactory provides null,
@@ -1327,10 +1350,29 @@ class MainActivity : ComponentActivity() {
                     val dockNavigationHeight = bottomDockInset + FloatingBottomNavigationHeight
                     val dockClearance = dockNavigationHeight * floatingNavigationAlpha
                     val navigationOffset = if (curtainActive && legacyPlayer) dockNavigationHeight - dockClearance else 0.dp
-                    val dockContentColor = floatingPanelAppearance.contentColor
+                    val dockBottomSpacing = if (curtainActive && !legacyPlayer) {
+                        iridePlayerDockBottomSpacing(bottomDockInset, playerBottomSheetState.progress)
+                    } else bottomDockInset
                     val movingSheetHeight = playerBottomSheetState.value
+                    val dockPanelHeight = if (playerBottomSheetState.isCollapsed || playerBottomSheetState.isDismissed) {
+                        bottomDockInset + collapsedDockHeight
+                    } else movingSheetHeight
+                    val dockContentColor = floatingPanelAppearance.contentColor
                     val showBottomDock = showPlayerAndNavigation && !hideSearchDockForIme
-                    val floatingNavigationVisible = showBottomDock && floatingNavigationAlpha > 0f
+                    val navAnimationsEnabled = !rememberReducedMotion()
+                    val navEnterDuration = if (navAnimationsEnabled) IrideMotion.Short else 0
+                    val navExitDuration = if (navAnimationsEnabled) 100 else 0
+                    val onboardingDockEntryAlpha by animateFloatAsState(
+                        targetValue = if (currentRoute == "onboarding") 0f else 1f,
+                        animationSpec = tween(
+                            durationMillis = navEnterDuration - navExitDuration,
+                            delayMillis = navExitDuration,
+                            easing = IrideMotion.EaseOutExpo,
+                        ),
+                        label = "onboardingDockEntry",
+                    )
+                    val floatingNavigationVisible = showBottomDock &&
+                        floatingNavigationAlpha > 0f && onboardingDockEntryAlpha > 0f
 
                     // Capture the visible page, player and navigation before drawing any song menu.
                     Box(
@@ -1354,10 +1396,10 @@ class MainActivity : ComponentActivity() {
                                         iridePlayerExpansionPhase(playerBottomSheetState.progress)
                                     } else 0f
                                     val progress = maxOf(playerProgress, folioDragOverlay.progress)
-                                    renderEffect = if (lightweightFolioMode) null else {
+                                    renderEffect = if (simplifiedPlayerOpening) null else {
                                         playerPageBlurEffects.getOrNull((progress * 20f).toInt())
                                     }
-                                    alpha = if (lightweightFolioMode) 1f else 1f - 0.14f * progress
+                                    alpha = 1f - 0.14f * progress
                                 }
                                 .recordFrostBackdrop(
                                     navigationBackdrop,
@@ -1427,9 +1469,6 @@ class MainActivity : ComponentActivity() {
                                         }
 
                                         fun topLevelIndex(route: String?) = navigationItems.indexOfFirst { it.route == route }
-                                        val navAnimationsEnabled = !rememberReducedMotion()
-                                        val navEnterDuration = if (navAnimationsEnabled) IrideMotion.Short else 0
-                                        val navExitDuration = if (navAnimationsEnabled) 100 else 0
                                         val topLevelFadeDuration = if (navAnimationsEnabled) 180 else 0
                                         val navForwardOffset = with(density) { 40.dp.roundToPx() }
                                         val lightweightDetailEnterEasing = remember { CubicBezierEasing(0.33f, 0f, 0.25f, 1f) }
@@ -1481,7 +1520,7 @@ class MainActivity : ComponentActivity() {
                                                 val duration = if (crossfade) 225 else navEnterDuration - navExitDuration
                                                 val delay = if (crossfade) 0 else navExitDuration
                                                 val easing = when {
-                                                    crossfade && lightweightFolioMode -> lightweightDetailEnterEasing
+                                                    crossfade && simplifiedDetailOpening -> lightweightDetailEnterEasing
                                                     crossfade -> IrideExpansionMotion.OpeningEasing
                                                     else -> IrideMotion.EaseOutExpo
                                                 }
@@ -1489,7 +1528,7 @@ class MainActivity : ComponentActivity() {
                                                 if (!navAnimationsEnabled ||
                                                     incoming.destination.route == "onboarding" ||
                                                     outgoing.destination.route == "onboarding" ||
-                                                    (crossfade && ((!lightweightFolioMode && !simpleSearch) || librarySectionTransition))
+                                                    (crossfade && ((!simplifiedDetailOpening && !simpleSearch) || librarySectionTransition))
                                                 ) return fade
 
                                                 val offset = if (simpleSearch) {
@@ -1534,7 +1573,7 @@ class MainActivity : ComponentActivity() {
                                                 val simpleSearch = usesSimpleSearchSectionMotion(initialState, targetState)
                                                 val duration = if (crossfade) 190 else navExitDuration
                                                 val easing = when {
-                                                    crossfade && lightweightFolioMode -> lightweightDetailExitEasing
+                                                    crossfade && simplifiedDetailOpening -> lightweightDetailExitEasing
                                                     crossfade -> IrideExpansionMotion.ClosingEasing
                                                     else -> IrideMotion.EaseOutQuart
                                                 }
@@ -1542,7 +1581,7 @@ class MainActivity : ComponentActivity() {
                                                 if (!navAnimationsEnabled ||
                                                     outgoing.destination.route == "onboarding" ||
                                                     incoming.destination.route == "onboarding" ||
-                                                    (crossfade && ((!lightweightFolioMode && !simpleSearch) || librarySectionTransition))
+                                                    (crossfade && ((!simplifiedDetailOpening && !simpleSearch) || librarySectionTransition))
                                                 ) return fade
 
                                                 val offset = if (simpleSearch) {
@@ -1595,7 +1634,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
-                            if (lightweightFolioMode && curtainActive && showBottomDock) {
+                            if (simplifiedDock && curtainActive && showBottomDock) {
                                 Box(
                                     Modifier.fillMaxSize()
                                         .graphicsLayer {
@@ -1610,11 +1649,7 @@ class MainActivity : ComponentActivity() {
                         if (curtainActive && showBottomDock) {
                             FrostedPlayerNavigationBackdrop(
                                 collapsedHeight = bottomDockInset + collapsedDockHeight,
-                                panelHeight = if (playerBottomSheetState.isCollapsed || playerBottomSheetState.isDismissed) {
-                                    bottomDockInset + collapsedDockHeight
-                                } else {
-                                    movingSheetHeight
-                                },
+                                panelHeight = dockPanelHeight,
                                 expansion = playerBottomSheetState.progress,
                                 dividerAlpha = floatingNavigationAlpha * playerDockFraction,
                                 playerVisibility = playerDockFraction,
@@ -1625,7 +1660,8 @@ class MainActivity : ComponentActivity() {
                                 navigationOffset = navigationOffset,
                                 minimalPlayer = !legacyPlayer,
                                 modifier = Modifier
-                                    .align(Alignment.BottomCenter),
+                                    .align(Alignment.BottomCenter)
+                                    .graphicsLayer { alpha = onboardingDockEntryAlpha },
                             )
                         }
 
@@ -1682,16 +1718,14 @@ class MainActivity : ComponentActivity() {
                                 contentColor = dockContentColor,
                                 visible = floatingNavigationVisible,
                                 expansionProgress = playerBottomSheetState.progress,
+                                dockBottomSpacing = dockBottomSpacing,
+                                dockSurfaceHeight = maxOf(collapsedDockHeight, dockPanelHeight - dockBottomSpacing),
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .padding(
-                                        bottom = if (curtainActive && !legacyPlayer) {
-                                            iridePlayerDockBottomSpacing(bottomDockInset, playerBottomSheetState.progress)
-                                        } else bottomDockInset,
-                                    )
+                                    .padding(bottom = dockBottomSpacing)
                                     .height(FloatingBottomNavigationHeight)
                                     .graphicsLayer {
-                                        alpha = floatingNavigationAlpha
+                                        alpha = floatingNavigationAlpha * onboardingDockEntryAlpha
                                         translationY = navigationOffset.toPx()
                                     },
                             )

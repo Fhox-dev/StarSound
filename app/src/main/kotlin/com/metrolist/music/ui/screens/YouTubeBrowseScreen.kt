@@ -1,6 +1,7 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens
 
+import com.metrolist.music.ui.component.isExplicitSong
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
@@ -159,6 +160,7 @@ fun YouTubeBrowseScreen(
                         coroutineScope = coroutineScope,
                         modifier =
                             Modifier.irideFolioCombinedClickable(
+                                    explicitTrack = item.isExplicitSong(),
                                     onClick = {
                                         when (item) {
                                             is SongItem -> {

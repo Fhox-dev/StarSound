@@ -224,7 +224,8 @@ private fun IrideMp3QueueArtwork(
 ) {
     val context = LocalContext.current
     val coverSize = if (minimal) artworkSize else 46.dp * textScale
-    val coverShape = if (minimal) IrideMp3MenuRowShape else IrideMp3ArtworkShape
+    val coverShape = if (minimal) IrideMinimalCompactArtworkShape else IrideMp3ArtworkShape
+    val borderColor = if (minimal) IrideMinimalCompactArtworkBorder else MaterialTheme.colorScheme.strokeItemSoft
     Box(Modifier.size(artworkSize), contentAlignment = Alignment.CenterStart) {
         if (upcoming.isEmpty()) {
             Icon(
@@ -236,30 +237,31 @@ private fun IrideMp3QueueArtwork(
         }
         upcoming.asReversed().forEachIndexed { reversed, window ->
             val depth = upcoming.lastIndex - reversed
+            val xOffset = (if (minimal) 3.dp else 6.dp) * depth * textScale
+            val yOffset = (-2).dp * depth * textScale
             AsyncImage(
                 model = irideFolioPlayerArtworkRequest(context, window.mediaItem.metadata?.thumbnailUrl),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .offset(x = 6.dp * depth * textScale, y = (-2).dp * depth * textScale)
-                    .size(coverSize)
+                    .offset(x = xOffset, y = yOffset)
+                    .size(coverSize * if (minimal && upcoming.size > 1) .91f else 1f)
                     .graphicsLayer {
-                        val scale = 1f - depth * 0.10f
-                        scaleX = scale
-                        scaleY = scale
-                        rotationY = if (minimal && depth == 0) 0f else -18f
-                        cameraDistance = 10f * size.width
-                        transformOrigin = TransformOrigin(0f, 0.5f)
-                        shape = coverShape
+                        if (minimal) {
+                            rotationZ = 4f * depth
+                        } else {
+                            val scale = 1f - depth * .10f
+                            scaleX = scale
+                            scaleY = scale
+                            rotationY = -18f
+                            cameraDistance = 10f * size.width
+                            transformOrigin = TransformOrigin(0f, .5f)
+                        }
                     }
+                    .irideArtworkOverlayBorder(IrideSoftBorderWidth, borderColor, coverShape)
                     .clip(coverShape)
-                    .background(IrideMp3BackgroundColor)
-                    .irideArtworkOverlayBorder(
-                        IrideSoftBorderWidth,
-                        MaterialTheme.colorScheme.strokeItemSoft,
-                        coverShape,
-                    ),
+                    .background(IrideMp3BackgroundColor),
             )
         }
     }

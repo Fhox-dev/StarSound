@@ -273,7 +273,7 @@ internal fun LyricsLine(
         )
 
     val blurRadius by animateFloatAsState(
-        targetValue = if (item.isBackground || !lyricsBlurEnabled || !isSynced || isActiveLine || !isAutoScrollEnabled || displayedCurrentLineIndex < 0) {
+        targetValue = if (item.isBackground || (!lyricsBlurEnabled && index > displayedCurrentLineIndex) || !isSynced || isActiveLine || !isAutoScrollEnabled || displayedCurrentLineIndex < 0) {
             0f
         } else {
             val distance = abs(index - displayedCurrentLineIndex)

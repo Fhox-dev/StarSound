@@ -74,9 +74,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
-import com.metrolist.music.constants.AdvancedMp3BackgroundKey
-import com.metrolist.music.constants.PlayerCoverGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.BottomSheetState
 import com.metrolist.music.ui.component.FloatingBottomNavigationHeight
@@ -85,12 +82,10 @@ import com.metrolist.music.ui.component.IrideFolioPlayerPanel
 import com.metrolist.music.ui.component.IrideMiniPlayerHeight
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.irideBottomDockHorizontalInset
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
 import com.metrolist.music.ui.component.iridePlayerExpansionPhase
 import com.metrolist.music.ui.component.rememberDeviceMatchedBottomPanelShape
-import com.metrolist.music.ui.component.rememberLightweightFolioMode
 import com.metrolist.music.ui.menu.PlayerMenu
 import com.metrolist.music.ui.screens.Screens
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
@@ -98,7 +93,6 @@ import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.ShowMediaInfo
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.utils.makeTimeString
-import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.LyricsViewModel
 import kotlin.math.abs
 
@@ -108,6 +102,8 @@ internal enum class IrideMp3Page { NowPlaying, Menu, Queue, Video, Lyrics, FindS
 @Composable
 internal fun IrideMp3PlayerContent(
     mediaMetadata: MediaMetadata,
+    currentPage: IrideMp3Page,
+    onPageChange: (IrideMp3Page) -> Unit,
     artworkUrl: String?,
     position: Long,
     duration: Long,
@@ -129,7 +125,6 @@ internal fun IrideMp3PlayerContent(
     isMuted: Boolean = false,
     navController: NavController,
     playerBottomSheetState: BottomSheetState,
-    playerBackground: PlayerBackgroundStyle = PlayerBackgroundStyle.GRADIENT,
     displayState: IrideMp3DisplayState,
     inlineTopInset: Dp,
     shellHorizontalPadding: Dp,
@@ -140,7 +135,7 @@ internal fun IrideMp3PlayerContent(
     onDismiss: (() -> Unit)? = null,
 ) {
     val bottomSheetPageState = LocalBottomSheetPageState.current
-    var page by rememberSaveable { mutableStateOf(IrideMp3Page.NowPlaying) }
+    val page = currentPage
     val showMoreMenu: (com.metrolist.music.ui.component.MenuState) -> Unit = { targetMenu ->
         targetMenu.show(anchored = true) {
             PlayerMenu(
@@ -160,8 +155,7 @@ internal fun IrideMp3PlayerContent(
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     var videoLandscape by remember { mutableStateOf(false) }
     val reducedMotion = rememberReducedMotion()
-    val lightweightMode by rememberLightweightFolioMode()
-    val simplifiedMotion = reducedMotion || lightweightMode
+    val simplifiedMotion = reducedMotion
     val queueControls = remember { IrideMp3QueueControls() }
     val lyricsControls = remember { com.metrolist.music.ui.component.LyricsPillController() }
     val lyricsViewModel: LyricsViewModel = hiltViewModel()
@@ -170,10 +164,7 @@ internal fun IrideMp3PlayerContent(
     val context = LocalContext.current
     val videoConnection = LocalPlayerConnection.current
     val lyricsPage = page == IrideMp3Page.Lyrics
-    val coverGradient by rememberPreference(PlayerCoverGradientKey, true)
-    val advancedBackground by rememberPreference(AdvancedMp3BackgroundKey, false)
-    val useCoverGradient = coverGradient || advancedBackground
-    val backgroundPager = if (advancedBackground) remember { Mp3BackgroundPager() } else null
+    val backgroundPager = remember { Mp3BackgroundPager() }
     val coverVisible = playerBottomSheetState.progress >= .5f || displayState.fullscreenActive
     val videoState by
         videoConnection?.videoPlayback?.state?.collectAsState()
@@ -190,14 +181,14 @@ internal fun IrideMp3PlayerContent(
         ) {
             handledVideoOpenRequest = videoOpenRequest
             selectedItem = 2
-            page = IrideMp3Page.Video
+            onPageChange(IrideMp3Page.Video)
             displayState.requestFullscreen(true)
         }
     }
     LaunchedEffect(videoState.isVideo) {
         if (videoState.isVideo && !pendingVideoOpen) {
             selectedItem = 2
-            page = IrideMp3Page.Video
+            onPageChange(IrideMp3Page.Video)
         }
     }
     val videoPanelVisible =
@@ -267,7 +258,7 @@ internal fun IrideMp3PlayerContent(
             displayState.requestFullscreen(false)
         }
         categories.indexOf(page).takeIf { it >= 0 }?.let { selectedItem = it }
-        page = IrideMp3Page.Menu
+        onPageChange(IrideMp3Page.Menu)
     }
     fun selectCategory(index: Int) {
         if (index !in availableCategoryIndices) return
@@ -277,13 +268,13 @@ internal fun IrideMp3PlayerContent(
                 (listOf(mediaMetadata.title) + mediaMetadata.artists.map { it.name }).joinToString(
                     " "
                 )
-            page = IrideMp3Page.NowPlaying
+            onPageChange(IrideMp3Page.NowPlaying)
             displayState.requestFullscreen(false)
             playerBottomSheetState.collapseSoft()
             navController.navigate(Screens.Search.route) { launchSingleTop = true }
             navController.currentBackStackEntry?.savedStateHandle?.set("playerSearchQuery", query)
         } else {
-            page = categories[index]
+            onPageChange(categories[index])
             if (categories[index] == IrideMp3Page.NowPlaying) {
                 displayState.requestFullscreen(false)
             }
@@ -307,7 +298,7 @@ internal fun IrideMp3PlayerContent(
         }
     }
     BackHandler(enabled = page != IrideMp3Page.NowPlaying && !displayState.fullscreenActive) {
-        if (menuOpen) page = IrideMp3Page.NowPlaying else openMenu()
+        if (menuOpen) onPageChange(IrideMp3Page.NowPlaying) else openMenu()
     }
     SideEffect {
         bridgeState?.panelActive = page != IrideMp3Page.NowPlaying
@@ -378,22 +369,16 @@ internal fun IrideMp3PlayerContent(
         )
         Box(Modifier.fillMaxSize().padding(top = inlineTopInset).then(modifier)) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = artworkReveal }.background(Color.Black))
-            if (useCoverGradient) {
-                Box(
-                    Modifier.fillMaxSize().padding(bottom = bottomInset)
-                        .graphicsLayer { alpha = artworkReveal },
-                ) {
-                    Mp3LyricsGradient(
-                        mediaMetadata,
-                        visible = coverVisible,
-                        artworkUrl = artworkUrl,
-                        backgroundPager = backgroundPager,
-                    )
-                }
-            } else {
-                Box(Modifier.fillMaxSize().padding(bottom = bottomInset)
-                    .graphicsLayer { alpha = artworkReveal }
-                    .mp3MatteSurface(IrideMp3BackgroundColor))
+            Box(
+                Modifier.fillMaxSize().padding(bottom = bottomInset)
+                    .graphicsLayer { alpha = artworkReveal },
+            ) {
+                Mp3LyricsGradient(
+                    mediaMetadata,
+                    visible = coverVisible,
+                    artworkUrl = artworkUrl,
+                    backgroundPager = backgroundPager,
+                )
             }
             Column(
                 Modifier.fillMaxSize()
@@ -501,27 +486,12 @@ internal fun IrideMp3PlayerContent(
             Box(
                 Modifier.fillMaxSize()
                     .clip(IrideMp3FrameShape)
-                    .background(if (useCoverGradient) Color.Transparent else Color.Black)
                     .border(
                         1.dp,
                         IrideMp3FrameBorderColor.copy(alpha = 1f - expansion),
                         IrideMp3FrameShape,
                     )
             ) {
-                if (!useCoverGradient) {
-                    TopScreenGradientBackground(
-                        mediaMetadata = mediaMetadata,
-                        playerBackground =
-                            when (playerBackground) {
-                                PlayerBackgroundStyle.DEFAULT,
-                                PlayerBackgroundStyle.BLUR -> PlayerBackgroundStyle.GRADIENT
-                                else -> playerBackground
-                            },
-                        emphasizeArtwork = true,
-                        backgroundColor = IrideMp3BackgroundColor,
-                        artworkGradientHeight = screenHeight,
-                    )
-                }
                 IrideMp3DisplayLayout(
                     expansion = expansion,
                     modifier = Modifier.fillMaxSize().padding(frameInset),
@@ -538,7 +508,7 @@ internal fun IrideMp3PlayerContent(
                                 onClick = {
                                     if (page == IrideMp3Page.Menu) selectCategory(0)
                                     else {
-                                        page = IrideMp3Page.NowPlaying
+                                        onPageChange(IrideMp3Page.NowPlaying)
                                         displayState.requestFullscreen(false)
                                     }
                                 },
@@ -640,6 +610,7 @@ internal fun IrideMp3PlayerContent(
                                     onDismiss = onDismiss,
                                     onLongClick = onMoreClick,
                                     backgroundPager = backgroundPager,
+                                    progressiveArtwork = true,
                                     modifier = Modifier.fillMaxSize()
                                         .irideReportRect { bridgeState?.playerArt = it },
                                 )
@@ -666,7 +637,7 @@ internal fun IrideMp3PlayerContent(
                                 ListenTogetherPanel(
                                     onClose = openMenu,
                                     onSettings = {
-                                        page = IrideMp3Page.NowPlaying
+                                        onPageChange(IrideMp3Page.NowPlaying)
                                         displayState.requestFullscreen(false)
                                         playerBottomSheetState.collapseSoft()
                                         navController.navigate("settings/integrations/listen_together") {
@@ -682,7 +653,7 @@ internal fun IrideMp3PlayerContent(
                                     playerBottomSheetState,
                                     navController = navController,
                                     onNowPlaying = {
-                                        page = IrideMp3Page.NowPlaying
+                                        onPageChange(IrideMp3Page.NowPlaying)
                                         displayState.requestFullscreen(false)
                                     },
                                     textScale = textScale,

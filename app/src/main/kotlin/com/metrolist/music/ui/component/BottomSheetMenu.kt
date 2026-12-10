@@ -83,6 +83,10 @@ class MenuState(
         show(anchored, pendingPressMotion, content)
     }
 
+    internal fun toggle(anchored: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+        if (isVisible) dismiss() else show(anchored, content)
+    }
+
     internal fun capturePressMotion(): IrideFolioContextMotion? = pendingPressMotion?.also {
         it.reserveForMenu()
     }
@@ -209,7 +213,7 @@ fun BottomSheetMenu(
     if (state.anchored) {
         val motion = state.popupMotion
         val reducedMotion = rememberReducedMotion()
-        val lightweightMode by rememberLightweightFolioMode()
+        val lightweightMode by rememberSimplifiedFolioEffect(FolioEffect.Menus)
         LaunchedEffect(motion, state.isVisible, motion?.panelReady, reducedMotion, lightweightMode) {
             // Begin the shared pop only once the panel has real geometry to draw from.
             if (!state.isVisible || motion?.panelReady == true) {

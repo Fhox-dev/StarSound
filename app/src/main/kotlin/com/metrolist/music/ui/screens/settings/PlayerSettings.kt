@@ -55,9 +55,6 @@ import com.metrolist.music.constants.HistoryDuration
 import com.metrolist.music.constants.KeepScreenOn
 import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.constants.PlayerAnimatedCoversKey
-import com.metrolist.music.constants.PlayerCoverGradientKey
-import com.metrolist.music.constants.PlayerMovingArtworkKey
-import com.metrolist.music.constants.PlayerSharperCoversKey
 import com.metrolist.music.constants.PauseOnMute
 import com.metrolist.music.constants.PersistentShuffleAcrossQueuesKey
 import com.metrolist.music.constants.PlayerBackgroundStyle
@@ -249,17 +246,7 @@ fun PlayerSettings(navController: NavController) {
             title = stringResource(R.string.audio_quality),
             current = audioQuality,
             values = AudioQuality.values().toList(),
-            valueText = {
-                when (it) {
-                    AudioQuality.AUTO -> stringResource(R.string.audio_quality_auto)
-                    AudioQuality.HIGH -> stringResource(R.string.audio_quality_high)
-                    AudioQuality.HIGHEST -> stringResource(R.string.audio_quality_highest)
-                    AudioQuality.LOW -> stringResource(R.string.audio_quality_low)
-                }
-            },
-            valueDescription = {
-                if (it == AudioQuality.HIGHEST) stringResource(R.string.audio_quality_highest_description) else ""
-            },
+            valueText = { audioQualityLabel(it) },
         )
     }
 
@@ -284,10 +271,7 @@ fun PlayerSettings(navController: NavController) {
         )
     }
 
-    val movingArtwork = rememberPreference(PlayerMovingArtworkKey, defaultValue = true)
-    val sharperCovers = rememberPreference(PlayerSharperCoversKey, defaultValue = true)
-    val animatedCovers = rememberPreference(PlayerAnimatedCoversKey, defaultValue = true)
-    val coverGradient = rememberPreference(PlayerCoverGradientKey, defaultValue = true)
+    val (animatedCovers, setAnimatedCovers) = rememberPreference(PlayerAnimatedCoversKey, defaultValue = true)
 
     val playerScrollState = rememberScrollState()
     val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
@@ -410,20 +394,7 @@ fun PlayerSettings(navController: NavController) {
                                 Material3SettingsItem(
                                     icon = painterResource(R.drawable.graphic_eq),
                                     title = { Text(stringResource(R.string.audio_quality)) },
-                                    description = {
-                                        Text(
-                                            when (audioQuality) {
-                                                AudioQuality.AUTO ->
-                                                    stringResource(R.string.audio_quality_auto)
-                                                AudioQuality.HIGH ->
-                                                    stringResource(R.string.audio_quality_high)
-                                                AudioQuality.HIGHEST ->
-                                                    stringResource(R.string.audio_quality_highest)
-                                                AudioQuality.LOW ->
-                                                    stringResource(R.string.audio_quality_low)
-                                            }
-                                        )
-                                    },
+                                    description = { Text(audioQualityLabel(audioQuality)) },
                                     onClick = { showAudioQualityDialog = true },
                                 )
                             )
@@ -483,19 +454,21 @@ fun PlayerSettings(navController: NavController) {
                                                     androidx.compose.animation.shrinkVertically() +
                                                         androidx.compose.animation.fadeOut(),
                                             ) {
+                                                val seconds = crossfadeDuration.roundToInt().coerceIn(1, 15)
                                                 Column {
                                                     Text(
                                                         pluralStringResource(
                                                             R.plurals.seconds,
-                                                            crossfadeDuration.toInt(),
-                                                            crossfadeDuration.toInt(),
+                                                            seconds,
+                                                            seconds,
                                                         )
                                                     )
                                                     IrideSlider(
-                                                        value = crossfadeDuration,
+                                                        value = seconds.toFloat(),
                                                         onValueChange = onCrossfadeDurationChange,
                                                         valueRange = 1f..15f,
-                                                        steps = 14,
+                                                        steps = 13,
+                                                        animateInteraction = true,
                                                     )
                                                 }
                                             }
@@ -859,20 +832,14 @@ fun PlayerSettings(navController: NavController) {
                 Material3SettingsGroup(
                     title = stringResource(R.string.player_artwork_settings),
                     items = listOf(
-                        Triple(R.string.player_moving_artwork, R.string.player_moving_artwork_desc, movingArtwork),
-                        Triple(R.string.player_sharper_covers, R.string.player_sharper_covers_desc, sharperCovers),
-                        Triple(R.string.player_animated_covers, R.string.player_animated_covers_desc, animatedCovers),
-                        Triple(R.string.player_cover_gradient, R.string.player_cover_gradient_desc, coverGradient),
-                    ).map { (title, description, preference) ->
-                        val (checked, setChecked) = preference
                         Material3SettingsItem(
                             icon = painterResource(R.drawable.album),
-                            title = { Text(stringResource(title)) },
-                            description = { Text(stringResource(description)) },
-                            trailingContent = { IrideSwitch(checked = checked, onCheckedChange = setChecked) },
-                            onClick = { setChecked(!checked) },
-                        )
-                    },
+                            title = { Text(stringResource(R.string.player_animated_covers)) },
+                            description = { Text(stringResource(R.string.player_animated_covers_desc)) },
+                            trailingContent = { IrideSwitch(checked = animatedCovers, onCheckedChange = setAnimatedCovers) },
+                            onClick = { setAnimatedCovers(!animatedCovers) },
+                        ),
+                    ),
                 )
 
                 Material3SettingsGroup(
@@ -1316,3 +1283,15 @@ private fun scratchBufferDescription(size: ScratchBufferSize): String =
         ScratchBufferSize.LONG -> stringResource(R.string.scratch_buffer_long_desc)
         ScratchBufferSize.FULL -> stringResource(R.string.scratch_buffer_full_desc)
     }
+
+@Composable
+private fun audioQualityLabel(quality: AudioQuality): String = when (quality) {
+    AudioQuality.AUTO -> stringResource(R.string.audio_quality_auto)
+    AudioQuality.HIGH -> stringResource(R.string.audio_quality_high)
+    AudioQuality.HIGHEST -> stringResource(
+        R.string.audio_quality_highest_with_requirement,
+        stringResource(R.string.audio_quality_highest),
+        stringResource(R.string.audio_quality_highest_description),
+    )
+    AudioQuality.LOW -> stringResource(R.string.audio_quality_low)
+}

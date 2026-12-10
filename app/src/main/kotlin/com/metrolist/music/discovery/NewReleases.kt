@@ -326,7 +326,7 @@ internal object NewReleaseSelection {
         now: Long,
         checkedAt: Long,
     ): NewReleasePage {
-        val fresh = releases.filter { NewReleaseCatalog.isFresh(it, today) && (!hideExplicit || !it.explicit) }
+        val fresh = releases.filter { NewReleaseCatalog.isFresh(it, today) && (!hideExplicit || !it.explicit || it.isTrack) }
         val albums = fresh.filter { !it.isTrack && it.kind != NewReleaseKind.SINGLE }
             .groupBy(NewReleaseCatalog::familyKey).mapNotNull { (_, variants) ->
                 NewReleaseCatalog.bestEdition(variants)?.copy(followed = variants.any { it.followed },

@@ -5,8 +5,8 @@
     <string name="credits_simpmusic_adaptations">Współautorzy SimpMusic · animowane okładki artystów, komentarze i adaptacja wspólnego słuchania</string>
     <string name="credits_archivetune_adaptations">© Rukamori i współautorzy ArchiveTune · integracja AI i wybór jakości dźwięku</string>
     <string name="mp3_listen_together_buffering">Czekam na %1$s…</string>
-    <string name="audio_quality_highest">Najwyższa jakość oferowana przez zalogowane konto. Dźwięk premium wymaga aktywnej subskrypcji YouTube Music; w przeciwnym razie używana jest najlepsza dostępna jakość.</string>
-    <string name="audio_quality_highest_description">Korzysta z najwyższej jakości oferowanej przez Twoje zalogowane konto. Dźwięk premium wymaga aktywnej subskrypcji YouTube Music; w przeciwnym razie używany będzie najlepszy dostępny strumień.</string>
+    <string name="audio_quality_highest">Najwyższa</string>
+    <string name="audio_quality_highest_description">Tylko z YouTube Music Premium</string>
     <string name="video_quality">Jakość wideo</string>
     <string name="video_quality_description">Maks. %1$dp · zależy od filmu, połączenia i urządzenia</string>
     <string name="artist_show_animated_artwork">Pokaż animowaną grafikę</string>
@@ -529,7 +529,7 @@ NALEŻY DO CIEBIE.</string>
     <string name="onboarding_performance_full">Pełne wrażenia w StarSound</string>
     <string name="onboarding_performance_optional">Na tym telefonie może działać wolniej</string>
     <string name="experience_account_body">Połącz konto YouTube, aby przenieść playlisty, polubione utwory i historię słuchania.</string>
-    <string name="experience_gesture_easter_egg">Nie teraz, kolego.</string>
+    <string name="experience_gesture_easter_egg">Nieźle!</string>
     <string name="experience_diagram_account">Muzyka przepływa pomiędzy YouTube i StarSound.</string>
     <string name="experience_setup_title">Przejdź na\nnawigację gestami.</string>
     <string name="experience_search_settings">Ustawienia / Szukaj: nawigacja / Gesty</string>

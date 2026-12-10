@@ -33,7 +33,6 @@ import com.metrolist.music.ui.component.GradientArtwork
 import com.metrolist.music.ui.component.IrideFolio
 import com.metrolist.music.ui.component.drawGradientArtworkFrame
 import com.metrolist.music.ui.component.invalidateFrostOnChanges
-import com.metrolist.music.ui.component.rememberLightweightFolioMode
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -94,8 +93,7 @@ internal fun Mp3LyricsGradient(
     renderScale: Float = 1f,
 ) {
     val reducedMotion = rememberReducedMotion()
-    val lightweightMode by rememberLightweightFolioMode()
-    val transitionMillis = if (reducedMotion || lightweightMode) 0 else 700
+    val transitionMillis = if (reducedMotion) 0 else 700
     val artwork = rememberPlayerGradientArtwork(
         artworkUrl,
         fallbackUrl = metadata?.thumbnailUrl,
@@ -104,7 +102,7 @@ internal fun Mp3LyricsGradient(
     if (visible) {
         Mp3LyricsBackground(
             artwork = artwork.displayed,
-            lightweight = lightweightMode,
+            lightweight = false,
             incomingArtwork = artwork.incoming,
             crossfadeProgress = artwork.progress,
             pages = backgroundPager?.pages,

@@ -31,6 +31,8 @@ import com.metrolist.innertube.models.Album
 import com.metrolist.innertube.models.filterYoutubeShorts
 import com.metrolist.music.constants.HideYoutubeShortsKey
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.combine
@@ -89,7 +91,7 @@ class OnlineSearchSuggestionViewModel
                             emit(
                                 SearchSuggestionViewState(
                                     query = draft,
-                                    resultsQuery = previous.resultsQuery,
+                                    resultsQuery = draft,
                                     suggestions = previous.suggestions,
                                     recommendedItems = previous.recommendedItems,
                                     items = previous.items,
@@ -100,13 +102,23 @@ class OnlineSearchSuggestionViewModel
                             val result = withTimeoutOrNull(5_000) { YouTube.searchSuggestions(draft).getOrNull() }
                             currentCoroutineContext().ensureActive()
                             var items = result?.recommendedItems.orEmpty()
+                            val previewMatches = rankSearchSuggestions(
+                                draft,
+                                personalItems.value.filterIsInstance<ArtistItem>(),
+                                items,
+                            )
+                            val singleWordQuery = draft.trim().none { it.isWhitespace() }
+                            emit(
+                                SearchSuggestionViewState(
+                                    query = draft,
+                                    resultsQuery = draft,
+                                    items = items,
+                                    suggestions = result?.queries.orEmpty(),
+                                ),
+                            )
                             // Fetch a preview only when completions do not fill the five useful slots.
                             if (previewResultsEnabled && draft.trim().length >= 2 &&
-                                rankSearchSuggestions(
-                                    draft,
-                                    personalItems.value.filterIsInstance<ArtistItem>(),
-                                    result?.recommendedItems.orEmpty(),
-                                ).size < 5) {
+                                (previewMatches.size < 5 || singleWordQuery && previewMatches.none { it is ArtistItem })) {
                                 val recognizedArtist = rankSearchSuggestions(
                                     draft,
                                     personalItems.value.filterIsInstance<ArtistItem>(),
@@ -116,18 +128,21 @@ class OnlineSearchSuggestionViewModel
                                         searchPredictionScore(draft, it.title) != null
                                     }
                                 val lookup = recognizedArtist?.title ?: draft
-                                val summary = withTimeoutOrNull(5_000) { YouTube.searchSummary(lookup).getOrNull() }
-                                currentCoroutineContext().ensureActive()
-                                items += summary?.summaries.orEmpty().flatMap { it.items }
-                                if (rankSearchSuggestions(
-                                        draft,
-                                        personalItems.value.filterIsInstance<ArtistItem>(),
-                                        items,
-                                    ).size < 5) {
-                                    val songs = withTimeoutOrNull(5_000) { YouTube.search(lookup, YouTube.SearchFilter.FILTER_SONG).getOrNull() }
-                                    currentCoroutineContext().ensureActive()
-                                    items += songs?.items.orEmpty()
+                                coroutineScope {
+                                    val artists = async {
+                                        withTimeoutOrNull(5_000) {
+                                            YouTube.search(lookup, YouTube.SearchFilter.FILTER_ARTIST).getOrNull()
+                                        }
+                                    }
+                                    val songs = async {
+                                        withTimeoutOrNull(5_000) {
+                                            YouTube.search(lookup, YouTube.SearchFilter.FILTER_SONG).getOrNull()
+                                        }
+                                    }
+                                    items += artists.await()?.items.orEmpty()
+                                    items += songs.await()?.items.orEmpty()
                                 }
+                                currentCoroutineContext().ensureActive()
                             }
                             emit(
                                 SearchSuggestionViewState(
@@ -144,9 +159,9 @@ class OnlineSearchSuggestionViewModel
                             val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                             val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
                             val hideShorts = context.dataStore.get(HideYoutubeShortsKey, false)
-                            val local = personal.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs)
+                            val local = personal.filterExplicit(hideExplicit, keepSongs = true).filterVideoSongs(hideVideoSongs)
                                 .filterYoutubeShorts(hideShorts)
-                            val online = remote.items.filterNot { it is SongItem && (it.isVideoSong || it.isEpisode) }.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs)
+                            val online = remote.items.filterNot { it is SongItem && (it.isVideoSong || it.isEpisode) }.filterExplicit(hideExplicit, keepSongs = true).filterVideoSongs(hideVideoSongs)
                                 .filterYoutubeShorts(hideShorts)
                             val resultsQuery = remote.resultsQuery.ifBlank { draft }
                             val ranked = rankSearchSuggestions(

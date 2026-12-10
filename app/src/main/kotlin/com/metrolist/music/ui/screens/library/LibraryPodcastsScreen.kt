@@ -5,6 +5,7 @@
 
 package com.metrolist.music.ui.screens.library
 
+import com.metrolist.music.ui.component.isExplicitTrackBlocked
 import androidx.compose.foundation.shape.CircleShape
 
 import com.metrolist.music.ui.utils.rememberReducedMotion
@@ -316,7 +317,7 @@ fun LibraryPodcastsScreen(
                             podcast = podcast,
                             onClick = { navController.navigate("online_podcast/${podcast.id}") },
                             onMenuClick = {
-                                menuState.show {
+                                menuState.toggle {
                                     PodcastEpisodePlaylistMenu(
                                         podcast = podcast,
                                         database = database,
@@ -499,7 +500,7 @@ fun LibraryPodcastsScreen(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .clickable {
+                                    .clickable(enabled = !isExplicitTrackBlocked(episode.song.explicit)) {
                                         if (episode.id == mediaMetadata?.id) {
                                             playerConnection?.togglePlayPause()
                                         } else {

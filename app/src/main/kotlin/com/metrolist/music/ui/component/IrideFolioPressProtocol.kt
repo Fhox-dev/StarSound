@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -27,12 +28,21 @@ import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.Role
+import com.metrolist.music.constants.HideExplicitKey
+import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import kotlinx.coroutines.launch
 
 // MaterialTheme replaces LocalIndication. This local survives nested shelf/page themes.
 internal val LocalIrideFolioPressIndication = staticCompositionLocalOf<IndicationNodeFactory> {
     IrideFolioPressIndication(reducedMotion = false)
+}
+
+@Composable
+internal fun isExplicitTrackBlocked(explicit: Boolean): Boolean {
+    if (!explicit) return false
+    val blockExplicit by rememberPreference(HideExplicitKey, defaultValue = false)
+    return blockExplicit
 }
 
 /**
@@ -55,14 +65,16 @@ fun Modifier.irideFolioCombinedClickable(
     } else {
         LocalIndication.current
     },
+    explicitTrack: Boolean = false,
     onClick: () -> Unit,
 ): Modifier {
+    val clickEnabled = enabled && !isExplicitTrackBlocked(explicitTrack)
     val protocol = indication as? IrideFolioPressIndication
     if (protocol == null || onLongClick == null) {
         return combinedClickable(
             interactionSource = interactionSource,
             indication = indication,
-            enabled = enabled,
+            enabled = clickEnabled,
             onClickLabel = onClickLabel,
             role = role,
             onLongClickLabel = onLongClickLabel,
@@ -91,7 +103,7 @@ fun Modifier.irideFolioCombinedClickable(
     return this.indication(pressInteractions, boundIndication).then(feedback).combinedClickable(
         interactionSource = pressInteractions,
         indication = null,
-        enabled = enabled,
+        enabled = clickEnabled,
         onClickLabel = onClickLabel,
         role = role,
         onLongClickLabel = onLongClickLabel,

@@ -1,6 +1,7 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens
 
+import com.metrolist.music.ui.component.isExplicitSong
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -285,7 +286,7 @@ fun HistoryScreen(
                         IconButton(
                             enabled = selection.isNotEmpty(),
                             onClick = {
-                                menuState.show {
+                                menuState.toggle {
                                     SelectionMediaMetadataMenu(
                                         songSelection =
                                             selection.mapNotNull { eventId ->
@@ -418,6 +419,7 @@ fun HistoryScreen(
                                 modifier =
                                     Modifier.fillMaxWidth()
                                         .irideFolioCombinedClickable(
+                                            explicitTrack = song.isExplicitSong(),
                                             onClick = {
                                                 if (song.id == mediaMetadata?.id) {
                                                     playerConnection.togglePlayPause()
@@ -498,6 +500,7 @@ fun HistoryScreen(
                                 modifier =
                                     Modifier.fillMaxWidth()
                                         .irideFolioCombinedClickable(
+                                            explicitTrack = !inSelectMode && event.song.song.explicit,
                                             onClick = {
                                                 if (inSelectMode) {
                                                     onCheckedChange(event.event.id !in selection)

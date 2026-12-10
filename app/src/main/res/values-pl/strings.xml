@@ -373,8 +373,8 @@
     <string name="disable_screenshot_desc">Gdy ta opcja jest włączona, zrzuty ekranu i widok aplikacji na ekranie Ostatnie są wyłączone.</string>
     <string name="enable_lrclib">Pobieraj teksty utworów z LrcLib</string>
     <string name="enable_kugou">Pobieraj teksty utworów z KuGou</string>
-    <string name="hide_explicit">Ukryj treści dla dorosłych</string>
-    <string name="hide_explicit_desc">Ukryj utwory oznaczone jako nieodpowiednie w wynikach wyszukiwania i przeglądania</string>
+    <string name="hide_explicit">Blokuj utwory z treściami dla dorosłych</string>
+    <string name="hide_explicit_desc">Przyciemnia utwory z treściami dla dorosłych i blokuje ich odtwarzanie</string>
     <string name="show_explicit_badge">Pokaż oznaczenie treści dla dorosłych</string>
     <string name="show_explicit_badge_desc">Pokaż oznaczenie „E” przy utworach z treściami dla dorosłych</string>
     <string name="backup_restore">Kopia zapasowa i przywracanie</string>

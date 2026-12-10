@@ -296,6 +296,7 @@ private fun LazyListScope.localSearchResultItems(
                                     isPlaying = isPlaying,
                                     modifier =
                                         Modifier.irideFolioCombinedClickable(
+                                            explicitTrack = item.song.explicit,
                                             onClick = {
                                                 if (item.id == mediaMetadata?.id) {
                                                     playerConnection.togglePlayPause()
@@ -451,6 +452,7 @@ private fun LazyListScope.localSearchResultItems(
                         },
                         modifier =
                             Modifier.irideFolioCombinedClickable(
+                                    explicitTrack = item.song.explicit,
                                     onClick = {
                                         if (item.id == mediaMetadata?.id) {
                                             playerConnection.togglePlayPause()

@@ -16,8 +16,8 @@
     <string name="ai_integration_settings">Integrazione IA</string>
     <string name="ai_provider_disabled">Disabilitato</string>
     <string name="mp3_comments_more_replies">Altre risposte</string>
-    <string name="audio_quality_highest">Massima · YouTube Music Premium</string>
-    <string name="audio_quality_highest_description">Usa la qualità massima consentita dal tuo account. L’audio Premium richiede un abbonamento YouTube Music attivo; altrimenti viene usata la qualità migliore disponibile.</string>
+    <string name="audio_quality_highest">Massima</string>
+    <string name="audio_quality_highest_description">solo con YouTube Music Premium</string>
     <string name="ai_integration_settings_description">Servizio API, modelli e traduzione dei testi</string>
     <string name="ai_request_parameters_description">Parametri JSON facoltativi per API compatibili, come temperatura e limite di token</string>
     <string name="video_quality_description">Fino a %1$dp · dipende dal video, dalla rete e dal dispositivo</string>
@@ -537,7 +537,7 @@ SU TUTTE.</string>
     <string name="onboarding_open_iride">Apri StarSound</string>
     <string name="onboarding_final_title">Tutto pronto per ascoltare.</string>
     <string name="onboarding_connect_youtube">Collega YouTube</string>
-    <string name="experience_gesture_easter_egg">Non ora.</string>
+    <string name="experience_gesture_easter_egg">Perfetto!!</string>
     <string name="onboarding_performance_memory_body">La memoria del telefono è limitata: abbiamo scelto una modalità più leggera per mantenere StarSound fluida. Alcuni effetti caratteristici sono semplificati.</string>
     <string name="experience_diagram_account">La musica scorre tra YouTube e StarSound.</string>
     <string name="onboarding_performance_requires_android">L\'esperienza completa richiede Android 15 o versioni successive</string>

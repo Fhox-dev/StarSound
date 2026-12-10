@@ -298,6 +298,7 @@ fun DailyChartScreen(navController: NavController, viewModel: DailyChartViewMode
                             }
                         },
                         modifier = Modifier.fillMaxWidth().irideFolioCombinedClickable(
+                            explicitTrack = displaySong.song.explicit,
                             enabled = !hidden,
                             onClick = onPlay,
                             onLongClick = onMenu,

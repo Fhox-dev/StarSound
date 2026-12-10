@@ -353,8 +353,8 @@
     <string name="disable_screenshot_desc">Wenn diese Option aktiviert ist, sind Screenshots und die App-Vorschau in der Übersicht deaktiviert.</string>
     <string name="enable_lrclib">LrcLib-Songtext-Anbieter aktivieren</string>
     <string name="enable_kugou">KuGou-Songtext-Anbieter aktivieren</string>
-    <string name="hide_explicit">Anstößige Inhalte ausblenden</string>
-    <string name="hide_explicit_desc">Anstößige Songs aus Such- und Browse-Ergebnissen entfernen</string>
+    <string name="hide_explicit">Songs mit expliziten Inhalten blockieren</string>
+    <string name="hide_explicit_desc">Songs mit expliziten Inhalten werden abgeblendet und können nicht abgespielt werden</string>
     <string name="show_explicit_badge">Kennzeichnung für anstößige Inhalte anzeigen</string>
     <string name="show_explicit_badge_desc">Zeigt das „E“-Symbol für anstößige Songs an</string>
     <string name="backup_restore">Sichern und wiederherstellen</string>

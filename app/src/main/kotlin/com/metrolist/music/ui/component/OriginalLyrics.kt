@@ -226,8 +226,8 @@ fun OriginalLyrics(
     val lyricsTextPosition = preferredLyricsTextPosition
     val changeLyrics by rememberPreference(LyricsClickKey, true)
     val scrollLyrics by rememberPreference(LyricsScrollKey, true)
-    val lightweightMode by rememberLightweightFolioMode()
-    val simplifiedMotion = rememberReducedMotion() || lightweightMode
+    val advancedLyricsEffects by rememberPreference(AdvancedLyricsEffectsKey, true)
+    val simplifiedMotion = rememberReducedMotion()
     val romanizeLyricsList = rememberPreference(LyricsRomanizeList, "")
     val romanizeAsMain by rememberPreference(LyricsRomanizeAsMainKey, false)
     val romanizeCyrillicByLine by rememberPreference(LyricsRomanizeCyrillicByLineKey, false)
@@ -1057,7 +1057,7 @@ fun OriginalLyrics(
                         )
                         val blurRadius by animateDpAsState(
                             targetValue = when {
-                                !isSynced -> 0.dp
+                                !isSynced || (!advancedLyricsEffects && index > displayedCurrentLineIndex) -> 0.dp
                                 isActiveByIndex || isActiveByTime -> 0.dp
                                 displayedCurrentLineIndex < 0 -> 0.dp
                                 else -> when (abs(index - displayedCurrentLineIndex)) {

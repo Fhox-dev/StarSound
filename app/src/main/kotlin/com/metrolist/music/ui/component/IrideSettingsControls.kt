@@ -7,11 +7,17 @@ package com.metrolist.music.ui.component
 
 import androidx.compose.foundation.shape.CircleShape
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,15 +30,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.ui.theme.textPrimary
+import com.metrolist.music.ui.utils.rememberReducedMotion
 
 /**
  * Drop-in replacement for Material 3's [Switch]. Falls through to the stock [Switch] unless New
@@ -108,7 +120,39 @@ fun IrideSlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
+    animateInteraction: Boolean = false,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val animated = animateInteraction && !rememberReducedMotion()
+    val trackHeight = if (animateInteraction) {
+        val pressed by interactionSource.collectIsPressedAsState()
+        val dragged by interactionSource.collectIsDraggedAsState()
+        val height by animateDpAsState(
+            targetValue = if (enabled && (pressed || dragged)) 6.dp else 2.dp,
+            animationSpec = if (animated) {
+                tween(220, easing = CubicBezierEasing(0.5f, 0.2f, 0.4f, 1f))
+            } else {
+                snap()
+            },
+            label = "irideSliderTrackHeight",
+        )
+        height
+    } else {
+        2.dp
+    }
+
+    val rangeWidth = valueRange.endInclusive - valueRange.start
+    fun fractionFor(sliderValue: Float): Float =
+        if (rangeWidth > 0) ((sliderValue - valueRange.start) / rangeWidth).coerceIn(0f, 1f) else 0f
+
+    val animatedFraction = if (animated) {
+        animateFloatAsState(fractionFor(value), tween(100), label = "irideSliderProgress")
+    } else {
+        null
+    }
+    var trackWidth by remember { mutableIntStateOf(0) }
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+
     Slider(
         value = value,
         onValueChange = onValueChange,
@@ -116,23 +160,33 @@ fun IrideSlider(
         enabled = enabled,
         valueRange = valueRange,
         steps = steps,
+        interactionSource = interactionSource,
         onValueChangeFinished = onValueChangeFinished,
-        thumb = {
+        thumb = { sliderState ->
+            // Slider retains snapped placement, gesture handling, and accessibility.
+            val visualOffset = if (animatedFraction != null) {
+                Modifier.graphicsLayer {
+                    translationX = (animatedFraction.value - fractionFor(sliderState.value)) * trackWidth * direction
+                }
+            } else {
+                Modifier
+            }
             Box(
                 modifier = Modifier
                     .size(14.dp)
+                    .then(visualOffset)
                     .clip(FolioShape(3.dp))
                     .background(MaterialTheme.colorScheme.textPrimary),
             )
         },
         track = { sliderState ->
-            val fraction = ((sliderState.value - sliderState.valueRange.start) /
-                (sliderState.valueRange.endInclusive - sliderState.valueRange.start))
-                .coerceIn(0f, 1f)
+            val fraction = animatedFraction?.value ?: fractionFor(sliderState.value)
+            val measureTrack = if (animated) Modifier.onSizeChanged { trackWidth = it.width } else Modifier
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.dp)
+                    .height(trackHeight)
+                    .then(measureTrack)
                     .clip(FolioShape(1.dp))
                     .background(MaterialTheme.colorScheme.textPrimary.copy(alpha = 0.2f)),
             ) {

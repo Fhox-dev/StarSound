@@ -5,8 +5,8 @@
     <string name="credits_simpmusic_adaptations">Colaboradores de SimpMusic · portadas animadas de artistas, comentarios y adaptaciones de salas de escucha</string>
     <string name="credits_archivetune_adaptations">© Rukamori y colaboradores de ArchiveTune · integración de IA y selección de calidad de audio</string>
     <string name="mp3_listen_together_buffering">Esperando %1$s…</string>
-    <string name="audio_quality_highest">Máxima · YouTube Music Premium</string>
-    <string name="audio_quality_highest_description">Usa la máxima calidad disponible con tu cuenta. El audio Premium requiere una suscripción activa a YouTube Music; en caso contrario, se usa la mejor transmisión disponible.</string>
+    <string name="audio_quality_highest">Máxima</string>
+    <string name="audio_quality_highest_description">solo con YouTube Music Premium</string>
     <string name="video_quality">Calidad de vídeo</string>
     <string name="video_quality_description">Hasta %1$dp · depende del vídeo, la red y el dispositivo</string>
     <string name="artist_show_animated_artwork">Mostrar ilustraciones animadas</string>
@@ -526,7 +526,7 @@ ES TUYO.</string>
     <string name="onboarding_performance_full">Experiencia StarSound completa</string>
     <string name="onboarding_performance_optional">Puede funcionar más despacio en este teléfono</string>
     <string name="experience_account_body">Conecta YouTube para llevar contigo tus listas de reproducción, las canciones que te gustan y tu historial de escucha.</string>
-    <string name="experience_gesture_easter_egg">Ahora no, amigo.</string>
+    <string name="experience_gesture_easter_egg">¡Bien hecho!</string>
     <string name="experience_diagram_account">La música fluye entre YouTube e StarSound.</string>
     <string name="experience_setup_title">Cambia a
 gestos.</string>

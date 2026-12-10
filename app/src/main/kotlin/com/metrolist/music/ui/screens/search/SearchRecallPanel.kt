@@ -1,5 +1,6 @@
 package com.metrolist.music.ui.screens.search
 
+import com.metrolist.music.ui.component.isExplicitSong
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -31,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
@@ -48,24 +48,13 @@ import com.metrolist.music.ui.component.IrideFolioScrollbar
 import com.metrolist.music.ui.component.IrideFolioSecondaryButton
 import com.metrolist.music.ui.component.rubberBandOverscroll
 import com.metrolist.music.ui.utils.rememberReducedMotion
-import com.metrolist.music.ui.utils.resize
 import com.metrolist.music.utils.distinctSearchHistoryEntries
-import coil3.imageLoader
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 
 /** Artwork recap with the same edge resistance and scrollbar as Folio pages. */
 @Composable
 internal fun SearchRecallPanel(
     navController: NavController,
     query: String,
-    submittedQuery: String,
     resultQuery: String,
     suggestions: List<String>,
     recommendedItems: List<YTItem>,
@@ -77,51 +66,21 @@ internal fun SearchRecallPanel(
     modifier: Modifier = Modifier,
 ) {
     val database = LocalDatabase.current
-    val context = LocalContext.current
-    val imageLoader = remember(context) { context.imageLoader }
     val historyFlow = remember(database) { database.searchHistory() }
     val history by historyFlow.collectAsState(initial = emptyList())
-    val historyMode = query.isBlank() || query == submittedQuery
     val recentHistory = history.distinctSearchHistoryEntries().take(5)
     var displayedResults by remember { androidx.compose.runtime.mutableStateOf<SearchRecallSnapshot?>(null) }
-    LaunchedEffect(query, resultQuery, suggestions, recommendedItems, imageLoader) {
+    LaunchedEffect(query, resultQuery, suggestions, recommendedItems) {
         when {
             query.isBlank() -> displayedResults = null
-            query == resultQuery -> {
-                val snapshot = SearchRecallSnapshot(resultQuery, suggestions, recommendedItems)
-                val artworkUrls = snapshot.recommendedItems.take(5)
-                    .mapNotNull { it.thumbnail?.takeIf(String::isNotBlank)?.resize(448, 448) }
-                    .distinct()
-                coroutineScope {
-                    artworkUrls.map { url ->
-                        async {
-                            try {
-                                imageLoader.execute(
-                                    ImageRequest.Builder(context)
-                                        .data(url)
-                                        .size(448, 448)
-                                        .memoryCachePolicy(CachePolicy.ENABLED)
-                                        .diskCachePolicy(CachePolicy.ENABLED)
-                                        .networkCachePolicy(CachePolicy.ENABLED)
-                                        .build(),
-                                )
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (_: Exception) {
-                                null
-                            }
-                        }
-                    }.awaitAll()
-                }
-                currentCoroutineContext().ensureActive()
-                displayedResults = snapshot
-            }
+            query == resultQuery -> displayedResults = SearchRecallSnapshot(resultQuery, suggestions, recommendedItems)
+            else -> displayedResults = null
         }
     }
     val resultSnapshot = displayedResults
     val displayedQuery = resultSnapshot?.query.orEmpty()
     val displayedSuggestions = resultSnapshot?.suggestions.orEmpty()
-    val showHistory = historyMode || resultSnapshot == null
+    val showHistory = query.isBlank()
     val matchingQuery = displayedQuery.ifBlank { query }
     val matchingHistory = remember(matchingQuery, recentHistory) {
         recentHistory.filter { searchPredictionScore(matchingQuery, it.title ?: it.query, it.query) != null }.take(3)
@@ -252,6 +211,7 @@ internal fun SearchRecallPanel(
                                 isSwipeable = item is SongItem,
                                 showDivider = false,
                                 modifier = Modifier.irideFolioCombinedClickable(
+                                    explicitTrack = item.isExplicitSong(),
                                     onClick = { onOpenItem(item) }, onLongClick = showMenu,
                                 ).padding(start = if (item is SongItem) 6.dp else 16.dp, end = 20.dp),
                                 trailingContent = {
@@ -279,7 +239,7 @@ internal fun SearchRecallPanel(
                         )
                     }
                 }
-                if (history.isNotEmpty()) {
+                if (query.isBlank() && history.isNotEmpty()) {
                     item(key = "clear_search_history") {
                         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
                             IrideFolioSecondaryButton(

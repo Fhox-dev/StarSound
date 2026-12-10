@@ -1,0 +1,138 @@
+# Roadmap migrazione Kotlin Multiplatform
+
+Aggiornato: 10 dicembre 2026
+
+## Stato
+
+Fase 0 completata come audit statico e isolamento del lavoro (circa 90% della preparazione; circa 5% della migrazione complessiva). Baseline visiva/runtime resta bloccata e diventa gate prima di design system e schermate. Nessun codice KMP è stato migrato.
+
+Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
+
+## Avanzamento operativo — 10 dicembre 2026
+
+- Backup verificato con `git bundle verify`; branch `migration/kmp-compose-multiplatform` isolato in worktree dedicato. Checkout originale preservato.
+- Baseline compilazione: primo tentativo si è fermato perché il submodule `metroproto` non era inizializzato e mancavano sorgenti protobuf ignorati da Git. Nel worktree ho inizializzato il submodule al commit registrato e rigenerato i sorgenti. `./gradlew compileDebugKotlin --no-daemon` ora passa.
+- Test app: `:app:testFossDebugUnitTest` non compila tre asserzioni generiche in `IrideExpansionMotionTest.kt` (righe 332, 351 e 352). File non modificato rispetto al commit base.
+- Test librerie: `:innertube:testDebugUnitTest` passa 27 test; `:betterlyrics:testDebugUnitTest` esegue 13 test e ne fallisce 5 (`TTMLParserTest`). Questi risultati precedono qualsiasi modifica KMP.
+- Mappa sorgenti approfondita: i package più estesi dell'app sono `ui` (410 file), `playback` (59), `utils` (65), `viewmodels` (48), `db` (39) e `discovery` (21); `app/src/main/rendering` contiene altri 13 file Kotlin. Il conteggio resta inventario per package, non revisione manuale di ogni file.
+- Accoppiamento piattaforma: 607 file Kotlin importano API `android.*` o `androidx.*`; 387 usano Compose AndroidX, 36 Room, 82 Media3 e 79 Hilt. I conteggi si sovrappongono e identificano le aree da separare in adapter o source set platform-specific.
+- Grafo Gradle: `:app` dipende da tutte le otto librerie; ogni libreria è un modulo Android e i client API riusano Ktor con engine OkHttp. Più moduli dipendono da `:innertube`; quindi il suo porting richiede prima di isolare NewPipeExtractor, Timber e tipi Java dal codice comune.
+- Dati e risorse: Room è a schema 51 con numerose migrazioni e `fallbackToDestructiveMigration()`; la persistenza Android va mantenuta finché non esiste un test reale di migrazione senza perdita dati. Inventario risorse: 27 directory `values*`, 6 font e circa 298 asset drawable.
+- Compatibilità KMP: i valori attuali Kotlin 2.3.20, Gradle 9.4.1 e AGP 9.2.0 compaiono fuori dalla matrice di supporto ufficiale per KGP 2.3.20, benché la build Android corrente passi. KGP 2.4.20 è candidato compatibile con Gradle 9.4.1, AGP 9.2.0 e Xcode 26.4; KSP 2.3.12 è disaccoppiato dalla versione Kotlin. Compose Multiplatform 1.13.0 è stabile e supporta Kotlin/Native da 2.4.0; il compiler plugin Compose deve seguire la versione KGP. Confermare i task reali prima di fissare queste versioni.
+- Material 3: Compose Multiplatform separa versione del plugin e versione della libreria; la release stabile Material 3 1.9.0 si basa su Jetpack Material 3 1.4.0 stabile. Non migrare componenti Material finché non è verificata risoluzione Gradle e parità Android con l'attuale Material 3 1.5.0-alpha16.
+- Identità del checkout: `Fhox006/Iride` reindirizza al remote locale `Fhox-dev/StarSound`. I file Android locali sono stati aggiornati il 9 dicembre; il commit GitHub più recente è del 30 novembre e i file core remoti risultano aggiornati a ottobre. Il checkout locale è quindi la sorgente di lavoro più recente; tutte le sue modifiche restano preservate.
+- Baseline visiva Android ancora aperta: nessun device collegato; APK esistente è del 7 dicembre, precedente alle modifiche locali del 9 dicembre, quindi non usato come riferimento esatto. Nessun APK è stato assemblato.
+- Fase 0 chiusa: backup/worktree, inventario dei moduli, sorgenti, dipendenze, varianti, persistence, risorse, servizi, build e test registrati. Audit grafico/runtime rimandato al gate prima della fase 5; nessun codice KMP modificato.
+
+## Obiettivo e vincoli
+
+- Un solo repository Gradle con UI Compose condivisa su Android, iOS/iPadOS e desktop JVM per Windows, macOS e Linux.
+- Mantenere l'app Android installabile e funzionante a ogni fase; l'attuale modulo Android resta host finché la migrazione non è completa.
+- Portare logica e UI in moduli condivisi in piccoli passaggi, conservando dati, funzioni, identità visiva e varianti Android.
+- Spostare colori, tipografia, font, spaziature, forme, blur, trasparenze, animazioni e breakpoint in un design system condiviso.
+- Verificare compilazione e test per ogni fase; completare e verificare un commit separato prima della fase successiva.
+- Usare librerie compatibili e stabili dopo aver verificato la matrice Kotlin, Gradle, AGP e Compose. Non aggiornare versioni alla cieca.
+
+## Inventario iniziale
+
+- Gradle include `:app` e otto librerie Android: `:innertube`, `:kugou`, `:lrclib`, `:kizzy`, `:lastfm`, `:betterlyrics`, `:shazamkit` e `:paxsenix`.
+- Versioni rilevate: Gradle 9.4.1, AGP 9.2.0, Kotlin 2.3.20, Compose 1.10.6, Material 3 1.5.0-alpha16, compileSdk 37, targetSdk 36, minSdk 26, JDK 21.
+- Material 3 è attualmente su una release alpha; il requisito di usare librerie stabili impone di verificare un percorso compatibile e la parità visiva prima di migrare il tema.
+- Inventario sorgenti: circa 1.089 file Kotlin nell'albero esaminato; 921 nell'app, 410 file UI, 59 playback e 48 ViewModel. Circa 374 file importano API Android o AndroidX.
+- L'app usa flavor `foss`, `gms` e `izzy`, build type `debug`, `release` e `performance`, Hilt, Room, DataStore, Ktor/OkHttp, Media3, Cast, widget e servizi Android.
+- `:innertube` è il primo candidato nel grafo, ma contiene engine OkHttp, NewPipeExtractor, Timber e tipi Java (`Proxy`, `Locale`). I client `:kugou`, `:lrclib`, `:lastfm` e `:shazamkit` usano Ktor; `:kizzy` usa `org.json`, `:paxsenix` importa `android.content.Context`, mentre i test di `:betterlyrics` hanno già fallimenti.
+- `metroproto` è un submodule Git non incluso come progetto Gradle. `app/generate_proto.sh` produce sorgenti protobuf ignorati da Git; un clone pulito richiede submodule inizializzato e generazione prima della compilazione.
+- Risorse includono font, immagini e traduzioni in numerose lingue. Test già presenti: 95 sorgenti in `app/src/test`, 3 in `innertube/src/test` e 2 in `betterlyrics/src/test`.
+- Playback in background, notifiche, accesso ai file, Cast, widget, aggiornamento APK e altre integrazioni Android richiedono adapter specifici o alternative per piattaforma. Nessuna funzione va rimossa per rendere possibile la condivisione.
+- Il checkout originale presenta 183 modifiche tracciate locali sul branch `fix/artist-cover-continuity-hq`, oltre a file non tracciati e a questa roadmap. È rimasto intatto. Ho creato backup in `C:\Users\mrffh\Desktop\Iride-kmp-migration-backup-20261210` e worktree separato in `C:\Users\mrffh\Desktop\Iride-kmp-migration`, branch `migration/kmp-compose-multiplatform`.
+- Il worktree replica diff tracciato e file non tracciati; sono esclusi solo i file generati dell'AVD locale da 4,7 GB. Il backup contiene bundle Git, patch dello stato tracciato, file locali non tracciati e `local.properties`; i file AVD restano nel checkout originale.
+- Baseline visiva ancora aperta: nessun device collegato; APK esistente è del 7 dicembre, precedente alle modifiche locali del 9 dicembre, quindi non usato come riferimento esatto. Nessun APK è stato assemblato.
+
+## Architettura obiettivo proposta
+
+Conservare `:app` come applicazione Android con flavor, firma, manifest e integrazioni Android. Aggiungere moduli KMP separati per logica e UI condivise, un entry point iOS in `iosApp` e un entry point Compose Desktop/JVM. Android non deve applicare il plugin KMP nel modulo application: con AGP 9 i moduli condivisi Android/KMP usano il plugin library KMP compatibile.
+
+Forma iniziale suggerita:
+
+- `:sharedLogic`: modelli, casi d'uso, contratti, repository e implementazioni realmente condivisibili.
+- `:sharedUi`: Compose Multiplatform, navigazione condivisa, design system e schermate migrate.
+- `:app`: entry point Android esistente, mantenuto durante la migrazione.
+- `iosApp`: wrapper Xcode sottile che avvia la UI condivisa; iOS e iPadOS condividono target e logica con layout adattivo.
+- `:desktopApp`: entry point Compose Desktop/JVM; distribuzione e verifica distinte per Windows, macOS e Linux.
+
+La suddivisione finale tra moduli si conferma dopo la mappa delle dipendenze. Decisioni sostanziali su playback, persistenza, DI e librerie di sistema restano gate espliciti prima di scegliere implementazioni non reversibili.
+
+## Fasi e criteri di completamento
+
+### 0. Baseline, audit e isolamento del lavoro
+
+Mappare dipendenze tra moduli e aree funzionali: API Android/JVM, accesso ai dati, schema Room e migrazioni, ViewModel, schermate, animazioni, risorse, font, stringhe, varianti e test. Inventario statico completato su tutti i moduli e source set; il confronto grafico e la mappa dettagliata delle schermate restano gate prima della fase 5. Acquisire screenshot ripetibili di home, libreria, album/artista, ricerca, player, testi, coda e impostazioni su telefoni e tablet. Registrare dimensioni, densità, colori e stati dinamici.
+
+Preservare le 183 modifiche tracciate e tutti i file non tracciati. Backup e worktree sono già creati sul branch dedicato; la compilazione Android passa dopo l'inizializzazione del submodule `metroproto` e la generazione protobuf. I test unitari sono stati eseguiti: risultati e fallimenti preesistenti sono annotati in Avanzamento operativo. Nessuna modifica di prodotto in questa fase.
+
+Gate: backup verificabile, inventario dipendenze e risultati di compilazione/test documentati. Baseline visiva e runtime non disponibili: blocco registrato. Acquisire screenshot aggiornati prima della fase 5; non migrare design system o schermate prima di quel punto.
+
+### 1. Compatibilità e scheletro KMP
+
+Verificare la matrice di compatibilità ufficiale per versioni correnti di Gradle, AGP, Kotlin, Compose Multiplatform, KSP e librerie. KGP 2.4.20 + CMP 1.13.0 sono candidati iniziali, soggetti a compilazione sul progetto. Aggiungere moduli KMP separati (`:sharedLogic`, `:sharedUi`) e i source set necessari (`commonMain`, `androidMain`, `iosMain`, `jvmMain`) mantenendo `:app` application con flavor/build type; il modulo Android KMP usa la variante unica prevista dal plugin. Abilitare in CI la compilazione dei target disponibili.
+
+Gate: Android continua a compilare e avviarsi; il modulo condiviso vuoto compila per Android e JVM. I target Apple sono verificati su runner macOS con Xcode.
+
+### 2. Dipendenze e logica condivisibile
+
+Procedere dal basso nel grafo, iniziando da modelli e moduli con pochi consumatori. Valutare prima `:innertube` e poi i client API che lo dipendono. Spostare codice puro in `commonMain`; introdurre engine Ktor per Android, iOS e JVM; sostituire chiamate Java/Android non portabili solo dove necessario. Migrare i test pertinenti in `commonTest` e conservare test Android-specifici in source set dedicati.
+
+Gate: ogni modulo portato compila sui target previsti, test verdi, commit autonomo e comportamento Android invariato.
+
+### 3. Persistenza, repository e composizione delle dipendenze
+
+Portare modelli, repository e casi d'uso condivisibili. Verificare per ogni target supporto effettivo e stabilità di Room KMP, DataStore o alternative; introdurre migrazioni di schema che conservino database e preferenze esistenti. Definire adapter per filesystem, chiavi sicure, immagini e preferenze. Valutare una strategia DI comune insieme al mantenimento transitorio di Hilt nell'entry point Android.
+
+Gate: test di migrazione dati da un database Android reale di prova, lettura/scrittura su ogni piattaforma implementata, nessuna perdita di dati.
+
+### 4. Servizi e integrazioni specifiche di piattaforma
+
+Definire interfacce condivise per playback, coda, controlli di sistema, audio in background, notifiche, file/import/export, riconoscimento audio, equalizzatore, Cast, widget e updater. Mantenere l'implementazione Android attuale dietro adapter Android; progettare e verificare separatamente le implementazioni iOS e desktop. Non sostituire Media3 né introdurre un motore alternativo prima di confrontare capacità, licenze, consumo, formati e comportamento richiesto.
+
+Gate: matrice funzionale per piattaforma approvata; nessuna integrazione Android persa; adapter non supportati dichiarati prima del porting delle schermate che li usano.
+
+### 5. Design system e risorse condivise
+
+Creare nel codice condiviso token per colori, typography, font, dimensioni, spaziature, forme, elevazioni, blur, trasparenze, animazioni e breakpoint. Portare componenti riutilizzabili e accesso a risorse/font/stringhe in Compose Multiplatform. Mappare API grafiche Android-only, shader e rendering personalizzato a implementazioni condivise o `expect/actual`, senza semplificare effetti per comodità.
+
+Gate: screenshot aggiornati dell'app originale acquisiti prima di iniziare questa fase; schermata campione Android confrontata con baseline; differenze visive documentate e corrette prima di migrare gruppi di schermate.
+
+### 6. Schermate, una alla volta
+
+Migrare schermate in ordine di dipendenza e complessità emerso dall'audit: prima contenuti e componenti a basso accoppiamento, poi navigazione, libreria, ricerca e discovery; player, coda e testi dopo gli adapter di playback. Per ogni schermata spostare stato e azioni nel flusso condiviso, riusare i componenti grafici, mantenere navigazione e accessibilità, adattare telefono/tablet/desktop senza cambiare identità.
+
+Per ogni commit: compilazione Android e target KMP interessati, test unitari pertinenti, smoke test Android e confronto screenshot prima/dopo negli stessi stati. Non raggruppare più schermate complesse in un singolo commit.
+
+Gate: parità funzionale e visiva documentata per ogni schermata migrata; schermate non migrate restano utilizzabili dall'app Android.
+
+### 7. Entry point e adattamento delle piattaforme
+
+Collegare `iosApp` alla UI condivisa e verificare iOS/iPadOS su simulatori e dispositivi Apple. Configurare `:desktopApp` per Windows, macOS e Linux con packaging per sistema operativo. Adattare finestre, tastiera, mouse, touch, menu, safe area e layout larghi usando breakpoint condivisi.
+
+Gate: build e smoke test su runner/dispositivi di ciascuna piattaforma; iOS verificato con Xcode su macOS; pacchetti desktop verificati sull'OS di destinazione.
+
+### 8. Stabilizzazione e chiusura
+
+Eseguire regressione funzionale, confronto visivo completo, verifica accessibilità/RTL/localizzazione, test di dati e migrazioni, misure di avvio, fluidità e memoria. Documentare feature parity, limitazioni, istruzioni di build e packaging. Rimuovere codice Android duplicato solo dopo parità dimostrata e commit dedicato.
+
+Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna regressione Android aperta; differenze residue approvate e documentate.
+
+## Verifica ricorrente e limiti dell'ambiente
+
+- Dopo ogni modifica: `./gradlew compileDebugKotlin --no-daemon`, test unitari del modulo interessato e smoke test Android quando disponibile. Non eseguire un APK completo salvo richiesta esplicita.
+- Per KMP: eseguire i task `allTests` e compilazione per ciascun target introdotto; aggiungere test grafici/screenshot dove disponibili.
+- Questa macchina usa Windows: non può eseguire build native Apple né `xcodebuild`. Le fasi iOS richiedono un Mac o runner macOS con Xcode; nessuna verifica iOS sarà dichiarata riuscita senza tale esecuzione.
+- La distribuzione desktop va compilata e provata su ogni OS; una build Windows non dimostra il corretto packaging macOS/Linux.
+- Ogni fase chiusa solo con verifiche verdi e commit dedicato. Se una verifica non è eseguibile, annotare motivo, target coinvolto e runner necessario.
+
+## Riferimenti
+
+- [Guida ufficiale Kotlin: migrazione da Android a KMP](https://kotlinlang.org/docs/multiplatform/migrate-from-android.html)
+- [Repository ufficiale Jetcaster: migrazione progressiva a KMP e Compose Multiplatform](https://github.com/kotlin-hands-on/jetcaster-kmp-migration)
+- [Kotlin Agent Skills](https://github.com/Kotlin/kotlin-agent-skills)
+- [Skill KMP + Compose Multiplatform](https://github.com/felipechaux/kmp-compose-multiplatform-skill)

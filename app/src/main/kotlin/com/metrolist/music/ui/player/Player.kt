@@ -203,6 +203,7 @@ import com.metrolist.music.ui.component.BottomSheet
 import com.metrolist.music.ui.component.BottomSheetState
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
+import com.metrolist.music.ui.component.observeSongMenuAnchor
 import com.metrolist.music.ui.component.Lyrics
 import com.metrolist.music.ui.component.LyricsPillController
 import com.metrolist.music.ui.component.PillPlayerRow
@@ -484,6 +485,11 @@ fun BottomSheetPlayer(
             }
         }
     }
+    var expandedPageName by rememberSaveable {
+        mutableStateOf(IrideMp3Page.NowPlaying.name)
+    }
+    val expandedPage = IrideMp3Page.entries.firstOrNull { it.name == expandedPageName }
+        ?: IrideMp3Page.NowPlaying
     LaunchedEffect(videoOpenRequest, videoPlaybackState.isVideo, videoPlaybackState.mediaId, mediaMetadata?.id) {
         if (videoOpenRequest > consumedVideoOpenRequest &&
             mediaMetadata?.id?.let(playerConnection.videoPlayback::isOpenPlayerReady) == true
@@ -785,8 +791,15 @@ fun BottomSheetPlayer(
     val playerCover = mediaMetadata?.let { track ->
         preparedArtwork[track.id]?.takeIf { it.source == track.thumbnailUrl }?.url ?: track.thumbnailUrl
     }
+    val minimalVideoAudio = videoPlaybackState.audioMetadata?.takeIf {
+        minimalPlayer && minimalPage == IrideMp3Page.Video && videoPlaybackState.isVideo &&
+            videoPlaybackState.mediaId == mediaMetadata?.id
+    }
+    val minimalCover = if (minimalVideoAudio == null) playerCover else
+        preparedArtwork[minimalVideoAudio.id]?.takeIf { it.source == minimalVideoAudio.thumbnailUrl }?.url
+            ?: minimalVideoAudio.thumbnailUrl
     val minimalTint = if (minimalPlayer) {
-        rememberIrideMinimalPlayerTint(playerCover, mediaMetadata?.thumbnailUrl)
+        rememberIrideMinimalPlayerTint(minimalCover, (minimalVideoAudio ?: mediaMetadata)?.thumbnailUrl)
     } else IrideMp3BackgroundColor
 
     // The new MP3 (Iride) player owns its own dark background end-to-end; never let the
@@ -821,6 +834,7 @@ fun BottomSheetPlayer(
         // that shell, so the sheet must not clip at the dock's fading divider.
         dockNavigationClearance = if (minimalPlayer) null else dockNavigationClearance,
         minimalPlayer = minimalPlayer,
+        simplifyBackInLowPowerMode = false,
         contentRevealStart = if (curtainMode) 0f else 0.15f,
         contentRevealEnd = if (curtainMode) 0.16f else 0.4f,
         collapsedFadeStart = if (curtainMode) 0.42f else 0f,
@@ -999,9 +1013,10 @@ fun BottomSheetPlayer(
                 val panelShape = FolioShape(topStart = corner, topEnd = corner)
                 IrideMinimalPlayer(
                     track = track,
+                    videoAudioTrack = minimalVideoAudio,
                     page = minimalPage,
                     onPageChange = setMinimalPage,
-                    cover = playerCover,
+                    cover = minimalCover,
                     backgroundTint = minimalTint,
                     sheetProgress = state.progress,
                     position = { pendingMinimalSeek ?: effectivePosition },
@@ -1024,7 +1039,7 @@ fun BottomSheetPlayer(
                         optimisticFavorite = !isFavorite
                         playerConnection.service.toggleLike()
                     },
-                    onRadio = { playerConnection.startRadioSeamlessly() },
+                    onRadio = { playerConnection.toggleRadio(minimalVideoAudio ?: track) },
                     onShuffle = {
                         if (!isListenTogetherGuest) {
                             playerConnection.player.shuffleModeEnabled = !playerConnection.player.shuffleModeEnabled
@@ -1368,7 +1383,7 @@ fun BottomSheetPlayer(
                         if (!show) {
                             FilledIconButton(
                                 onClick = {
-                                    menuState.show(anchored = true) {
+                                    menuState.toggle(anchored = true) {
                                         PlayerMenu(
                                             mediaMetadata = mediaMetadata,
                                             navController = navController,
@@ -1396,7 +1411,7 @@ fun BottomSheetPlayer(
                                         containerColor = textButtonColor,
                                         contentColor = iconButtonColor,
                                     ),
-                                modifier = Modifier.size(42.dp),
+                                modifier = Modifier.size(42.dp).observeSongMenuAnchor(menuState),
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.more_vert),
@@ -1777,7 +1792,7 @@ fun BottomSheetPlayer(
                                         isFullScreen = isFullScreen,
                                         onExitFullScreen = { isFullScreen = false },
                                         onShowOptionsMenu = {
-                                            menuState.show(anchored = true) {
+                                            menuState.toggle(anchored = true) {
                                                 com.metrolist.music.ui.menu.LyricsMenu(
                                                     lyricsProvider = { currentLyrics },
                                                     songProvider = { currentSong?.song },
@@ -1891,6 +1906,8 @@ fun BottomSheetPlayer(
                     )
                     IrideMp3PlayerContent(
                         mediaMetadata = it,
+                        currentPage = expandedPage,
+                        onPageChange = { expandedPageName = it.name },
                         artworkUrl = playerCover,
                         position = sliderPosition ?: effectivePosition,
                         duration = duration,
@@ -1920,7 +1937,7 @@ fun BottomSheetPlayer(
                             playerConnection.service.toggleLike()
                         },
                         onLyricsOptions = {
-                            menuState.show(anchored = true) {
+                            menuState.toggle(anchored = true) {
                                 com.metrolist.music.ui.menu.LyricsMenu(
                                     lyricsProvider = { currentLyrics },
                                     songProvider = { currentSong?.song },
@@ -1973,7 +1990,6 @@ fun BottomSheetPlayer(
                         // actually open. That left a dead gap at the true bottom of the screen —
                         // exactly MiniPlayerHeight-ish tall — that only the collapsed peek content
                         // ever used.
-                        playerBackground = playerBackground,
                         displayState = mp3DisplayState,
                         inlineTopInset = if (mp3Fullscreen) expandedTopInset else 0.dp,
                         shellHorizontalPadding = horizontalPadding,
@@ -2022,7 +2038,7 @@ fun InlineLyricsView(
                 isActive = false,
                 textButtonColor = textButtonColor,
                 iconButtonColor = iconButtonColor,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).observeSongMenuAnchor(LocalMenuState.current),
                 onClick = onShowOptionsMenu,
             )
             PlayerPill(

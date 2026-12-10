@@ -1192,6 +1192,8 @@
     <string name="reduced_folio_mode">Low Power Mode</string>
     <string name="reduced_folio_mode_desc">Simplifies visual effects to save power.</string>
     <string name="reduced_folio_mode_low_end_desc">Recommended for smoother animations on this device.</string>
+    <string name="auto_reduced_folio_mode">Enable during battery saver</string>
+    <string name="auto_reduced_folio_mode_desc">Automatically simplify visual effects while Android battery saver is on.</string>
     <string name="player_auto_hide_top_panel">Auto-hide return panel</string>
     <string name="player_auto_hide_top_panel_desc">Fades out the top return-to-app panel after 5s idle in the expanded player. Scrolling down brings it back</string>
 
@@ -1316,4 +1318,19 @@
     <string name="iride_search_top_results">Top results</string>
     <string name="update_download_from_github">Download from GitHub</string>
     <string name="update_install_open_failed">Could not open the Android installer.</string>
+    <string name="visual_performance">Graphics and performance</string>
+    <string name="visual_performance_description">Adjust visual effects and reduce battery use.</string>
+    <string name="visual_performance_low_power_description">Use the simpler effects selected below.</string>
+    <string name="visual_performance_battery">Battery</string>
+    <string name="visual_effects_to_simplify">Simplify in low power mode</string>
+    <string name="visual_effect_floating_bar">Floating bar</string>
+    <string name="visual_effect_action_buttons">Top buttons</string>
+    <string name="visual_effect_search">Search bar</string>
+    <string name="visual_effect_detail_opening">Opening albums, playlists and artists</string>
+    <string name="visual_effect_player_opening">Opening the music player</string>
+    <string name="visual_effect_menus">Menus and pop-ups</string>
+    <string name="visual_effect_back_gesture">Swipe-back animation</string>
+    <string name="visual_effect_home_opening">Home entrance</string>
+    <string name="visual_effect_advanced_lyrics">Advanced lyrics effects</string>
+    <string name="visual_effect_advanced_lyrics_description">Softens upcoming lines so the current line stands out.</string>
 </resources>

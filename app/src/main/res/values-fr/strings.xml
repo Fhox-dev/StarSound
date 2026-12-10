@@ -363,8 +363,8 @@
     <string name="disable_screenshot_desc">Lorsque cette option est activée, les captures d\'écran et l\'affichage de l\'application dans Récents sont désactivés.</string>
     <string name="enable_lrclib">Activer le fournisseur de paroles LRCLIB</string>
     <string name="enable_kugou">Activer le fournisseur de paroles KuGou</string>
-    <string name="hide_explicit">Masquer le contenu explicite</string>
-    <string name="hide_explicit_desc">Retire les titres explicites des résultats de recherche et de navigation</string>
+    <string name="hide_explicit">Bloquer les titres explicites</string>
+    <string name="hide_explicit_desc">Estompe les titres explicites et empêche leur lecture</string>
     <string name="show_explicit_badge">Afficher le badge explicite</string>
     <string name="show_explicit_badge_desc">Afficher l\'icône « E » pour les titres explicites</string>
     <string name="backup_restore">Sauvegarde et restauration</string>

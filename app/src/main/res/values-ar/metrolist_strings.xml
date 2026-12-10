@@ -5,8 +5,8 @@
     <string name="credits_simpmusic_adaptations">مساهمو SimpMusic · الأعمال الفنية المتحركة للفنان والتعليقات وتعديلات غرفة الاستماع</string>
     <string name="credits_archivetune_adaptations">© Rukamori والمساهمون ArchiveTune · تكامل الذكاء الاصطناعي واختيار جودة الصوت</string>
     <string name="mp3_listen_together_buffering">في انتظار %1$s...</string>
-    <string name="audio_quality_highest">الأعلى · YouTube Music Premium</string>
-    <string name="audio_quality_highest_description">يستخدم أعلى جودة يتيحها حسابك المسجّل. يتطلب الصوت المميّز اشتراكًا نشطًا في YouTube Music؛ وإلا فستُستخدم أفضل جودة متاحة.</string>
+    <string name="audio_quality_highest">الأعلى</string>
+    <string name="audio_quality_highest_description">متاح فقط مع YouTube Music Premium</string>
     <string name="video_quality">جودة الفيديو</string>
     <string name="video_quality_description">ما يصل إلى %1$dp · يعتمد على الفيديو والشبكة والجهاز</string>
     <string name="artist_show_animated_artwork">عرض الأعمال الفنية المتحركة</string>
@@ -525,7 +525,7 @@
     <string name="onboarding_performance_full">تجربة StarSound الكاملة</string>
     <string name="onboarding_performance_optional">قد يعمل ببطء على هذا الهاتف.</string>
     <string name="experience_account_body">قم بتوصيل YouTube لجلب قوائم التشغيل والأغاني المفضلة لديك وسجل الاستماع معك.</string>
-    <string name="experience_gesture_easter_egg">ليس الآن يا صديقي.</string>
+    <string name="experience_gesture_easter_egg">أحسنت!</string>
     <string name="experience_diagram_account">تتدفق الموسيقى بين YouTube وIride.</string>
     <string name="experience_setup_title">قم بالتبديل إلى\nالإيماءات.</string>
     <string name="experience_search_settings">الإعدادات / التنقل في البحث / الإيماءات</string>

@@ -111,6 +111,7 @@ fun BottomSheet(
     fullscreen: Boolean = false,
     dockNavigationClearance: Dp? = null,
     minimalPlayer: Boolean = false,
+    simplifyBackInLowPowerMode: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val gestureLock = remember { mutableStateOf(false) }
@@ -119,6 +120,7 @@ fun BottomSheet(
         state = backGesture,
         enabled = !fullscreen && !state.isCollapsed && !state.isDismissed,
         onBack = state::collapseSoft,
+        simplifyInLowPowerMode = simplifyBackInLowPowerMode,
     )
     val cornerRadius = when {
         !selfPositions -> 0.dp

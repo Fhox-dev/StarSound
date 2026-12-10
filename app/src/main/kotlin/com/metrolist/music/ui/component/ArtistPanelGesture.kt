@@ -56,7 +56,7 @@ internal fun rememberIridePanelGesture(
     DisposableEffect(navigation) {
         onDispose { navigation?.endGesturePreview(motion) }
     }
-    val lightweightMode by rememberLightweightFolioMode()
+    val lightweightMode by rememberSimplifiedFolioEffect(FolioEffect.DetailOpening)
     PredictiveBackHandler(enabled = enabled && !lightweightMode) { events ->
         recoveryJob?.cancel()
         try {

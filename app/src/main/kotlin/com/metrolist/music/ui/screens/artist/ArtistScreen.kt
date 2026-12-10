@@ -1,6 +1,7 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.artist
 
+import com.metrolist.music.ui.component.isExplicitSong
 import java.time.format.FormatStyle
 import androidx.compose.ui.platform.LocalConfiguration
 import com.metrolist.music.ui.component.LocalArtistControlMotion
@@ -1060,6 +1061,7 @@ private fun ArtistScreenContent(
                                                 },
                                                 modifier = Modifier.width(itemWidth)
                                                         .irideFolioCombinedClickable(
+                                                            explicitTrack = song.isExplicitSong(),
                                                             onClick = {
                                                                 if (!isGuest) {
                                                                     if (song.id == mediaMetadata?.id) {
@@ -1245,6 +1247,7 @@ private fun ArtistScreenContent(
                                                         },
                                                     modifier =
                                                         Modifier.irideFolioCombinedClickable(
+                                                                explicitTrack = item.isExplicitSong(),
                                                                 onClick = {
                                                                     when (item) {
                                                                         is SongItem -> {

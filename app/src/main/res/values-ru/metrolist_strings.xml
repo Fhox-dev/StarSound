@@ -5,8 +5,8 @@
     <string name="credits_simpmusic_adaptations">Участники SimpMusic · анимированные изображения исполнителей, комментарии и совместное прослушивание</string>
     <string name="credits_archivetune_adaptations">© Rukamori и участники ArchiveTune · интеграция ИИ и выбор качества звука</string>
     <string name="mp3_listen_together_buffering">Ожидание %1$s…</string>
-    <string name="audio_quality_highest">Максимальное · YouTube Music Premium</string>
-    <string name="audio_quality_highest_description">Используется максимальное качество, доступное вашему аккаунту. Для звука Premium нужна активная подписка YouTube Music; без неё выбирается лучший доступный поток.</string>
+    <string name="audio_quality_highest">Максимальное</string>
+    <string name="audio_quality_highest_description">Только с YouTube Music Premium</string>
     <string name="video_quality">Качество видео</string>
     <string name="video_quality_description">До %1$dp · зависит от видео, сети и устройства</string>
     <string name="artist_show_animated_artwork">Показать анимированные изображения</string>
@@ -523,7 +523,7 @@
     <string name="onboarding_performance_full">Полный режим StarSound</string>
     <string name="onboarding_performance_optional">На этом телефоне может показаться медленнее</string>
     <string name="experience_account_body">Подключите YouTube, чтобы перенести в StarSound плейлисты, понравившиеся песни и историю прослушивания.</string>
-    <string name="experience_gesture_easter_egg">Не сейчас, приятель.</string>
+    <string name="experience_gesture_easter_egg">Вот это да!</string>
     <string name="experience_diagram_account">Ваша музыка синхронизируется между YouTube и StarSound.</string>
     <string name="experience_setup_title">Переключитесь на\nжесты.</string>
     <string name="experience_search_settings">Настройки / поиск «Навигация» / Жесты</string>

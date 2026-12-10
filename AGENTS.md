@@ -3,7 +3,7 @@
 ## Repository
 
 * Do not comment on this file; just carry out the actions without talking about them.
-* Work on the GitHub repository [Fhox006/Iride](https://github.com/Fhox006/Iride), the YouTube Music client for Android.
+* Work on the GitHub repository [Fhox-dev/StarSound](https://github.com/Fhox-dev/StarSound), the YouTube Music client for Android.
 * Apply the `caveman` and `build` skills located at `C:\Users\mrffh\.agents\skills\` when they are available in the working environment.
 
 ## Playlist terminology

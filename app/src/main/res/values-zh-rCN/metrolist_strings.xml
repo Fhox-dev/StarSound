@@ -5,8 +5,8 @@
     <string name="credits_simpmusic_adaptations">感谢 SimpMusic 贡献者：音乐人动态封面、评论及一起听功能的参考实现</string>
     <string name="credits_archivetune_adaptations">© Rukamori 和 ArchiveTune 贡献者 · AI 集成和音频质量选择</string>
     <string name="mp3_listen_together_buffering">正在等待 %1$s…</string>
-    <string name="audio_quality_highest">最高 · YouTube Music Premium</string>
-    <string name="audio_quality_highest_description">使用当前账号可获得的最高音质。高品质音频需要有效的 YouTube Music 会员资格；否则使用可用的最佳音源。</string>
+    <string name="audio_quality_highest">最高</string>
+    <string name="audio_quality_highest_description">仅限 YouTube Music Premium</string>
     <string name="video_quality">视频质量</string>
     <string name="video_quality_description">最高 %1$dp · 取决于视频、网络和设备</string>
     <string name="artist_show_animated_artwork">显示动态封面</string>
@@ -522,7 +522,7 @@
     <string name="onboarding_performance_full">完整 StarSound 体验</string>
     <string name="onboarding_performance_optional">在这台手机上运行可能较慢</string>
     <string name="experience_account_body">连接 YouTube，随身携带您的播放列表、喜欢的歌曲和收听历史记录。</string>
-    <string name="experience_gesture_easter_egg">暂时不了。</string>
+    <string name="experience_gesture_easter_egg">不错嘛！</string>
     <string name="experience_diagram_account">音乐在 YouTube 和 StarSound 之间流动。</string>
     <string name="experience_setup_title">切换到\n手势。</string>
     <string name="experience_search_settings">设置/搜索导航/手势</string>

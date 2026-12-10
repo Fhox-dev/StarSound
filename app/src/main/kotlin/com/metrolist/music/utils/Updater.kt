@@ -44,7 +44,7 @@ object Updater {
     private var cachedReleaseInfo: ReleaseInfo? = null
     private var cachedAllReleases: List<ReleaseInfo> = emptyList()
     const val CHECK_INTERVAL_MILLIS = 2 * 60 * 60 * 1000L
-    private const val GITHUB_API_BASE = "https://api.github.com/repos/Fhox006/Iride"
+    private const val GITHUB_API_BASE = "https://api.github.com/repos/Fhox-dev/StarSound"
 
     /**
      * Compares two version strings.

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_low_resolution_covers">Low-resolution covers</string>
+    <string name="player_low_resolution_covers_desc">Loads smaller cover images to use less data and memory.</string>
+</resources>

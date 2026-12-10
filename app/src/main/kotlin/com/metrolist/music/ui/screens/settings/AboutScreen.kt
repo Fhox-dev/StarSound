@@ -11,17 +11,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.metrolist.music.ui.theme.FolioShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +35,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -58,9 +62,13 @@ import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.screens.IrideMonthlyDropRoute
+import com.metrolist.music.ui.screens.applyAccountTileMotion
+import com.metrolist.music.ui.screens.rememberNavigationIllustrationPhase
 import com.metrolist.music.ui.screens.monthlyDropTitle
 import com.metrolist.music.ui.screens.rememberCurrentMonthlyDrop
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
+import com.metrolist.music.ui.theme.textSecondary
+import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.utils.DiagnosticLog
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
@@ -113,67 +121,25 @@ fun AboutScreen(navController: NavController) {
                 modifier =
                     Modifier.fillMaxSize()
                         .windowInsetsPadding(windowInsets.only(WindowInsetsSides.Horizontal))
+                        .verticalScroll(scrollState)
                         .padding(horizontal = 20.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 28.dp),
                 ) {
-                    Surface(
-                        modifier = Modifier.size(60.dp),
-                        shape = FolioShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Image(
-                                painter = painterResource(R.drawable.ic_logo),
-                                contentDescription = stringResource(R.string.about_iride_name),
-                                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
-                                modifier = Modifier.size(34.dp),
-                            )
-                        }
-                    }
-                    Column {
-                        Text(
-                            text = stringResource(R.string.about_iride_name),
-                            style = MaterialTheme.typography.titleLarge.copy(fontFamily = IBMPlexMonoFontFamily),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.about_iride_release, BuildConfig.VERSION_NAME),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = stringResource(R.string.about_developer_label),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                if (BuildConfig.UPDATER_AVAILABLE) {
-                    Material3SettingsGroup(
-                        items = listOf(
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.update),
-                                title = { Text(stringResource(R.string.updater)) },
-                                trailingContent = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.navigate_next),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                onClick = { navController.navigate("settings/updater") },
-                            ),
-                        ),
+                    Image(
+                        painter = painterResource(R.drawable.starsound_wordmark),
+                        contentDescription = stringResource(R.string.about_iride_name),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.widthIn(max = 288.dp).fillMaxWidth().height(88.dp),
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.about_iride_release, BuildConfig.VERSION_NAME),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
 
                 if (MonthlyDropPolicy.enabledForBuild) {
@@ -214,7 +180,7 @@ fun AboutScreen(navController: NavController) {
                         listOf(
                             Material3SettingsItem(
                                 icon = painterResource(R.drawable.github),
-                                title = { Text(stringResource(R.string.about_developer_github)) },
+                                title = { Text("Fhox006") },
                                 trailingContent = {
                                     Icon(
                                         painter = painterResource(R.drawable.navigate_next),
@@ -231,45 +197,6 @@ fun AboutScreen(navController: NavController) {
                 Spacer(Modifier.height(12.dp))
 
                 Material3SettingsGroup(
-                    title = stringResource(R.string.credits_special_thanks),
-                    items =
-                        listOf(
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.github),
-                                title = { Text(stringResource(R.string.credits_metrolist_author)) },
-                                description = {
-                                    Text(stringResource(R.string.credits_metrolist_base))
-                                },
-                                trailingContent = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.navigate_next),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                onClick = {
-                                    uriHandler.openUri("https://github.com/mostafaalagamy")
-                                },
-                            ),
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.github),
-                                title = { Text("SimpMusic · GPL-3.0") },
-                                description = { Text(stringResource(R.string.credits_simpmusic_adaptations)) },
-                                onClick = { uriHandler.openUri("https://github.com/maxrave-dev/SimpMusic") },
-                            ),
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.github),
-                                title = { Text("ArchiveTune · GPL-3.0") },
-                                description = { Text(stringResource(R.string.credits_archivetune_adaptations)) },
-                                onClick = { uriHandler.openUri("https://github.com/rukamori/ArchiveTune") },
-                            ),
-                        ),
-                )
-
-                Spacer(Modifier.height(12.dp))
-
-                Material3SettingsGroup(
                     items =
                         listOf(
                             Material3SettingsItem(
@@ -280,7 +207,7 @@ fun AboutScreen(navController: NavController) {
                                 },
                                 onClick = {
                                     uriHandler.openUri(
-                                        "https://github.com/Fhox006/Iride/blob/main/LICENSE"
+                                        "https://github.com/Fhox-dev/StarSound/blob/main/LICENSE"
                                     )
                                 },
                             )
@@ -322,7 +249,64 @@ fun AboutScreen(navController: NavController) {
                     Spacer(Modifier.height(16.dp))
                 }
 
+                AboutAcknowledgements(onOpenRepository = uriHandler::openUri)
+
                 Spacer(Modifier.windowInsetsPadding(windowInsets.only(WindowInsetsSides.Bottom)))
+            }
+        }
+    }
+}
+
+
+private data class AcknowledgedApp(val name: String, val icon: Int, val repository: String)
+
+// The credit icons come from the linked projects' official branding assets.
+private val acknowledgedApps = listOf(
+    AcknowledgedApp("Metrolist", R.drawable.credits_metrolist, "https://github.com/MetrolistGroup/Metrolist"),
+    AcknowledgedApp("SimpMusic", R.drawable.credits_simpmusic, "https://github.com/maxrave-dev/SimpMusic"),
+    AcknowledgedApp("ArchiveTune", R.drawable.credits_archivetune, "https://github.com/rukamori/ArchiveTune"),
+    AcknowledgedApp("Melo", R.drawable.credits_melo, "https://github.com/aarush-io/melo"),
+    AcknowledgedApp("OpenTune", R.drawable.credits_opentune, "https://github.com/justshivv/Opentune"),
+)
+
+@Composable
+private fun AboutAcknowledgements(onOpenRepository: (String) -> Unit) {
+    val reducedMotion = rememberReducedMotion()
+    val phase = rememberNavigationIllustrationPhase()
+    val tileShape = FolioShape(17.dp)
+    Text(
+        text = stringResource(R.string.credits_special_thanks),
+        style = MaterialTheme.typography.labelLarge.copy(fontFamily = IBMPlexMonoFontFamily),
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.textSecondary,
+        modifier = Modifier.padding(top = 4.dp),
+    )
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        acknowledgedApps.forEachIndexed { index, app ->
+            Surface(
+                onClick = { onOpenRepository(app.repository) },
+                modifier = Modifier.size(52.dp).graphicsLayer {
+                    if (!reducedMotion) applyAccountTileMotion(phase.value, index)
+                },
+                shape = tileShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Image(
+                        painter = painterResource(app.icon),
+                        contentDescription = app.name,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(FolioShape(8.dp))
+                            .background(Color(0xFF161616))
+                            .padding(if (app.icon == R.drawable.credits_archivetune) 4.dp else 0.dp),
+                    )
+                }
             }
         }
     }

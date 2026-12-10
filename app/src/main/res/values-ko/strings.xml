@@ -343,8 +343,8 @@
     <string name="disable_screenshot_desc">이 설정을 켜면, 스크린샷이 비활성화되고 최근 앱에서 보이는 앱 화면이 숨겨집니다.</string>
     <string name="enable_lrclib">LrcLib 가사 제공자 활성화</string>
     <string name="enable_kugou">KuGou 가사 제공자 활성화</string>
-    <string name="hide_explicit">노골적인 콘텐츠 숨기기</string>
-    <string name="hide_explicit_desc">검색 및 탐색 결과에서 노골적인 곡을 숨깁니다.</string>
+    <string name="hide_explicit">노골적인 가사가 포함된 곡 차단</string>
+    <string name="hide_explicit_desc">노골적인 가사가 포함된 곡을 흐리게 표시하고 재생을 차단합니다</string>
     <string name="show_explicit_badge">노골적인 콘텐츠 배지 표시</string>
     <string name="show_explicit_badge_desc">노골적인 곡에 “E” 아이콘을 표시합니다.</string>
     <string name="backup_restore">백업 및 복구</string>

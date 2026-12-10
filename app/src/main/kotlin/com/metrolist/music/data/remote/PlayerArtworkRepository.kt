@@ -50,7 +50,7 @@ class PlayerArtworkRepository @Inject constructor(
     private val appleSearchGate = Mutex()
     private val coverCache by lazy { context.getSharedPreferences("player_catalogue_covers_v1", Context.MODE_PRIVATE) }
     private val motion = LruCache<String, List<String>>(96)
-    private val userAgent = "Iride (https://github.com/Fhox006/Iride)"
+    private val userAgent = "Iride (https://github.com/Fhox-dev/StarSound)"
 
     internal suspend fun cachedCover(metadata: MediaMetadata): String? {
         val track = track(metadata, 0) ?: return null

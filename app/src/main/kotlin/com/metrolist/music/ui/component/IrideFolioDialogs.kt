@@ -193,7 +193,7 @@ internal fun FolioModalBackdrop(
     progress: () -> Float,
 ) {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
-    val lightweight by rememberLightweightFolioMode()
+    val lightweight by rememberSimplifiedFolioEffect(FolioEffect.Menus)
     val canBlur = !lightweight && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     if (!dimWithWindow && !canBlur) return
 

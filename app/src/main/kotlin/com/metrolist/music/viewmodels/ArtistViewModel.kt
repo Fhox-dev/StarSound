@@ -35,7 +35,6 @@ import com.metrolist.music.data.remote.MusicBrainzRepository
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.ArtistEntity
 import com.metrolist.music.db.entities.toAlbumEntity
-import com.metrolist.music.extensions.filterExplicit
 import com.metrolist.music.extensions.filterExplicitAlbums
 import com.metrolist.music.utils.SyncUtils
 import com.metrolist.music.utils.dataStore
@@ -215,10 +214,10 @@ class ArtistViewModel @Inject constructor(
     }
 
     private fun librarySongsFlow() = context.dataStore.data
-        .map { (it[HideExplicitKey] ?: false) to (it[HideVideoSongsKey] ?: false) }
+        .map { it[HideVideoSongsKey] ?: false }
         .distinctUntilChanged()
-        .flatMapLatest { (hideExplicit, hideVideoSongs) ->
-            database.artistLikedSongs(artistId).map { it.filterExplicit(hideExplicit).filterVideoSongsLocal(hideVideoSongs) }
+        .flatMapLatest { hideVideoSongs ->
+            database.artistLikedSongs(artistId).map { it.filterVideoSongsLocal(hideVideoSongs) }
         }
         .flowOn(Dispatchers.Default)
 
@@ -370,7 +369,7 @@ class ArtistViewModel @Inject constructor(
                         libraryShelfTitles.any { section.title.contains(it, ignoreCase = true) }
                     }
                     .map { section ->
-                        section.copy(items = section.items.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts))
+                        section.copy(items = section.items.filterExplicit(hideExplicit, keepSongs = true).filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts))
                     }
                     .filter { it.items.isNotEmpty() },
             )
@@ -450,7 +449,6 @@ class ArtistViewModel @Inject constructor(
                                 .onSuccess { itemsPage ->
                                     _expandedTopSongs.value = itemsPage.items
                                         .filterIsInstance<com.metrolist.innertube.models.SongItem>()
-                                        .filterExplicit(hideExplicit)
                                         .filterVideoSongs(hideVideoSongs)
                                         .filterYoutubeShorts(hideYoutubeShorts)
                                 }

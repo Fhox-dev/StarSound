@@ -41,6 +41,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** Home reveals stable shelves immediately while warming artwork in the background. */
 val LocalFolioSectionFastReveal = staticCompositionLocalOf { false }
+internal val LocalFolioSectionEffect = staticCompositionLocalOf { FolioEffect.DetailOpening }
 
 /**
  * One entrance owns the heading, controls, artwork and footer. Images warm alongside composition.
@@ -60,7 +61,7 @@ fun IrideFolioSection(
     val fastReveal = LocalFolioSectionFastReveal.current
     val reducedMotion = rememberReducedMotion()
     val context = LocalContext.current
-    val lightweightEntrances by rememberLightweightFolioMode()
+    val lightweightEntrances by rememberSimplifiedFolioEffect(LocalFolioSectionEffect.current)
     val blurRadius =
         with(LocalDensity.current) { IrideFolioContextMotionSpec.PanelBlurRadius.toPx() }
     val blurEffects = remember(blurRadius) { ArtistPhotoBlurEffects(blurRadius, TileMode.Decal) }

@@ -162,7 +162,7 @@ internal fun IrideArtistNavigationTransitions(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
-    val lightweightMode by rememberLightweightFolioMode()
+    val lightweightMode by rememberSimplifiedFolioEffect(FolioEffect.DetailOpening)
     val backdrop = remember(navController, graphicsContext, density, layoutDirection, lightweightMode) {
         IrideExpansionBackdrop(graphicsContext, scope, density, layoutDirection, lightweightMode)
     }

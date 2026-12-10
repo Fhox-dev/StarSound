@@ -412,8 +412,8 @@
     <string name="disable_screenshot_desc">Als deze optie is ingeschakeld, zijn schermafbeeldingen en de weergave van StarSound bij Recente apps uitgeschakeld.</string>
     <string name="enable_lrclib">LrcLib als songtekstbron inschakelen</string>
     <string name="enable_kugou">KuGou als songtekstbron inschakelen</string>
-    <string name="hide_explicit">Expliciete inhoud verbergen</string>
-    <string name="hide_explicit_desc">Expliciete nummers verbergen in zoekresultaten en tijdens het browsen</string>
+    <string name="hide_explicit">Expliciete nummers blokkeren</string>
+    <string name="hide_explicit_desc">Geeft expliciete nummers vervaagd weer en blokkeert het afspelen</string>
     <string name="show_explicit_badge">Expliciet-badge tonen</string>
     <string name="show_explicit_badge_desc">Het pictogram ‘E’ tonen bij expliciete nummers</string>
 

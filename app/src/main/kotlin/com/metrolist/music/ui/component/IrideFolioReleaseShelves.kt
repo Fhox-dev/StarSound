@@ -94,6 +94,8 @@ fun IrideFolioReleaseShelf(
         val librarySong by remember(database, songId) {
             songId?.let(database::song) ?: MutableStateFlow<Song?>(null)
         }.collectAsStateWithLifecycle(initialValue = null)
+        val explicit = release.explicit || librarySong?.song?.explicit == true
+        val explicitBlocked = isExplicitTrackBlocked(release.isTrack && explicit)
         val isActive = songId?.let { it == mediaMetadata?.id } == true
         CompositionLocalProvider(LocalItemHorizontalPadding provides false) {
             ListItem(
@@ -102,7 +104,7 @@ fun IrideFolioReleaseShelf(
                 subtitle = release.artistName,
                 subtitleColor = MaterialTheme.colorScheme.textSecondary,
                 badges = {
-                    if (release.explicit) com.metrolist.music.ui.component.Icon.Explicit()
+                    if (explicit) com.metrolist.music.ui.component.Icon.Explicit(force = explicitBlocked)
                 },
                 showDivider = false,
                 isActive = isActive,
@@ -141,7 +143,8 @@ fun IrideFolioReleaseShelf(
                         TrackOverflowIcon()
                     }
                 },
-                modifier = Modifier.width(itemWidth).irideFolioCombinedClickable(
+                modifier = Modifier.width(itemWidth).dimBlockedExplicitTrack(explicitBlocked).irideFolioCombinedClickable(
+                    enabled = !explicitBlocked,
                     onClick = { onClick(release) },
                     onLongClick = {
                         onMenuClick(release)

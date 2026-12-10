@@ -73,7 +73,8 @@ import com.metrolist.music.constants.SearchSource
 import com.metrolist.music.playback.queues.YouTubeQueue
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.navigateSearchSection
-import com.metrolist.music.ui.component.rememberLightweightFolioMode
+import com.metrolist.music.ui.component.FolioEffect
+import com.metrolist.music.ui.component.rememberSimplifiedFolioEffect
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.utils.recordSearchHistoryOpen
 import com.metrolist.music.utils.recordArtistSearchHistoryOpen
@@ -201,20 +202,6 @@ fun SearchScreen(
         searchSession = searchSession.open()
     }
 
-    val latestOpenEditor by rememberUpdatedState(::openEditor)
-    LaunchedEffect(scrollToTopCount) {
-        if (scrollToTopCount <= lastHandledCount) return@LaunchedEffect
-        lastHandledCount = scrollToTopCount
-        isHandlingScrollToTop = true
-        try {
-            activeListState.scrollToItem(0)
-            withFrameNanos {}
-            latestOpenEditor()
-        } finally {
-            isHandlingScrollToTop = false
-        }
-    }
-
     fun openSection(route: String, selectedQuery: String? = null, simpleMotion: Boolean = true) {
         val searchQuery = selectedQuery?.trim()?.takeIf { it.isNotEmpty() }
         if (searchQuery != null) {
@@ -233,15 +220,15 @@ fun SearchScreen(
         navController.navigateSearchSection(route, simpleMotion = simpleMotion)
     }
 
-    fun handleSearch(rawQuery: String, selectedSong: SongItem? = null, keepResultScroll: Boolean = false) {
+    fun handleSearch(rawQuery: String, selectedSong: SongItem? = null) {
         val searchQuery = rawQuery.trim()
         if (searchQuery.isEmpty()) {
             if (searchSession.event.returnsToRoot) return
             hideKeyboard()
-            searchSession = searchSession.reset()
-            // Keep the outgoing result and cached artwork alive until the reverse motion ends.
+            // The landing page is already rendered beneath the outgoing results during return.
+            // Put its independent list at the top before that crossfade reveals it.
             landingListState.requestScrollToItem(0)
-            if (!keepResultScroll) coroutineScope.launch { lazyListState.scrollToItem(0) }
+            searchSession = searchSession.reset()
             return
         }
         val parsedUrl = YouTubeUrlParser.parse(searchQuery)
@@ -268,7 +255,9 @@ fun SearchScreen(
             null -> {
                 if (searchSource == SearchSource.ONLINE) {
                     val suggestionsMatchDraft = searchSuggestions.query.trim().equals(rawQuery.trim(), ignoreCase = true)
-                    val pinnedSuggestions = if (suggestionsMatchDraft && selectedSong == null) {
+                    val pinnedSuggestions = if (
+                        suggestionsMatchDraft && selectedSong == null && searchSuggestions.recommendedItems.size >= 5
+                    ) {
                         searchSuggestions.recommendedItems.take(5)
                     } else emptyList()
                     onlineSearchResultViewModel.search(
@@ -280,6 +269,22 @@ fun SearchScreen(
                     onlineSearchResultViewModel.loadSmartSearch()
                 }
             }
+        }
+    }
+
+    LaunchedEffect(scrollToTopCount) {
+        if (scrollToTopCount <= lastHandledCount) return@LaunchedEffect
+        lastHandledCount = scrollToTopCount
+        isHandlingScrollToTop = true
+        try {
+            if (submittedQuery.isNotBlank() || isFocused) {
+                landingListState.requestScrollToItem(0)
+                handleSearch("")
+            } else {
+                landingListState.scrollToItem(0)
+            }
+        } finally {
+            isHandlingScrollToTop = false
         }
     }
 
@@ -300,7 +305,7 @@ fun SearchScreen(
         }
     }
 
-    val lightweightMode by rememberLightweightFolioMode()
+    val lightweightMode by rememberSimplifiedFolioEffect(FolioEffect.Search)
     val reducedMotion = rememberReducedMotion()
     val animateBack = searchSource == SearchSource.ONLINE && !lightweightMode && !reducedMotion
 
@@ -340,7 +345,7 @@ fun SearchScreen(
         backPull.value = pull?.copy(revision = start.revision + 1)
         when (action) {
             SearchBackAction.DismissEditor -> dismissEditor()
-            SearchBackAction.ReturnToRoot -> handleSearch("", keepResultScroll = pull != null)
+            SearchBackAction.ReturnToRoot -> handleSearch("")
             SearchBackAction.None -> Unit
         }
     }
@@ -403,8 +408,8 @@ fun SearchScreen(
                 val completedPull = backPull.value?.takeIf { it.revision == completedRevision }
                 val completed = searchSession.finish(completedRevision)
                 if (completed != searchSession) {
-                    if (completedPull != null) lazyListState.requestScrollToItem(0)
                     backPull.value = null
+                    lazyListState.requestScrollToItem(0)
                     searchSession = completed
                     setQuery(TextFieldValue())
                     onlineSearchResultViewModel.search("")

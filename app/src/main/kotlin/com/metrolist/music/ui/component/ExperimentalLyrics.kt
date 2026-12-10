@@ -282,8 +282,8 @@ fun ExperimentalLyrics(
     val aiSystemPrompt by rememberPreference(AiSystemPromptKey, "")
 
     val scope = rememberCoroutineScope()
-    val lightweightMode by rememberLightweightFolioMode()
-    val simplifiedMotion = rememberReducedMotion() || lightweightMode
+    val advancedLyricsEffects by rememberPreference(AdvancedLyricsEffectsKey, true)
+    val simplifiedMotion = rememberReducedMotion()
 
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
     val translationStatus by LyricsTranslationHelper.status.collectAsState()
@@ -917,7 +917,7 @@ fun ExperimentalLyrics(
                             isActive = false,
                             textButtonColor = expressiveAccent,
                             iconButtonColor = iconButtonColor,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).observeSongMenuAnchor(LocalMenuState.current),
                             onClick = onShowOptionsMenu,
                         )
                         LyricsPill(
@@ -1192,8 +1192,8 @@ fun ExperimentalLyrics(
                                     val item = listItem.entry
                                     val isActiveLine = activeLineIndices.contains(index)
                                     val pairedMainLineIndex = backingVocalOwners.getOrElse(index) { -1 }
-                                    val isInGapWithMain = if (pairedMainLineIndex >= 0) {
-                                        val mainTime = lines[pairedMainLineIndex].time
+                                    val mainTime = lines.getOrNull(pairedMainLineIndex)?.time
+                                    val isInGapWithMain = if (mainTime != null) {
                                         val inGap by remember(mainTime, item.time, readPlaybackPosition) {
                                             derivedStateOf { readPlaybackPosition() in mainTime until item.time }
                                         }
@@ -1225,7 +1225,7 @@ fun ExperimentalLyrics(
                                         romanizeAsMain = romanizeAsMain && romanizeEnabled,
                                         enabledLanguages = enabledLanguages,
                                         romanizeLyrics = (currentSong?.romanizeLyrics ?: true) && romanizeEnabled,
-                                        lyricsBlurEnabled = true,
+                                        lyricsBlurEnabled = advancedLyricsEffects,
                                         inactiveLyricsAlphaMultiplier = if (pillsController != null) 1.2f else 1f,
                                         simplifiedMotion = simplifiedMotion,
                                         providerText = if (isLyricsProviderShown && index == lastMainIndex) {
@@ -1282,7 +1282,7 @@ fun ExperimentalLyrics(
                         var correction = 0f
                         for ((index, row) in rows.asReversed()) {
                             if (index >= activeListIndex) continue
-                            val fallback = if (mergedLyricsList[index] is LyricsListItem.Indicator) indicatorHeightPx else lineHeightPx
+                            val fallback = if (mergedLyricsList.getOrNull(index) is LyricsListItem.Indicator) indicatorHeightPx else lineHeightPx
                             correction -= row.height - (measuredHeights[index]?.toFloat() ?: fallback)
                             row.placeRelative(0, correction.roundToInt())
                         }
@@ -1290,7 +1290,7 @@ fun ExperimentalLyrics(
                         for ((index, row) in rows) {
                             if (index < activeListIndex) continue
                             row.placeRelative(0, correction.roundToInt())
-                            val fallback = if (mergedLyricsList[index] is LyricsListItem.Indicator) indicatorHeightPx else lineHeightPx
+                            val fallback = if (mergedLyricsList.getOrNull(index) is LyricsListItem.Indicator) indicatorHeightPx else lineHeightPx
                             correction += row.height - (measuredHeights[index]?.toFloat() ?: fallback)
                         }
                     }

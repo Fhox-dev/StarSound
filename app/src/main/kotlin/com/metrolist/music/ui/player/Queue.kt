@@ -684,6 +684,7 @@ fun InlineQueuePanel(
                                             .fillMaxWidth()
                                             .animateItem()
                                             .irideFolioCombinedClickable(
+                                                explicitTrack = historyItem.explicit,
                                                 onClick = {
                                                     menuState.show {
                                                         QueueMenu(
@@ -793,6 +794,7 @@ fun InlineQueuePanel(
                                                 .fillMaxWidth()
                                                 .animateItem()
                                                 .irideFolioCombinedClickable(
+                                                    explicitTrack = window.mediaItem.metadata!!.explicit,
                                                     onClick = {
                                                         if (!isListenTogetherGuest) {
                                                             if (isActive) {
@@ -865,6 +867,7 @@ fun InlineQueuePanel(
                                             .fillMaxWidth()
                                             .animateItem()
                                             .irideFolioCombinedClickable(
+                                                explicitTrack = item.metadata!!.explicit,
                                                 onClick = {},
                                                 onLongClick = {
                                                 },

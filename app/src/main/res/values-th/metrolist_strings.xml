@@ -5,8 +5,8 @@
     <string name="credits_simpmusic_adaptations">ผู้ร่วมให้ข้อมูล SimpMusic · อาร์ตเวิร์กภาพเคลื่อนไหวของศิลปิน ความคิดเห็น และการปรับเปลี่ยนห้องฟัง</string>
     <string name="credits_archivetune_adaptations">© Rukamori และผู้สนับสนุน ArchiveTune · การบูรณาการ AI และการเลือกคุณภาพเสียง</string>
     <string name="mp3_listen_together_buffering">กำลังรอ %1$s…</string>
-    <string name="audio_quality_highest">สูงสุด · YT Music Premium</string>
-    <string name="audio_quality_highest_description">ใช้คุณภาพสูงสุดที่นำเสนอโดยบัญชีที่คุณลงชื่อเข้าใช้ เสียงแบบพรีเมียมต้องสมัครสมาชิก YouTube Music ที่ใช้งานอยู่ มิฉะนั้นจะใช้สตรีมที่ดีที่สุดที่มีอยู่</string>
+    <string name="audio_quality_highest">สูงสุด</string>
+    <string name="audio_quality_highest_description">สำหรับ YouTube Music Premium เท่านั้น</string>
     <string name="video_quality">คุณภาพวิดีโอ</string>
     <string name="video_quality_description">สูงสุด %1$dp · ขึ้นอยู่กับวิดีโอ เครือข่าย และอุปกรณ์</string>
     <string name="artist_show_animated_artwork">แสดงงานศิลปะแบบเคลื่อนไหว</string>
@@ -525,7 +525,7 @@
     <string name="onboarding_performance_full">ประสบการณ์StarSoundเต็มรูปแบบ</string>
     <string name="onboarding_performance_optional">อาจรู้สึกช้าลงในโทรศัพท์เครื่องนี้</string>
     <string name="experience_account_body">เชื่อมต่อ YouTube เพื่อนำเพลย์ลิสต์ เพลงที่ชอบ และประวัติการฟังไปกับคุณ</string>
-    <string name="experience_gesture_easter_egg">ไว้ก่อนนะเพื่อน</string>
+    <string name="experience_gesture_easter_egg">เก่งมาก!</string>
     <string name="experience_diagram_account">เพลงไหลระหว่าง YouTube และ StarSound</string>
     <string name="experience_setup_title">เปลี่ยนมาใช้\nการควบคุมด้วยท่าทาง</string>
     <string name="experience_search_settings">การตั้งค่า / ค้นหาการนำทาง / ท่าทาง</string>

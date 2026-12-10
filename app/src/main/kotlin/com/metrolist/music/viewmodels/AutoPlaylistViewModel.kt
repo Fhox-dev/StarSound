@@ -14,14 +14,12 @@ import com.metrolist.innertube.YouTube
 import com.metrolist.music.constants.AutoPlaylistSongSortDescendingKey
 import com.metrolist.music.constants.AutoPlaylistSongSortType
 import com.metrolist.music.constants.AutoPlaylistSongSortTypeKey
-import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.HideVideoSongsKey
 import com.metrolist.music.constants.SongSortType
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.di.DownloadCache
 import com.metrolist.music.di.PlayerCache
-import com.metrolist.music.extensions.filterExplicit
 import com.metrolist.music.extensions.filterVideoSongs
 import com.metrolist.music.extensions.toEnum
 import com.metrolist.music.models.toMediaMetadata
@@ -77,15 +75,14 @@ constructor(
     val likedSongs: StateFlow<List<Song>?> =
         context.dataStore.data
             .map {
-                Triple(
+                Pair(
                     it[AutoPlaylistSongSortTypeKey].toEnum(AutoPlaylistSongSortType.CREATE_DATE) to (it[AutoPlaylistSongSortDescendingKey]
                         ?: true),
-                    it[HideExplicitKey] ?: false,
                     it[HideVideoSongsKey] ?: false
                 )
             }
             .distinctUntilChanged()
-            .flatMapLatest { (sortDesc, hideExplicit, hideVideoSongs) ->
+            .flatMapLatest { (sortDesc, hideVideoSongs) ->
                 val (sortType, descending) = sortDesc
                 val sortTypeMapped = when (sortType) {
                     AutoPlaylistSongSortType.CREATE_DATE -> SongSortType.CREATE_DATE
@@ -124,7 +121,7 @@ constructor(
                     "local_songs" -> database.localSongs()
                     else -> flowOf(emptyList())
                 }.map {
-                    val visible = it.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs)
+                    val visible = it.filterVideoSongs(hideVideoSongs)
                     if (playlist == "all_tracks" || playlist == "local_songs") {
                         sortCollectionSongs(visible, sortType, descending)
                     } else {

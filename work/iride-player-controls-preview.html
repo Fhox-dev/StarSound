@@ -1,0 +1,192 @@
+<div id="iride-player-controls-preview" class="viz-dotted-background is-playing">
+  <div class="iride-player-stage" role="group" aria-label="Controlli player">
+    <div class="iride-transport">
+      <button class="iride-control" type="button" data-skip="previous" aria-label="Traccia precedente">
+        <span class="iride-skip-glyph is-previous" aria-hidden="true">
+          <span class="iride-arrow iride-arrow-back"></span>
+          <span class="iride-arrow iride-arrow-front"></span>
+        </span>
+      </button>
+      <button class="iride-control iride-play-control" type="button" data-play aria-label="Pausa" aria-pressed="true">
+        <span class="iride-play-glyph" aria-hidden="true">
+          <span class="iride-play-piece iride-play-piece-left"></span>
+          <span class="iride-play-piece iride-play-piece-right"></span>
+        </span>
+      </button>
+      <button class="iride-control" type="button" data-skip="next" aria-label="Traccia successiva">
+        <span class="iride-skip-glyph" aria-hidden="true">
+          <span class="iride-arrow iride-arrow-back"></span>
+          <span class="iride-arrow iride-arrow-front"></span>
+        </span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+#iride-player-controls-preview {
+  width: 100%;
+  padding: 10px 0;
+}
+
+#iride-player-controls-preview .iride-player-stage {
+  display: grid;
+  min-height: 170px;
+  place-items: center;
+  overflow: hidden;
+  background: light-dark(#45545f, #202c36);
+  color: #fff;
+}
+
+#iride-player-controls-preview .iride-transport {
+  display: grid;
+  width: min(88%, 680px);
+  grid-template-columns: 1fr 1.15fr 1fr;
+  align-items: center;
+  justify-items: center;
+}
+
+#iride-player-controls-preview .iride-control {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+#iride-player-controls-preview .iride-play-control {
+  width: 100px;
+  height: 100px;
+}
+
+#iride-player-controls-preview .iride-play-glyph {
+  position: relative;
+  display: block;
+  width: clamp(66px, 11vw, 112px);
+  aspect-ratio: 1;
+  transform: scale(1);
+  transition: transform 180ms ease-out;
+}
+
+#iride-player-controls-preview .iride-control:active .iride-play-glyph {
+  transform: scale(.9);
+}
+
+#iride-player-controls-preview .iride-play-piece {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  transition: clip-path 420ms cubic-bezier(.22, .72, .24, 1.12);
+}
+
+#iride-player-controls-preview .iride-play-piece-left {
+  clip-path: polygon(20% 13%, 53% 31.5%, 53% 68.5%, 20% 87%);
+}
+
+#iride-player-controls-preview .iride-play-piece-right {
+  clip-path: polygon(53% 31.5%, 86% 50%, 86% 50%, 53% 68.5%);
+}
+
+#iride-player-controls-preview.is-playing .iride-play-piece-left {
+  clip-path: polygon(21% 14%, 39% 14%, 39% 86%, 21% 86%);
+}
+
+#iride-player-controls-preview.is-playing .iride-play-piece-right {
+  clip-path: polygon(61% 14%, 79% 14%, 79% 86%, 61% 86%);
+}
+
+#iride-player-controls-preview .iride-skip-glyph {
+  position: relative;
+  display: block;
+  width: clamp(52px, 8.5vw, 88px);
+  aspect-ratio: 1.3;
+  --skip-direction: 1;
+  --skip-tilt-direction: 1;
+}
+
+#iride-player-controls-preview .iride-skip-glyph.is-previous {
+  --skip-tilt-direction: -1;
+  transform: scaleX(-1);
+}
+
+#iride-player-controls-preview .iride-skip-glyph.is-rolling {
+  animation: iride-skip-lean 420ms cubic-bezier(.22, .72, .24, 1.12);
+}
+
+#iride-player-controls-preview .iride-arrow {
+  position: absolute;
+  top: 20%;
+  width: 44%;
+  height: 60%;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  transform-origin: center;
+}
+
+#iride-player-controls-preview .iride-arrow-back {
+  left: 3%;
+}
+
+#iride-player-controls-preview .iride-arrow-front {
+  left: 49%;
+}
+
+#iride-player-controls-preview .is-rolling .iride-arrow-back {
+  animation: iride-skip-back 420ms cubic-bezier(.22, .72, .24, 1.12);
+}
+
+#iride-player-controls-preview .is-rolling .iride-arrow-front {
+  animation: iride-skip-front 420ms cubic-bezier(.22, .72, .24, 1.12);
+}
+
+@keyframes iride-skip-back {
+  0%, 100% { transform: translateX(0) scale(1); opacity: 1; }
+  46% { transform: translateX(calc(24% * var(--skip-direction))) scale(.55); opacity: .25; }
+  54% { transform: translateX(calc(-24% * var(--skip-direction))) scale(.55); opacity: .25; }
+}
+
+@keyframes iride-skip-front {
+  0%, 100% { transform: translateX(0) scale(1); opacity: 1; }
+  46% { transform: translateX(calc(28% * var(--skip-direction))) scale(.55); opacity: .25; }
+  54% { transform: translateX(calc(-28% * var(--skip-direction))) scale(.55); opacity: .25; }
+}
+
+@keyframes iride-skip-lean {
+  0% { rotate: calc(14deg * var(--skip-tilt-direction)); translate: calc(6px * var(--skip-tilt-direction)) 0; scale: .9; }
+  48% { rotate: calc(-4deg * var(--skip-tilt-direction)); translate: calc(-2px * var(--skip-tilt-direction)) 0; scale: 1.02; }
+  100% { rotate: 0deg; translate: 0 0; scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #iride-player-controls-preview *,
+  #iride-player-controls-preview *::before,
+  #iride-player-controls-preview *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+
+<script>
+const root = document.getElementById("iride-player-controls-preview");
+const playButton = root.querySelector("[data-play]");
+
+playButton.addEventListener("click", () => {
+  const isPlaying = root.classList.toggle("is-playing");
+  playButton.setAttribute("aria-label", isPlaying ? "Pausa" : "Riproduci");
+  playButton.setAttribute("aria-pressed", String(isPlaying));
+});
+
+root.querySelectorAll("[data-skip]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const glyph = button.querySelector(".iride-skip-glyph");
+    glyph.classList.remove("is-rolling");
+    void glyph.offsetWidth;
+    glyph.classList.add("is-rolling");
+    glyph.addEventListener("animationend", () => glyph.classList.remove("is-rolling"), { once: true });
+  });
+});
+</script>

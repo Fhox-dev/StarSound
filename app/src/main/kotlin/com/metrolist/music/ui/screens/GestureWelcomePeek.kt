@@ -33,7 +33,6 @@ import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.exp
 
@@ -49,9 +48,8 @@ internal fun GestureWelcomePeek(content: @Composable () -> Unit) {
     var verticalTravel by remember { mutableFloatStateOf(0f) }
     var direction by remember { mutableFloatStateOf(1f) }
 
-    fun settle(hold: Boolean) {
+    fun settle() {
         settling = scope.launch {
-            if (hold) delay(700)
             recovery.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = 450f))
         }
     }
@@ -75,9 +73,9 @@ internal fun GestureWelcomePeek(content: @Composable () -> Unit) {
             }
             // Non-predictive Android back callbacks still get a readable, contained response.
             if (amount < 0.12f) amount = 0.24f
-            settle(hold = true)
+            settle()
         } catch (cancelled: CancellationException) {
-            settle(hold = false)
+            settle()
             throw cancelled
         }
     }

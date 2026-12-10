@@ -73,7 +73,8 @@ import com.metrolist.music.ui.component.VinylPeekDisc
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
 import com.metrolist.music.ui.component.limitArtworkLuminance
 import com.metrolist.music.ui.component.lyricsStaggeredScrollSpec
-import com.metrolist.music.ui.component.rememberLightweightFolioMode
+import com.metrolist.music.ui.component.FolioEffect
+import com.metrolist.music.ui.component.rememberSimplifiedFolioEffect
 import com.metrolist.music.ui.player.IrideMp3BackgroundColor
 import com.metrolist.music.ui.player.Mp3LyricsBackground
 import com.metrolist.music.ui.screens.settings.LyricsPosition
@@ -427,7 +428,7 @@ private fun PreviewLyrics(
             lines.indexOfLast { it.time <= syncedPosition }.coerceAtLeast(0)
         }
     }
-    val lightweight by rememberLightweightFolioMode()
+    val lightweight by rememberSimplifiedFolioEffect(FolioEffect.HomeOpening)
     val artwork = remember(cover) { cover?.let { Bitmap.createScaledBitmap(it, 100, 100, true) } }
     val lineHeights = remember { mutableStateMapOf<Int, Int>() }
     val shape = FolioShape(22.dp)

@@ -395,8 +395,8 @@
     <string name="disable_screenshot_desc">При включении этой опции скриншоты и отображение приложения в списке последних отключаются.</string>
     <string name="enable_lrclib">Включить источник текстов LrcLib</string>
     <string name="enable_kugou">Включить источник текстов KuGou</string>
-    <string name="hide_explicit">Скрывать контент с нецензурной лексикой</string>
-    <string name="hide_explicit_desc">Убирает песни с ненормативной лексикой из результатов поиска и каталога</string>
+    <string name="hide_explicit">Блокировать песни с ненормативной лексикой</string>
+    <string name="hide_explicit_desc">Песни с ненормативной лексикой отображаются бледнее, и их нельзя воспроизвести</string>
     <string name="show_explicit_badge">Показывать значок «E»</string>
     <string name="show_explicit_badge_desc">Показывать значок «E» у песен с ненормативной лексикой</string>
     <string name="backup_restore">Резервное копирование и восстановление</string>

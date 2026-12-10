@@ -3,6 +3,7 @@ package com.metrolist.music.ui.player
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -24,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,8 +38,8 @@ import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
+import androidx.datastore.preferences.core.edit
 import com.metrolist.music.R
 import com.metrolist.music.constants.PlayerWheelAction
 import com.metrolist.music.constants.PlayerWheelActionKey
@@ -58,12 +61,15 @@ import com.metrolist.music.ui.component.folioMenuAction
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
 import com.metrolist.music.ui.component.iridePunchScale
 import com.metrolist.music.ui.component.rememberIridePunchAnimation
+import com.metrolist.music.ui.component.rememberMenuActionScope
 import com.metrolist.music.ui.theme.DmSansFontFamily
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.pressScale
 import com.metrolist.music.ui.utils.rememberReducedMotion
+import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.rememberPreference
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun IrideClickWheel(
@@ -87,10 +93,13 @@ internal fun IrideClickWheel(
     modifier: Modifier = Modifier,
     minimal: Boolean = false,
     minimalBackdrop: FrostBackdrop? = null,
+    isRadioActive: Boolean = false,
 ) {
     val scale = wheelSize / 233.dp
     val reducedMotion = rememberReducedMotion()
     val centerPunch = rememberIridePunchAnimation()
+    var previousRolls by remember { mutableIntStateOf(0) }
+    var nextRolls by remember { mutableIntStateOf(0) }
     val selectedActionValue by rememberPreference(
         PlayerWheelActionKey,
         PlayerWheelAction.RADIO.preferenceValue,
@@ -99,7 +108,7 @@ internal fun IrideClickWheel(
     val menuState = LocalMenuState.current
     val selectedActionActive =
         when (selectedAction) {
-            PlayerWheelAction.RADIO -> false
+            PlayerWheelAction.RADIO -> isRadioActive
             PlayerWheelAction.SHUFFLE -> isShuffleActive
             PlayerWheelAction.REPEAT -> repeatMode != Player.REPEAT_MODE_OFF
         }
@@ -129,9 +138,13 @@ internal fun IrideClickWheel(
     val zoneSize = (wheelSize - centerSize) / 2
     val edgeInset = if (minimal) 2.dp else 0.dp
     val iconSize = if (minimal) wheelSize * 0.12f else geometry.iconSize
+    val sharedTransportGlyphSize = minOf(wheelSize * 0.16f, 36.dp)
+    val skipVisualSize = if (minimal) sharedTransportGlyphSize / 0.78f else minOf(zoneSize * 0.72f, 50.dp)
+    val playPauseVisualSize = if (minimal) sharedTransportGlyphSize / 0.62f else centerSize
     val actionHighlight by animateColorAsState(
         if (selectedActionActive) Color.White.copy(alpha = 0.12f) else Color.Transparent,
-        tween(if (reducedMotion) 0 else IrideMotion.Short), label = "mp3BottomAction",
+        if (reducedMotion || (minimal && selectedAction == PlayerWheelAction.RADIO)) snap()
+        else tween(IrideMotion.Short), label = "mp3BottomAction",
     )
     val ringSurface = if (minimal) {
         Modifier.irideMinimalPlayerControlSurface(minimalBackdrop, CircleShape)
@@ -192,28 +205,36 @@ internal fun IrideClickWheel(
             alignment = Alignment.CenterEnd,
             size = zoneSize,
             edgeInset = edgeInset,
-            onClick = onNextClick,
+            onClick = {
+                nextRolls++
+                onNextClick()
+            },
             enabled = !isListenTogetherGuest,
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_iride_fast_forward_filled),
-                contentDescription = stringResource(R.string.mp3_next),
-                tint = if (isListenTogetherGuest) IrideMp3DimIconColor else Color.White,
-                modifier = Modifier.size(iconSize),
+            IrideAnimatedSkipVisual(
+                forward = true,
+                rolls = nextRolls,
+                animate = !reducedMotion,
+                size = skipVisualSize,
+                description = stringResource(R.string.mp3_next),
             )
         }
         WheelZone(
             alignment = Alignment.CenterStart,
             size = zoneSize,
             edgeInset = edgeInset,
-            onClick = onPreviousClick,
+            onClick = {
+                previousRolls++
+                onPreviousClick()
+            },
             enabled = !isListenTogetherGuest,
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_iride_fast_forward_filled),
-                contentDescription = stringResource(R.string.mp3_previous),
-                tint = if (isListenTogetherGuest) IrideMp3DimIconColor else Color.White,
-                modifier = Modifier.size(iconSize).graphicsLayer { scaleX = -1f },
+            IrideAnimatedSkipVisual(
+                forward = false,
+                rolls = previousRolls,
+                animate = !reducedMotion,
+                size = skipVisualSize,
+                description = stringResource(R.string.mp3_previous),
             )
         }
         WheelZone(
@@ -275,7 +296,6 @@ internal fun IrideClickWheel(
         Box(
             modifier = Modifier.size(centerSize)
                 .pressScale(centerInteraction, pressedScale = 0.88f)
-                .clip(CircleShape)
                 .then(if (minimal) Modifier else Modifier.border(1.dp, IrideMp3WheelCenterBorderColor, CircleShape))
                 .semantics { contentDescription = centerDescription }
                 .irideFolioCombinedClickable(
@@ -308,10 +328,11 @@ internal fun IrideClickWheel(
                         )
                     }
                 } else {
-                    IrideMp3PlaybackGlyph(
-                        isPlaying,
-                        Modifier.size(if (minimal) wheelSize * 0.25f else iconSize)
-                            .iridePunchScale(centerPunch),
+                    IridePlayPauseVisual(
+                        isPlaying = isPlaying,
+                        size = playPauseVisualSize,
+                        animate = !reducedMotion,
+                        modifier = Modifier.iridePunchScale(centerPunch),
                     )
                 }
             }
@@ -373,8 +394,7 @@ internal fun BoxScope.WheelZone(
         Box(
             modifier =
                 Modifier.size(size)
-                    .pressScale(interactionSource, pressedScale = 0.88f)
-                    .clip(CircleShape),
+                    .pressScale(interactionSource, pressedScale = 0.88f),
             contentAlignment = Alignment.Center,
             content = { content() },
         )
@@ -383,19 +403,25 @@ internal fun BoxScope.WheelZone(
 
 @Composable
 internal fun IridePlayerDialMenu(onDismiss: () -> Unit) {
-    var actionValue by rememberPreference(PlayerWheelActionKey, PlayerWheelAction.RADIO.preferenceValue)
+    val actionValue by rememberPreference(PlayerWheelActionKey, PlayerWheelAction.RADIO.preferenceValue)
     val currentAction = PlayerWheelAction.fromPreferenceValue(actionValue)
+    val preferences = LocalContext.current.dataStore
+    val scope = rememberMenuActionScope()
     IrideFolioContextMenu(
         items = PlayerWheelAction.entries.map { action ->
             val label = when (action) {
                 PlayerWheelAction.RADIO -> R.string.radio
                 PlayerWheelAction.SHUFFLE -> R.string.shuffle
-                PlayerWheelAction.REPEAT -> R.string.repeat_one
+                PlayerWheelAction.REPEAT -> R.string.repeat
             }
             folioMenuAction(
                 label = label,
                 icon = bottomActionIcon(action, Player.REPEAT_MODE_ONE, minimal = true),
-                onClick = { actionValue = action.preferenceValue },
+                onClick = {
+                    scope.launch {
+                        preferences.edit { it[PlayerWheelActionKey] = action.preferenceValue }
+                    }
+                },
                 selected = currentAction == action,
                 section = 0,
             )

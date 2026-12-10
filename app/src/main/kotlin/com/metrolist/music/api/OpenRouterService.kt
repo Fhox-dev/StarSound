@@ -206,7 +206,7 @@ Output MUST be a JSON array with EXACTLY $lineCount strings."""
                                     addHeader("Authorization", "Bearer ${activeKey.trim()}")
                                 }
                             }.addHeader("Content-Type", "application/json")
-                            .addHeader("HTTP-Referer", "https://github.com/Fhox006/Iride")
+                            .addHeader("HTTP-Referer", "https://github.com/Fhox-dev/StarSound")
                             .addHeader("X-Title", "StarSound")
                             .post(jsonBody.toString().toRequestBody(JSON))
                             .build()

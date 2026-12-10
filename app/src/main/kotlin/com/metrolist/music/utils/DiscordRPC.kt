@@ -62,7 +62,7 @@ class DiscordRPC(
                 button2Text.ifEmpty { context.getString(R.string.discord_visit_iride) },
                 song
             )
-            buttonsList.add(resolvedText to "https://github.com/Fhox006/Iride")
+            buttonsList.add(resolvedText to "https://github.com/Fhox-dev/StarSound")
         }
 
         val type = when (activityType) {

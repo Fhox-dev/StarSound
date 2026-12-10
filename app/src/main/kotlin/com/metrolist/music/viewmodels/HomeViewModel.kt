@@ -492,6 +492,7 @@ class HomeViewModel @Inject constructor(
                 val hideVideos = context.dataStore.get(HideVideoSongsKey, false)
                 val videos = heroCarouselGenerator.generate(
                     homePage = homePage.value,
+                    fallbackAlbums = explorePage.value?.newReleaseAlbums.orEmpty(),
                     seed = seed,
                     previousArtistIds = previousHeroArtistIds,
                     previousFirstArtistId = previousFirstHeroArtistId,
@@ -905,7 +906,7 @@ class HomeViewModel @Inject constructor(
 
         if (quickPicksItems.isNotEmpty()) {
             val restored = quickPicksItems.mapNotNull(::restoreSong)
-                .filter { !it.song.isVideo && !it.song.isEpisode && (!hideExplicit || !it.song.explicit) }
+                .filter { !it.song.isVideo && !it.song.isEpisode }
                 .distinctBy { it.id }
                 .take(QUICK_PICKS_TARGET_COUNT)
             quickPicks.value = restored
@@ -961,7 +962,6 @@ class HomeViewModel @Inject constructor(
                     else -> return@mapNotNull null
                 }
                 val items = shelf.items.mapNotNull { item -> item.toYTItem() }
-                    .filterNot { it is SongItem && hideExplicit && it.explicit }
                 if (items.size < 2) null else SimilarRecommendation(title, items, shelf.thumbnailUrl)
             }.distinctBy { it.title.id }.take(MAX_SIMILAR_RECOMMENDATIONS)
             similarRecommendations.value = restored
@@ -1135,7 +1135,7 @@ class HomeViewModel @Inject constructor(
                     val filteredPage = nextSections.copy(
                         sections = nextSections.sections.mapNotNull { section ->
                             val filteredItems = section.items
-                                .filterExplicit(hideExplicit)
+                                .filterExplicit(hideExplicit, keepSongs = true)
                                 .filterVideoSongs(hideVideoSongs)
                                 .filterYoutubeShorts(hideYoutubeShorts)
                             if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
@@ -1744,9 +1744,12 @@ class HomeViewModel @Inject constructor(
     }
 
     private suspend fun fillQuickPicksFromHome(page: HomePage, hideExplicit: Boolean) {
+        fillQuickPicks(page.sections.flatMap { it.items }.filterIsInstance<SongItem>(), hideExplicit)
+    }
+
+    private suspend fun fillQuickPicks(items: List<SongItem>, hideExplicit: Boolean) {
         if (quickPicks.value.orEmpty().size >= QUICK_PICKS_TARGET_COUNT) return
-        val homeSongs = page.sections.flatMap { it.items }
-            .filterIsInstance<SongItem>()
+        val homeSongs = items
             .filter { !it.isVideoSong && !it.isEpisode && (!hideExplicit || !it.explicit) }
             .distinctBy { it.id }
             .shuffled()
@@ -2010,7 +2013,7 @@ class HomeViewModel @Inject constructor(
                     .toSet()
             }
             val items = candidates.distinctBy { it.id }
-                .filterExplicit(hideExplicit)
+                .filterExplicit(hideExplicit, keepSongs = true)
                 .filter { it is SongItem && !it.isVideoSong || it is AlbumItem || it is ArtistItem || it is PlaylistItem }
                 .filterNot { it.id == seed.id }
                 .filterNot { it.id in existingIds }
@@ -2034,7 +2037,7 @@ class HomeViewModel @Inject constructor(
                     recommendationFor(seed)
                 } ?: shelfFallbacks[seed.id]?.let { shelfItems ->
                     val items = shelfItems.distinctBy { it.id }
-                        .filterExplicit(hideExplicit)
+                        .filterExplicit(hideExplicit, keepSongs = true)
                         .filter { it is SongItem && !it.isVideoSong || it is AlbumItem || it is ArtistItem || it is PlaylistItem }
                         .filterNot { it.id == seed.id }
                         .take(12)
@@ -2419,6 +2422,26 @@ class HomeViewModel @Inject constructor(
         val quickPicksNeedRefresh =
             forceHomeRefresh || isFirstHomeViewModelInProcess || !isQuickPicksSnapshotFresh()
 
+        viewModelScope.launch(Dispatchers.IO) {
+            YouTube.explore().onSuccess { page ->
+                explorePage.value = page.copy(newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit))
+                HomeCache.explorePage = explorePage.value
+                refreshHeroCarousel(force = heroCarouselItems.value.isEmpty())
+                if (quickPicks.value.orEmpty().size < 4 && homePage.value?.sections.isNullOrEmpty()) {
+                    val songs = coroutineScope {
+                        explorePage.value?.newReleaseAlbums.orEmpty().take(3).map { album ->
+                            async {
+                                withTimeoutOrNull(5_000) {
+                                    YouTube.album(album.browseId).getOrNull()?.songs.orEmpty()
+                                }.orEmpty()
+                            }
+                        }.awaitAll().flatten()
+                    }
+                    fillQuickPicks(songs, hideExplicit)
+                }
+            }.onFailure { reportException(it) }
+        }
+
         try {
             coroutineScope {
                 if (quickPicksNeedRefresh) {
@@ -2460,14 +2483,6 @@ class HomeViewModel @Inject constructor(
         }
 
         launchForYouLoad()
-
-        viewModelScope.launch(Dispatchers.IO) {
-            YouTube.explore().onSuccess { page ->
-                explorePage.value = page.copy(newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit))
-                HomeCache.explorePage = explorePage.value
-                refreshHeroCarousel()
-            }.onFailure { reportException(it) }
-        }
 
         if (YouTube.cookie != null) {
             viewModelScope.launch(Dispatchers.IO) {
@@ -2539,7 +2554,7 @@ class HomeViewModel @Inject constructor(
                 chips = transformedChips,
                 sections = page.sections.mapNotNull { section ->
                     val filtered = section.items
-                        .filterExplicit(hideExplicit)
+                        .filterExplicit(hideExplicit, keepSongs = true)
                         .filterVideoSongs(hideVideoSongs)
                         .filterYoutubeShorts(hideYoutubeShorts)
                     if (filtered.isEmpty()) null else section.copy(items = filtered)
@@ -2547,6 +2562,7 @@ class HomeViewModel @Inject constructor(
             )
             if (transformedPage.sections.isEmpty()) return@onSuccess
             homePage.value = transformedPage
+            refreshHeroCarousel(force = heroCarouselItems.value.isEmpty())
             updateHomePersonalMixes(transformedPage)
 
             fillQuickPicksFromHome(transformedPage, hideExplicit)
@@ -2576,7 +2592,6 @@ class HomeViewModel @Inject constructor(
             HomeCache.lastLoadedAt = System.currentTimeMillis()
             context.dataStore.edit { it[HomeCacheLastLoadedKey] = HomeCache.lastLoadedAt }
             HomeFeedSnapshotStore.save(context, transformedPage)
-            refreshHeroCarousel(force = heroCarouselItems.value.isEmpty())
         }.onFailure { reportException(it) }
     }
 
@@ -2602,7 +2617,7 @@ class HomeViewModel @Inject constructor(
                 chips = homePage.value?.chips,
                 sections = nextSections.sections.mapNotNull { section ->
                     val filteredItems = section.items
-                        .filterExplicit(hideExplicit)
+                        .filterExplicit(hideExplicit, keepSongs = true)
                         .filterVideoSongs(hideVideoSongs)
                         .filterYoutubeShorts(hideYoutubeShorts)
                     if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
@@ -2634,7 +2649,7 @@ class HomeViewModel @Inject constructor(
 
             val filteredSections = nextSections.sections.mapNotNull { section ->
                 val filteredItems = section.items
-                    .filterExplicit(hideExplicit)
+                    .filterExplicit(hideExplicit, keepSongs = true)
                     .filterVideoSongs(hideVideoSongs)
                     .filterYoutubeShorts(hideYoutubeShorts)
                 if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
@@ -2740,7 +2755,7 @@ class HomeViewModel @Inject constructor(
                             chips = homePage.value?.chips,
                             sections = nextSections.sections.mapNotNull { section ->
                                 val filteredItems = section.items
-                                    .filterExplicit(hideExplicit)
+                                    .filterExplicit(hideExplicit, keepSongs = true)
                                     .filterVideoSongs(hideVideoSongs)
                                     .filterYoutubeShorts(hideYoutubeShorts)
                                 if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)

@@ -346,7 +346,7 @@ class ArtistArtworkRepository @Inject constructor(
 
     private suspend fun get(url: String): String? {
         val response = client.get(url) {
-            header(HttpHeaders.UserAgent, "Iride/1.0 (https://github.com/Fhox006/Iride)")
+            header(HttpHeaders.UserAgent, "Iride/1.0 (https://github.com/Fhox-dev/StarSound)")
             header(HttpHeaders.Accept, "application/json, text/html")
         }
         if (response.status != HttpStatusCode.OK) return null

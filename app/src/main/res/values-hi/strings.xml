@@ -360,8 +360,8 @@
     <string name="disable_screenshot_desc">यह विकल्प चालू होने पर स्क्रीनशॉट लेना और हाल के ऐप्स में StarSound का पूर्वावलोकन देखना बंद हो जाता है।</string>
     <string name="enable_lrclib">LrcLib बोल प्रदाता चालू करें</string>
     <string name="enable_kugou">KuGou बोल प्रदाता चालू करें</string>
-    <string name="hide_explicit">वयस्क सामग्री छिपाएँ</string>
-    <string name="hide_explicit_desc">खोज और ब्राउज़िंग परिणामों से वयस्क गीत हटाएँ</string>
+    <string name="hide_explicit">आपत्तिजनक बोल वाले गाने ब्लॉक करें</string>
+    <string name="hide_explicit_desc">आपत्तिजनक बोल वाले गाने धुंधले दिखते हैं और चलाए नहीं जा सकते</string>
     <string name="show_explicit_badge">स्पष्ट सामग्री का बैज दिखाएँ</string>
     <string name="show_explicit_badge_desc">स्पष्ट बोल वाले गानों पर “E” आइकन दिखाएँ</string>
     <string name="backup_restore">बैकअप और बहाली</string>

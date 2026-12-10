@@ -41,7 +41,6 @@ import com.metrolist.music.constants.ArtistSongSortDescendingKey
 import com.metrolist.music.constants.ArtistSongSortType
 import com.metrolist.music.constants.ArtistSongSortTypeKey
 import com.metrolist.music.constants.CONTENT_TYPE_HEADER
-import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.extensions.matchesNormalizedQuery
 import com.metrolist.music.extensions.normalizeForSearch
 import com.metrolist.music.extensions.toMediaItem
@@ -85,7 +84,6 @@ fun ArtistSongsScreen(
             ArtistSongSortDescendingKey,
             true,
         )
-    val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
     val artist by viewModel.artist.collectAsState()
     val songs by viewModel.songs.collectAsState()
     val lazyListState = rememberLazyListState()
@@ -192,6 +190,7 @@ fun ArtistSongsScreen(
                         modifier =
                             Modifier.fillMaxWidth()
                                 .irideFolioCombinedClickable(
+                                    explicitTrack = song.song.explicit,
                                     onClick = {
                                         if (song.id == mediaMetadata?.id) {
                                             playerConnection.togglePlayPause()

@@ -1,6 +1,7 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens
 
+import com.metrolist.music.ui.component.isExplicitSong
 import androidx.compose.animation.core.tween
 
 import androidx.compose.foundation.shape.CircleShape
@@ -152,6 +153,7 @@ import com.metrolist.music.constants.InnerTubeCookieKey
 import com.metrolist.music.constants.IrideSoftBorderWidth
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.Artist
+import com.metrolist.music.db.entities.ArtistEntity
 import com.metrolist.music.db.entities.LocalItem
 import com.metrolist.music.db.entities.Playlist
 import com.metrolist.music.db.entities.PlaylistEntity
@@ -174,7 +176,9 @@ import com.metrolist.music.ui.component.IrideFolioDisplayHeadings
 import com.metrolist.music.ui.component.IrideFolioMediaShelf
 import com.metrolist.music.ui.component.IrideFolioSection
 import com.metrolist.music.ui.component.LocalFolioSectionFastReveal
-import com.metrolist.music.ui.component.rememberLightweightFolioMode
+import com.metrolist.music.ui.component.LocalFolioSectionEffect
+import com.metrolist.music.ui.component.FolioEffect
+import com.metrolist.music.ui.component.rememberSimplifiedFolioEffect
 import com.metrolist.music.ui.component.IrideFolioSectionSkeleton
 import com.metrolist.music.ui.component.IrideFolioShelfHeader
 import com.metrolist.music.ui.component.IrideFolioShelfSkeleton
@@ -453,6 +457,7 @@ fun HomeScreen(
     CompositionLocalProvider(
         LocalHomeContentSnapshot provides viewModel.contentSnapshot,
         LocalFolioSectionFastReveal provides true,
+        LocalFolioSectionEffect provides FolioEffect.HomeOpening,
     ) {
         HomeScreenContent(
             navController,
@@ -563,7 +568,7 @@ private fun HomeScreenContent(
     val homePage by
         viewModel.homePage.collectDeferredHomeState("feed") { !it?.sections.isNullOrEmpty() }
     val isHeroCarouselEnabled by viewModel.isHeroCarouselEnabled.collectAsStateWithLifecycle()
-    val isHeroCarouselLoading by viewModel.isHeroCarouselLoading.collectAsStateWithLifecycle()
+    val explorePage by viewModel.explorePage.collectAsStateWithLifecycle()
     val heroCarouselItems by
         viewModel.heroCarouselItems.collectDeferredHomeState(
             "hero_carousel",
@@ -620,8 +625,9 @@ private fun HomeScreenContent(
             }
         }
     }
-    val lightweightFolioMode by rememberLightweightFolioMode()
-    val homeReducedMotion = rememberReducedMotion() || lightweightFolioMode
+    val simplifyHomeOpening by rememberSimplifiedFolioEffect(FolioEffect.HomeOpening)
+    val simplifyActionButtons by rememberSimplifiedFolioEffect(FolioEffect.ActionButtons)
+    val homeReducedMotion = rememberReducedMotion() || simplifyHomeOpening
     val moodContentState =
         if (HOME_MOOD_SECTION_ENABLED) {
             viewModel.homeMoodContent.collectDeferredHomeState(
@@ -742,7 +748,7 @@ private fun HomeScreenContent(
 
     val homeAlreadyRevealed = remember { IrideTabEntrance.wasRevealed("home") }
     val screenProgress =
-        if (homeAlreadyRevealed || lightweightFolioMode) {
+        if (homeAlreadyRevealed || simplifyHomeOpening) {
             rememberUpdatedState(1f)
         } else {
             rememberEnterProgressState(
@@ -843,6 +849,85 @@ private fun HomeScreenContent(
                 .filterNot { it.song.isVideo || it.song.isEpisode }
                 .distinctBy { it.id }
         }
+    val feedFeaturedVideos = remember(homePage?.sections, hideExplicit) {
+        homePage?.sections.orEmpty()
+            .flatMap { it.items }
+            .filterIsInstance<SongItem>()
+            .filter { it.musicVideoType == "MUSIC_VIDEO_TYPE_OMV" && !it.isEpisode && (!hideExplicit || !it.explicit) }
+            .distinctBy { it.id }
+            .mapNotNull { song ->
+                val artist = song.artists.firstOrNull { it.id?.startsWith("UC") == true }
+                    ?: return@mapNotNull null
+                val artistId = artist.id ?: return@mapNotNull null
+                HeroCarouselItem.MusicVideo(
+                    artistId = artistId,
+                    artistName = artist.name,
+                    artistThumbnail = null,
+                    song = song.copy(thumbnail = "https://i.ytimg.com/vi/${song.id}/hqdefault.jpg"),
+                )
+            }
+            .take(10)
+    }
+    val fallbackQuickPickSongs = remember(homePage?.sections, hideExplicit) {
+        homePage?.sections.orEmpty()
+            .flatMap { it.items }
+            .filterIsInstance<SongItem>()
+            .filter { !it.isVideoSong && !it.isEpisode && (!hideExplicit || !it.explicit) }
+            .distinctBy { it.id }
+            .take(16)
+    }
+    val fallbackInspiredShelves = remember(homePage?.sections, explorePage?.newReleaseAlbums) {
+        val feedItems = homePage?.sections.orEmpty().flatMap { it.items }
+        val feedAlbums = buildList {
+            addAll(feedItems.filterIsInstance<AlbumItem>().filter { it.thumbnail.isNotBlank() })
+            addAll(explorePage?.newReleaseAlbums.orEmpty().filter { it.thumbnail.isNotBlank() })
+            feedItems.filterIsInstance<SongItem>().forEach { song ->
+                song.album?.takeIf { it.id.isNotBlank() && song.thumbnail.isNotBlank() }?.let { album ->
+                    add(
+                        AlbumItem(
+                            browseId = album.id,
+                            playlistId = "",
+                            title = album.name,
+                            artists = song.artists,
+                            thumbnail = song.thumbnail,
+                        ),
+                    )
+                }
+            }
+        }.distinctBy { it.id }
+        val feedArtists = buildList {
+            addAll(
+                feedItems.filterIsInstance<ArtistItem>().map { item ->
+                    Triple(item.id, item.title, item.thumbnail)
+                },
+            )
+            feedItems.filterIsInstance<SongItem>().flatMap { it.artists }.forEach { artist ->
+                artist.id?.let { add(Triple(it, artist.name, null)) }
+            }
+            feedAlbums.flatMap { it.artists.orEmpty() }.forEach { artist ->
+                artist.id?.let { add(Triple(it, artist.name, null)) }
+            }
+        }.filter { (id, name, _) -> id.startsWith("UC") && name.isNotBlank() }
+            .distinctBy { it.first }
+            .take(12)
+        feedArtists.mapNotNull { (artistId, artistName, thumbnail) ->
+            val matchingAlbums = feedAlbums.filter { album ->
+                album.artists.orEmpty().any { it.id == artistId }
+            }
+            val tiles = (matchingAlbums + feedAlbums)
+                .distinctBy { it.id }
+                .take(3)
+                .map { ForYouShelfTile.RecommendedAlbum(it) }
+            if (tiles.size < 3) return@mapNotNull null
+            ForYouShelfItem(
+                artist = Artist(
+                    ArtistEntity(id = artistId, name = artistName, thumbnailUrl = thumbnail),
+                    songCount = 0,
+                ),
+                tiles = tiles,
+            )
+        }
+    }
 
     val colors = MaterialTheme.colorScheme
     val homeColorScheme = remember(colors) {
@@ -892,6 +977,7 @@ private fun HomeScreenContent(
                                 size = currentGridHeight,
                                 modifier =
                                     Modifier.irideFolioCombinedClickable(
+                                        explicitTrack = item.isExplicitSong(),
                                         onClick = {
                                             when (item) {
                                                 is SongItem -> {
@@ -1012,6 +1098,7 @@ private fun HomeScreenContent(
                                 modifier =
                                     Modifier.width(itemWidth)
                                         .irideFolioCombinedClickable(
+                                            explicitTrack = song.isExplicitSong(),
                                             onClick = {
                                                 if (!isListenTogetherGuest) {
                                                     if (song.id == mediaMetadataState.value?.id)
@@ -1305,11 +1392,15 @@ private fun HomeScreenContent(
                             )
                         }
                     }
-                    val forYouLoading = isForYouLoading && forYouShelves.isEmpty()
+                    val displayForYouShelves =
+                        if (forYouShelves.isNotEmpty()) {
+                            forYouShelves
+                        } else {
+                            fallbackInspiredShelves
+                        }
                     val forYouSection: LazyListScope.(HomeShelfOrder) -> Unit = { shelfOrder ->
-                        if (forYouShelves.size >= MINIMUM_FOR_YOU_SHELF_COUNT || showMonthlyDrop) {
-                            shelfOrder.added(hasFourRows = false)
-                            item(key = "for_you_section", contentType = "home_mosaic_shelf") {
+                        shelfOrder.added(hasFourRows = false)
+                        item(key = "for_you_section", contentType = "home_mosaic_shelf") {
                                 IrideFolioSection(
                                     modifier =
                                         Modifier.animateItem(
@@ -1318,9 +1409,9 @@ private fun HomeScreenContent(
                                             fadeOutSpec = null,
                                         ),
                                     sectionKey = "for_you_section",
-                                    ready = !forYouLoading || showMonthlyDrop,
+                                    ready = displayForYouShelves.isNotEmpty() || showMonthlyDrop,
                                     artwork =
-                                        forYouShelves.take(2).flatMap { shelf ->
+                                        displayForYouShelves.take(2).flatMap { shelf ->
                                             listOf(shelf.artist.thumbnailUrl?.resize(300, 300)) +
                                                 shelf.tiles.map { tile ->
                                                     when (tile) {
@@ -1338,7 +1429,7 @@ private fun HomeScreenContent(
                                     IrideFolioShelfHeader(
                                         title =
                                             stringResource(
-                                                if (showMonthlyDrop && forYouShelves.isEmpty()) {
+                                                if (showMonthlyDrop && displayForYouShelves.isEmpty()) {
                                                     R.string.iride_monthly_drop_home_title
                                                 } else {
                                                     R.string.for_you_artists_title
@@ -1347,7 +1438,7 @@ private fun HomeScreenContent(
                                         showNavigationArrow = false,
                                     )
 
-                                    val shelves = forYouShelves
+                                    val shelves = displayForYouShelves
                                     val forYouContext = LocalContext.current
                                     val prefetchedForYouArtwork = remember(forYouState) { mutableSetOf<String>() }
                                     LaunchedEffect(forYouState, shelves, isForYouLoading, showMonthlyDrop) {
@@ -1438,7 +1529,6 @@ private fun HomeScreenContent(
                                         }
                                     }
                                 }
-                            }
                         }
                     }
 
@@ -1470,7 +1560,7 @@ private fun HomeScreenContent(
                                 .calculateBottomPadding(),
                         listModifier =
                             Modifier.irideDepthEnter({ screenProgress.value }, intensity = 0.4f),
-                         frostBlurScale = if (lightweightFolioMode) 0f else 0.5f,
+                        frostBlurScale = if (simplifyActionButtons) 0f else 0.5f,
                         overlay = {
                             if (
                                 SHOW_FOLIO_TOP_END_EXTRAS &&
@@ -1499,11 +1589,10 @@ private fun HomeScreenContent(
                         },
                     ) {
                         val shelfOrder = HomeShelfOrder()
-                        if (isHeroCarouselEnabled) {
+                        if (isHeroCarouselEnabled && !hideVideoSongs) {
                             item(key = "hero_carousel", contentType = "home_hero_carousel") {
-                                val videoItems = heroVideos
-                                if (videoItems.isNotEmpty() || isHeroCarouselLoading) {
-                                    IrideFolioSection(
+                                val videoItems = heroVideos.ifEmpty { feedFeaturedVideos }
+                                IrideFolioSection(
                                         modifier =
                                             Modifier.animateItem(
                                                 fadeInSpec = null,
@@ -1534,13 +1623,14 @@ private fun HomeScreenContent(
                                             },
                                         )
                                     }
-                                }
                             }
                         }
 
                         val pickedForYouSection: LazyListScope.() -> Unit = {
                             shelfOrder.added(hasFourRows = true)
                             item(key = "picked_for_you_section", contentType = "home_song_shelf") {
+                                val useHomeFeedPicks =
+                                    pickedSongs.size < 4 && fallbackQuickPickSongs.isNotEmpty()
                                 IrideFolioSection(
                                     modifier =
                                         Modifier.animateItem(
@@ -1549,10 +1639,12 @@ private fun HomeScreenContent(
                                             fadeOutSpec = null,
                                         ),
                                     sectionKey = "picked_for_you_section",
-                                    ready = quickPicks != null,
+                                    ready = pickedSongs.isNotEmpty() || fallbackQuickPickSongs.isNotEmpty(),
                                     artwork =
-                                        pickedSongs.take(4).map {
-                                            it.song.thumbnailUrl?.resize(448, 448)
+                                        if (useHomeFeedPicks) {
+                                            fallbackQuickPickSongs.take(4).map { it.thumbnail?.resize(448, 448) }
+                                        } else {
+                                            pickedSongs.take(4).map { it.song.thumbnailUrl?.resize(448, 448) }
                                         },
                                     placeholder = {
                                         IrideFolioSectionSkeleton(currentGridHeight, songs = true)
@@ -1562,15 +1654,27 @@ private fun HomeScreenContent(
                                         title = stringResource(R.string.quick_picks_section_title)
                                     )
 
-                                    SharedQuickPicksCarousel(
-                                        items = pickedSongs,
-                                        key = { "picked_${it.id}" },
-                                        loading = quickPicks == null,
-                                        contentPadding = irideListItemStart - 4.dp,
-                                        usePager = true,
-                                        minimumRows = 4,
-                                        modifier = Modifier,
-                                    ) { originalSong, itemWidth ->
+                                    if (useHomeFeedPicks) {
+                                        SharedQuickPicksCarousel(
+                                            items = fallbackQuickPickSongs,
+                                            key = { "picked_feed_${it.id}" },
+                                            loading = false,
+                                            contentPadding = irideListItemStart - 4.dp,
+                                            usePager = true,
+                                            minimumRows = 4,
+                                            modifier = Modifier,
+                                            itemContent = { song, itemWidth -> ytSongItem(song, itemWidth) },
+                                        )
+                                    } else {
+                                        SharedQuickPicksCarousel(
+                                            items = pickedSongs,
+                                            key = { "picked_${it.id}" },
+                                            loading = quickPicks == null || pickedSongs.isEmpty() && isHomeFeedLoading,
+                                            contentPadding = irideListItemStart - 4.dp,
+                                            usePager = true,
+                                            minimumRows = 4,
+                                            modifier = Modifier,
+                                        ) { originalSong, itemWidth ->
                                         val song by
                                             database
                                                 .song(originalSong.id)
@@ -1606,6 +1710,7 @@ private fun HomeScreenContent(
                                                 modifier =
                                                     Modifier.width(itemWidth)
                                                         .irideFolioCombinedClickable(
+                                                            explicitTrack = currentSong.song.explicit,
                                                             onClick = {
                                                                 if (!isListenTogetherGuest) {
                                                                     if (
@@ -1644,11 +1749,13 @@ private fun HomeScreenContent(
                                                         ),
                                             )
                                         }
+                                        }
                                     }
                                 }
                             }
                         }
                         pickedForYouSection()
+                        forYouSection(shelfOrder)
 
                         val addFeedSection:
                             LazyListScope.(
@@ -2181,7 +2288,6 @@ private fun HomeScreenContent(
                                 }
                             }
 
-                        forYouSection(shelfOrder)
                         if (homePage?.sections.isNullOrEmpty()) {
                             item(key = "home_feed_status", contentType = "home_feed_status") {
                                 if (isHomeFeedLoading) {

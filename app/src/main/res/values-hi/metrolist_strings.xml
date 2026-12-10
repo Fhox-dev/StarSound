@@ -5,8 +5,8 @@
     <string name="credits_simpmusic_adaptations">SimpMusic योगदानकर्ताओं का धन्यवाद · कलाकारों के एनिमेटेड आर्टवर्क, टिप्पणियों और लिसनिंग रूम के लिए</string>
     <string name="credits_archivetune_adaptations">© Rukamori और ArchiveTune योगदानकर्ता · AI एकीकरण और ऑडियो गुणवत्ता चयन</string>
     <string name="mp3_listen_together_buffering">%1$s का इंतज़ार हो रहा है…</string>
-    <string name="audio_quality_highest">सर्वोच्च · YouTube Music Premium</string>
-    <string name="audio_quality_highest_description">आपके साइन-इन खाते के लिए उपलब्ध सर्वोच्च गुणवत्ता इस्तेमाल होती है। प्रीमियम ऑडियो के लिए सक्रिय YouTube Music सदस्यता चाहिए; वरना सबसे अच्छी उपलब्ध स्ट्रीम चलेगी।</string>
+    <string name="audio_quality_highest">सर्वोच्च</string>
+    <string name="audio_quality_highest_description">सिर्फ़ YouTube Music Premium के साथ।</string>
     <string name="video_quality">वीडियो की गुणवत्ता</string>
     <string name="video_quality_description">%1$dp तक · वीडियो, नेटवर्क और डिवाइस पर निर्भर</string>
     <string name="artist_show_animated_artwork">एनिमेटेड आर्टवर्क दिखाएँ</string>
@@ -538,7 +538,7 @@
     <string name="onboarding_performance_full">पूर्ण StarSound अनुभव</string>
     <string name="onboarding_performance_optional">यह फ़ोन थोड़ा धीमा चल सकता है</string>
     <string name="experience_account_body">अपनी प्लेलिस्ट, स्टार किए गाने और सुनने का इतिहास साथ लाने के लिए YouTube से जुड़ें।</string>
-    <string name="experience_gesture_easter_egg">अभी नहीं, दोस्त।</string>
+    <string name="experience_gesture_easter_egg">शाबाश!</string>
     <string name="experience_diagram_account">YouTube और StarSound के बीच संगीत आता-जाता है।</string>
     <string name="experience_setup_title">जेस्चर पर\nआ जाएँ।</string>
     <string name="experience_search_settings">सेटिंग्स / नेविगेशन / जेस्चर</string>

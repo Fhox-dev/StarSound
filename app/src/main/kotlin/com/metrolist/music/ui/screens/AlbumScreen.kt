@@ -116,7 +116,6 @@ import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
 import com.metrolist.music.constants.AlbumTopGradientKey
-import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.HideVideoSongsKey
 import com.metrolist.music.constants.IrideBaseBorderWidth
 import com.metrolist.music.constants.PlayerBackgroundStyle
@@ -262,7 +261,6 @@ fun AlbumScreen(
     val otherVersions by viewModel.otherVersions.collectAsStateWithLifecycle()
     val deluxeBlock by viewModel.deluxeBlock.collectAsStateWithLifecycle()
     val hasError by viewModel.hasError.collectAsStateWithLifecycle()
-    val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
     val collectionExpansion = LocalCollectionExpansionProgress.current
     val expansionMotion = LocalIrideExpansionContentMotion.current
     val expansionSource = LocalCollectionExpansionSource.current
@@ -319,11 +317,8 @@ fun AlbumScreen(
         )
 
     val filteredSongs =
-        remember(albumWithSongs, hideExplicit, hideVideoSongs) {
+        remember(albumWithSongs, hideVideoSongs) {
             var songs = albumWithSongs?.songs ?: emptyList()
-            if (hideExplicit) {
-                songs = songs.filter { !it.song.explicit }
-            }
             if (hideVideoSongs) {
                 songs = songs.filter { !it.song.isVideo }
             }
@@ -1337,6 +1332,7 @@ fun AlbumScreen(
                                     modifier =
                                         Modifier.fillMaxWidth()
                                             .irideFolioCombinedClickable(
+                                                explicitTrack = !inSelectMode && song.song.explicit,
                                                 onClick = {
                                                     if (inSelectMode) {
                                                         onCheckedChange(song.id !in selection)

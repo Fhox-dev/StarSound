@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import com.metrolist.music.ui.theme.FolioShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -57,7 +56,6 @@ fun GridItemPlaceHolder(
                 })
                     .aspectRatio(1f)
                     .clip(thumbnailShape),
-            backgroundColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
         )
 
         Spacer(modifier = Modifier.height(6.dp))

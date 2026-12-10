@@ -344,8 +344,8 @@
     <string name="disable_screenshot_desc">スクリーンショットと最近使用したアプリ画面での表示を無効にします。</string>
     <string name="enable_lrclib">歌詞の提供元にLrcLibを使用</string>
     <string name="enable_kugou">歌詞の提供元にKuGouを使用</string>
-    <string name="hide_explicit">成人向けコンテンツを非表示</string>
-    <string name="hide_explicit_desc">成人向けの曲を検索結果やおすすめから除外します</string>
+    <string name="hide_explicit">露骨な表現を含む曲をブロック</string>
+    <string name="hide_explicit_desc">露骨な表現を含む曲を薄く表示し、再生できないようにします</string>
     <string name="show_explicit_badge">成人向けのバッジを表示</string>
     <string name="show_explicit_badge_desc">成人向けの曲に「E」アイコンを表示します</string>
     <string name="backup_restore">バックアップと復元</string>

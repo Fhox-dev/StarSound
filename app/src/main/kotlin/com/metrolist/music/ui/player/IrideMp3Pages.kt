@@ -78,6 +78,7 @@ import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.viewmodels.LyricsViewModel
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
 import sh.calvin.reorderable.ReorderableItem
@@ -154,6 +155,8 @@ internal fun IrideMp3Queue(
     onNowPlaying: () -> Unit,
     textScale: Float = 1f,
     showCurrentTrackHeader: Boolean = true,
+    active: Boolean = true,
+    focusRequest: Int = 0,
 ) {
     val connection = LocalPlayerConnection.current ?: return
     val database = LocalDatabase.current
@@ -162,6 +165,8 @@ internal fun IrideMp3Queue(
     val canEdit by rememberUpdatedState(!isGuest)
     val windows by connection.queueWindows.collectAsState()
     val currentIndex by connection.currentWindowIndex.collectAsState()
+    val minimal = !showCurrentTrackHeader
+    val currentWindowUid = windows.getOrNull(currentIndex)?.uid
     val currentTrack =
         if (showCurrentTrackHeader) windows.getOrNull(currentIndex)?.mediaItem?.metadata else null
     val shuffleModeEnabled by connection.shuffleModeEnabled.collectAsState()
@@ -173,7 +178,10 @@ internal fun IrideMp3Queue(
     val events by remember(database) { database.recentEventsPerSong(80) }.collectAsState(initial = null)
     val history = remember(events) { events.orEmpty().map { it.song.toMediaMetadata() } }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = 2)
-    var positionedQueue by remember { mutableStateOf(false) }
+    var positionedQueue by remember(currentWindowUid.takeIf { minimal }, active, focusRequest) {
+        mutableStateOf(false)
+    }
+    val scope = rememberCoroutineScope()
     val queueItemHeights = remember { mutableStateMapOf<String, Int>() }
     val rows = remember { mutableStateListOf<Mp3QueueEntry>(Mp3QueueEntry.HistoryDivider) }
     var drag by remember { mutableStateOf<Mp3QueueDrag?>(null) }
@@ -296,6 +304,8 @@ internal fun IrideMp3Queue(
         promotedHistory.toMap(),
         drag,
         isGuest,
+        active,
+        focusRequest,
     ) {
         if (drag != null) return@LaunchedEffect
         val live =
@@ -350,11 +360,13 @@ internal fun IrideMp3Queue(
                     Mp3QueueEntry.Track(windowKey(window.uid), it, window.uid)
                 }
             }
+        val historySection = historyRows.ifEmpty { listOf(Mp3QueueEntry.EmptyHistory) } + Mp3QueueEntry.HistoryTitle
+        val showUpNextTitle = upNextRows.isNotEmpty() || (minimal && manualQueueRows.isEmpty())
         val updated =
-            historyRows.ifEmpty { listOf(Mp3QueueEntry.EmptyHistory) } + Mp3QueueEntry.HistoryTitle +
+            historySection +
                 (if (currentTrack != null) listOf(Mp3QueueEntry.CurrentTrack) else emptyList()) +
                 Mp3QueueEntry.HistoryDivider + manualQueueRows +
-                (if (upNextRows.isNotEmpty()) listOf(Mp3QueueEntry.UpNextDivider) else emptyList()) +
+                (if (showUpNextTitle) listOf(Mp3QueueEntry.UpNextDivider) else emptyList()) +
                 upNextRows +
                 (if (manualQueueRows.isEmpty() && upNextRows.isEmpty()) listOf(Mp3QueueEntry.EmptyQueue) else emptyList())
         if (rows.toList() != updated) {
@@ -364,11 +376,12 @@ internal fun IrideMp3Queue(
             }
         }
         queueItemHeights.keys.retainAll(updated.map { it.key }.toSet())
-        if (!positionedQueue && events != null) {
-            // Open on the current song; history title now sits at the far end of its section.
-            val anchorIndex =
-                rows.indexOf(Mp3QueueEntry.CurrentTrack).takeIf { it >= 0 }
-                    ?: rows.indexOf(Mp3QueueEntry.HistoryDivider)
+        if (active && !positionedQueue && (minimal || events != null)) {
+            val anchorIndex = when {
+                currentTrack != null -> updated.indexOf(Mp3QueueEntry.CurrentTrack)
+                minimal -> updated.indexOf(Mp3QueueEntry.HistoryTitle)
+                else -> updated.indexOf(Mp3QueueEntry.HistoryDivider)
+            }
             listState.requestScrollToItem(anchorIndex.coerceAtLeast(0))
             positionedQueue = true
         }
@@ -390,6 +403,14 @@ internal fun IrideMp3Queue(
     val manualQueueCount =
         queueRows.takeWhile { it != Mp3QueueEntry.UpNextDivider }.count { it is Mp3QueueEntry.Track }
     val visibleRows = if (manualQueueCount > 0) rows else rows.filterNot { it == Mp3QueueEntry.HistoryDivider }
+    val showHistory: () -> Unit = {
+        val historyIndex = (visibleRows.indexOf(Mp3QueueEntry.HistoryTitle) -
+            listState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)).coerceAtLeast(0)
+        scope.launch {
+            if (reducedMotion) listState.scrollToItem(historyIndex)
+            else listState.animateScrollToItem(historyIndex)
+        }
+    }
     val currentTrackListIndex = rows.indexOf(Mp3QueueEntry.CurrentTrack)
     val density = LocalDensity.current
     val currentTrackPlacement by remember(
@@ -436,16 +457,19 @@ internal fun IrideMp3Queue(
     Column(Modifier.fillMaxSize().padding(1.dp)) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val queueSectionStart =
-                if (Mp3QueueEntry.CurrentTrack in rows) Mp3QueueEntry.CurrentTrack
-                else rows.dropWhile { it != Mp3QueueEntry.HistoryDivider }
-                    .firstOrNull { it in visibleRows }
+                when {
+                    minimal -> Mp3QueueEntry.HistoryTitle
+                    Mp3QueueEntry.CurrentTrack in rows -> Mp3QueueEntry.CurrentTrack
+                    else -> rows.dropWhile { it != Mp3QueueEntry.HistoryDivider }
+                        .firstOrNull { it in visibleRows }
+                }
             val queueSection = visibleRows.dropWhile { it != queueSectionStart }
             val spacingPx = with(density) { 5.dp.roundToPx() }
             val queueHeight = queueSection.sumOf { entry ->
                 queueItemHeights[entry.key] ?: when (entry) {
                     is Mp3QueueEntry.Track -> with(density) { 64.dp.roundToPx() }
                     Mp3QueueEntry.CurrentTrack -> with(density) { IrideMp3CurrentTrackEstimatedHeight.roundToPx() }
-                    Mp3QueueEntry.HistoryDivider, Mp3QueueEntry.UpNextDivider ->
+                    Mp3QueueEntry.HistoryTitle, Mp3QueueEntry.HistoryDivider, Mp3QueueEntry.UpNextDivider ->
                         with(density) { 32.dp.roundToPx() }
                     Mp3QueueEntry.EmptyQueue -> with(density) { 40.dp.roundToPx() }
                     else -> 0
@@ -529,7 +553,11 @@ internal fun IrideMp3Queue(
                                         .onSizeChanged { queueItemHeights[entry.key] = it.height }
                                         .maskQueueRowBehindDrag(draggedRowBounds, isDragged = false),
                                 ) {
-                                    Mp3QueueSectionTitle(stringResource(R.string.history))
+                                    Mp3QueueSectionTitle(
+                                        stringResource(R.string.history),
+                                        showDivider = !minimal,
+                                        onShowHistory = showHistory.takeIf { minimal },
+                                    )
                                 }
                             }
                         }
@@ -563,7 +591,13 @@ internal fun IrideMp3Queue(
                                         .onSizeChanged { queueItemHeights[entry.key] = it.height }
                                         .maskQueueRowBehindDrag(draggedRowBounds, isDragged = false),
                                 ) {
-                                    Mp3QueueSectionTitle(stringResource(R.string.mp3_up_next))
+                                    Mp3QueueSectionTitle(
+                                        stringResource(
+                                            if (minimal && manualQueueCount == 0) R.string.mp3_manual_queue
+                                            else R.string.mp3_up_next,
+                                        ),
+                                        showDivider = !minimal || manualQueueCount == 0,
+                                    )
                                 }
                             }
                         }
@@ -883,12 +917,28 @@ private fun Mp3QueueSectionTitle(
     text: String,
     actionText: String? = null,
     onAction: (() -> Unit)? = null,
+    showDivider: Boolean = true,
+    onShowHistory: (() -> Unit)? = null,
 ) {
     Column(
         Modifier.fillMaxWidth().semantics { heading() }
     ) {
-        HorizontalDivider(color = Color.White.copy(alpha = .12f))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (showDivider) HorizontalDivider(color = Color.White.copy(alpha = .12f))
+        Row(
+            Modifier.fillMaxWidth().then(
+                if (onShowHistory == null) Modifier else Modifier.clickable(onClick = onShowHistory),
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onShowHistory != null) {
+                Icon(
+                    painterResource(R.drawable.expand_more),
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = .65f),
+                    modifier = Modifier.padding(start = 4.dp)
+                        .size(16.dp).graphicsLayer { rotationZ = 180f },
+                )
+            }
             Text(
                 text,
                 modifier = Modifier.weight(1f).padding(start = 6.dp, top = 8.dp, bottom = 8.dp),
@@ -1019,7 +1069,6 @@ internal fun IrideMp3Lyrics(
             controller.scrollAction = {}
         }
     }
-    val lightweightMode by rememberLightweightFolioMode()
     val backdrop = if (usePlayerBackground) LocalFolioButtonBackdrop.current
         else rememberFrostBackdrop(backgroundColor = IrideMp3BackgroundColor)
     val density = LocalDensity.current
@@ -1041,13 +1090,6 @@ internal fun IrideMp3Lyrics(
                         }
                         Mp3LyricsGradient(metadata, artworkUrl = cover)
                     }
-                }
-                if (lightweightMode && lyricsStyle != Mp3LyricsStyle.GRADIENT) {
-                    Box(
-                        Modifier.fillMaxSize()
-                            .graphicsLayer { alpha = actionsOpacity }
-                            .background(Color.Black)
-                    )
                 }
             }
             // Erase only the foreground text behind the actions, preserving the live background.

@@ -1,6 +1,7 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.search
 
+import com.metrolist.music.ui.component.isExplicitSong
 import com.metrolist.music.ui.component.CollectionExpansionKind
 import com.metrolist.music.ui.component.PlaylistArtwork
 import com.metrolist.music.ui.component.rememberCollectionExpansionTile
@@ -9,14 +10,12 @@ import com.metrolist.music.ui.component.rememberArtistPortraitTile
 import androidx.compose.foundation.shape.CircleShape
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -65,8 +64,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -118,7 +117,6 @@ import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.fillSubtle
 import com.metrolist.music.ui.theme.strokeCard
 import com.metrolist.music.ui.theme.strokeHairline
-import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.ui.theme.textTertiary
 import com.metrolist.music.ui.utils.resize
@@ -167,11 +165,6 @@ fun OnlineSearchScreen(
     val viewState = suggestionModel?.viewState?.collectAsState()?.value
         ?: remember { com.metrolist.music.viewmodels.SearchSuggestionViewState() }
 
-    val searchGenres = remember { SearchGenrePersonalization.featured }
-    val genreModules = remember(searchGenres) {
-        searchGenres.chunked(7).filter { it.size == 7 }
-    }
-
     val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
 
@@ -200,18 +193,9 @@ fun OnlineSearchScreen(
                     Spacer(Modifier.height(5.dp))
                 }
             }
-            genreModules.forEachIndexed { moduleIndex, module ->
-                item(key = "search_genre_mosaic_$moduleIndex") {
-                    SearchGenreMosaicModule(
-                        genres = module,
-                        onGenreClick = { genre ->
-                            onQueryChange(
-                                TextFieldValue(genre.name, TextRange(genre.name.length))
-                            )
-                            onSearch(genre.name)
-                        },
-                    )
-                }
+            searchGenreGrid {
+                onQueryChange(TextFieldValue(it.name, TextRange(it.name.length)))
+                onSearch(it.name)
             }
         } else {
 
@@ -322,6 +306,7 @@ fun OnlineSearchScreen(
                         },
                         modifier =
                             Modifier.irideFolioCombinedClickable(
+                                    explicitTrack = item.isExplicitSong(),
                                     onClick = {
                                         if (!pauseSearchHistory)
                                             database.recordSearchHistoryOpen(query, item)
@@ -664,6 +649,7 @@ fun OnlineSearchScreen(
                     },
                     modifier =
                         Modifier.irideFolioCombinedClickable(
+                                explicitTrack = item.isExplicitSong(),
                                 onClick = {
                                     if (!pauseSearchHistory)
                                         database.recordSearchHistoryOpen(query, item)
@@ -838,191 +824,6 @@ fun OnlineSearchScreen(
 
 private object DiscoveryWeeklyPending
 
-private val SearchGenreShortTile = 78.dp
-private val SearchGenreSmallTile = 90.dp
-private val SearchGenreMediumTile = 140.dp
-private val SearchGenreTallTile = 190.dp
-private val SearchGenreLargeTile = 264.dp
-
-@Composable
-private fun SearchGenreMosaicModule(
-    genres: List<SearchGenre>,
-    onGenreClick: (SearchGenre) -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SearchGenreCard(
-                genre = genres[4],
-                onClick = { onGenreClick(genres[4]) },
-                modifier = Modifier.fillMaxWidth().height(SearchGenreSmallTile),
-            )
-            SearchGenreCard(
-                genre = genres[1],
-                onClick = { onGenreClick(genres[1]) },
-                modifier = Modifier.fillMaxWidth().height(SearchGenreLargeTile),
-            )
-            SearchGenreCard(
-                genre = genres[2],
-                onClick = { onGenreClick(genres[2]) },
-                modifier = Modifier.fillMaxWidth().height(SearchGenreMediumTile),
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SearchGenreCard(
-                genre = genres[0],
-                onClick = { onGenreClick(genres[0]) },
-                modifier = Modifier.fillMaxWidth().height(SearchGenreTallTile),
-            )
-            SearchGenreCard(
-                genre = genres[5],
-                onClick = { onGenreClick(genres[5]) },
-                modifier = Modifier.fillMaxWidth().height(SearchGenreShortTile),
-            )
-            SearchGenreCard(
-                genre = genres[6],
-                onClick = { onGenreClick(genres[6]) },
-                modifier = Modifier.fillMaxWidth().height(SearchGenreShortTile),
-            )
-            SearchGenreCard(
-                genre = genres[3],
-                onClick = { onGenreClick(genres[3]) },
-                modifier = Modifier.fillMaxWidth().height(SearchGenreMediumTile),
-            )
-        }
-    }
-}
-
-@Composable
-private fun SearchGenreCard(
-    genre: SearchGenre,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val artwork = remember(genre.name) { searchGenreArtwork(genre.name) }
-    BoxWithConstraints(
-        contentAlignment = Alignment.BottomStart,
-        modifier =
-            modifier
-                .clip(FolioShape(18.dp))
-                .background(artwork?.background ?: MaterialTheme.colorScheme.fillSubtle)
-                .clickable(onClick = onClick)
-    ) {
-        if (artwork != null) {
-            Image(
-                painter = painterResource(artwork.drawable),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier =
-                    Modifier.align(Alignment.TopEnd)
-                        .padding(10.dp)
-                        .size(minOf(maxWidth * 0.8f, maxHeight * 0.74f))
-                        .alpha(0.88f),
-            )
-            Box(
-                modifier =
-                    Modifier.align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(maxHeight * 0.62f)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.48f)),
-                            ),
-                        ),
-            )
-            SearchGenreCardAccents(genre)
-        }
-        Text(
-            text = genre.name,
-            style =
-                MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = IBMPlexMonoFontFamily,
-                    fontSize = 13.sp,
-                    letterSpacing = (-0.1).sp,
-                ),
-            fontWeight = FontWeight.SemiBold,
-            color = if (artwork != null) Color.White else MaterialTheme.colorScheme.textPrimary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-        )
-    }
-}
-
-private data class SearchGenreArtwork(
-    val drawable: Int,
-    val background: Color,
-)
-
-private fun searchGenreArtwork(name: String): SearchGenreArtwork? = when (name) {
-    "Latin" -> SearchGenreArtwork(R.drawable.search_genre_maracas, Color(0xFFC64D32))
-    "Jazz" -> SearchGenreArtwork(R.drawable.search_genre_sassofono, Color(0xFF305A80))
-    "Reggae" -> SearchGenreArtwork(R.drawable.search_genre_berretto, Color(0xFF38754D))
-    "Dance" -> SearchGenreArtwork(R.drawable.search_genre_disco_ball, Color(0xFF3766B5))
-    "Rock" -> SearchGenreArtwork(R.drawable.search_genre_chitarra, Color(0xFF963B37))
-    "Techno" -> SearchGenreArtwork(R.drawable.search_genre_batteria, Color(0xFF41478F))
-    else -> null
-}
-
-@Composable
-private fun SearchGenreCardAccents(genre: SearchGenre) {
-    val accent = Color.White.copy(alpha = 0.72f)
-    Box(Modifier.fillMaxSize()) {
-        when (genre.name) {
-            "Techno" -> {
-                Text(
-                    text = "✦",
-                    color = accent,
-                    fontSize = 14.sp,
-                    modifier = Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 9.dp),
-                )
-                Text(
-                    text = "!",
-                    color = accent,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp).offset(x = (-16).dp),
-                )
-                Row(
-                    modifier = Modifier.align(Alignment.TopStart).padding(start = 42.dp, top = 18.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Box(Modifier.size(width = 11.dp, height = 3.dp).background(accent))
-                    Box(Modifier.size(width = 6.dp, height = 3.dp).background(accent.copy(alpha = 0.55f)))
-                    Box(Modifier.size(width = 3.dp, height = 3.dp).background(accent.copy(alpha = 0.4f)))
-                }
-            }
-            "Dance" -> Text(
-                text = "✦",
-                color = accent,
-                fontSize = 20.sp,
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 14.dp),
-            )
-            "Rock" -> Row(
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                repeat(3) { index ->
-                    Box(
-                        Modifier.size(4.dp + index.dp)
-                            .background(accent.copy(alpha = 0.7f - index * 0.14f), CircleShape),
-                    )
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun DiscoveryWeeklyCard(
     thumbnails: List<String>,
@@ -1177,6 +978,8 @@ fun SuggestionItem(
     thumbnailModifier: Modifier = Modifier,
 ) {
     val artistItem = searchItem as? ArtistItem
+    val opensHistoryDestination = !historyItemId.isNullOrBlank() &&
+        historyItemType in setOf("artist", "album", "playlist")
     val transitionArtistId = artistItem?.id ?: historyItemId.takeIf { historyItemType == "artist" }
     val artistTile = if (transitionArtistId != null) {
         rememberArtistPortraitTile(
@@ -1323,16 +1126,17 @@ fun SuggestionItem(
         }
 
         IconButton(
-            onClick = onFillTextField,
+            onClick = if (opensHistoryDestination) onClick else onFillTextField,
             modifier = Modifier.alpha(if (useIrideStyle) 1f else 0.5f),
         ) {
             Icon(
-                painter = painterResource(R.drawable.navigate_next),
+                painter = painterResource(if (opensHistoryDestination) R.drawable.arrow_forward else R.drawable.navigate_next),
                 contentDescription = null,
                 tint =
                     if (useIrideStyle) MaterialTheme.colorScheme.textTertiary
                     else LocalContentColor.current,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(if (opensHistoryDestination) 20.dp else 16.dp)
+                    .then(if (opensHistoryDestination) Modifier.rotate(-45f) else Modifier),
             )
         }
     }

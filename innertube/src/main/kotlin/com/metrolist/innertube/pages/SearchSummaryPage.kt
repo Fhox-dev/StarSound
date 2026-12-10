@@ -30,14 +30,14 @@ data class SearchSummary(
 data class SearchSummaryPage(
     val summaries: List<SearchSummary>,
 ) {
-    fun filterExplicit(enabled: Boolean) =
+    fun filterExplicit(enabled: Boolean, keepSongs: Boolean = false) =
         if (enabled) {
             SearchSummaryPage(
                 summaries.mapNotNull { s ->
                     SearchSummary(
                         title = s.title,
                         items =
-                            s.items.filterExplicit().ifEmpty {
+                            s.items.filterExplicit(keepSongs = keepSongs).ifEmpty {
                                 return@mapNotNull null
                             },
                     )

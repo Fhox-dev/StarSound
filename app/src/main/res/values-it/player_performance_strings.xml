@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_low_resolution_covers">Copertine a bassa risoluzione</string>
+    <string name="player_low_resolution_covers_desc">Carica copertine più piccole per risparmiare dati e memoria.</string>
+</resources>

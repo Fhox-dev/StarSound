@@ -15,16 +15,16 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.metrolist.music.ui.player.irideMp3ShellFinish
-import com.metrolist.music.ui.theme.FolioShape
 
-internal val IrideBottomDockCornerRadius = 28.dp
 internal const val IrideMp3TopPeekFraction = 0.14f
 
 internal fun iridePlayerExpansionPhase(progress: Float): Float {
@@ -38,6 +38,20 @@ internal fun iridePlayerDockBottomSpacing(collapsedSpacing: Dp, progress: Float)
 internal fun iridePlayerPanelCornerRadius(progress: Float): Dp =
     IrideFolio.ControlsCornerRadius + (32.dp - IrideFolio.ControlsCornerRadius) *
         iridePlayerExpansionPhase(progress)
+
+@Composable
+internal fun rememberIrideMinimalDockShape(
+    horizontalInset: Dp,
+    bottomSpacing: Dp,
+    expansion: Float,
+): Shape =
+    rememberDeviceMatchedBottomPanelShape(
+        horizontalPadding = horizontalInset,
+        additionalBottomSpacing = 0.dp,
+        topRadius = iridePlayerPanelCornerRadius(expansion),
+        bottomSpacing = bottomSpacing,
+        simpleOutline = true,
+    )
 
 @Composable
 fun FrostedPlayerNavigationBackdrop(
@@ -75,7 +89,8 @@ fun FrostedPlayerNavigationBackdrop(
         val bottom = bounds.bottom - bottomSpacingPx
         Rect(bounds.left + insetPx, bottom - dockHeightPx, bounds.right - insetPx, bottom)
     }
-    val shape = rememberDeviceMatchedBottomPanelShape(
+    val shape = if (minimalPlayer) rememberIrideMinimalDockShape(horizontalInset, bottomSpacing, expansion)
+    else rememberDeviceMatchedBottomPanelShape(
         horizontalPadding = horizontalInset,
         additionalBottomSpacing = 0.dp,
         topRadius = iridePlayerPanelCornerRadius(expansion),
@@ -83,11 +98,11 @@ fun FrostedPlayerNavigationBackdrop(
         panelBoundsOnScreen = panelBounds,
         simpleOutline = true,
     )
+    val panelModifier = modifier.fillMaxWidth()
+        .padding(start = horizontalInset, end = horizontalInset, bottom = bottomSpacing)
+        .height(dockHeight)
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = horizontalInset, end = horizontalInset, bottom = bottomSpacing)
-            .height(dockHeight)
+        modifier = panelModifier
             .onGloballyPositioned { coordinates ->
                 val position = coordinates.positionOnScreen()
                 val bounds = Rect(
@@ -111,12 +126,11 @@ fun FrostedPlayerNavigationBackdrop(
                 backdropOpacity = 1f,
                 observeBackdrop = true,
                 lowPerformanceSurface = surface,
+                effect = FolioEffect.FloatingBar,
             )
-            .border(
-                1.dp,
-                contentColor.copy(alpha = 0.22f * (1f - irideMp3ShellFinish(expansion))),
-                shape,
-            )
+            .then(if (minimalPlayer) Modifier else Modifier.border(
+                1.dp, contentColor.copy(alpha = 0.22f * (1f - irideMp3ShellFinish(expansion))), shape,
+            ))
             .drawWithContent {
                 drawContent()
                 val inset = ((IrideMiniPlayerHeight - IrideMiniPlayerCoverSize) / 2).toPx() * playerVisibility
@@ -129,4 +143,9 @@ fun FrostedPlayerNavigationBackdrop(
                 )
             },
     )
+    if (minimalPlayer && expansion < 1f) {
+        val borderAlpha = 1f - IrideExpansionMotion.smoothstep(.98f, 1f, expansion)
+        // Draw the same dock outline above the expanding artwork.
+        Box(panelModifier.zIndex(1f).border(1.dp, contentColor.copy(alpha = .22f * borderAlpha), shape))
+    }
 }

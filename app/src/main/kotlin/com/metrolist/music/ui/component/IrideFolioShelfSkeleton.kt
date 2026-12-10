@@ -49,7 +49,6 @@ fun IrideFolioShelfSkeleton(
                                 repeat(tilesPerSide) {
                                     ArtworkPlaceholder(
                                         modifier = Modifier.size(side).clip(FolioShape(6.dp)),
-                                        backgroundColor = color,
                                     )
                                 }
                             }

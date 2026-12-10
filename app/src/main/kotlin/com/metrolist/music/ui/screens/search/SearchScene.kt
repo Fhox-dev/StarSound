@@ -108,6 +108,7 @@ import com.metrolist.music.ui.component.rememberFrostBackdrop
 import com.metrolist.music.ui.component.recordFrostBackdrop
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.FolioEffect
 import com.metrolist.music.ui.component.FolioLowPerformanceSurfaceColor
 import com.metrolist.music.ui.component.irideFolioControlSurface
 import com.metrolist.music.ui.component.IrideFolioContextMotionSpec
@@ -589,7 +590,8 @@ internal fun SearchScene(
                             backdrop = fieldBackdrop,
                             forceArtworkSurface = false,
                             shape = IrideFolio.ControlsShape,
-                            lowPerformanceSurface = if (lightweightMode) FolioLowPerformanceSurfaceColor else null,
+                            lowPerformanceSurface = FolioLowPerformanceSurfaceColor,
+                            effect = FolioEffect.Search,
                         )
                     .drawWithContent {
                         drawContent()
@@ -701,7 +703,6 @@ internal fun SearchScene(
                     SearchRecallPanel(
                         navController = navController,
                         query = query.text,
-                        submittedQuery = submittedQuery,
                         resultQuery = suggestions.resultsQuery,
                         suggestions = suggestions.suggestions,
                         recommendedItems = suggestions.recommendedItems,

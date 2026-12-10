@@ -275,7 +275,7 @@
     <string name="disable_screenshot">স্ক্রিনশট বন্ধ করুন</string>
     <string name="disable_screenshot_desc">যখন এই বিকল্পটি চালু থাকে, তখন স্ক্রিনশট এবং রিসেন্টস-এ অ্যাপের ভিউ নিষ্ক্রিয় থাকে।</string>
     <string name="enable_lrclib">LrcLib গানের কথার উৎস চালু করুন</string>
-    <string name="hide_explicit">স্পষ্ট বিষয়বস্তু লুকান</string>
+    <string name="hide_explicit">স্পষ্ট ভাষার গান ব্লক করুন</string>
     <string name="discord_integration">Discord সংযোগ</string>
     <string name="discord_information">StarSound KizzyRPC লাইব্রেরি ব্যবহার করে Discord-এ আপনার অ্যাকাউন্টের স্ট্যাটাস দেখায়। এর জন্য Discord Gateway-তে সংযোগ লাগে, যা Discord-এর পরিষেবার শর্ত ভঙ্গ বলে বিবেচিত হতে পারে। এমন ব্যবহারে অ্যাকাউন্ট স্থগিতের কোনো জানা ঘটনা নেই, তবে নিজ দায়িত্বে ব্যবহার করুন।\n\nIride শুধু আপনার টোকেন নেয়; বাকি সবকিছু ডিভাইসেই সংরক্ষিত থাকে।</string>
     <string name="dismiss">বন্ধ করুন</string>

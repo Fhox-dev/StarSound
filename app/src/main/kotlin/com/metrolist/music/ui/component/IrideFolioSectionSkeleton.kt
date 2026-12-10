@@ -70,7 +70,6 @@ fun IrideFolioSectionSkeleton(
                         .padding(horizontal = IrideFolio.HorizontalPadding)
                         .height(148.dp)
                         .clip(FolioShape(12.dp)),
-                    backgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 )
                 Spacer(Modifier.height(IrideFolio.ShelfPagerFooterHeight))
             }

@@ -352,8 +352,8 @@
     <string name="disable_screenshot_desc">Quando esta opção está ativada, as capturas de tela e a visualização do app nos recentes são desativadas.</string>
     <string name="enable_lrclib">Ativar o provedor de letras LrcLib</string>
     <string name="enable_kugou">Ativar o provedor de letras KuGou</string>
-    <string name="hide_explicit">Ocultar conteúdo explícito</string>
-    <string name="hide_explicit_desc">Ocultar músicas explícitas dos resultados de pesquisa e navegação</string>
+    <string name="hide_explicit">Bloquear músicas com conteúdo explícito</string>
+    <string name="hide_explicit_desc">Atenua as músicas com conteúdo explícito e impede a sua reprodução</string>
     <string name="show_explicit_badge">Mostrar selo de conteúdo explícito</string>
     <string name="show_explicit_badge_desc">Mostra o ícone \"E\" para músicas explícitas</string>
     <string name="backup_restore">Backup e restauração</string>

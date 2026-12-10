@@ -1,6 +1,7 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.search
 
+import com.metrolist.music.ui.component.isExplicitSong
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
 import com.metrolist.music.ui.component.navigateSearchSection
 import androidx.compose.ui.draw.rotate
@@ -82,6 +83,8 @@ import com.metrolist.music.ui.component.IrideFolioSection
 import com.metrolist.music.ui.component.IrideFolioSectionSkeleton
 import com.metrolist.music.ui.component.IrideFolioSectionEntranceOrder
 import com.metrolist.music.ui.component.LocalFolioSectionEntranceOrder
+import com.metrolist.music.ui.component.FolioEffect
+import com.metrolist.music.ui.component.LocalFolioSectionEffect
 import com.metrolist.music.ui.component.LocalFolioSectionFastReveal
 import com.metrolist.music.ui.component.LocalArtworkContentColor
 import com.metrolist.music.ui.component.gestureNavigationEnabled
@@ -281,6 +284,7 @@ fun OnlineSearchResultsBody(
                 },
                 modifier =
                     Modifier.irideFolioCombinedClickable(
+                            explicitTrack = item.isExplicitSong(),
                             onClick = {
                                 if (!pauseSearchHistory)
                                     database.recordSearchHistoryOpen(viewModel.query, item)
@@ -363,6 +367,7 @@ fun OnlineSearchResultsBody(
                         },
                     modifier =
                         Modifier.irideFolioCombinedClickable(
+                                explicitTrack = rowItem.isExplicitSong(),
                                 onClick = {
                                     if (!pauseSearchHistory)
                                         database.recordSearchHistoryOpen(viewModel.query, rowItem)
@@ -464,7 +469,7 @@ fun OnlineSearchResultsBody(
                         sectionKey = "$revision:top", ready = top != null,
                         presentedSections = presentedSections,
                         artwork = top?.items.orEmpty().map { it.thumbnail },
-                        placeholder = { IrideFolioSectionSkeleton(148.dp, songs = true, songRows = 5) },
+                        placeholder = { IrideFolioSectionSkeleton(148.dp, songs = true, songRows = MAIN_SEARCH_RESULT_LIMIT) },
                         modifier = searchResultBackPullModifier(travelScale = 1.12f),
                     ) {
                         NavigationTitle(
@@ -479,7 +484,9 @@ fun OnlineSearchResultsBody(
                     }
                 }
             }
-            order.filter { it != FILTER_SONG }.forEach { sectionFilter ->
+            val showFollowingSections = (top?.items?.size ?: 0) >= MAIN_SEARCH_RESULT_LIMIT ||
+                viewModel.viewStateMap[FILTER_SONG.value] != null
+            if (showFollowingSections) order.filter { it != FILTER_SONG }.forEach { sectionFilter ->
                 val page = viewModel.viewStateMap[sectionFilter.value]
                 val discovery = viewModel.songDiscovery
                 val sectionItems = viewModel.sectionItems(sectionFilter)
@@ -519,6 +526,7 @@ fun OnlineSearchResultsBody(
 
     CompositionLocalProvider(
         LocalFolioSectionFastReveal provides true,
+        LocalFolioSectionEffect provides FolioEffect.Search,
         LocalFolioSectionEntranceOrder provides entranceOrder,
     ) {
     if (header != null && searchQuery.isNotBlank()) {

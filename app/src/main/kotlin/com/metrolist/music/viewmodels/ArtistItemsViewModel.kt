@@ -55,7 +55,7 @@ constructor(
                         ItemsPage(
                             items = artistItemsPage.items
                                 .distinctBy { it.id }
-                                .filterExplicit(hideExplicit)
+                                .filterExplicit(hideExplicit, keepSongs = true)
                                 .filterVideoSongs(hideVideoSongs),
                             continuation = artistItemsPage.continuation,
                         )
@@ -79,7 +79,7 @@ constructor(
                             items =
                             (oldItemsPage.items + artistItemsContinuationPage.items)
                                 .distinctBy { it.id }
-                                .filterExplicit(hideExplicit)
+                                .filterExplicit(hideExplicit, keepSongs = true)
                                 .filterVideoSongs(hideVideoSongs),
                             continuation = artistItemsContinuationPage.continuation,
                         )

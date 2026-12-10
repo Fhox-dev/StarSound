@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import com.metrolist.music.ui.theme.FolioShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +40,6 @@ fun ListItemPlaceHolder(
                 .padding(4.dp)
                 .size(ListThumbnailSize)
                 .clip(thumbnailShape),
-            backgroundColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
         )
 
         Column(

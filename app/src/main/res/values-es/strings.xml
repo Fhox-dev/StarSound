@@ -375,8 +375,8 @@
     <string name="disable_screenshot_desc">Al activar esta opción, se desactivan las capturas de pantalla y la vista previa de la aplicación en Recientes.</string>
     <string name="enable_lrclib">Activar proveedor de letras LrcLib</string>
     <string name="enable_kugou">Activar proveedor de letras KuGou</string>
-    <string name="hide_explicit">Ocultar contenido explícito</string>
-    <string name="hide_explicit_desc">Elimina las canciones explícitas de los resultados de búsqueda y exploración</string>
+    <string name="hide_explicit">Bloquear canciones con contenido explícito</string>
+    <string name="hide_explicit_desc">Atenúa las canciones con contenido explícito e impide su reproducción</string>
     <string name="show_explicit_badge">Mostrar insignia de explícito</string>
     <string name="show_explicit_badge_desc">Muestra la insignia «E» en las canciones con contenido explícito</string>
     <string name="backup_restore">Copias de seguridad y restauración</string>

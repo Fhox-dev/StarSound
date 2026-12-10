@@ -97,7 +97,7 @@
     <string name="delete_downloads">ডাউনলোড করা গান মুছুন</string>
     <string name="clear_temporary_songs">অস্থায়ী গান মুছুন</string>
     <string name="space_used">%s ব্যবহৃত</string>
-    <string name="hide_explicit_desc">অনুসন্ধান ও ব্রাউজের ফল থেকে স্পষ্ট ভাষার গান বাদ দিন</string>
+    <string name="hide_explicit_desc">স্পষ্ট ভাষার গান ম্লান দেখায় এবং চালানো যায় না</string>
     <string name="show_explicit_badge">স্পষ্ট ভাষার চিহ্ন দেখান</string>
     <string name="show_explicit_badge_desc">স্পষ্ট ভাষার গানে \"E\" চিহ্ন দেখান</string>
     <string name="advanced_mode">উন্নত মোড</string>

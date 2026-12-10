@@ -359,8 +359,8 @@
     <string name="disable_screenshot_desc">Apabila diaktifkan, tangkapan skrin dan paparan aplikasi dalam senarai Aplikasi terkini akan dimatikan</string>
     <string name="enable_lrclib">Aktifkan penyedia lirik LrcLib</string>
     <string name="enable_kugou">Aktifkan penyedia lirik KuGou</string>
-    <string name="hide_explicit">Sembunyikan kandungan eksplisit</string>
-    <string name="hide_explicit_desc">Alih keluar lagu eksplisit daripada hasil carian dan pelayaran</string>
+    <string name="hide_explicit">Sekat lagu dengan kandungan eksplisit</string>
+    <string name="hide_explicit_desc">Paparkan lagu eksplisit secara pudar dan halang main baliknya</string>
     <string name="show_explicit_badge">Tunjukkan tanda kandungan eksplisit</string>
     <string name="show_explicit_badge_desc">Tunjukkan ikon “E” untuk lagu eksplisit</string>
     <string name="backup_restore">Sandaran dan pemulihan</string>

@@ -9,13 +9,11 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.datasource.cache.SimpleCache
-import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.HideVideoSongsKey
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.di.DownloadCache
 import com.metrolist.music.di.PlayerCache
-import com.metrolist.music.extensions.filterExplicit
 import com.metrolist.music.extensions.filterVideoSongs
 import com.metrolist.music.ui.utils.resize
 import com.metrolist.music.utils.dataStore
@@ -44,7 +42,6 @@ class CachePlaylistViewModel
         init {
             viewModelScope.launch {
                 while (true) {
-                    val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                     val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
                     val cachedIds = playerCache.keys.toSet()
                     val downloadedIds = downloadCache.keys.toSet()
@@ -80,7 +77,6 @@ class CachePlaylistViewModel
                             }
                             .filter { it.song.dateDownload != null }
                             .sortedByDescending { it.song.dateDownload }
-                            .filterExplicit(hideExplicit)
                             .filterVideoSongs(hideVideoSongs)
 
                     delay(1000)

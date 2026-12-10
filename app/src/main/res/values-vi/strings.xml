@@ -403,8 +403,8 @@
     <string name="disable_screenshot_desc">Khi tùy chọn này được bật, ảnh chụp màn hình và chế độ xem ứng dụng trong mục Gần đây sẽ bị vô hiệu hóa.</string>
     <string name="enable_lrclib">Bật nhà cung cấp lời bài hát LrcLib</string>
     <string name="enable_kugou">Bật nhà cung cấp lời bài hát KuGou</string>
-    <string name="hide_explicit">Ẩn nội dung nhạy cảm</string>
-    <string name="hide_explicit_desc">Loại bài hát có nội dung nhạy cảm khỏi kết quả tìm kiếm và duyệt nội dung</string>
+    <string name="hide_explicit">Chặn bài hát có nội dung nhạy cảm</string>
+    <string name="hide_explicit_desc">Làm mờ các bài hát có nội dung nhạy cảm và chặn phát</string>
     <string name="show_explicit_badge">Hiện nhãn nội dung nhạy cảm</string>
     <string name="show_explicit_badge_desc">Hiện biểu tượng “E” cho bài hát có nội dung nhạy cảm</string>
 

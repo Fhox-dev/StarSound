@@ -163,8 +163,15 @@ constructor(
             val top = summaryPage?.summaries?.firstOrNull()
             val discovery = songDiscovery
             val seed = discovery?.seed ?: selectedSong
-            val all = remoteSuggestions + pinned + summaryPage?.summaries.orEmpty().flatMap { it.items } + matchingSongs
-            val items = if (seed != null) {
+            val categoryItems = smartSearchOrder.flatMap { viewStateMap[it.value]?.items.orEmpty() }
+            val all = remoteSuggestions + pinned + summaryPage?.summaries.orEmpty().flatMap { it.items } + matchingSongs + categoryItems
+            val ranked = rankSearchSuggestions(
+                query,
+                personalItems.filterIsInstance<ArtistItem>(),
+                all,
+                limit = MAIN_SEARCH_RESULT_LIMIT,
+            )
+            val promoted = if (seed != null) {
                 val artistIds = seed.artists.mapNotNull { it.id }.toSet()
                 val familiar = personalSongs.filter { song -> song.artists.any { it.id in artistIds } }
                 val relatedMatches = matchingSongs.filter { song -> song.artists.any { it.id in artistIds } }
@@ -174,14 +181,8 @@ constructor(
                     }
                 }
                 searchSongContextItems(seed, artists, familiar, relatedMatches, discovery?.recommendations.orEmpty())
-            } else {
-                rankSearchSuggestions(
-                    query,
-                    personalItems.filterIsInstance<ArtistItem>(),
-                    all,
-                    limit = MAIN_SEARCH_RESULT_LIMIT,
-                )
-            }
+            } else ranked
+            val items = searchTopItems(pinned, promoted, ranked, MAIN_SEARCH_RESULT_LIMIT)
             SearchSummary(top?.title ?: context.getString(com.metrolist.music.R.string.search_recommended), items)
                 .takeIf { items.isNotEmpty() }
         }
@@ -229,7 +230,7 @@ constructor(
                         summaryPage = it.copy(summaries = it.summaries.mapNotNull { section ->
                             section.copy(items = section.items.filter { item -> item.isSearchMusic() || item is SongItem && !item.isEpisode })
                                 .takeIf { section -> section.items.isNotEmpty() }
-                        }).filterExplicit(hideExplicit)
+                        }).filterExplicit(hideExplicit, keepSongs = true)
                             .filterVideoSongs(hideVideoSongs)
                             .filterYoutubeShorts(hideYoutubeShorts)
                     }
@@ -286,7 +287,7 @@ constructor(
     init {
         viewModelScope.launch {
             database.searchPersonalCatalog().collect { catalog ->
-                personalItems = catalog.filterExplicit(context.dataStore.get(HideExplicitKey, false))
+                personalItems = catalog.filterExplicit(context.dataStore.get(HideExplicitKey, false), keepSongs = true)
                     .filterYoutubeShorts(context.dataStore.get(HideYoutubeShortsKey, false))
             }
         }
@@ -343,7 +344,7 @@ constructor(
                 val previousPage = viewStateMap[filter.value]
                 val fetchedItems = result.items
                     .distinctBy { it.id }
-                    .filterExplicit(hideExplicit)
+                    .filterExplicit(hideExplicit, keepSongs = true)
                     .filterVideoSongs(hideVideoSongs || filter == YouTube.SearchFilter.FILTER_SONG)
                     .filterYoutubeShorts(hideYoutubeShorts)
                 viewStateMap[filter.value] =
@@ -400,14 +401,14 @@ constructor(
                 loadSummaryPage()
                 loadSongDiscovery(requestedQuery)
             }
-            fetchAndStoreFilterResults(YouTube.SearchFilter.FILTER_SONG)
+            launch { fetchAndStoreFilterResults(YouTube.SearchFilter.FILTER_SONG) }
             launch { loadSongDiscovery(requestedQuery) }
             if (pinnedSuggestions.isEmpty()) launch {
                 val revision = requestGeneration
                 val result = request { YouTube.searchSuggestions(requestedQuery) }.getOrNull()
                 if (requestedQuery == query && revision == requestGeneration) {
                     remoteSuggestions = result?.recommendedItems.orEmpty().filter { it.isSearchMusic() }
-                        .filterExplicit(context.dataStore.get(HideExplicitKey, false))
+                        .filterExplicit(context.dataStore.get(HideExplicitKey, false), keepSongs = true)
                 }
             }
             smartSearchOrder.filter { it != YouTube.SearchFilter.FILTER_SONG }.forEach { sectionFilter ->
@@ -565,7 +566,7 @@ constructor(
         hideYoutubeShorts: Boolean,
     ): List<SongItem> = items
         .filter { it.id != seedId && !it.isVideoSong && !it.isEpisode }
-        .filterExplicit(hideExplicit)
+        .filterExplicit(hideExplicit, keepSongs = true)
         .filterYoutubeShorts(hideYoutubeShorts)
         .distinctBy { it.id }
         .take(SearchDiscovery.MAX_RECOMMENDATIONS)
@@ -582,7 +583,7 @@ constructor(
             val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
             val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
             val newItems = searchResult.items
-                .filterExplicit(hideExplicit)
+                .filterExplicit(hideExplicit, keepSongs = true)
                 .filterVideoSongs(hideVideoSongs || currentFilter == YouTube.SearchFilter.FILTER_SONG)
                 .filterYoutubeShorts(hideYoutubeShorts)
             viewStateMap[filterValue] = ItemsPage(

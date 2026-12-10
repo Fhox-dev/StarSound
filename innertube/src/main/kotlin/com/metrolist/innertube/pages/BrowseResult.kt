@@ -14,7 +14,7 @@ data class BrowseResult(
         val items: List<YTItem>,
     )
 
-    fun filterExplicit(enabled: Boolean = true) =
+    fun filterExplicit(enabled: Boolean = true, keepSongs: Boolean = false) =
         if (enabled) {
             copy(
                 items =
@@ -22,7 +22,7 @@ data class BrowseResult(
                         it.copy(
                             items =
                                 it.items
-                                    .filterExplicit()
+                                    .filterExplicit(keepSongs = keepSongs)
                                     .ifEmpty { return@mapNotNull null },
                         )
                     },

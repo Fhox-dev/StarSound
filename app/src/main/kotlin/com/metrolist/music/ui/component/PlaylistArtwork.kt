@@ -47,6 +47,7 @@ internal fun PlaylistArtwork(
     shape: Shape = CollectionArtworkShape,
     showBadge: Boolean = true,
     expansionTarget: Boolean = false,
+    artworkBorder: Modifier = Modifier,
 ) {
     val chart = playlistId?.let(ChartPlaylistIdentity::market)
     val customCover = rememberPlaylistCustomCover(playlistId)
@@ -89,9 +90,15 @@ internal fun PlaylistArtwork(
     val target = if (expansionTarget) {
         Modifier.playlistExpansionTarget(ready = artworkReady, artworkKey = artworkRequests)
     } else Modifier
-    val background = if (hasPlaylist) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.fillSubtle
+    val artworkPending = artworkRequests.isNotEmpty() && !artworkReady
+    val background = when {
+        artworkPending -> MaterialTheme.colorScheme.surfaceContainerHighest
+        hasPlaylist -> MaterialTheme.colorScheme.surfaceVariant
+        else -> MaterialTheme.colorScheme.fillSubtle
+    }
     Box(
         modifier.then(target)
+            .then(if (artworkPending) Modifier else artworkBorder)
             .clip(shape)
             .background(background),
     ) {
@@ -123,7 +130,7 @@ internal fun PlaylistArtwork(
                     )
                 }
         }
-        if (showBadge && !expansionTarget) PlaylistArtworkBadge(Modifier.fillMaxSize())
+        if (showBadge && !expansionTarget && !artworkPending) PlaylistArtworkBadge(Modifier.fillMaxSize())
     }
 }
 

@@ -58,7 +58,7 @@ constructor(
                 .browse(browseId, params)
                 .onSuccess {
                     val filtered = it
-                        .filterExplicit(hideExplicit)
+                        .filterExplicit(hideExplicit, keepSongs = true)
                         .filterVideoSongs(hideVideoSongs)
                         .filterYoutubeShorts(hideYoutubeShorts)
                     result.value = filtered

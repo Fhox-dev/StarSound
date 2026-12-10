@@ -231,7 +231,7 @@
     <string name="backup_restore">النسخ الاحتياطي والاستعادة</string>
     <string name="action_restore">استعادة</string>
     <string name="imported_playlist">قائمة أغاني مستوردة</string>
-    <string name="hide_explicit">إخفاء المحتوى الصريح</string>
+    <string name="hide_explicit">حظر الأغاني ذات المحتوى الصريح</string>
     <string name="backup_create_failed">تعذر إنشاء نسخة احتياطية</string>
     <string name="discord_integration">التكامل مع Discord</string>
     <string name="add_all_to_library">إضافة الكل إلى المكتبة</string>
@@ -419,7 +419,7 @@
     <string name="delete_downloads">حذف الأغاني التي تم تنزيلها</string>
     <string name="clear_temporary_songs">مسح الأغاني المؤقتة</string>
     <string name="space_used">المساحة المستخدمة: %s</string>
-    <string name="hide_explicit_desc">إزالة الأغاني الصريحة من نتائج البحث والتصفح</string>
+    <string name="hide_explicit_desc">تظهر الأغاني ذات المحتوى الصريح باهتة ويتعذر تشغيلها</string>
     <string name="show_explicit_badge">إظهار شارة المحتوى الصريح</string>
     <string name="show_explicit_badge_desc">إظهار الرمز «E» للأغاني ذات المحتوى الصريح</string>
     <string name="advanced_mode">الوضع المتقدم</string>

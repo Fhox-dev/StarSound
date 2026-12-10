@@ -36,6 +36,7 @@ import com.metrolist.kugou.KuGou
 import com.metrolist.lastfm.LastFM
 import com.metrolist.music.BuildConfig
 import com.metrolist.music.constants.*
+import com.metrolist.music.data.remote.SearchGenreCardsEntryPoint
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.di.ApplicationScope
 import com.metrolist.music.extensions.toEnum
@@ -141,6 +142,10 @@ class App :
 
         applicationScope.launch {
             initializeSettings()
+            applicationScope.launch(Dispatchers.IO) {
+                EntryPointAccessors.fromApplication(this@App, SearchGenreCardsEntryPoint::class.java)
+                    .searchGenreCards().keepWarm(connectivityObserver.get().networkStatus)
+            }
             InnerTubeXResolver.init(this@App)
             observeSettingsChanges()
         }

@@ -193,7 +193,7 @@ private fun VideoSectionTitle() {
 fun HeroCarouselSkeleton(modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
         VideoSectionTitle()
-        ShimmerHost(modifier = Modifier.fillMaxWidth()) {
+        ShimmerHost(modifier = Modifier.fillMaxWidth(), showGradient = false) {
             Box(
                 modifier =
                     Modifier.fillMaxWidth()
@@ -219,6 +219,8 @@ private fun HeroCard(
 ) {
     val title = item.artistName
     val subtitle = "Image taken from ${item.song.title}"
+    var coverLoaded by remember(item.song.id, item.coverUrl) { mutableStateOf(false) }
+    val border = if (coverLoaded) Modifier.border(BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)), HeroCardShape) else Modifier
 
     Box(
         modifier =
@@ -232,10 +234,10 @@ private fun HeroCard(
                     onLongClick = { onVideoLongClick(item) },
                     onClick = { onVideoClick(item) },
                 )
-                .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)), HeroCardShape)
+                .then(border)
     ) {
-        VideoCover(item, Modifier.fillMaxSize(), onCoverError)
-        Column(
+        VideoCover(item, Modifier.fillMaxSize(), onCoverError) { coverLoaded = true }
+        if (coverLoaded) Column(
             modifier =
                 Modifier.align(Alignment.BottomStart)
                     .fillMaxWidth()
@@ -286,6 +288,7 @@ private fun VideoCover(
     item: HeroCarouselItem.MusicVideo,
     modifier: Modifier,
     onCoverError: (String) -> Unit,
+    onCoverLoaded: () -> Unit,
 ) {
     val cover = item.coverUrl.takeIf { it.isNotBlank() }
     var attempt by remember(item.song.id, cover) { mutableIntStateOf(0) }
@@ -314,22 +317,14 @@ private fun VideoCover(
         }
     }
     Box(
-        modifier =
-            modifier.background(
-                Brush.linearGradient(
-                    colors =
-                        listOf(
-                            MaterialTheme.colorScheme.surfaceContainerHigh,
-                            MaterialTheme.colorScheme.surfaceContainerHighest,
-                        )
-                )
-            )
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)
     ) {
         if (cover != null) {
             AsyncImage(
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                onSuccess = { onCoverLoaded() },
                 onError = { failed = true },
                 modifier = Modifier.fillMaxSize(),
             )

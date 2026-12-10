@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -23,6 +25,7 @@ import com.metrolist.music.R
 import com.metrolist.music.ui.component.iridePunchScale
 import com.metrolist.music.ui.component.rememberIridePunchAnimation
 import com.metrolist.music.ui.utils.pressScale
+import com.metrolist.music.ui.utils.rememberReducedMotion
 
 @Composable
 internal fun IrideMp3Transport(
@@ -36,30 +39,47 @@ internal fun IrideMp3Transport(
     onNext: () -> Unit,
 ) {
     val playPausePunch = rememberIridePunchAnimation()
+    val reducedMotion = rememberReducedMotion()
+    var previousRolls by remember { mutableIntStateOf(0) }
+    var nextRolls by remember { mutableIntStateOf(0) }
     Box(
         Modifier.requiredSize(geometry.diameter, geometry.centerSize),
         contentAlignment = Alignment.Center,
     ) {
-        WheelZone(Alignment.CenterStart, geometry.zoneSize, 0.dp, onPrevious, enabled = !isGuest) {
-            Icon(
-                painterResource(R.drawable.ic_iride_fast_forward_filled),
-                stringResource(R.string.mp3_previous),
-                tint = if (isGuest) IrideMp3DimIconColor else Color.White,
-                modifier = Modifier.size(geometry.iconSize).graphicsLayer { scaleX = -1f },
+        WheelZone(
+            Alignment.CenterStart,
+            geometry.zoneSize,
+            0.dp,
+            onClick = {
+                previousRolls++
+                onPrevious()
+            },
+            enabled = !isGuest,
+        ) {
+            IrideAnimatedSkipVisual(
+                forward = false,
+                rolls = previousRolls,
+                animate = !reducedMotion,
+                size = minOf(geometry.zoneSize * 0.72f, 50.dp),
+                description = stringResource(R.string.mp3_previous),
             )
         }
         WheelZone(
             Alignment.CenterEnd,
             geometry.zoneSize,
             0.dp,
-            onNext,
+            onClick = {
+                nextRolls++
+                onNext()
+            },
             enabled = !isGuest && canSkipNext,
         ) {
-            Icon(
-                painterResource(R.drawable.ic_iride_fast_forward_filled),
-                stringResource(R.string.mp3_next),
-                tint = if (isGuest || !canSkipNext) IrideMp3DimIconColor else Color.White,
-                modifier = Modifier.size(geometry.iconSize),
+            IrideAnimatedSkipVisual(
+                forward = true,
+                rolls = nextRolls,
+                animate = !reducedMotion,
+                size = minOf(geometry.zoneSize * 0.72f, 50.dp),
+                description = stringResource(R.string.mp3_next),
             )
         }
         val interaction = remember { MutableInteractionSource() }
@@ -91,9 +111,11 @@ internal fun IrideMp3Transport(
                     modifier = Modifier.size(geometry.iconSize).iridePunchScale(playPausePunch),
                 )
             else
-                IrideMp3PlaybackGlyph(
-                    isPlaying,
-                    Modifier.size(geometry.iconSize).iridePunchScale(playPausePunch)
+                IridePlayPauseVisual(
+                    isPlaying = isPlaying,
+                    size = geometry.centerSize,
+                    animate = !reducedMotion,
+                    modifier = Modifier.iridePunchScale(playPausePunch)
                         .semantics { contentDescription = label },
                 )
         }

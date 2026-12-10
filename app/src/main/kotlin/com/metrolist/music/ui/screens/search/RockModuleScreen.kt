@@ -1,5 +1,6 @@
 package com.metrolist.music.ui.screens.search
 
+import com.metrolist.music.ui.component.isExplicitTrackBlocked
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -72,7 +73,7 @@ fun RockModuleScreen(
                     isActive = song.id == mediaMetadata?.id,
                     isPlaying = isPlaying,
                     modifier =
-                        Modifier.padding(end = 4.dp).clickable {
+                        Modifier.padding(end = 4.dp).clickable(enabled = !isExplicitTrackBlocked(song.explicit)) {
                             if (song.id == mediaMetadata?.id) {
                                 playerConnection?.togglePlayPause()
                             } else {

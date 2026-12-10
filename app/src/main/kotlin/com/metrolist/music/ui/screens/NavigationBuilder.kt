@@ -68,6 +68,8 @@ import com.metrolist.music.ui.theme.ForceDarkTheme
 import com.metrolist.music.ui.screens.settings.DiscordLoginScreen
 import com.metrolist.music.ui.screens.settings.InterfaceSettings
 import com.metrolist.music.ui.screens.settings.INTERFACE_SETTINGS_ROUTE
+import com.metrolist.music.ui.screens.settings.VISUAL_PERFORMANCE_SETTINGS_ROUTE
+import com.metrolist.music.ui.screens.settings.VisualPerformanceSettings
 import com.metrolist.music.ui.screens.settings.PlayerSettings
 import com.metrolist.music.ui.screens.settings.MyAccountScreen
 import com.metrolist.music.ui.screens.settings.NotesScreen
@@ -402,6 +404,9 @@ fun NavGraphBuilder.NavigationBuilder(
 
     portraitComposable(INTERFACE_SETTINGS_ROUTE) {
         InterfaceSettings(navController, activity)
+    }
+    portraitComposable(VISUAL_PERFORMANCE_SETTINGS_ROUTE) {
+        VisualPerformanceSettings(navController)
     }
 
     portraitComposable("settings/content") {

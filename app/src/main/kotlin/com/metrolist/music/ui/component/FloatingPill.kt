@@ -92,6 +92,9 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -117,6 +120,10 @@ import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.playback.CastConnectionHandler
 import com.metrolist.music.playback.PlayerConnection
 import com.metrolist.music.ui.player.PlaybackErrorIndicator
+import com.metrolist.music.ui.player.IrideAnimatedSkipVisual
+import com.metrolist.music.ui.player.IrideMiniPlayerControlGlyphSize
+import com.metrolist.music.ui.player.IrideMiniPlayerStarVisual
+import com.metrolist.music.ui.player.IridePlayPauseVisual
 import com.metrolist.music.ui.player.irideReportRect
 import com.metrolist.music.ui.screens.Screens
 import com.metrolist.music.ui.screens.settings.DarkMode
@@ -148,6 +155,7 @@ val FloatingPillBottomSpacing = 0.dp
 // Shared geometry for the floating player, its restore preview and the panel's collapsed bound.
 internal val IrideMiniPlayerCoverSize = 44.dp
 internal val IrideBottomDockTouchTargetSize = 48.dp
+private val IrideMiniPlayerControlWidth = 44.dp
 internal val IrideMiniPlayerCoverTargetSize = IrideBottomDockTouchTargetSize
 internal val IrideMiniPlayerContentInset = 3.dp
 private val IrideMiniPlayerInfoSpacing = 6.dp
@@ -411,18 +419,28 @@ internal fun IrideMiniPlayerPreview(
             )
         }
         Spacer(Modifier.width(IrideMiniPlayerInfoSpacing))
-        listOf(
-            (if (metadata?.liked == true) R.drawable.favorite else R.drawable.favorite_border) to 24.dp,
-            R.drawable.ic_iride_play to 28.dp,
-            R.drawable.ic_iride_fast_forward_filled to 28.dp,
-        ).forEach { (icon, iconSize) ->
-            Box(Modifier.size(IrideBottomDockTouchTargetSize), contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                    tint = contentColor.copy(alpha = 0.6f),
-                    modifier = Modifier.size(iconSize),
-                )
+        val previewTint = contentColor.copy(alpha = .6f)
+        Row(Modifier.clearAndSetSemantics {}) {
+            repeat(3) { index ->
+                Box(
+                    Modifier.size(IrideMiniPlayerControlWidth, IrideBottomDockTouchTargetSize),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    when (index) {
+                        0 -> IrideMiniPlayerStarVisual(
+                            isFavorite = metadata?.liked == true,
+                            tint = previewTint,
+                        )
+                        1 -> IridePlayPauseVisual(
+                            isPlaying = false, size = IrideMiniPlayerControlGlyphSize,
+                            animate = false, tint = previewTint, miniPlayer = true,
+                        )
+                        else -> IrideAnimatedSkipVisual(
+                            forward = true, rolls = 0, animate = false, size = IrideMiniPlayerControlGlyphSize,
+                            description = stringResource(R.string.mp3_next), tint = previewTint, miniPlayer = true,
+                        )
+                    }
+                }
             }
         }
     }
@@ -736,6 +754,7 @@ fun PillPlayerRow(
                     isVideoSong = displayMetadata.isVideoSong,
                     onSurfaceColor = onSurfaceColor,
                     playerConnection = playerConnection,
+                    useSharpIcons = isIrideStyle,
                 )
             }
 
@@ -995,6 +1014,7 @@ private fun PillFavoriteButton(
     isVideoSong: Boolean,
     onSurfaceColor: Color,
     playerConnection: PlayerConnection,
+    useSharpIcons: Boolean,
 ) {
     val favoriteSong by playerConnection.favoriteSong.collectAsState(initial = null)
     val currentFavorite = favoriteSong?.takeIf { isVideoSong || it.id == songId }?.song
@@ -1010,7 +1030,38 @@ private fun PillFavoriteButton(
             optimisticLiked = null
         }
     }
+    val toggleFavorite: () -> Unit = {
+        optimisticLiked = !isLiked
+        playerConnection.toggleLike()
+    }
     val interactionSource = remember { MutableInteractionSource() }
+    if (useSharpIcons) {
+        val punch = rememberIridePunchAnimation()
+        val label = stringResource(if (isLiked) R.string.mp3_remove_favorite else R.string.mp3_add_favorite)
+        Box(
+            Modifier.size(IrideMiniPlayerControlWidth, IrideBottomDockTouchTargetSize)
+                .clip(CircleShape)
+                .pillButtonPressScale(interactionSource)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClickLabel = label,
+                    onClick = {
+                        punch.play()
+                        toggleFavorite()
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            IrideMiniPlayerStarVisual(
+                isFavorite = isLiked,
+                tint = onSurfaceColor,
+                modifier = Modifier.iridePunchScale(punch).semantics { contentDescription = label },
+            )
+        }
+        return
+    }
 
     Box(
         contentAlignment = Alignment.Center,
@@ -1019,10 +1070,7 @@ private fun PillFavoriteButton(
             .clip(CircleShape),
     ) {
         IrideOutlineIconButton(
-            onClick = {
-                optimisticLiked = !isLiked
-                playerConnection.toggleLike()
-            },
+            onClick = toggleFavorite,
             icon = if (isLiked) R.drawable.favorite else R.drawable.favorite_border,
             contentDescription = stringResource(if (isLiked) R.string.mp3_remove_favorite else R.string.mp3_add_favorite),
             pressEffect = IridePressEffect.Punch,
@@ -1050,18 +1098,24 @@ private fun PillPlayPauseButton(
     val effectiveIsPlaying = if (isCasting) castIsPlaying else isPlaying
     val isListenTogetherGuest = listenTogetherManager?.let { it.isInRoom && !it.isHost } ?: false
     val interactionSource = remember { MutableInteractionSource() }
+    val punch = rememberIridePunchAnimation()
+    val reducedMotion = rememberReducedMotion()
+    val label = stringResource(if (effectiveIsPlaying) R.string.pause else R.string.play)
+    val width = if (useSharpIcons) IrideMiniPlayerControlWidth else IrideBottomDockTouchTargetSize
 
     Box(
         modifier = Modifier
-            .size(IrideBottomDockTouchTargetSize)
+            .size(width, IrideBottomDockTouchTargetSize)
             .clip(CircleShape)
             .pillButtonPressScale(interactionSource)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
+                onClickLabel = label,
                 enabled = !isListenTogetherGuest,
                 onClick = {
+                    if (useSharpIcons) punch.play()
                     if (isCasting) {
                         if (castIsPlaying) castHandler?.pause() else castHandler?.play()
                     } else {
@@ -1071,18 +1125,23 @@ private fun PillPlayPauseButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = painterResource(
-                if (effectiveIsPlaying) {
-                    if (useSharpIcons) R.drawable.ic_iride_pause else R.drawable.pause
-                } else {
-                    if (useSharpIcons) R.drawable.ic_iride_play else R.drawable.play
-                },
-            ),
-            contentDescription = stringResource(if (effectiveIsPlaying) R.string.pause else R.string.play),
-            tint = onSurfaceColor,
-            modifier = Modifier.size(28.dp),
-        )
+        if (useSharpIcons) {
+            IridePlayPauseVisual(
+                isPlaying = effectiveIsPlaying,
+                size = IrideMiniPlayerControlGlyphSize,
+                animate = !reducedMotion,
+                tint = Color.White,
+                miniPlayer = true,
+                modifier = Modifier.iridePunchScale(punch).semantics { contentDescription = label },
+            )
+        } else {
+            Icon(
+                painter = painterResource(if (effectiveIsPlaying) R.drawable.pause else R.drawable.play),
+                contentDescription = label,
+                tint = onSurfaceColor,
+                modifier = Modifier.size(28.dp),
+            )
+        }
     }
 }
 
@@ -1097,9 +1156,14 @@ private fun PillSkipNextButton(
     val isListenTogetherGuest = listenTogetherManager?.let { it.isInRoom && !it.isHost } ?: false
     val interactionSource = remember { MutableInteractionSource() }
     val enabled = canSkipNext && !isListenTogetherGuest
+    val reducedMotion = rememberReducedMotion()
+    var rolls by remember { mutableStateOf(0) }
+    val width = if (useSharpIcons) IrideMiniPlayerControlWidth else IrideBottomDockTouchTargetSize
+    val tint = (if (useSharpIcons) Color.White else onSurfaceColor)
+        .let { if (enabled) it else it.copy(alpha = 0.3f) }
     Box(
         modifier = Modifier
-            .size(IrideBottomDockTouchTargetSize)
+            .size(width, IrideBottomDockTouchTargetSize)
             .clip(CircleShape)
             .pillButtonPressScale(interactionSource)
             .clickable(
@@ -1107,17 +1171,31 @@ private fun PillSkipNextButton(
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,
-                onClick = { playerConnection.seekToNext() },
+                onClick = {
+                    if (useSharpIcons) rolls++
+                    playerConnection.seekToNext()
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            // Apple-style double-chevron (>>) for skip-next everywhere in the player.
-            painter = painterResource(if (useSharpIcons) R.drawable.ic_iride_fast_forward_filled else R.drawable.fast_forward),
-            contentDescription = null,
-            tint = if (canSkipNext && !isListenTogetherGuest) onSurfaceColor else onSurfaceColor.copy(alpha = 0.3f),
-            modifier = Modifier.size(28.dp),
-        )
+        if (useSharpIcons) {
+            IrideAnimatedSkipVisual(
+                forward = true,
+                rolls = rolls,
+                animate = !reducedMotion,
+                size = IrideMiniPlayerControlGlyphSize,
+                description = stringResource(R.string.mp3_next),
+                tint = tint,
+                miniPlayer = true,
+            )
+        } else {
+            Icon(
+                painter = painterResource(R.drawable.fast_forward),
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(28.dp),
+            )
+        }
     }
 }
 

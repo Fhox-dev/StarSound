@@ -50,8 +50,9 @@ internal fun IrideFolioBackGestureHandler(
     state: IrideFolioBackGestureState,
     enabled: Boolean,
     onBack: () -> Unit,
+    simplifyInLowPowerMode: Boolean = true,
 ) {
-    val lightweightMode by rememberLightweightFolioMode()
+    val lightweightMode = simplifyInLowPowerMode && rememberSimplifiedFolioEffect(FolioEffect.BackGesture).value
     val reducedMotion = rememberReducedMotion()
     val animatePull = !lightweightMode && !reducedMotion
     val scope = rememberCoroutineScope()

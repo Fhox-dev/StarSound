@@ -85,6 +85,7 @@ fun CommentsPanel(
     modifier: Modifier = Modifier,
     textScale: Float = 1f,
     commentsViewModel: CommentsViewModel = hiltViewModel(),
+    minimalPlayer: Boolean = false,
 ) {
     val status by commentsViewModel.status.collectAsStateWithLifecycle()
     val comments by commentsViewModel.comments.collectAsStateWithLifecycle()
@@ -202,7 +203,8 @@ fun CommentsPanel(
                             Box(Modifier.fillMaxSize()) {
                                 LazyColumn(
                                     state = lazyListState,
-                                    modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp * textScale)
+                                    modifier = Modifier.fillMaxSize()
+                                        .padding(horizontal = if (minimalPlayer) 0.dp else 8.dp * textScale)
                                         .irideFolioGestures(lazyListState),
                                     overscrollEffect = null,
                                     contentPadding = PaddingValues(vertical = 8.dp * textScale),
@@ -212,6 +214,7 @@ fun CommentsPanel(
                                         comment = comment,
                                         textColor = textButtonColor,
                                         textScale = textScale,
+                                        minimalPlayer = minimalPlayer,
                                         onReplies = comment.repliesToken?.let {
                                             { commentsViewModel.toggleReplies(comment) }
                                         },
@@ -221,7 +224,12 @@ fun CommentsPanel(
                                         Column(Modifier.padding(start = 28.dp * textScale)) {
                                             thread.comments.forEach { reply ->
                                                 androidx.compose.runtime.key(reply.id) {
-                                                    CommentRow(comment = reply, textColor = textButtonColor, textScale = textScale)
+                                                    CommentRow(
+                                                        comment = reply,
+                                                        textColor = textButtonColor,
+                                                        textScale = textScale,
+                                                        minimalPlayer = minimalPlayer,
+                                                    )
                                                 }
                                             }
                                             if (thread.loading) {
@@ -283,20 +291,28 @@ private fun CommentRow(
     comment: CommentItem,
     textColor: Color,
     textScale: Float,
+    minimalPlayer: Boolean,
     onReplies: (() -> Unit)? = null,
 ) {
     var expanded by remember(comment.id) { mutableStateOf(false) }
+    val avatarSize = (if (minimalPlayer) 38.dp else 32.dp) * textScale
+    val avatarShape = FolioShape((if (minimalPlayer) 12.dp else 7.dp) * textScale)
+    val textSize = if (minimalPlayer) 13 else 12
+    val detailSize = if (minimalPlayer) 11 else 10
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp * textScale, vertical = 12.dp * textScale),
+            .padding(
+                horizontal = (if (minimalPlayer) 6.dp else 12.dp) * textScale,
+                vertical = 12.dp * textScale,
+            ),
         horizontalArrangement = Arrangement.spacedBy(10.dp * textScale),
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp * textScale)
-                .clip(FolioShape(7.dp * textScale))
+                .size(avatarSize)
+                .clip(avatarShape)
                 .background(textColor.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center,
         ) {
@@ -305,16 +321,14 @@ private fun CommentRow(
                     model = comment.authorThumbnailUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(32.dp * textScale)
-                        .clip(FolioShape(7.dp * textScale)),
+                    modifier = Modifier.matchParentSize(),
                 )
             } else {
                 Icon(
                     painter = androidx.compose.ui.res.painterResource(R.drawable.person),
                     contentDescription = null,
                     tint = textColor.copy(alpha = 0.6f),
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(if (minimalPlayer) avatarSize / 2 else 16.dp),
                 )
             }
         }
@@ -324,8 +338,8 @@ private fun CommentRow(
                 Text(
                     text = comment.authorName,
                     color = textColor,
-                    fontSize = (12 * textScale).sp,
-                    lineHeight = (16 * textScale).sp,
+                    fontSize = (textSize * textScale).sp,
+                    lineHeight = ((textSize + 4) * textScale).sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -335,8 +349,8 @@ private fun CommentRow(
                     Text(
                         text = "  •  ${comment.publishedTimeText}",
                         color = textColor.copy(alpha = 0.5f),
-                        fontSize = (10 * textScale).sp,
-                        lineHeight = (14 * textScale).sp,
+                        fontSize = (detailSize * textScale).sp,
+                        lineHeight = ((detailSize + 4) * textScale).sp,
                         maxLines = 1,
                     )
                 }
@@ -345,8 +359,8 @@ private fun CommentRow(
             Text(
                 text = comment.text,
                 color = textColor.copy(alpha = 0.9f),
-                fontSize = (12 * textScale).sp,
-                lineHeight = (17 * textScale).sp,
+                fontSize = (textSize * textScale).sp,
+                lineHeight = ((textSize + 5) * textScale).sp,
                 maxLines = if (expanded) Int.MAX_VALUE else 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -373,8 +387,8 @@ private fun CommentRow(
                             Text(
                                 text = likeCountText,
                                 color = textColor.copy(alpha = 0.5f),
-                                fontSize = (10 * textScale).sp,
-                                lineHeight = (14 * textScale).sp,
+                                fontSize = (detailSize * textScale).sp,
+                                lineHeight = ((detailSize + 4) * textScale).sp,
                             )
                         }
                     }
@@ -383,8 +397,8 @@ private fun CommentRow(
                             text = if (comment.replyCount > 0) stringResource(id = R.string.comments_reply_count, comment.replyCount)
                                 else stringResource(R.string.mp3_comments_view_replies),
                             color = textColor.copy(alpha = 0.5f),
-                            fontSize = (10 * textScale).sp,
-                            lineHeight = (14 * textScale).sp,
+                            fontSize = (detailSize * textScale).sp,
+                            lineHeight = ((detailSize + 4) * textScale).sp,
                             modifier = if (onReplies == null) Modifier else Modifier.clickable(onClick = onReplies),
                         )
                     }

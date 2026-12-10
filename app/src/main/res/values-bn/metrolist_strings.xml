@@ -5,8 +5,8 @@
     <string name="credits_simpmusic_adaptations">SimpMusic-এর অবদানকারীরা · শিল্পীর চলমান আর্টওয়ার্ক, মন্তব্য ও একসঙ্গে শোনার ঘরের রূপায়ণ</string>
     <string name="credits_archivetune_adaptations">© Rukamori ও ArchiveTune-এর অবদানকারীরা · AI সংযোগ ও অডিওর মান বাছাই</string>
     <string name="mp3_listen_together_buffering">%1$s-এর জন্য অপেক্ষা করা হচ্ছে…</string>
-    <string name="audio_quality_highest">সর্বোচ্চ · YT Music Premium</string>
-    <string name="audio_quality_highest_description">আপনার সাইন-ইন করা অ্যাকাউন্টে যে সর্বোচ্চ মান পাওয়া যায়, সেটি ব্যবহার করে। Premium অডিওর জন্য সক্রিয় YouTube Music সাবস্ক্রিপশন লাগবে; তা না থাকলে সেরা উপলভ্য স্ট্রিম চালানো হবে।</string>
+    <string name="audio_quality_highest">সর্বোচ্চ</string>
+    <string name="audio_quality_highest_description">শুধু YouTube Music Premium-এর জন্য।</string>
     <string name="video_quality">ভিডিওর মান</string>
     <string name="video_quality_description">সর্বোচ্চ %1$dp · ভিডিও, নেটওয়ার্ক ও ডিভাইসের ওপর নির্ভরশীল</string>
     <string name="artist_show_animated_artwork">চলমান আর্টওয়ার্ক দেখান</string>
@@ -540,7 +540,7 @@
     <string name="onboarding_performance_full">StarSound-এর সম্পূর্ণ অভিজ্ঞতা</string>
     <string name="onboarding_performance_optional">এই ফোনে ধীর লাগতে পারে</string>
     <string name="experience_account_body">আপনার প্লেলিস্ট, পছন্দের গান ও শোনার ইতিহাস সঙ্গে আনতে YouTube যুক্ত করুন।</string>
-    <string name="experience_gesture_easter_egg">এখন নয়, বন্ধু।</string>
+    <string name="experience_gesture_easter_egg">বেশ তো!</string>
     <string name="experience_diagram_account">YouTube ও StarSound-র মধ্যে গান চলাচল করে।</string>
     <string name="experience_setup_title">জেসচারে
 চলুন।</string>

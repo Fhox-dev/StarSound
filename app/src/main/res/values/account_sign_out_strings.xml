@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_remove_access_confirmation">Remove access to %1$s?</string>
+</resources>

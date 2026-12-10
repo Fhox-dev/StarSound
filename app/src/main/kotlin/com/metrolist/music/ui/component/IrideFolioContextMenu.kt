@@ -149,7 +149,7 @@ internal fun IrideFolioContextMenu(
         val popup = popupOverride ?: LocalSongMenuPopupState.current
         if (popup != null) {
             val motion = popup.popupMotion
-            val lightweightMode by rememberLightweightFolioMode()
+            val lightweightMode by rememberSimplifiedFolioEffect(FolioEffect.Menus)
             val reducedMotion = com.metrolist.music.ui.utils.rememberReducedMotion()
             LaunchedEffect(popupOverride, motion, popup.isVisible, reducedMotion, lightweightMode) {
                 if (popupOverride != null && motion != null) {

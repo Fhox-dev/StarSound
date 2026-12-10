@@ -5,8 +5,8 @@
     <string name="credits_simpmusic_adaptations">Những người đóng góp cho SimpMusic · điều chỉnh ảnh động nghệ sĩ, bình luận và phòng nghe chung</string>
     <string name="credits_archivetune_adaptations">© Rukamori và những người đóng góp cho ArchiveTune · tích hợp AI và lựa chọn chất lượng âm thanh</string>
     <string name="mp3_listen_together_buffering">Đang chờ %1$s…</string>
-    <string name="audio_quality_highest">Cao nhất · YT Music Premium</string>
-    <string name="audio_quality_highest_description">Dùng chất lượng cao nhất mà tài khoản đã đăng nhập hỗ trợ. Âm thanh Premium cần gói YouTube Music còn hiệu lực; nếu không, ứng dụng dùng luồng phát tốt nhất hiện có.</string>
+    <string name="audio_quality_highest">Cao nhất</string>
+    <string name="audio_quality_highest_description">Chỉ dành cho YouTube Music Premium</string>
     <string name="video_quality">Chất lượng video</string>
     <string name="video_quality_description">Tối đa %1$dp · tùy thuộc vào video, mạng và thiết bị</string>
     <string name="artist_show_animated_artwork">Hiển thị ảnh động</string>
@@ -526,7 +526,7 @@
     <string name="onboarding_performance_full">Trải nghiệm StarSound đầy đủ</string>
     <string name="onboarding_performance_optional">Có thể chạy chậm hơn trên điện thoại này</string>
     <string name="experience_account_body">Kết nối YouTube để dùng danh sách phát, bài hát yêu thích và lịch sử nghe của bạn trong StarSound.</string>
-    <string name="experience_gesture_easter_egg">Thôi, để sau nhé.</string>
+    <string name="experience_gesture_easter_egg">Hay đấy!</string>
     <string name="experience_diagram_account">Nhạc được đồng bộ giữa YouTube và StarSound.</string>
     <string name="experience_setup_title">Chuyển sang\nđiều hướng bằng cử chỉ.</string>
     <string name="experience_search_settings">Cài đặt / Tìm “điều hướng” / Cử chỉ</string>

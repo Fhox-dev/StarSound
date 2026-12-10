@@ -4,7 +4,7 @@ description: Autonomous release — commit, bump version, push tag, let GitHub A
 
 Autonomo. Utente è via, NON fare domande, MAI. Niente "vuoi che...", "preferisci...", "devo...". Scegli default sensato e procedi fino in fondo, anche per scelte non ovvie (changelog wording, raggruppamento commit, ecc). Solo per azioni distruttive irreversibili (force-push, reset --hard) fermati — tutto il resto di questo comando è già approvato dall'utente invocandolo.
 
-Obiettivo: nuovo tag pushato che fa buildare, firmare e pubblicare la release **a GitHub Actions** (`.github/workflows/release.yml`, trigger su push di tag `v*`). NON buildare/firmare in locale — è lento, blocca la sessione, e il vero flusso già pronto nel repo è CI. Repo: `Fhox006/Iride`.
+Obiettivo: nuovo tag pushato che fa buildare, firmare e pubblicare la release **a GitHub Actions** (`.github/workflows/release.yml`, trigger su push di tag `v*`). NON buildare/firmare in locale — è lento, blocca la sessione, e il vero flusso già pronto nel repo è CI. Repo: `Fhox-dev/StarSound`.
 
 ## Step
 
@@ -26,7 +26,7 @@ Obiettivo: nuovo tag pushato che fa buildare, firmare e pubblicare la release **
 
 6. **Monitora il run** invece di aspettare bloccato:
    - Token: `printf "protocol=https\nhost=github.com\n\n" | git credential fill` → campo password.
-   - Trova il run: `GET /repos/Fhox006/Iride/actions/workflows/release.yml/runs?per_page=1` (o filtra per `head_branch=v<versionName>`).
+   - Trova il run: `GET /repos/Fhox-dev/StarSound/actions/workflows/release.yml/runs?per_page=1` (o filtra per `head_branch=v<versionName>`).
    - Lancialo come **comando bash in background** (poll ogni ~20s su `GET /actions/runs/<id>`, break quando `status=completed`) così non blocchi la sessione — non fare sleep nel foreground.
    - Se `conclusion=failure`: leggi i job/annotations del run (`/actions/runs/<id>/jobs`), diagnosi root cause (es. step "Build FOSS release APK" — vedi fallimento noto alpha22), fixa se possibile e ripush un tag patch (`v<versionName>` non è riusabile: bump ulteriore versionCode/versionName, nuovo tag), altrimenti riporta il problema chiaro all'utente. Non lasciare mai un tag rotto silenzioso.
 

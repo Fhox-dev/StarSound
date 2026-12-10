@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -67,6 +69,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import com.metrolist.music.ui.screens.Screens
@@ -82,15 +86,6 @@ import kotlinx.coroutines.launch
 
 val FloatingBottomNavigationHeight = IrideBottomDockTouchTargetSize + IrideMiniPlayerContentInset * 2
 private val BottomDockSelectionInset = 2.dp
-private val BottomNavigationCornerRadius = IrideFolio.ControlsCornerRadius
-private val BottomNavigationPanelShape = FolioShape(
-    bottomEnd = BottomNavigationCornerRadius,
-    bottomStart = BottomNavigationCornerRadius,
-)
-private val BottomNavigationSelectionContour = FolioShape(
-    bottomEnd = IrideBottomDockCornerRadius,
-    bottomStart = IrideBottomDockCornerRadius,
-)
 
 @Composable
 fun FloatingBottomNavigation(
@@ -101,6 +96,8 @@ fun FloatingBottomNavigation(
     modifier: Modifier = Modifier,
     contentColor: Color = Color.White,
     expansionProgress: Float = 0f,
+    dockBottomSpacing: Dp = 0.dp,
+    dockSurfaceHeight: Dp = FloatingBottomNavigationHeight,
 ) {
     if (navigationItems.isEmpty()) return
     val activeScreen = navigationItems.firstOrNull {
@@ -165,11 +162,24 @@ fun FloatingBottomNavigation(
     )
     // Keep selection while hidden without leaving pointer targets above the expanded player.
     if (!visible) return
-    val panelShape = BottomNavigationPanelShape
+    val horizontalInset = irideBottomDockHorizontalInset() * (1f - expansion)
+    val dockShape = rememberIrideMinimalDockShape(horizontalInset, dockBottomSpacing, expansionProgress)
+    val panelShape = remember(dockShape, dockSurfaceHeight) {
+        object : Shape {
+            override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+                val panelHeight = maxOf(size.height, with(density) { dockSurfaceHeight.roundToPx().toFloat() })
+                val outline = dockShape.createOutline(Size(size.width, panelHeight), layoutDirection, density)
+                return Outline.Generic(Path().apply {
+                    addOutline(outline)
+                    translate(Offset(0f, size.height - panelHeight))
+                })
+            }
+        }
+    }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = irideBottomDockHorizontalInset() * (1f - expansion))
+            .padding(horizontal = horizontalInset)
             .height(FloatingBottomNavigationHeight)
             .clip(panelShape)
             .padding(IrideMiniPlayerContentInset)
@@ -250,19 +260,13 @@ fun FloatingBottomNavigation(
         val contentInsetPx = with(density) { IrideMiniPlayerContentInset.roundToPx().toFloat() }
         val selectionRadius = IrideFolio.ControlsCornerRadius - IrideMiniPlayerContentInset - BottomDockSelectionInset
         val contentHeightPx = with(density) { maxHeight.roundToPx().toFloat() }
-        val selectionClip = remember(contentWidthPx, contentHeightPx, contentInsetPx, indicatorInsetPx, layoutDirection, density) {
-            val outline = BottomNavigationSelectionContour.createOutline(
+        val selectionClip = remember(panelShape, contentWidthPx, contentHeightPx, contentInsetPx, indicatorInsetPx, layoutDirection, density) {
+            val outline = panelShape.createOutline(
                 Size(contentWidthPx + contentInsetPx * 2, contentHeightPx + contentInsetPx * 2),
                 layoutDirection,
                 density,
             )
-            val outlinePath = Path().apply {
-                when (outline) {
-                    is Outline.Generic -> addPath(outline.path)
-                    is Outline.Rounded -> addRoundRect(outline.roundRect)
-                    is Outline.Rectangle -> addRect(outline.rect)
-                }
-            }
+            val outlinePath = Path().apply { addOutline(outline) }
             // Offset the backdrop's continuous bottom corners by the same gap as its straight edges.
             outlinePath.parallelInset(contentInsetPx + indicatorInsetPx).apply {
                 translate(Offset(-contentInsetPx, -contentInsetPx))
@@ -437,8 +441,9 @@ internal fun Modifier.frostedNavigationSurface(
     opaqueBackground: Boolean = true,
     lowPerformanceSurface: Color? = null,
     lowPerformanceSurfaceAlpha: Float = 1f,
+    effect: FolioEffect = FolioEffect.ActionButtons,
 ): Modifier = composed {
-    val lightweightMode by rememberLightweightFolioMode()
+    val lightweightMode by rememberSimplifiedFolioEffect(effect)
     var position by remember { mutableStateOf(Offset.Zero) }
     val revealPaint = remember { Paint() }
     val density = LocalDensity.current.density

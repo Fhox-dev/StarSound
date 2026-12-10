@@ -353,8 +353,8 @@
     <string name="disable_screenshot_desc">Disattiva gli screenshot e nasconde l’anteprima dell’app nelle app recenti.</string>
     <string name="enable_lrclib">Attiva il servizio di testi LrcLib</string>
     <string name="enable_kugou">Attiva il servizio di testi KuGou</string>
-    <string name="hide_explicit">Nascondi contenuti espliciti</string>
-    <string name="hide_explicit_desc">Rimuovi i brani espliciti dai risultati di ricerca ed esplorazione</string>
+    <string name="hide_explicit">Blocca i brani espliciti</string>
+    <string name="hide_explicit_desc">Attenua i brani espliciti e ne blocca la riproduzione</string>
     <string name="show_explicit_badge">Mostra l’indicatore dei contenuti espliciti</string>
     <string name="show_explicit_badge_desc">Mostra l’icona «E» per i brani con contenuti espliciti</string>
     <string name="backup_restore">Backup e ripristino</string>

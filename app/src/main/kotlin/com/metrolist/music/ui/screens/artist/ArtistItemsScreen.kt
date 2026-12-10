@@ -1,6 +1,8 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.artist
 
+import com.metrolist.music.ui.component.isExplicitSong
+import com.metrolist.music.ui.component.isExplicitTrackBlocked
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -194,6 +196,7 @@ fun ArtistItemsScreen(
                             isPlaying = isPlaying,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                                 .irideFolioCombinedClickable(
+                                    explicitTrack = item.isExplicitSong(),
                                     onClick = {
                                         playerConnection.videoPlayback.playVideo(item.toMediaMetadata())
                                     },
@@ -275,7 +278,7 @@ fun ArtistItemsScreen(
                             }
                         },
                         modifier =
-                            Modifier.clickable {
+                            Modifier.clickable(enabled = !isExplicitTrackBlocked(item.isExplicitSong())) {
                                 when (item) {
                                     is SongItem -> {
                                         if (item.id == mediaMetadata?.id) {
@@ -367,6 +370,7 @@ fun ArtistItemsScreen(
                         coroutineScope = coroutineScope,
                         modifier =
                             Modifier.irideFolioCombinedClickable(
+                                    explicitTrack = item.isExplicitSong(),
                                     onClick = {
                                         when (item) {
                                             is SongItem -> {

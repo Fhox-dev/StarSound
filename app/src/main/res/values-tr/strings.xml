@@ -375,8 +375,8 @@
     <string name="disable_screenshot_desc">Bu seçenek açıkken ekran görüntüsü alınamaz ve uygulama Son Kullanılanlar ekranında görünmez.</string>
     <string name="enable_lrclib">LrcLib şarkı sözü sağlayıcısını etkinleştir</string>
     <string name="enable_kugou">KuGou şarkı sözü sağlayıcısını etkinleştir</string>
-    <string name="hide_explicit">Müstehcen içerikleri gizle</string>
-    <string name="hide_explicit_desc">Arama ve göz atma sonuçlarındaki müstehcen şarkıları gizle</string>
+    <string name="hide_explicit">Müstehcen şarkıları engelle</string>
+    <string name="hide_explicit_desc">Müstehcen şarkıları soluk gösterir ve çalınmalarını engeller</string>
     <string name="show_explicit_badge">Müstehcen içerik rozetini göster</string>
     <string name="show_explicit_badge_desc">Müstehcen şarkılarda “E” simgesini göster</string>
     <string name="backup_restore">Yedekleme ve geri yükleme</string>

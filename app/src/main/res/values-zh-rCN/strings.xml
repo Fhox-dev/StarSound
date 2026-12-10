@@ -234,7 +234,7 @@
     <string name="big">大</string>
     <string name="not_logged_in">未登录</string>
     <string name="queue">待播列表</string>
-    <string name="hide_explicit">隐藏露骨内容</string>
+    <string name="hide_explicit">阻止播放露骨歌曲</string>
     <string name="enable_lrclib">使用 LrcLib 提供歌词</string>
     <string name="options">选项</string>
     <string name="preview">预览</string>
@@ -369,7 +369,7 @@
     <string name="delete_downloads">删除下载的歌曲</string>
     <string name="clear_temporary_songs">清除临时歌曲</string>
     <string name="space_used">已使用 %s</string>
-    <string name="hide_explicit_desc">在搜索和浏览结果中隐藏标记为露骨内容的歌曲</string>
+    <string name="hide_explicit_desc">以半透明显示标记为露骨内容的歌曲，并阻止播放</string>
     <string name="show_explicit_badge">显示露骨内容标记</string>
     <string name="show_explicit_badge_desc">为露骨内容歌曲显示“E”标记</string>
     <string name="advanced_mode">高级模式</string>

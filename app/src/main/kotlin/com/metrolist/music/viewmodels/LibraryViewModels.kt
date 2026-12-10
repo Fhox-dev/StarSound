@@ -129,12 +129,12 @@ constructor(
                 Triple(
                     it[SongSortTypeKey].toEnum(SongSortType.CREATE_DATE),
                     it[SongSortDescendingKey] ?: true,
-                    (it[HideExplicitKey] ?: false) to (it[HideVideoSongsKey] ?: false),
+                    it[HideVideoSongsKey] ?: false,
                 )
             }.distinctUntilChanged()
-            .flatMapLatest { (sortType, descending, filters) ->
+            .flatMapLatest { (sortType, descending, hideVideoSongs) ->
                 database.songs(sortType, descending)
-                    .map { it.filterExplicit(filters.first).filterVideoSongs(filters.second) }
+                    .map { it.filterVideoSongs(hideVideoSongs) }
                     .onStart { _allSongsLoaded.value = false }
                     .onEach { _allSongsLoaded.value = true }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -142,14 +142,13 @@ constructor(
     val downloadedSongs =
         context.dataStore.data
             .map {
-                Triple(
+                Pair(
                     it[SongSortTypeKey].toEnum(SongSortType.CREATE_DATE),
                     it[SongSortDescendingKey] ?: true,
-                    it[HideExplicitKey] ?: false,
                 )
             }.distinctUntilChanged()
-            .flatMapLatest { (sortType, descending, hideExplicit) ->
-                database.downloadedSongs(sortType, descending).map { it.filterExplicit(hideExplicit) }
+            .flatMapLatest { (sortType, descending) ->
+                database.downloadedSongs(sortType, descending)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val localSongs = database.localSongs()
@@ -811,16 +810,15 @@ constructor(
     val songs =
         context.dataStore.data
             .map {
-                Triple(
+                Pair(
                     it[ArtistSongSortTypeKey].toEnum(ArtistSongSortType.CREATE_DATE) to (it[ArtistSongSortDescendingKey]
                         ?: true),
-                    it[HideExplicitKey] ?: false,
                     it[HideVideoSongsKey] ?: false
                 )
             }.distinctUntilChanged()
-            .flatMapLatest { (sortDesc, hideExplicit, hideVideoSongs) ->
+            .flatMapLatest { (sortDesc, hideVideoSongs) ->
                 val (sortType, descending) = sortDesc
-                database.artistSongs(artistId, sortType, descending).map { it.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs) }
+                database.artistSongs(artistId, sortType, descending).map { it.filterVideoSongs(hideVideoSongs) }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 }
 
@@ -889,16 +887,15 @@ constructor(
             database.albumsLiked(AlbumSortType.CREATE_DATE, true).map { it.filterExplicitAlbums(hideExplicit) }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     var songs = context.dataStore.data
-        .map { Triple(it[HideExplicitKey] ?: false, it[HideVideoSongsKey] ?: false, it[HideYoutubeShortsKey] ?: false) }
+        .map { Pair(it[HideVideoSongsKey] ?: false, it[HideYoutubeShortsKey] ?: false) }
         .distinctUntilChanged()
-        .flatMapLatest { (hideExplicit, hideVideoSongs, _) ->
+        .flatMapLatest { (hideVideoSongs, _) ->
             combine(
                 database.songs(SongSortType.CREATE_DATE, true),
                 syncUtils.accountFavorites.combinedSongs
             ) { librarySongs, likedSongs ->
                 (librarySongs + likedSongs)
                     .distinctBy { it.id }
-                    .filterExplicit(hideExplicit)
                     .filterVideoSongs(hideVideoSongs)
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

@@ -22,7 +22,7 @@ import javax.inject.Singleton
 
 @Singleton
 class MusicBrainzRepository @Inject constructor() {
-    private val userAgent = "StarSound/1.0 (https://github.com/Fhox006/Iride)"
+    private val userAgent = "StarSound/1.0 (https://github.com/Fhox-dev/StarSound)"
 
     suspend fun getAlbumReleaseDate(
         albumTitle: String,

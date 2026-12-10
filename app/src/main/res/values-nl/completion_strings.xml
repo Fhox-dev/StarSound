@@ -506,8 +506,8 @@
     <string name="credits_simpmusic_adaptations">SimpMusic-bijdragers · aanpassingen voor bewegende artiestenbeelden, reacties en luisterruimtes</string>
     <string name="credits_archivetune_adaptations">© Rukamori en ArchiveTune-bijdragers · AI-integratie en selectie van audiokwaliteit</string>
     <string name="mp3_listen_together_buffering">Wachten op %1$s…</string>
-    <string name="audio_quality_highest">Hoogste kwaliteit · YouTube Music Premium</string>
-    <string name="audio_quality_highest_description">Gebruikt de hoogste audiokwaliteit die beschikbaar is voor je account. Voor Premium-audio heb je een actief YouTube Music-abonnement nodig; anders wordt de beste beschikbare stream gebruikt.</string>
+    <string name="audio_quality_highest">Hoogste kwaliteit</string>
+    <string name="audio_quality_highest_description">Alleen met YouTube Music Premium</string>
     <string name="video_quality">Videokwaliteit</string>
     <string name="video_quality_description">Maximaal %1$dp · afhankelijk van de video, het netwerk en het apparaat</string>
     <string name="artist_show_animated_artwork">Bewegend artiestenbeeld tonen</string>
@@ -982,7 +982,7 @@ BOVEN ALLES.</string>
     <string name="onboarding_performance_full">Volledige StarSound-ervaring</string>
     <string name="onboarding_performance_optional">Het kan langzamer aanvoelen op deze telefoon</string>
     <string name="experience_account_body">Verbind YouTube om je afspeellijsten, favoriete nummers en luistergeschiedenis mee te nemen.</string>
-    <string name="experience_gesture_easter_egg">Niet nu, vriend.</string>
+    <string name="experience_gesture_easter_egg">Goed gedaan!</string>
     <string name="experience_diagram_account">Muziek stroomt tussen YouTube en StarSound.</string>
     <string name="experience_setup_title">Schakel over op\ngebaren.</string>
     <string name="experience_search_settings">Instellingen / Zoeknavigatie / Gebaren</string>

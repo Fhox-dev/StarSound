@@ -692,6 +692,7 @@ class MusicService :
     // (async network calls) are discarded instead of resurrecting a cleared radio.
     private val automixRequestId = AtomicInteger(0)
     private var radioRequestInFlightId: Int? = null
+    private var radioRequestJob: Job? = null
 
     // Timeline position the radio "up next" was last ensured for; prevents repeated
     // promotions from a single playback position.
@@ -723,22 +724,23 @@ class MusicService :
     // active; they must leave the queue again when the radio is turned off.
     private val appendedRadioMediaIds = LinkedHashSet<String>()
 
-    // Single-radio controller: the seed the running radio was started from, plus the
-    // timestamp of the last toggle. Rapid double taps on the wheel used to
-    // start-then-immediately-stop (or start twice), leaving the radio seemingly
-    // dead or with a doubled upcoming queue.
+    // Seed for the active radio request and its continuation.
     private var radioSeedId: String? = null
-    private var lastRadioToggleAt: Long = 0L
-    private val RADIO_TOGGLE_DEBOUNCE_MS = 600L
 
     // Snapshot of the upcoming timeline taken when the stable radio is armed from
     // the player, so toggling the radio back off restores exactly what was there
     // before (same songs, same order, same continuation). Null means there is
     // nothing to restore (radio started fresh from a menu, or a new queue has
     // been played since).
-    private var preRadioUpcoming: List<MediaItem>? = null
-    private var preRadioQueue: Queue = EmptyQueue
-    private var preRadioTitle: String? = null
+    private data class RadioQueueSnapshot(
+        val upcoming: List<MediaItem>,
+        val queue: Queue,
+        val title: String?,
+        val automaticSeed: MediaMetadata?,
+        val appendedIds: Set<String>,
+    )
+
+    private var preRadioQueue: RadioQueueSnapshot? = null
 
     private var originalQueueSize: Int = 0
 
@@ -1728,6 +1730,8 @@ class MusicService :
         queue: Queue,
         playWhenReady: Boolean = true,
     ) {
+        if (queue.preloadItem?.explicit == true && dataStore.get(HideExplicitKey, false)) return
+
         if (!playerInitialized.value) {
             Timber.tag(TAG).w("playQueue called before player initialization, queuing request")
             scope.launch {
@@ -1744,9 +1748,7 @@ class MusicService :
         queueTitle = null
         clearRadioState()
         // A brand-new queue replaces everything: any pre-radio snapshot is stale.
-        preRadioUpcoming = null
-        preRadioQueue = EmptyQueue
-        preRadioTitle = null
+        preRadioQueue = null
         val persistShuffleAcrossQueues = dataStore.get(PersistentShuffleAcrossQueuesKey, false)
         val previousShuffleEnabled = player.shuffleModeEnabled
         if (!persistShuffleAcrossQueues) {
@@ -1820,24 +1822,33 @@ class MusicService :
         }
     }
 
-    fun startRadioSeamlessly(seed: MediaMetadata? = null, automaticRecommendations: Boolean = false) {
+    fun startRadioSeamlessly(
+        seed: MediaMetadata? = null,
+        automaticRecommendations: Boolean = false,
+        replacePendingRequest: Boolean = false,
+    ) {
         if (!playerInitialized.value) {
             Timber.tag(TAG).w("startRadioSeamlessly called before player initialization")
             return
         }
-
-        if (radioRequestInFlightId == automixRequestId.get()) return
+        if (automaticRecommendations && isAutoMixQueueActive.value && !isAutomaticRecommendations.value) return
 
         // Unified stable radio: same RDAMVM backend as the 3-dots menu.
         // Keeps the current song, replaces everything after it.
         // Snapshot once: if the radio is already on, the current upcoming list
         // is already radio content, so keep the original snapshot for restore.
         val currentMediaMetadata = seed ?: player.currentMetadata ?: return
+        if (radioRequestInFlightId == automixRequestId.get() &&
+            isAutomaticRecommendations.value == automaticRecommendations &&
+            (!replacePendingRequest || radioSeedMetadata.value?.id == currentMediaMetadata.id)
+        ) return
+        val replacingAutomaticRadio = isAutoMixQueueActive.value &&
+            isAutomaticRecommendations.value && !automaticRecommendations
         val playingMediaId = player.currentMediaItem?.mediaId
 
         val currentIndex = player.currentMediaItemIndex
         val currentMediaId = currentMediaMetadata.id
-        if (!isAutoMixQueueActive.value) {
+        if (!isAutoMixQueueActive.value || replacingAutomaticRadio) {
             val upcoming = mutableListOf<MediaItem>()
             val count = player.mediaItemCount
             var i = currentIndex + 1
@@ -1845,12 +1856,16 @@ class MusicService :
                 upcoming.add(player.getMediaItemAt(i))
                 i++
             }
-            preRadioUpcoming = upcoming
-            preRadioQueue = currentQueue
-            preRadioTitle = queueTitle
+            preRadioQueue = RadioQueueSnapshot(
+                upcoming = upcoming,
+                queue = currentQueue,
+                title = queueTitle,
+                automaticSeed = radioSeedMetadata.value.takeIf { replacingAutomaticRadio },
+                appendedIds = if (replacingAutomaticRadio) appendedRadioMediaIds.toSet() else emptySet(),
+            )
         }
 
-        clearRadioState()
+        clearRadioState(keepUpcomingRadioItems = replacingAutomaticRadio)
 
         synchronized(automixLock) { radioSeedId = currentMediaId }
         radioSeedMetadata.value = currentMediaMetadata
@@ -1859,7 +1874,7 @@ class MusicService :
         val requestId = automixRequestId.get()
         radioRequestInFlightId = requestId
 
-        scope.launch(SilentHandler) {
+        radioRequestJob = scope.launch(SilentHandler) {
             try {
                 val radioSeed = try {
                     resolveRadioSeed(currentMediaMetadata)
@@ -1869,6 +1884,7 @@ class MusicService :
                     null
                 }
                 val radioQueue = radioSeed?.let(YouTubeQueue::radio)
+                val excludedIds = setOfNotNull(currentMediaId, playingMediaId, radioSeed?.id)
                 var serverTitle: String? = null
                 var radioItems = emptyList<MediaItem>()
 
@@ -1880,10 +1896,7 @@ class MusicService :
                                 .filterVideoSongs(dataStore.get(HideVideoSongsKey, false))
                         }
                         serverTitle = initialStatus.title
-                        radioItems = initialStatus.items.filter { item ->
-                            item.mediaId != currentMediaId && item.mediaId != playingMediaId &&
-                                item.mediaId != radioSeed.id
-                        }
+                        radioItems = initialStatus.items.filterNot { it.mediaId in excludedIds }
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e
                         Timber.tag(TAG).w(e, "Radio request failed; trying related songs")
@@ -1895,7 +1908,7 @@ class MusicService :
                                 val relatedEndpoint = YouTube.next(WatchEndpoint(videoId = radioSeed.id))
                                     .getOrNull()?.relatedEndpoint ?: return@withContext emptyList()
                                 YouTube.related(relatedEndpoint).getOrNull()?.songs.orEmpty()
-                                    .filterNot { it.id == radioSeed.id || it.id == currentMediaId }
+                                    .filterNot { it.id in excludedIds }
                                     .map { it.toMediaItem() }
                                     .filterExplicit(dataStore.get(HideExplicitKey, false))
                                     .filterVideoSongs(dataStore.get(HideVideoSongsKey, false))
@@ -1912,10 +1925,10 @@ class MusicService :
                 if (requestId != automixRequestId.get() || !playerInitialized.value) return@launch
 
                 if (radioItems.isEmpty()) {
-                    radioItems = searchRadioAlternatives(currentMediaMetadata, setOfNotNull(currentMediaId, radioSeed?.id))
+                    radioItems = searchRadioAlternatives(currentMediaMetadata, excludedIds)
                 }
                 if (radioItems.isEmpty()) {
-                    radioItems = localRadioAlternatives(currentMediaId)
+                    radioItems = localRadioAlternatives(excludedIds)
                 }
 
                 if (requestId != automixRequestId.get() || !playerInitialized.value) return@launch
@@ -1969,7 +1982,7 @@ class MusicService :
                     player.play()
                 }
 
-                val fallbackQueue = ListQueue(title = title, items = radioItems, sourceRoute = preRadioQueue.sourceRoute)
+                val fallbackQueue = ListQueue(title = title, items = radioItems, sourceRoute = preRadioQueue?.queue?.sourceRoute)
                 currentQueue = radioQueue ?: fallbackQueue
                 mutableQueueSourceRoute.value = currentQueue.sourceRoute
                 isAutoMixQueueActive.value = true
@@ -1995,7 +2008,10 @@ class MusicService :
                     player.play()
                 }
             } finally {
-                if (radioRequestInFlightId == requestId) radioRequestInFlightId = null
+                if (radioRequestInFlightId == requestId) {
+                    radioRequestInFlightId = null
+                    radioRequestJob = null
+                }
             }
         }
     }
@@ -2037,10 +2053,10 @@ class MusicService :
             emptyList()
         }
 
-    private suspend fun localRadioAlternatives(currentMediaId: String): List<MediaItem> =
+    private suspend fun localRadioAlternatives(excludedIds: Set<String>): List<MediaItem> =
         withContext(Dispatchers.IO) {
             database.allSongs().first()
-                .filter { (it.song.isLocal || it.isDownloaded) && !it.song.isEpisode && it.id != currentMediaId }
+                .filter { (it.song.isLocal || it.isDownloaded) && !it.song.isEpisode && it.id !in excludedIds }
                 .shuffled()
                 .take(20)
                 .map { it.toMediaItem() }
@@ -2069,9 +2085,13 @@ class MusicService :
         // already lives in the real timeline. Kept as no-op for compatibility.
     }
 
-    fun clearRadioState() {
+    fun clearRadioState() = clearRadioState(keepUpcomingRadioItems = false)
+
+    private fun clearRadioState(keepUpcomingRadioItems: Boolean) {
         automixRequestId.incrementAndGet()
         radioRequestInFlightId = null
+        radioRequestJob?.cancel()
+        radioRequestJob = null
         synchronized(automixLock) { radioSeedId = null }
         radioSeedMetadata.value = null
         isAutoMixQueueActive.value = false
@@ -2080,7 +2100,7 @@ class MusicService :
         automixEnsuredAtIndex = C.INDEX_UNSET
         automixWatchJob?.cancel()
         automixWatchJob = null
-        removeAppendedRadioItems()
+        if (!keepUpcomingRadioItems) removeAppendedRadioItems()
     }
 
     /**
@@ -2138,27 +2158,19 @@ class MusicService :
     }
 
     /**
-     * Single debounced entry point for the player radio toggle (MP3 wheel, queue
-     * pill, …). Unified on the stable RDAMVM backend: ON = seamless radio from
-     * the current song (same list as the 3-dots menu), OFF = stop infinite
-     * continuation but keep what is already queued.
+     * Entry point for the player radio toggle. ON = seamless radio from
+     * the current song (same list as the 3-dots menu), OFF = restore the queue
+     * that was active before switching on the manual radio.
      *
      * @return true when the radio is ON after this call.
      */
     fun toggleRadio(mediaMetadata: MediaMetadata): Boolean {
         if (!playerInitialized.value) return false
-        synchronized(automixLock) {
-            val now = System.currentTimeMillis()
-            if (now - lastRadioToggleAt < RADIO_TOGGLE_DEBOUNCE_MS) {
-                return isAutoMixQueueActive.value
-            }
-            lastRadioToggleAt = now
-        }
-        return if (isAutoMixQueueActive.value && !isAutomaticRecommendations.value && radioSeedId == mediaMetadata.id) {
+        return if (isAutoMixQueueActive.value && !isAutomaticRecommendations.value) {
             stopRadioAndRestore()
             false
         } else {
-            startRadioSeamlessly()
+            startRadioSeamlessly(mediaMetadata, replacePendingRequest = true)
             true
         }
     }
@@ -2171,27 +2183,41 @@ class MusicService :
      * only stops the infinite continuation and keeps the queued songs.
      */
     fun stopRadioAndRestore() {
-        val snapshot = preRadioUpcoming
-        val resumeQueue = preRadioQueue
-        val resumeTitle = preRadioTitle
+        val snapshot = preRadioQueue
+        preRadioQueue = null
         val currentIndex =
             if (playerInitialized.value) player.currentMediaItemIndex else C.INDEX_UNSET
-        clearRadioState()
+        val queueIntact = snapshot != null && snapshot.queue === currentQueue &&
+            snapshot.appendedIds == appendedRadioMediaIds
+        clearRadioState(keepUpcomingRadioItems = queueIntact)
         currentQueue = EmptyQueue
         if (snapshot != null && currentIndex != C.INDEX_UNSET) {
-            val itemCount = player.mediaItemCount
-            if (itemCount > currentIndex + 1) {
-                player.removeMediaItems(currentIndex + 1, itemCount)
+            if (!queueIntact) {
+                val itemCount = player.mediaItemCount
+                if (itemCount > currentIndex + 1) {
+                    player.removeMediaItems(currentIndex + 1, itemCount)
+                }
+                val consumed = snapshot.upcoming.indexOfFirst { it === player.currentMediaItem }
+                val upcoming = snapshot.upcoming.drop(consumed + 1)
+                if (upcoming.isNotEmpty()) {
+                    player.addMediaItems(currentIndex + 1, upcoming)
+                }
+                if (player.shuffleModeEnabled) {
+                    applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
+                }
             }
-            if (snapshot.isNotEmpty()) {
-                player.addMediaItems(currentIndex + 1, snapshot)
+            currentQueue = snapshot.queue
+            queueTitle = snapshot.title
+            if (snapshot.automaticSeed != null) {
+                synchronized(automixLock) { radioSeedId = snapshot.automaticSeed.id }
+                radioSeedMetadata.value = snapshot.automaticSeed
+                isAutomaticRecommendations.value = true
+                isAutoMixQueueActive.value = true
+                appendedRadioMediaIds.addAll(snapshot.appendedIds)
+                rebuildPromotedRadioItems()
             }
-            if (player.shuffleModeEnabled) {
-                applyShuffleOrder(player.currentMediaItemIndex, player.mediaItemCount, shufflePlaylistFirst)
-            }
-            currentQueue = resumeQueue
-            queueTitle = resumeTitle
         }
+        mutableQueueSourceRoute.value = currentQueue.sourceRoute
     }
 
     fun getAutomixAlbum(albumId: String) {
@@ -2780,7 +2806,10 @@ class MusicService :
             !(listenTogetherManager.isInRoom && !listenTogetherManager.isHost) &&
             castConnectionHandler?.isCasting?.value != true
         ) {
-            startRadioSeamlessly(newMetadata)
+            startRadioSeamlessly(
+                newMetadata,
+                automaticRecommendations = !isAutoMixQueueActive.value || isAutomaticRecommendations.value,
+            )
         }
 
         // Stable radio continues via currentQueue pagination above; the legacy
@@ -2852,7 +2881,10 @@ class MusicService :
                         (listenTogetherManager.isInRoom && !listenTogetherManager.isHost) ||
                         castConnectionHandler?.isCasting?.value == true
                     ) return
-                    startRadioSeamlessly(metadata)
+                    startRadioSeamlessly(
+                        metadata,
+                        automaticRecommendations = !isAutoMixQueueActive.value || isAutomaticRecommendations.value,
+                    )
                     return
                 }
             }

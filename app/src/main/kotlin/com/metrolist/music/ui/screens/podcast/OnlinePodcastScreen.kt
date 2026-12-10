@@ -1,5 +1,6 @@
 package com.metrolist.music.ui.screens.podcast
 
+import com.metrolist.music.ui.component.isExplicitSong
 import com.metrolist.music.ui.component.IrideFolioPrimaryButton
 import com.metrolist.music.ui.component.IrideFolioSecondaryButton
 
@@ -292,6 +293,7 @@ fun OnlinePodcastScreen(
                                 isPlaying = isPlaying,
                                 modifier =
                                     Modifier.irideFolioCombinedClickable(
+                                            explicitTrack = episode.isExplicitSong(),
                                             onClick = {
                                                 if (episode.id == mediaMetadata?.id) {
                                                     playerConnection.togglePlayPause()

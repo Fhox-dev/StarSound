@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -63,11 +64,11 @@ internal fun SongMenuIconButton(
 ) {
     val state = LocalMenuState.current
     val anchor = remember { SongMenuAnchor() }
-    val expanded = state.isVisible && state.anchored && state.popupAnchor == anchor.bounds
+    val expanded = state.isVisible && state.anchored && anchor.bounds != null && state.popupAnchor == anchor.bounds
     IrideFolioMenuButton(
         expanded = expanded,
         onClick = {
-            if (expanded) {
+            if (state.isVisible) {
                 state.dismiss()
             } else {
                 state.pointerAnchor = anchor.bounds
@@ -138,7 +139,7 @@ internal fun IrideAnchoredSongMenu(
     val menuWidth = with(density) { IrideFolio.MenuWidth.roundToPx() }.coerceAtMost(viewport.width)
     val placement = songMenuPlacement(menuAnchor, viewport, IntSize(menuWidth, contentHeight), gap, direction)
     val motion = state.popupMotion
-    val lightweightMode by rememberLightweightFolioMode()
+    val lightweightMode by rememberSimplifiedFolioEffect(FolioEffect.Menus)
     val reducedMotion = rememberReducedMotion() || lightweightMode
     val blurRadius = with(density) { IrideFolioContextMotionSpec.PanelBlurRadius.toPx() }
     val blurEffects = remember(blurRadius) { ArtistPhotoBlurEffects(blurRadius, TileMode.Decal) }
@@ -148,6 +149,7 @@ internal fun IrideAnchoredSongMenu(
     val origin = motion?.touchPoint ?: Offset(menuAnchor.center.x.toFloat(), menuAnchor.center.y.toFloat())
     val maximumTravel = with(density) { IrideFolioContextMotionSpec.PanelMaximumTravel.toPx() }
     val popupBounds = remember(menuAnchor, viewport, gap) { mutableStateOf<IntRect?>(null) }
+    val dismiss by rememberUpdatedState(onDismissRequest)
     val positionProvider = remember(menuAnchor, viewport, gap, popupBounds, blurBleedPx) {
         object : PopupPositionProvider {
             override fun calculatePosition(
@@ -180,6 +182,25 @@ internal fun IrideAnchoredSongMenu(
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.textPrimary) {
             Box(
                 Modifier
+                    // The popup window includes transparent blur padding around its surface.
+                    .pointerInput(popupBounds, anchorBounds, blurBleedPx, state) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            val surface = popupBounds.value ?: return@awaitEachGesture
+                            val point = Offset(
+                                surface.left - blurBleedPx + down.position.x,
+                                surface.top - blurBleedPx + down.position.y,
+                            )
+                            if (anchorBounds?.contains(point) == true ||
+                                down.position.x < blurBleedPx || down.position.y < blurBleedPx ||
+                                down.position.x >= blurBleedPx + surface.width ||
+                                down.position.y >= blurBleedPx + surface.height
+                            ) {
+                                down.consume()
+                                if (state.isVisible) dismiss()
+                            }
+                        }
+                    }
                     .graphicsLayer {
                         val bounds = popupBounds.value
                             ?: IntRect(placement.position, IntSize(menuWidth, placement.height))

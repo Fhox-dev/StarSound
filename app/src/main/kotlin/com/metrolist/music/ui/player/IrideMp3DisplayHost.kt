@@ -22,7 +22,6 @@ import androidx.compose.ui.util.lerp
 import com.metrolist.music.ui.component.IrideFolioBackGestureHandler
 import com.metrolist.music.ui.component.irideFolioBackMotion
 import com.metrolist.music.ui.component.rememberIrideFolioBackGestureState
-import com.metrolist.music.ui.component.rememberLightweightFolioMode
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import kotlin.math.abs
@@ -93,8 +92,7 @@ internal fun IrideMp3DisplayHost(
     content: @Composable (IrideMp3DisplayPresentation) -> Unit,
 ) {
     val reducedMotion = rememberReducedMotion()
-    val lightweightMode by rememberLightweightFolioMode()
-    val simplifiedMotion = reducedMotion || lightweightMode
+    val simplifiedMotion = reducedMotion
     val expansion = remember { Animatable(0f) }
     LaunchedEffect(state.fullscreen, simplifiedMotion) {
         val target = if (state.fullscreen) 1f else 0f
@@ -161,6 +159,7 @@ internal fun IrideMp3DisplayHost(
         state = backGesture,
         enabled = state.fullscreenActive,
         onBack = { state.requestFullscreen(false) },
+        simplifyInLowPowerMode = false,
     )
     Layout(
         modifier = modifier.fillMaxSize().irideFolioBackMotion(backGesture),

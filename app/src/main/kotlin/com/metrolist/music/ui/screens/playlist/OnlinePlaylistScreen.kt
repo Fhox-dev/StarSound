@@ -2,6 +2,7 @@
 package com.metrolist.music.ui.screens.playlist
 
 
+import com.metrolist.music.ui.component.isExplicitSong
 import com.metrolist.music.ui.component.LibraryFooterCount
 import com.metrolist.music.ui.component.IrideFolioPrimaryButton
 import com.metrolist.music.ui.component.IrideFolioSecondaryButton
@@ -91,7 +92,6 @@ import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.constants.AlbumTopGradientKey
-import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.IrideBaseBorderWidth
 import com.metrolist.music.constants.PlayerBackgroundStyle
 import com.metrolist.music.constants.PlayerBackgroundStyleKey
@@ -191,7 +191,6 @@ fun OnlinePlaylistScreen(
     val error by viewModel.error.collectAsState()
     val isPodcastPlaylist = viewModel.isPodcastPlaylist
 
-    val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
     val albumTopGradientEnabled by rememberPreference(AlbumTopGradientKey, defaultValue = true)
     val playerBackgroundStyle by
         rememberEnumPreference(
@@ -780,7 +779,7 @@ fun OnlinePlaylistScreen(
                                 isSelected = inSelectMode && songItem.id in selection,
                                 modifier =
                                     Modifier.irideFolioCombinedClickable(
-                                            enabled = !hideExplicit || !songItem.explicit,
+                                            explicitTrack = !inSelectMode && songItem.isExplicitSong(),
                                             onClick = {
                                                 if (inSelectMode) {
                                                     onCheckedChange(songItem.id !in selection)

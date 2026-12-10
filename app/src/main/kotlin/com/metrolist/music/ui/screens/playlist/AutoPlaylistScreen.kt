@@ -968,6 +968,7 @@ fun AutoPlaylistScreen(
                             modifier =
                                 Modifier.fillMaxWidth()
                                     .irideFolioCombinedClickable(
+                                        explicitTrack = !inSelectMode && song.song.explicit,
                                         onClick = {
                                             if (inSelectMode) {
                                                 onCheckedChange(song.id !in selection)

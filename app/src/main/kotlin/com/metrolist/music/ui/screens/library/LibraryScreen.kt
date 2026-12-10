@@ -1432,7 +1432,6 @@ fun LibrarySongsScreen(
         rememberEnumPreference(SongSortTypeKey, SongSortType.CREATE_DATE)
 
     val (ytmSync) = rememberPreference(YtmSyncKey, true)
-    val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
     val pureBlack by rememberPreference(PureBlackKey, defaultValue = false)
     val betterLibraryBeta by rememberPreference(com.metrolist.music.constants.BetterLibraryBetaKey, defaultValue = false)
 
@@ -1474,9 +1473,9 @@ fun LibrarySongsScreen(
     }
     BackHandler(enabled = isCache && inSelectMode, onBack = onExitSelectionMode)
 
-    val filteredSongs by remember(songs, hideExplicit, searchFieldValue.text) {
+    val filteredSongs by remember(songs, searchFieldValue.text) {
         derivedStateOf {
-            val visible = (if (hideExplicit) songs.filter { !it.song.explicit } else songs)
+            val visible = songs
             if (searchFieldValue.text.isBlank()) visible else visible.filter { song ->
                 song.song.title.contains(searchFieldValue.text, true) ||
                     song.album?.title?.contains(searchFieldValue.text, true) == true ||
@@ -1640,6 +1639,7 @@ fun LibrarySongsScreen(
                 }
             },
             modifier = Modifier.fillMaxWidth().irideFolioCombinedClickable(
+                explicitTrack = song.song.explicit,
                 onClick = {
                     if (isCache && inSelectMode) {
                         onCheckedChange(song.id !in selection)
@@ -2232,6 +2232,7 @@ fun LibraryMixScreen(
                                         isPlaying = isPlaying,
                                         showSubtitle = showItemSubtitles,
                                         modifier = Modifier.fillMaxWidth().irideFolioCombinedClickable(
+                                            explicitTrack = item.song.explicit,
                                             onClick = onClick,
                                             onLongClick = {
                                                 menuState.show(anchored = true) {
@@ -2535,7 +2536,7 @@ fun LibraryMixScreen(
                                                 softBorder = true,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .irideFolioCombinedClickable(onClick = onClick, onLongClick = onLongClick)
+                                                    .irideFolioCombinedClickable(explicitTrack = item.song.explicit, onClick = onClick, onLongClick = onLongClick)
                                                     .then(
                                                         if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
                                                         else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
@@ -2552,7 +2553,7 @@ fun LibraryMixScreen(
                                             showSubtitle = showItemSubtitles,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .irideFolioCombinedClickable(onClick = onClick, onLongClick = onLongClick)
+                                                .irideFolioCombinedClickable(explicitTrack = item.song.explicit, onClick = onClick, onLongClick = onLongClick)
                                                 .then(
                                                     if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
                                                     else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),

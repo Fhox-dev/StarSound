@@ -111,7 +111,7 @@
     <string name="delete_downloads">Hapus lagu yang diunduh</string>
     <string name="clear_temporary_songs">Hapus lagu sementara</string>
     <string name="space_used">%s digunakan</string>
-    <string name="hide_explicit_desc">Sembunyikan lagu eksplisit dari hasil pencarian dan penjelajahan</string>
+    <string name="hide_explicit_desc">Redupkan tampilan lagu eksplisit dan cegah pemutarannya</string>
     <string name="show_explicit_badge">Tampilkan label eksplisit</string>
     <string name="show_explicit_badge_desc">Tampilkan ikon \"E\" pada lagu eksplisit</string>
     <string name="advanced_mode">Mode Lanjutan</string>
