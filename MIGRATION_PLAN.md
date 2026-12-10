@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch e slider. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 51%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch e slider. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 52%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -304,8 +304,14 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Aggiunta a `sharedUi/commonMain` dipendenza Compose Multiplatform Material 3 `1.9.0` stabile. Compilazione iOS verifica la variante nativa; il grafo Android mantiene `androidx.compose.material3:material3:1.5.0-alpha16`, già usata dal progetto. `:app:checkFossDebugDuplicateClasses` passa.
 - Spostati in `sharedUi/commonMain` rendering e interazioni di `IrideSwitch`/`IrideSlider`: dimensioni, alpha, offset, gesture/accessibilità M3, animazioni, range, thumb e track restano invariati. L'adapter Android fornisce colori Folio, forme `FolioShape` e preferenza di movimento ridotto.
 - Verifica completata: `:sharedUi:allTests` (186 test), compilazioni JVM/iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS non disponibili su Windows.
-- Stima progetto: 51%. Si condividono controlli riutilizzati da più schermate, ma le schermate complete e gli entry point multipiattaforma restano in gran parte da migrare.
+- Stima progetto: 52%. Si condividono controlli riutilizzati da più schermate, ma le schermate complete e gli entry point multipiattaforma restano in gran parte da migrare.
 
+
+## Avanzamento operativo — colori semantici condivisi
+
+- Spostate in `sharedUi/commonMain` le estensioni `ColorScheme` per gerarchia testo, stroke e fill semantici. Le formule e gli alpha restano identici; l'app Android continua a usare le stesse API e package.
+- Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64, `:app:compileDebugKotlin` e `:app:checkFossDebugDuplicateClasses` passano. Il runtime iOS e il confronto visuale su device non sono stati eseguiti.
+- Stima progetto: 52%. I token semantici colore ora sono nel modulo UI comune; font, schermate e entry point multipiattaforma restano da migrare.
 ## Obiettivo e vincoli
 
 - Un solo repository Gradle con UI Compose condivisa su Android, iOS/iPadOS e desktop JVM per Windows, macOS e Linux.
