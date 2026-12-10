@@ -7,6 +7,7 @@ package com.metrolist.music.ui.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import com.metrolist.music.shared.ui.IrideDesignTokens
 
 /**
  * Semantic color hierarchy for the monochrome Iride identity.
@@ -38,16 +39,16 @@ val ColorScheme.textPrimary: Color get() = onSurface
 
 val ColorScheme.textSecondary: Color get() = onSurfaceVariant
 
-val ColorScheme.textTertiary: Color get() = onSurface.copy(alpha = 0.45f)
+val ColorScheme.textTertiary: Color get() = onSurface.copy(alpha = IrideDesignTokens.TextTertiaryAlpha)
 
-val ColorScheme.strokeHairline: Color get() = onSurface.copy(alpha = 0.10f)
+val ColorScheme.strokeHairline: Color get() = onSurface.copy(alpha = IrideDesignTokens.StrokeHairlineAlpha)
 
-val ColorScheme.strokeItemSoft: Color get() = onSurface.copy(alpha = 0.14f)
+val ColorScheme.strokeItemSoft: Color get() = onSurface.copy(alpha = IrideDesignTokens.StrokeItemSoftAlpha)
 
-val ColorScheme.strokeCard: Color get() = onSurface.copy(alpha = 0.22f)
+val ColorScheme.strokeCard: Color get() = onSurface.copy(alpha = IrideDesignTokens.StrokeCardAlpha)
 
-val ColorScheme.strokeOverArtwork: Color get() = onSurface.copy(alpha = 0.38f)
+val ColorScheme.strokeOverArtwork: Color get() = onSurface.copy(alpha = IrideDesignTokens.StrokeOverArtworkAlpha)
 
-val ColorScheme.fillSubtle: Color get() = onSurface.copy(alpha = 0.06f)
+val ColorScheme.fillSubtle: Color get() = onSurface.copy(alpha = IrideDesignTokens.FillSubtleAlpha)
 
-val ColorScheme.fillSelected: Color get() = onSurface.copy(alpha = 0.14f)
+val ColorScheme.fillSelected: Color get() = onSurface.copy(alpha = IrideDesignTokens.FillSelectedAlpha)

@@ -1,8 +1,109 @@
 package com.metrolist.music.shared.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-/** Values used by the existing Android Folio surfaces and shared UI. */
+/** Visual values used by the existing Android UI and future shared screens. */
 object IrideDesignTokens {
+    val DefaultAccent = Color(0xFFED5564)
     val FolioLowPerformanceSurface = Color(0xFF101012)
+
+    val DarkBackground = Color.Black
+    val DarkOnBackground = Color.White
+    val DarkSurface = Color.Black
+    val DarkOnSurface = Color.White
+    val DarkSurfaceVariant = Color(0xFF1A1A1A)
+    val DarkOnSurfaceVariant = Color(0xFFCCCCCC)
+    val DarkSurfaceContainerLowest = Color.Black
+    val DarkSurfaceContainerLow = Color(0xFF0D0D0D)
+    val DarkSurfaceContainer = Color(0xFF121212)
+    val DarkSurfaceContainerHigh = Color(0xFF1E1E1E)
+    val DarkSurfaceContainerHighest = Color(0xFF282828)
+    val DarkInverseSurface = Color.White
+    val DarkInverseOnSurface = Color.Black
+    val DarkOutline = Color(0xFF8A8A8A)
+    val DarkOutlineVariant = Color(0xFF3A3A3A)
+    val DarkScrim = Color.Black
+    val DarkSurfaceBright = Color(0xFF2C2C2C)
+    val DarkSurfaceDim = Color.Black
+
+    val LightBackground = Color.White
+    val LightOnBackground = Color(0xFF1A1A1A)
+    val LightSurface = Color.White
+    val LightOnSurface = Color(0xFF1A1A1A)
+    val LightSurfaceVariant = Color(0xFFF0F0F0)
+    val LightOnSurfaceVariant = Color(0xFF444444)
+    val LightSurfaceContainerLowest = Color.White
+    val LightSurfaceContainerLow = Color(0xFFFAFAFA)
+    val LightSurfaceContainer = Color(0xFFF5F5F5)
+    val LightSurfaceContainerHigh = Color(0xFFEFEFEF)
+    val LightSurfaceContainerHighest = Color(0xFFE5E5E5)
+    val LightInverseSurface = Color(0xFF1A1A1A)
+    val LightInverseOnSurface = Color.White
+    val LightOutline = Color(0xFF757575)
+    val LightOutlineVariant = Color(0xFFDDDDDD)
+    val LightScrim = Color.Black
+    val LightSurfaceBright = Color.White
+    val LightSurfaceDim = Color(0xFFE8E8E8)
+
+    val FolioExtraSmallCorner = 4.dp
+    val FolioSmallCorner = 8.dp
+    val FolioMediumCorner = 12.dp
+    val FolioLargeCorner = 16.dp
+    val FolioExtraLargeCorner = 28.dp
+    const val FolioCornerSmoothing = 0.6f
+
+    const val TextTertiaryAlpha = 0.45f
+    const val StrokeHairlineAlpha = 0.10f
+    const val StrokeItemSoftAlpha = 0.14f
+    const val StrokeCardAlpha = 0.22f
+    const val StrokeOverArtworkAlpha = 0.38f
+    const val FillSubtleAlpha = 0.06f
+    const val FillSelectedAlpha = 0.14f
+
+    val RegularFontWeight = FontWeight.Normal
+    val MediumFontWeight = FontWeight.Medium
+    val ZeroLetterSpacing = 0.sp
+
+    val DisplayLargeFontSize = 57.sp
+    val DisplayLargeLineHeight = 64.sp
+    val DisplayLargeLetterSpacing = (-0.25).sp
+    val DisplayMediumFontSize = 45.sp
+    val DisplayMediumLineHeight = 52.sp
+    val DisplaySmallFontSize = 36.sp
+    val DisplaySmallLineHeight = 44.sp
+    val HeadlineLargeFontSize = 32.sp
+    val HeadlineLargeLineHeight = 40.sp
+    val HeadlineMediumFontSize = 28.sp
+    val HeadlineMediumLineHeight = 36.sp
+    val HeadlineSmallFontSize = 24.sp
+    val HeadlineSmallLineHeight = 32.sp
+    val TitleLargeFontSize = 22.sp
+    val TitleLargeLineHeight = 28.sp
+    val TitleMediumFontSize = 16.sp
+    val TitleMediumLineHeight = 24.sp
+    val TitleMediumLetterSpacing = 0.15.sp
+    val TitleSmallFontSize = 14.sp
+    val TitleSmallLineHeight = 20.sp
+    val TitleSmallLetterSpacing = 0.1.sp
+    val BodyLargeFontSize = 16.sp
+    val BodyLargeLineHeight = 24.sp
+    val BodyLargeLetterSpacing = 0.5.sp
+    val BodyMediumFontSize = 14.sp
+    val BodyMediumLineHeight = 20.sp
+    val BodyMediumLetterSpacing = 0.25.sp
+    val BodySmallFontSize = 12.sp
+    val BodySmallLineHeight = 16.sp
+    val BodySmallLetterSpacing = 0.4.sp
+    val LabelLargeFontSize = 14.sp
+    val LabelLargeLineHeight = 20.sp
+    val LabelLargeLetterSpacing = 0.1.sp
+    val LabelMediumFontSize = 12.sp
+    val LabelMediumLineHeight = 16.sp
+    val LabelMediumLetterSpacing = 0.5.sp
+    val LabelSmallFontSize = 11.sp
+    val LabelSmallLineHeight = 16.sp
+    val LabelSmallLetterSpacing = 0.5.sp
 }

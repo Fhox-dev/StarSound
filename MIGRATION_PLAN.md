@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i client LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM; i DTO e le politiche di ricerca Paxsenix e BetterLyrics/Unison, i client lyrics, il parser TTML e il Gateway Kizzy (modelli e WebSocket) sono in `sharedLogic`. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 70%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i client LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM; i DTO e le politiche di ricerca Paxsenix e BetterLyrics/Unison, i client lyrics, il parser TTML e il Gateway Kizzy (modelli e WebSocket) sono in `sharedLogic`. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion; il tema Android usa gli stessi valori precedenti, senza cambiare schermate. Avanzamento complessivo stimato: 72%. Nessuna schermata è ancora stata portata; test runtime iOS e confronti su device richiedono ambienti esterni.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -138,6 +138,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - `DiscordWebSocket` e il client Ktor WebSockets sono ora in `sharedLogic/commonMain`; eventi, identificazione, heartbeat, sequenza, ripresa sessione, reconnect/backoff e payload restano con le stesse regole. Gli engine sono Android `OfflineAwareOkHttp`, iOS Darwin e JVM CIO; logging Android resta su `java.util.logging` tramite `actual`.
 - `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64, `:kizzy:compileDebugKotlin` e `:app:compileDebugKotlin` passano. I test runtime iOS richiedono macOS/Xcode; non è stato eseguito un test d'integrazione verso il Gateway Discord live.
 - Il client RPC REST, `org.json`, cache artwork e risoluzione immagini restano Android-only; nessuna schermata o rendering modificato. Avanzamento complessivo stimato: 70%.
+
+## Avanzamento operativo — 10 dicembre 2026, token del tema condivisi
+
+- `IrideDesignTokens` ora contiene i valori esatti della palette scura/chiara, accento, raggi Folio, smoothing, misure tipografiche Material 3 e opacità semantiche già usati dall'app Android. Il tema, la tipografia e `FolioShape` Android leggono quei token; i font e il renderer restano Android.
+- Test comuni verificano i valori colore, dimensioni, smoothing, tipografia e alpha. `:sharedUi:allTests`, compilazioni `:sharedUi:compileKotlinIosArm64` e `:sharedUi:compileKotlinIosSimulatorArm64`, e `:app:compileDebugKotlin` passano. I task di test iOS vengono saltati su Windows; nessun dispositivo Android è collegato per smoke test o screenshot.
+- Nessuna schermata è stata migrata e non viene dichiarata parità visiva runtime. Avanzamento complessivo stimato: 72%.
 
 ## Obiettivo e vincoli
 

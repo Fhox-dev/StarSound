@@ -21,17 +21,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.palette.graphics.Palette
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
 import com.materialkolor.score.Score
+import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-val DefaultThemeColor = Color(0xFFED5564)
+val DefaultThemeColor = IrideDesignTokens.DefaultAccent
 
 /**
  * Kill-switch for the light theme: implementation is complete but hidden from
@@ -67,45 +67,45 @@ fun IrideTheme(
     val colorScheme = remember(baseColorScheme, dark) {
         if (dark) {
             baseColorScheme.copy(
-                background = Color.Black,
-                onBackground = Color.White,
-                surface = Color.Black,
-                onSurface = Color.White,
-                surfaceVariant = Color(0xFF1A1A1A),
-                onSurfaceVariant = Color(0xFFCCCCCC),
-                surfaceContainerLowest = Color.Black,
-                surfaceContainerLow = Color(0xFF0D0D0D),
-                surfaceContainer = Color(0xFF121212),
-                surfaceContainerHigh = Color(0xFF1E1E1E),
-                surfaceContainerHighest = Color(0xFF282828),
-                inverseSurface = Color.White,
-                inverseOnSurface = Color.Black,
-                outline = Color(0xFF8A8A8A),
-                outlineVariant = Color(0xFF3A3A3A),
-                scrim = Color.Black,
-                surfaceBright = Color(0xFF2C2C2C),
-                surfaceDim = Color.Black,
+                background = IrideDesignTokens.DarkBackground,
+                onBackground = IrideDesignTokens.DarkOnBackground,
+                surface = IrideDesignTokens.DarkSurface,
+                onSurface = IrideDesignTokens.DarkOnSurface,
+                surfaceVariant = IrideDesignTokens.DarkSurfaceVariant,
+                onSurfaceVariant = IrideDesignTokens.DarkOnSurfaceVariant,
+                surfaceContainerLowest = IrideDesignTokens.DarkSurfaceContainerLowest,
+                surfaceContainerLow = IrideDesignTokens.DarkSurfaceContainerLow,
+                surfaceContainer = IrideDesignTokens.DarkSurfaceContainer,
+                surfaceContainerHigh = IrideDesignTokens.DarkSurfaceContainerHigh,
+                surfaceContainerHighest = IrideDesignTokens.DarkSurfaceContainerHighest,
+                inverseSurface = IrideDesignTokens.DarkInverseSurface,
+                inverseOnSurface = IrideDesignTokens.DarkInverseOnSurface,
+                outline = IrideDesignTokens.DarkOutline,
+                outlineVariant = IrideDesignTokens.DarkOutlineVariant,
+                scrim = IrideDesignTokens.DarkScrim,
+                surfaceBright = IrideDesignTokens.DarkSurfaceBright,
+                surfaceDim = IrideDesignTokens.DarkSurfaceDim,
             )
         } else {
             baseColorScheme.copy(
-                background = Color.White,
-                onBackground = Color(0xFF1A1A1A),
-                surface = Color.White,
-                onSurface = Color(0xFF1A1A1A),
-                surfaceVariant = Color(0xFFF0F0F0),
-                onSurfaceVariant = Color(0xFF444444),
-                surfaceContainerLowest = Color.White,
-                surfaceContainerLow = Color(0xFFFAFAFA),
-                surfaceContainer = Color(0xFFF5F5F5),
-                surfaceContainerHigh = Color(0xFFEFEFEF),
-                surfaceContainerHighest = Color(0xFFE5E5E5),
-                inverseSurface = Color(0xFF1A1A1A),
-                inverseOnSurface = Color.White,
-                outline = Color(0xFF757575),
-                outlineVariant = Color(0xFFDDDDDD),
-                scrim = Color.Black,
-                surfaceBright = Color.White,
-                surfaceDim = Color(0xFFE8E8E8),
+                background = IrideDesignTokens.LightBackground,
+                onBackground = IrideDesignTokens.LightOnBackground,
+                surface = IrideDesignTokens.LightSurface,
+                onSurface = IrideDesignTokens.LightOnSurface,
+                surfaceVariant = IrideDesignTokens.LightSurfaceVariant,
+                onSurfaceVariant = IrideDesignTokens.LightOnSurfaceVariant,
+                surfaceContainerLowest = IrideDesignTokens.LightSurfaceContainerLowest,
+                surfaceContainerLow = IrideDesignTokens.LightSurfaceContainerLow,
+                surfaceContainer = IrideDesignTokens.LightSurfaceContainer,
+                surfaceContainerHigh = IrideDesignTokens.LightSurfaceContainerHigh,
+                surfaceContainerHighest = IrideDesignTokens.LightSurfaceContainerHighest,
+                inverseSurface = IrideDesignTokens.LightInverseSurface,
+                inverseOnSurface = IrideDesignTokens.LightInverseOnSurface,
+                outline = IrideDesignTokens.LightOutline,
+                outlineVariant = IrideDesignTokens.LightOutlineVariant,
+                scrim = IrideDesignTokens.LightScrim,
+                surfaceBright = IrideDesignTokens.LightSurfaceBright,
+                surfaceDim = IrideDesignTokens.LightSurfaceDim,
             )
         }
     }
@@ -119,11 +119,11 @@ fun IrideTheme(
 }
 
 private val FolioShapes = Shapes(
-    extraSmall = FolioShape(4.dp),
-    small = FolioShape(8.dp),
-    medium = FolioShape(12.dp),
-    large = FolioShape(16.dp),
-    extraLarge = FolioShape(28.dp),
+    extraSmall = FolioShape(IrideDesignTokens.FolioExtraSmallCorner),
+    small = FolioShape(IrideDesignTokens.FolioSmallCorner),
+    medium = FolioShape(IrideDesignTokens.FolioMediumCorner),
+    large = FolioShape(IrideDesignTokens.FolioLargeCorner),
+    extraLarge = FolioShape(IrideDesignTokens.FolioExtraLargeCorner),
 )
 
 suspend fun Bitmap.extractThemeColor(): Color = withContext(Dispatchers.Default) {
