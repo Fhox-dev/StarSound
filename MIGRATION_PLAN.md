@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam, i modelli e le politiche Paxsenix, BetterLyrics/Unison, lyrics e Gateway Kizzy. I DTO Innertube e il context client sono ora in `commonMain`; trasporto/NewPipe rimangono Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 75%. Nessuna schermata è ancora stata portata; test runtime iOS e confronti su device richiedono ambienti esterni.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam, i modelli e le politiche Paxsenix, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client e parser URL Innertube sono in `commonMain`; trasporto/NewPipe rimangono Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 76%. Nessuna schermata è ancora stata portata; test runtime iOS e confronti su device richiedono ambienti esterni.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -150,6 +150,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - `:innertube` ora usa KMP e Android KMP Library Plugin. Spostati 76 file DTO, body e response da `main` a `commonMain`; `YouTube`, rete/OkHttp, NewPipeExtractor, pagine e utilità Java restano `androidMain` per preservare il client Android.
 - Test esistenti spostati in `androidHostTest`; aggiunti test comuni per serializzazione e contesto client. `:innertube:allTests`, compile iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows.
 - Nessuna API Android è stata rimossa e nessuna schermata è stata migrata. Avanzamento complessivo stimato: 75%.
+
+## Avanzamento operativo — 10 dicembre 2026, parser URL Innertube condiviso
+
+- `YouTubeUrlParser` e `YouTubeConstants` sono ora in `commonMain`; regex, priorità tra video/playlist/album/artista e creazione di `WatchEndpoint` restano uguali.
+- Aggiunti test comuni per link YouTube, Shorts, playlist, album, artisti e casi rifiutati. `:innertube:allTests`, compile iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; i test iOS runtime sono saltati su Windows.
+- Il client InnerTube, gli engine, proxy, cache/offline mode e NewPipeExtractor restano nel source set Android. Nessuna schermata migrata. Avanzamento complessivo stimato: 76%.
 
 ## Obiettivo e vincoli
 
