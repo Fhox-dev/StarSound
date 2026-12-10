@@ -1,8 +1,7 @@
-package com.metrolist.music.playback
+package com.metrolist.music.ui.player
 
-import com.metrolist.music.ui.player.VideoRotationPolicy
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class VideoRotationPolicyTest {
     @Test

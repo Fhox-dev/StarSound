@@ -3,7 +3,7 @@ package com.metrolist.music.ui.player
 /**
  * Sensor rotation affects the video surface only; intermediate angles retain the last quarter turn.
  */
-internal class VideoRotationPolicy {
+class VideoRotationPolicy {
     private var rotation = 0
 
     fun onOrientation(angle: Int): Int {

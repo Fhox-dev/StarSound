@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Primo passaggio di Fase 2 completato con la politica di performance in `commonMain`; primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 20%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Primo passaggio di Fase 2 completato con la politica di performance in `commonMain`; primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Il secondo passaggio di Fase 2 condivide ora le regole pure del player video. Avanzamento complessivo stimato: 23%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -43,6 +43,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Verifica completata: `:app:compileDebugKotlin`, `:sharedLogic:allTests`, `:sharedUi:allTests` e il test mirato `IrideExpansionMotionTest` passano. La suite app completa continua ad avere 18 asserzioni fallite già registrate nella sezione precedente; nessuna appartiene a file di produzione modificati da questa fase.
 - Nessuna schermata è stata ridisegnata o spostata. Nessun dispositivo Android è collegato per uno smoke test o un confronto screenshot; i target test iOS richiedono macOS/Xcode.
 - Avanzamento complessivo stimato: 20%. Il remote GitHub risulta ancora indietro rispetto al commit locale `d791693`; il branch di migrazione continua dal codice locale più recente disponibile, senza push.
+
+## Avanzamento operativo — 10 dicembre 2026, regole player condivise
+
+- `VideoZoomPolicy`, `VideoRotationPolicy` e `VideoPlaybackPolicy` sono ora in `sharedLogic/commonMain`; package, firme, soglie, rotazioni, zoom, fallback di qualità e ritardi di retry restano invariati. La visibilità è stata resa pubblica per il consumo cross-module; i callsite Android compilano senza modifiche.
+- I test di zoom e rotazione sono stati portati in `commonTest`; aggiunti test comuni per le soglie di qualità e i ritardi di retry. Tutti passano su JVM; sorgenti e test compilano anche per iOS Simulator ARM64.
+- Verifica completata: `compileDebugKotlin :sharedLogic:allTests` passa. L'esecuzione nativa dei test iOS resta limitata a macOS/Xcode.
+- Avanzamento complessivo stimato: 23%; nessuna schermata o effetto Android è stato modificato.
 
 ## Obiettivo e vincoli
 

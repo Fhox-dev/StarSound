@@ -1,6 +1,6 @@
 package com.metrolist.music.playback
 
-internal object VideoPlaybackPolicy {
+object VideoPlaybackPolicy {
     const val DEFAULT_HEIGHT = 720
 
     fun lowerHeight(height: Int): Int? = when {

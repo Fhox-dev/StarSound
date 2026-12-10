@@ -1,6 +1,6 @@
 package com.metrolist.music.ui.player
 
-internal object VideoZoomPolicy {
+object VideoZoomPolicy {
     const val EnlargedScale = 1.25f
 
     fun isAllowed(aspect: Float, rotation: Int): Boolean =
