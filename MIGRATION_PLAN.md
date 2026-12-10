@@ -8,13 +8,13 @@ Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Son
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 74%, gate 3 3%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 357/9 = 39,67%, arrotondata a **40%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 74%, gate 3 8%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 362/9 = 40,22%, arrotondata a **40%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 74%.
-3. Persistenza e repository multipiattaforma — 3%.
+3. Persistenza e repository multipiattaforma — 8%.
 4. Integrazioni di piattaforma e playback — 0%.
 5. Design system e componenti UI riusabili — 75%.
 6. Migrazione delle schermate complete — 5%.
@@ -657,3 +657,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - [Repository ufficiale Jetcaster: migrazione progressiva a KMP e Compose Multiplatform](https://github.com/kotlin-hands-on/jetcaster-kmp-migration)
 - [Kotlin Agent Skills](https://github.com/Kotlin/kotlin-agent-skills)
 - [Skill KMP + Compose Multiplatform](https://github.com/felipechaux/kmp-compose-multiplatform-skill)
+
+## Avanzamento operativo — 11 dicembre 2026, repository Speed Dial condiviso
+
+- `SpeedDialRepository` in `sharedLogic/commonMain` ora gestisce osservazione, inserimento, rimozione e toggle; Home, menu podcast e rimozione playlist usano l'API comune invece di chiamare direttamente il DAO.
+- Il DAO e la costruzione del database restano forniti da Room Android. Schema 51 e comportamento di persistenza non sono cambiati; database builder iOS/desktop e migrazione dati multipiattaforma restano aperti.
+- Verifica: `:sharedLogic:allTests` e `:app:compileDebugKotlin` passano. La compilazione segnala solo warning preesistenti; test runtime iOS non eseguibili su Windows.
+- Commit: `3c12b43cf` (repository comune), `f4674692d` (callsite). Gate 3 all'8%; gate 2 al 74%, gate 5 al 75%, gate 6 al 5%; totale 362/9 = 40,22%, arrotondato a 40%.
