@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i client LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM; i DTO e le politiche di ricerca Paxsenix e BetterLyrics/Unison, i client lyrics e il parser TTML sono in `sharedLogic`. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 65%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i client LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM; i DTO e le politiche di ricerca Paxsenix e BetterLyrics/Unison, i client lyrics, il parser TTML e i DTO del Gateway Kizzy sono in `sharedLogic`. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 67%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -125,6 +125,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Test comuni coprono parsing word-level, namespace TTML, offset e matching artista. `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64, `:paxsenix:compileDebugKotlin` e `:app:compileDebugKotlin` passano.
 - `:betterlyrics:testDebugUnitTest` riproduce gli stessi 5 fallimenti TTML registrati prima della migrazione (`testLyricOffset`, `testSingleVocalistWithBackground`, `testMultipleBackgroundSpansInOneP`, `testV1000AgentMapping`, `testWordLevelSync`); nessun nuovo test fallisce. Il test di regressione formato parole passa. L'esecuzione nativa dei test iOS richiede macOS/Xcode.
 - Nessuna schermata o rendering modificato. Avanzamento complessivo stimato: 65%.
+
+## Avanzamento operativo — 10 dicembre 2026, modelli Gateway Kizzy
+
+- I DTO Gateway `Heartbeat`, `Identify`, `Payload`, `Ready`, `Resume`, i modelli `Presence` e il serializer numerico `OpCode` sono ora in `sharedLogic/commonMain`, conservando package, `SerialName`, default e contratto wire. `:kizzy` espone `sharedLogic` via `api(...)` e usa compile SDK 37.
+- Test comuni verificano decoding/encoding dei codici numerici, payload HELLO, nomi JSON e default Identify e serializzazione Presence con timestamp.
+- `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64, `:kizzy:compileDebugKotlin` e `:app:compileDebugKotlin` passano. Test runtime iOS richiedono macOS/Xcode.
+- `DiscordWebSocket`, RPC, cache artwork, JSON `org.json` e rete Kizzy restano nel modulo Android; nessuna schermata modificata. Avanzamento complessivo stimato: 67%.
 
 ## Obiettivo e vincoli
 
