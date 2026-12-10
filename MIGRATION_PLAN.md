@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, tipografia e palette neutra dark/light, preferenze display/playback, qualità audio/video, filtri e ordinamenti libreria, ricerca e slider player. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 57%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, tipografia e palette neutra dark/light, gesture e chapter model Reverie, preferenze display/playback, qualità audio/video, filtri e ordinamenti libreria, ricerca e slider player. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 59%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -350,6 +350,15 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Aggiunti test per l'intero elenco dei valori enum persistiti.
 - Verifica: :sharedLogic:allTests, :sharedUi:allTests, compilazioni iOS ARM64/Simulator ARM64, :app:compileDebugKotlin e controllo classi duplicate passano. Test runtime iOS restano disabilitati su Windows.
 - Stima progetto: 57%. Filtri e opzioni di ordinamento hanno modello comune; query Room e schermate libreria restano nella migrazione successiva.
+
+
+
+## Avanzamento operativo — logiche di presentazione Reverie condivise
+
+- Spostati in sharedLogic/commonMain ReveriePresentation.kt e ReverieChapter. Il package pubblico resta com.metrolist.music.models; Android mantiene gli stessi call site per gesto, altezza pannello, selezione capitolo e capitoli recap.
+- Aggiunti test su assi/tolleranza, soglie swipe, limiti altezza, seek valido/non valido e ordine chapter enum.
+- Verifica: :sharedLogic:allTests, :sharedUi:allTests, compilazioni iOS ARM64/Simulator ARM64 e :app:compileDebugKotlin passano. Test runtime iOS restano disabilitati su Windows.
+- Stima progetto: 59%. Policy e modello chapter Reverie sono comuni; database recap, renderer e schermata rimangono Android-specifici.
 
 ## Obiettivo e vincoli
 

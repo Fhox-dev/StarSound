@@ -108,7 +108,6 @@ data class ReverieRecap(
     }
 }
 
-enum class ReverieChapter { OVERTURE, TIME, RHYTHM, ARTIST, SONG, GENRES, COLOURS, ALBUM, POSTER }
 
 fun rankReverieGenres(songs: List<ReverieRank>, assignments: Map<String, List<String>>): List<ReverieGenre> =
     songs.flatMap { song ->
