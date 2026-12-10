@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.kotlin.ksp)
 }
 
 kotlin {
@@ -33,6 +34,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(project(":innertube"))
+            api(libs.room.runtime)
             implementation(libs.kotlinx.serialization.core)
             implementation(libs.ksoup)
             implementation(libs.ktor.client.core)
@@ -43,7 +46,6 @@ kotlin {
         }
 
         androidMain.dependencies {
-            implementation(project(":innertube"))
             implementation(libs.ktor.client.okhttp)
             implementation(libs.timber)
         }
@@ -61,4 +63,11 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
         }
     }
+}
+
+dependencies {
+    add("kspAndroid", libs.room.compiler)
+    add("kspIosArm64", libs.room.compiler)
+    add("kspIosSimulatorArm64", libs.room.compiler)
+    add("kspJvm", libs.room.compiler)
 }
