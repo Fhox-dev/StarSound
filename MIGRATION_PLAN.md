@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e modelli/client di LRCLIB, Kugou e Last.fm condivisi per Android, Apple e JVM; Shazam mantiene ancora il client Android. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 50%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e modelli/client di LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 55%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -95,6 +95,14 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Verifica completata: `:lastfm:allTests`, compilazione Android/JVM/iOS device ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS restano disabilitati su Windows e richiedono macOS/Xcode.
 - Non è stata modificata alcuna schermata. Rendering, dati e flussi Android restano quelli esistenti; non è disponibile un device per smoke test o confronto visivo.
 - Avanzamento complessivo stimato: 50%.
+
+## Avanzamento operativo — 10 dicembre 2026, client Shazam KMP
+
+- Il client Shazam è stato spostato in `shazamkit/commonMain`; API, endpoint, parametri, user agent, payload, retry, rate limit, cache e mapping della risposta restano invariati.
+- Android mantiene `OfflineAwareOkHttp` e `Dispatchers.IO`. iOS usa Darwin e dispatcher Default; JVM usa CIO e `Dispatchers.IO`. UUID e orologio usano API Kotlin comuni.
+- Coda, risultati in cache e conteggio richieste usano `StateFlow`; l'attesa dei risultati usa `CompletableDeferred`, rimuovendo dipendenze Java da collezioni concorrenti e thread primitives.
+- Test comuni verificano cache key e ritardi backoff. `:shazamkit:allTests`, compilazione Android/JVM/iOS device ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS richiedono macOS/Xcode.
+- Nessuna schermata modificata. Avanzamento complessivo stimato: 55%.
 
 ## Obiettivo e vincoli
 

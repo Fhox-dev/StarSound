@@ -1,7 +1,5 @@
 package com.metrolist.shazamkit
 
-import com.metrolist.innertube.OfflineAwareOkHttp
-
 import com.metrolist.shazamkit.models.RecognitionResult
 import com.metrolist.shazamkit.models.ShazamRequestJson
 import com.metrolist.shazamkit.models.ShazamResponseJson
@@ -18,43 +16,42 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
 
 /**
  * Shazam music recognition with built-in rate limiting and queue management
  */
 object Shazam {
 
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(shazamCoroutineDispatcher + SupervisorJob())
 
     private const val MAX_CONCURRENT_REQUESTS = 2
     private const val MIN_REQUEST_INTERVAL_MS = 1000L
     private const val MAX_RETRIES = 3
-    private const val INITIAL_RETRY_DELAY_MS = 2000L
     private const val CACHE_DURATION_MS = 300000L
     private const val MAX_QUEUE_SIZE = 50
 
-    private val activeRequests = AtomicInteger(0)
+    private val activeRequests = MutableStateFlow(0)
     private var lastRequestTime = 0L
     private val requestMutex = Mutex()
-    private val requestQueue = ConcurrentLinkedQueue<PendingRequest>()
-    private val resultCache = ConcurrentHashMap<String, CachedResult>()
+    private val requestQueue = MutableStateFlow<List<PendingRequest>>(emptyList())
+    private val resultCache = MutableStateFlow<Map<String, CachedResult>>(emptyMap())
     private var nextRequestId = 0L
     private var isProcessingQueue = false
 
     private val client by lazy {
-        HttpClient(OfflineAwareOkHttp) {
+        HttpClient(shazamHttpClientEngine) {
             install(ContentNegotiation) {
                 json(
                     Json {
@@ -92,7 +89,7 @@ object Shazam {
      * @return Result containing recognition result or error
      */
     suspend fun recognize(signature: String, sampleDurationMs: Long): Result<RecognitionResult> {
-        val cacheKey = generateCacheKey(signature)
+        val cacheKey = shazamCacheKey(signature)
         getCachedResult(cacheKey)?.let {
             return Result.success(it)
         }
@@ -103,25 +100,25 @@ object Shazam {
     /**
      * Get number of pending requests in queue
      */
-    fun getPendingRequestsCount(): Int = requestQueue.size
+    fun getPendingRequestsCount(): Int = requestQueue.value.size
 
     /**
      * Get number of active requests
      */
-    fun getActiveRequestsCount(): Int = activeRequests.get()
+    fun getActiveRequestsCount(): Int = activeRequests.value
 
     /**
      * Clear cache
      */
     fun clearCache() {
-        resultCache.clear()
+        resultCache.value = emptyMap()
     }
 
     /**
      * Cancel all pending requests
      */
     fun cancelPendingRequests() {
-        requestQueue.clear()
+        requestQueue.value = emptyList()
     }
 
     /**
@@ -140,7 +137,7 @@ object Shazam {
         signature: String,
         sampleDurationMs: Long
     ): Result<RecognitionResult> = requestMutex.withLock {
-        if (requestQueue.size >= MAX_QUEUE_SIZE) {
+        if (requestQueue.value.size >= MAX_QUEUE_SIZE) {
             return Result.failure(Exception("Request queue is full. Please wait."))
         }
 
@@ -151,7 +148,7 @@ object Shazam {
             sampleDurationMs = sampleDurationMs
         )
 
-        requestQueue.offer(request)
+        requestQueue.update { it + request }
 
         if (!isProcessingQueue) {
             isProcessingQueue = true
@@ -166,13 +163,13 @@ object Shazam {
      */
     private suspend fun processQueue() {
         while (true) {
-            val request = requestQueue.poll() ?: break
+            val request = pollNextRequest() ?: break
 
-            while (activeRequests.get() >= MAX_CONCURRENT_REQUESTS) {
+            while (activeRequests.value >= MAX_CONCURRENT_REQUESTS) {
                 delay(100)
             }
 
-            activeRequests.incrementAndGet()
+            activeRequests.update { it + 1 }
 
             scope.launch {
                 try {
@@ -181,7 +178,7 @@ object Shazam {
                 } catch (e: Exception) {
                     request.completeWith(Result.failure(e))
                 } finally {
-                    activeRequests.decrementAndGet()
+                    activeRequests.update { it - 1 }
                 }
             }
 
@@ -189,6 +186,14 @@ object Shazam {
         }
 
         isProcessingQueue = false
+    }
+
+    private fun pollNextRequest(): PendingRequest? {
+        while (true) {
+            val pending = requestQueue.value
+            val next = pending.firstOrNull() ?: return null
+            if (requestQueue.compareAndSet(pending, pending.drop(1))) return next
+        }
     }
 
     /**
@@ -204,7 +209,7 @@ object Shazam {
             try {
                 enforceRateLimit()
                 val result = performRecognition(signature, sampleDurationMs)
-                val cacheKey = generateCacheKey(signature)
+                val cacheKey = shazamCacheKey(signature)
                 cacheResult(cacheKey, result)
                 return Result.success(result)
             } catch (e: Exception) {
@@ -214,7 +219,7 @@ object Shazam {
                     e.message?.contains("Too many requests", ignoreCase = true) == true
                 ) {
                     if (attempt < MAX_RETRIES - 1) {
-                        val delayTime = calculateBackoffDelay(attempt)
+                        val delayTime = shazamBackoffDelay(attempt)
                         delay(delayTime)
                         continue
                     }
@@ -234,9 +239,9 @@ object Shazam {
         signature: String,
         sampleDurationMs: Long
     ): RecognitionResult {
-        val timestamp = System.currentTimeMillis() / 1000
-        val uuid1 = UUID.randomUUID().toString().uppercase()
-        val uuid2 = UUID.randomUUID().toString()
+        val timestamp = Clock.System.now().toEpochMilliseconds() / 1000
+        val uuid1 = Uuid.random().toString().uppercase()
+        val uuid2 = Uuid.random().toString()
 
         val request = ShazamRequestJson(
             geolocation = ShazamRequestJson.Geolocation(
@@ -286,7 +291,7 @@ object Shazam {
      * Enforce minimum time between requests
      */
     private suspend fun enforceRateLimit() {
-        val currentTime = System.currentTimeMillis()
+        val currentTime = Clock.System.now().toEpochMilliseconds()
         val timeSinceLastRequest = currentTime - lastRequestTime
 
         if (timeSinceLastRequest < MIN_REQUEST_INTERVAL_MS) {
@@ -294,32 +299,18 @@ object Shazam {
             delay(delayTime)
         }
 
-        lastRequestTime = System.currentTimeMillis()
-    }
-
-    /**
-     * Calculate delay using Exponential Backoff
-     */
-    private fun calculateBackoffDelay(attempt: Int): Long {
-        return INITIAL_RETRY_DELAY_MS * (1 shl attempt)
-    }
-
-    /**
-     * Generate cache key
-     */
-    private fun generateCacheKey(signature: String): String {
-        return signature.hashCode().toString()
+        lastRequestTime = Clock.System.now().toEpochMilliseconds()
     }
 
     /**
      * Get result from cache
      */
     private fun getCachedResult(key: String): RecognitionResult? {
-        val cached = resultCache[key] ?: return null
-        val currentTime = System.currentTimeMillis()
+        val cached = resultCache.value[key] ?: return null
+        val currentTime = Clock.System.now().toEpochMilliseconds()
 
         if (currentTime - cached.timestamp > CACHE_DURATION_MS) {
-            resultCache.remove(key)
+            resultCache.update { cache -> if (cache[key] == cached) cache - key else cache }
             return null
         }
 
@@ -330,10 +321,9 @@ object Shazam {
      * Cache result
      */
     private fun cacheResult(key: String, result: RecognitionResult) {
-        resultCache[key] = CachedResult(
-            timestamp = System.currentTimeMillis(),
-            result = result
-        )
+        resultCache.update {
+            it + (key to CachedResult(timestamp = Clock.System.now().toEpochMilliseconds(), result = result))
+        }
 
         cleanupCache()
     }
@@ -342,17 +332,10 @@ object Shazam {
      * Cleanup expired cache entries
      */
     private fun cleanupCache() {
-        if (resultCache.size < 100) return
+        if (resultCache.value.size < 100) return
 
-        val currentTime = System.currentTimeMillis()
-        val iterator = resultCache.entries.iterator()
-
-        while (iterator.hasNext()) {
-            val entry = iterator.next()
-            if (currentTime - entry.value.timestamp > CACHE_DURATION_MS) {
-                iterator.remove()
-            }
-        }
+        val currentTime = Clock.System.now().toEpochMilliseconds()
+        resultCache.update { cache -> cache.filterValues { currentTime - it.timestamp <= CACHE_DURATION_MS } }
     }
 
     /**
@@ -412,20 +395,12 @@ object Shazam {
         val signature: String,
         val sampleDurationMs: Long
     ) {
-        private val mutex = Mutex()
-        private var result: Result<RecognitionResult>? = null
-        private var isCompleted = false
+        private val result = CompletableDeferred<Result<RecognitionResult>>()
 
-        suspend fun awaitResult(): Result<RecognitionResult> {
-            while (!isCompleted) {
-                delay(50)
-            }
-            return result ?: Result.failure(Exception("Result not received"))
-        }
+        suspend fun awaitResult(): Result<RecognitionResult> = result.await()
 
         fun completeWith(result: Result<RecognitionResult>) {
-            this.result = result
-            this.isCompleted = true
+            this.result.complete(result)
         }
     }
 
