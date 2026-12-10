@@ -9,11 +9,9 @@ import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.graphics.Color
@@ -61,17 +59,10 @@ fun IrideTheme(
         )
     }
 
-    // Neutral surfaces mirror the app's monochrome identity; accent roles
-    // (primary/secondary/tertiary) are kept from the generated base scheme.
-    val colorScheme = remember(baseColorScheme, dark) {
-        baseColorScheme.withIrideNeutralSurfaces(dark)
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        shapes = IrideShapes.Folio,
-        typography = AppTypography,
-        content = content
+    IrideThemeProvider(
+        baseColorScheme = baseColorScheme,
+        darkTheme = dark,
+        content = content,
     )
 }
 
