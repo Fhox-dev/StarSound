@@ -54,6 +54,8 @@ object IrideDesignTokens {
     val FolioLargeCorner = 16.dp
     val FolioExtraLargeCorner = 28.dp
     const val FolioCornerSmoothing = 0.6f
+    val FolioBackGestureTravel = 50.dp
+    val FolioBackGestureInfluenceDistance = 88.dp
 
     const val TextTertiaryAlpha = 0.45f
     const val StrokeHairlineAlpha = 0.10f

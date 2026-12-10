@@ -129,18 +129,3 @@ internal fun Modifier.irideFolioBackMotion(state: IrideFolioBackGestureState): M
             )
         }
     }
-
-internal fun irideFolioBackTranslationX(
-    touchY: Float,
-    boundsTop: Float,
-    boundsBottom: Float,
-    direction: Float,
-    progress: Float,
-    travelPx: Float,
-    influenceDistancePx: Float,
-    travelScale: Float = 1f,
-): Float {
-    val distance = maxOf(boundsTop - touchY, touchY - boundsBottom, 0f)
-    val influence = 1f / (1f + distance / influenceDistancePx.coerceAtLeast(1f))
-    return direction * travelPx * travelScale * progress * influence
-}

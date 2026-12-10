@@ -467,8 +467,8 @@ object IrideFolio {
     val ModalSheetShape = FolioShape(topStart = ControlsCornerRadius, topEnd = ControlsCornerRadius)
     const val ModalSurfaceTintOpacity = 0.055f
     val DialogBorderWidth = PanelBorderWidth
-    val BackGestureTravel = 50.dp
-    val BackGestureInfluenceDistance = 88.dp
+    val BackGestureTravel = com.metrolist.music.shared.ui.IrideDesignTokens.FolioBackGestureTravel
+    val BackGestureInfluenceDistance = com.metrolist.music.shared.ui.IrideDesignTokens.FolioBackGestureInfluenceDistance
     val DialogOuterPadding = 24.dp
     val DialogContentPadding = 24.dp
     val DialogSectionSpacing = 16.dp
