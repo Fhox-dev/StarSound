@@ -14,20 +14,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import com.metrolist.music.ui.utils.IrideMotion
-import com.metrolist.music.ui.utils.rememberReducedMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
-internal class IridePunchAnimation(
+class IridePunchAnimation internal constructor(
     private val progress: Animatable<Float, AnimationVector1D>,
     private val scope: CoroutineScope,
     private val reducedMotion: Boolean,
     private val scaleAmount: Float,
 ) {
     val scale: Float
-        get() = 1f + sin(PI * progress.value).toFloat() * scaleAmount
+        get() = iridePunchScaleAt(progress.value, scaleAmount)
 
     fun play() {
         if (reducedMotion) return
@@ -42,17 +41,22 @@ internal class IridePunchAnimation(
 }
 
 @Composable
-internal fun rememberIridePunchAnimation(scaleAmount: Float = 0.28f): IridePunchAnimation {
+fun rememberIridePunchAnimation(
+    reducedMotion: Boolean,
+    scaleAmount: Float = 0.28f,
+): IridePunchAnimation {
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    val reducedMotion = rememberReducedMotion()
     return remember(progress, scope, reducedMotion, scaleAmount) {
         IridePunchAnimation(progress, scope, reducedMotion, scaleAmount)
     }
 }
 
-internal fun Modifier.iridePunchScale(animation: IridePunchAnimation): Modifier =
+fun Modifier.iridePunchScale(animation: IridePunchAnimation): Modifier =
     graphicsLayer {
         scaleX = animation.scale
         scaleY = animation.scale
     }
+
+internal fun iridePunchScaleAt(progress: Float, scaleAmount: Float): Float =
+    1f + sin(PI * progress).toFloat() * scaleAmount

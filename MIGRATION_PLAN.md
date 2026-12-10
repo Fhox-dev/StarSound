@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam/Paxsenix, i modelli e le politiche condivise, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client, parser URL, trasformazioni Innertube, selezione/risoluzione immagini artista, transizioni Folio, estrazione colori, contrasto, tinta di sfondo artwork e geometria dei menu contestuali sono ora condivisi; trasporto/NewPipe e conversione bitmap restano Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 94%. Schermate, entry point e adapter playback/persistenza restano da migrare; test runtime iOS e confronti su device richiedono ambienti esterni.
+Fasi 0 e 1 completate; Fasi 2 e 5 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, tutte le schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 32%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -199,6 +199,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - `IrideExpansionMotion`, `IrideArtworkBounds`, `IrideExpansionAnchor` e `CollectionArtworkPath` sono in `sharedUi/commonMain`. Transizioni apertura/chiusura, gesture, crop viewport, dissolvenze, timing e retargeting copertine restano con algoritmi e valori invariati; gli stessi componenti Android le consumano via dipendenza KMP.
 - Trasferiti in `commonTest` i test delle traiettorie. `:sharedUi:allTests` (112 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows.
 - Nessuna schermata o composable spostato ancora; questa fase condivide il motore grafico usato da player, artista, album e Folio. Avanzamento complessivo stimato: 94%.
+
+## Avanzamento operativo — 10 dicembre 2026, animazione punch condivisa
+
+- Portato in `sharedUi/commonMain` il motore dell'animazione punch: curva sinusoidale, scala configurabile, durata di 420 ms, easing e applicazione grafica restano invariati. L'adapter Android continua a leggere la preferenza Iride e la scala animazioni di sistema tramite `rememberReducedMotion()` e passa lo stesso risultato al motore comune.
+- Aggiunti test comuni per scala iniziale/finale e massimo configurato. `:sharedUi:allTests` (114 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; iOS runtime non eseguibile su Windows.
+- Nessuna schermata o rendering è stato modificato. Stima progetto: 32%; completamento del sottoinsieme logica UI condivisibile: in aumento.
 
 ## Obiettivo e vincoli
 
