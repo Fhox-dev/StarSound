@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, oltre a componenti e stato di ricerca. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 41%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli/matematica dell'equalizzatore. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 43%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -247,6 +247,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Spostati in `sharedUi/commonMain` `FolioContextFrame`, converter Compose, curve/spring/tween e funzioni di opacità/blur del menu Folio. Il motore che legge `SystemClock` e coordina scope/gesture rimane Android; usa ora valori di animazione comuni.
 - Condivisa anche la traslazione X del gesto back e centralizzate le distanze `50.dp`/`88.dp` nel design token; gli alias Android mantengono gli stessi valori. Aggiunti test comuni per estremi blur/opacità e direzione/influenza del gesto.
 - `:sharedUi:allTests` (186 test JVM), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS restano non eseguibili su Windows. Stima progetto: 41%.
+
+## Avanzamento operativo — 10 dicembre 2026, modelli e matematica EQ condivisi
+
+- Spostati in `sharedLogic/commonMain` `FilterType`, `ParametricEQ`, `ParametricEQBand`, `EQPreset` e `EqFilterMath`. Frequenze, preset, controlli di range, auto-preamp, coefficienti e risposta in dB sono invariati; parser file, Room/repository, editor visuale e motore audio rimangono Android.
+- Aggiunti test comuni per bande/preset/preamp e coefficienti/risposta dei filtri. I test hanno rilevato che il filtro high-shelf legacy produce valori non standard; la formula non è stata corretta, e i test fissano i valori misurati sull'algoritmo esistente per evitare cambi audio durante il porting.
+- `:sharedLogic:allTests` (45 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS non disponibili su Windows. Stima progetto: 43%.
 
 ## Obiettivo e vincoli
 
