@@ -12,7 +12,7 @@ import com.metrolist.music.ui.component.IrideExpansionMotion
 import sv.lib.squircleshape.SquircleShape
 
 /** One proportional Folio contour for collection tiles, their flights and full-size covers. */
-internal object CollectionArtworkShape : Shape {
+object CollectionArtworkShape : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
         FolioShape(with(density) {
             (size.minDimension * IrideExpansionMotion.ArtworkCornerFraction).toDp()
@@ -23,7 +23,7 @@ internal object CollectionArtworkShape : Shape {
  * Insets nested artwork using Apple's concentric-corner rule: subtract the inset from each outer
  * corner radius, keeping the inner and outer curves centered on the same point.
  */
-internal fun concentricInsetShape(shape: Shape, inset: Dp): Shape = when {
+fun concentricInsetShape(shape: Shape, inset: Dp): Shape = when {
     inset <= 0.dp -> shape
     shape === CollectionArtworkShape -> ConcentricCollectionArtworkShape(inset)
     shape is SquircleShape -> ConcentricSquircleShape(shape, inset)
