@@ -11,7 +11,7 @@ data class LyricsContent(
     val text: List<LyricText> = emptyList(),
     val background: Boolean = false,
     val backgroundText: List<LyricText> = emptyList(),
-    val oppositeTurn: Boolean = false
+    val oppositeTurn: Boolean = false,
 )
 
 @Serializable
@@ -20,12 +20,12 @@ data class LyricText(
     val timestamp: Long,
     val endtime: Long,
     val duration: Long,
-    val part: Boolean = false
+    val part: Boolean = false,
 )
 
 @Serializable
 data class LyricsMetadata(
-    val songwriters: List<String> = emptyList()
+    val songwriters: List<String> = emptyList(),
 )
 
 @Serializable
@@ -36,5 +36,5 @@ data class LyricsResponse(
     val elrc: String? = null,
     val elrcMultiPerson: String? = null,
     val ttmlContent: String? = null,
-    val plain: String? = null
+    val plain: String? = null,
 )

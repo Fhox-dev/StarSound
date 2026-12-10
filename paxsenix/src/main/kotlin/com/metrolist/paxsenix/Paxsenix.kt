@@ -4,6 +4,8 @@ import com.metrolist.innertube.OfflineAwareOkHttp
 
 import android.content.Context
 import com.metrolist.music.betterlyrics.TTMLParser
+import com.metrolist.paxsenix.PaxsenixSearchPolicy.cleanArtist
+import com.metrolist.paxsenix.PaxsenixSearchPolicy.cleanTitle
 import com.metrolist.paxsenix.models.LyricsResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -15,7 +17,6 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonArray
@@ -23,17 +24,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import timber.log.Timber
 import java.util.Locale
-import kotlin.math.abs
-
-@Serializable
-data class SpotifySearchResult(
-    val trackId: String? = null,
-    val id: String? = null,
-    val name: String? = null,
-    val duration: String? = null,
-    val duration_ms: Int? = null,
-    val artistName: String? = null
-)
 
 object Paxsenix {
     @Volatile
@@ -68,34 +58,6 @@ object Paxsenix {
     private val httpClient: HttpClient
         get() = client ?: throw IllegalStateException("Paxsenix.init() must be called first")
 
-    private val titleCleanupPatterns = listOf(
-        Regex("""\s*\(.*?(official|video|audio|lyrics|lyric|visualizer|hd|hq|4k|remaster|remix|live|acoustic|version|edit|extended|radio|clean|explicit).*?\)""", RegexOption.IGNORE_CASE),
-        Regex("""\s*\[.*?(official|video|audio|lyrics|lyric|visualizer|hd|hq|4k|remaster|remix|live|acoustic|version|edit|extended|radio|clean|explicit).*?\]""", RegexOption.IGNORE_CASE),
-        Regex("""\s*\(feat\..*?\)""", RegexOption.IGNORE_CASE),
-        Regex("""\s*\(ft\..*?\)""", RegexOption.IGNORE_CASE),
-        Regex("""\s*feat\..*$""", RegexOption.IGNORE_CASE),
-        Regex("""\s*ft\..*$""", RegexOption.IGNORE_CASE),
-    )
-
-    private val artistSeparators = listOf(" & ", " and ", ", ", " x ", " X ", " feat. ", " feat ", " ft. ", " ft ", " featuring ", " with ")
-
-    private fun cleanTitle(title: String): String {
-        var cleaned = title.trim()
-        for (pattern in titleCleanupPatterns) cleaned = cleaned.replace(pattern, "")
-        return cleaned.trim()
-    }
-
-    private fun cleanArtist(artist: String): String {
-        var cleaned = artist.trim()
-        for (sep in artistSeparators) {
-            if (cleaned.contains(sep, ignoreCase = true)) {
-                cleaned = cleaned.split(sep, ignoreCase = true, limit = 2)[0]
-                break
-            }
-        }
-        return cleaned.trim()
-    }
-
     private suspend fun searchSpotify(query: String): List<SpotifySearchResult> = runCatching {
         val response = httpClient.get("/spotify/search") { parameter("q", query) }
         if (response.status != HttpStatusCode.OK) {
@@ -126,16 +88,20 @@ object Paxsenix {
         }
         val lyricsResponse = response.body<LyricsResponse>()
 
-        if (!lyricsResponse.ttmlContent.isNullOrBlank()) {
-            val lrc = convertTTMLToAppFormat(lyricsResponse.ttmlContent)
+        val ttmlContent = lyricsResponse.ttmlContent
+        if (!ttmlContent.isNullOrBlank()) {
+            val lrc = convertTTMLToAppFormat(ttmlContent)
             if (lrc.isNotEmpty()) {
                 Timber.d("Paxsenix: TTML parsed for id=$spotifyId")
                 return@runCatching lrc
             }
         }
-        if (!lyricsResponse.elrcMultiPerson.isNullOrBlank()) return@runCatching lyricsResponse.elrcMultiPerson
-        if (!lyricsResponse.elrc.isNullOrBlank()) return@runCatching lyricsResponse.elrc
-        if (!lyricsResponse.plain.isNullOrBlank()) return@runCatching lyricsResponse.plain
+        val elrcMultiPerson = lyricsResponse.elrcMultiPerson
+        if (!elrcMultiPerson.isNullOrBlank()) return@runCatching elrcMultiPerson
+        val elrc = lyricsResponse.elrc
+        if (!elrc.isNullOrBlank()) return@runCatching elrc
+        val plain = lyricsResponse.plain
+        if (!plain.isNullOrBlank()) return@runCatching plain
         if (lyricsResponse.content.isNotEmpty()) {
             val hasWordLevel = lyricsResponse.type == "Syllable"
             if (!hasWordLevel) {
@@ -200,25 +166,7 @@ object Paxsenix {
             val results = searchSpotify(query)
             Timber.d("Paxsenix Spotify search '$query': ${results.size} results")
 
-            val scored = results.mapNotNull { r ->
-                var score = 0.0
-                r.duration_ms?.let { d ->
-                    val diff = abs(d - durationMs)
-                    score += when { diff <= 2000 -> 100.0; diff <= 5000 -> 50.0; diff <= 10000 -> 10.0; else -> -50.0 }
-                }
-                val rArtist = r.artistName?.lowercase() ?: ""
-                val tArtist = cleanedArtist.lowercase()
-                if (rArtist.contains(tArtist) || tArtist.contains(rArtist)) score += 50.0
-                else {
-                    val words = tArtist.split(Regex("\\s+")).filter { it.length > 2 }
-                    if (words.any { rArtist.contains(it) }) score += 25.0
-                }
-                val rTitle = r.name?.lowercase() ?: ""
-                val tTitle = cleanedTitle.lowercase()
-                if (rTitle == tTitle) score += 80.0
-                else if (rTitle.contains(tTitle) || tTitle.contains(rTitle)) score += 40.0
-                if (score > 0) r to score else null
-            }.sortedByDescending { it.second }
+        val scored = PaxsenixSearchPolicy.rankForLyrics(results, title, artist, durationMs)
 
             for ((result, score) in scored.take(3)) {
                 val id = result.trackId ?: continue
@@ -257,16 +205,7 @@ object Paxsenix {
         val durationMs = duration * 1000
 
         val results = searchSpotify("$cleanedTitle $cleanedArtist")
-        val scored = results.mapNotNull { r ->
-            var score = 0.0
-            r.duration_ms?.let { d ->
-                val diff = abs(d - durationMs)
-                score += when { diff <= 2000 -> 100.0; diff <= 5000 -> 50.0; else -> -50.0 }
-            }
-            val rArtist = r.artistName?.lowercase() ?: ""
-            if (rArtist.contains(cleanedArtist.lowercase())) score += 50.0
-            if (score > 0) r to score else null
-        }.sortedByDescending { it.second }
+        val scored = PaxsenixSearchPolicy.rankForAllLyrics(results, artist, durationMs)
 
         for ((result, _) in scored.take(3)) {
             val id = result.trackId ?: continue

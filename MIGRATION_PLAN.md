@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e modelli/client di LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 55%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i client LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM; i DTO e le politiche di ricerca Paxsenix sono in `sharedLogic`. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 58%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -103,6 +103,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Coda, risultati in cache e conteggio richieste usano `StateFlow`; l'attesa dei risultati usa `CompletableDeferred`, rimuovendo dipendenze Java da collezioni concorrenti e thread primitives.
 - Test comuni verificano cache key e ritardi backoff. `:shazamkit:allTests`, compilazione Android/JVM/iOS device ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS richiedono macOS/Xcode.
 - Nessuna schermata modificata. Avanzamento complessivo stimato: 55%.
+
+## Avanzamento operativo — 10 dicembre 2026, modelli e ricerca Paxsenix
+
+- `SpotifySearchResult` e i DTO lyrics Paxsenix sono in `sharedLogic/commonMain`, mantenendo package, campi, default e serializzazione. Il modulo Paxsenix li espone via `api(:sharedLogic)`.
+- Pulizia titolo/artista e ranking delle ricerche Spotify sono condivisi; soglie, pesi, filtri e ordine dei candidati restano uguali. Il client HTTP e il parser TTML restano Android-only in questa fase.
+- Test comuni coprono pulizia testo e ranking. `:sharedLogic:allTests`, compilazione iOS ARM64/iOS Simulator ARM64, `:paxsenix:compileDebugKotlin` e `:app:compileDebugKotlin` passano.
+- Avanzamento complessivo stimato: 58%; nessuna schermata modificata.
 
 ## Obiettivo e vincoli
 
