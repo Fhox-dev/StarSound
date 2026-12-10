@@ -54,6 +54,15 @@ object IrideDesignTokens {
     val FolioLargeCorner = 16.dp
     val FolioExtraLargeCorner = 28.dp
     const val FolioCornerSmoothing = 0.6f
+    const val FolioSatoshiTextHeightScale = 0.9f
+    val FolioTitleFontSize = 34.sp
+    val FolioTitleLineHeight = 41.sp
+    val FolioHomePageHeadingFontSize = 34.sp
+    val FolioHomePageHeadingLineHeight = 42.sp
+    val FolioHomePageHeadingLetterSpacing = (-0.3).sp
+    val FolioHomeShelfHeadingFontSize = 20.sp
+    val FolioHomeShelfHeadingLineHeight = 27.sp
+    const val FolioHomeShelfHeadingScaleX = 1.1f
     val FolioBackGestureTravel = 50.dp
     val FolioBackGestureInfluenceDistance = 88.dp
 

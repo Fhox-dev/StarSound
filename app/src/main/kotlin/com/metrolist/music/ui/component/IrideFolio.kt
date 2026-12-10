@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.R
 import com.metrolist.music.ui.theme.strokeCard
 import com.metrolist.music.ui.theme.strokeHairline
@@ -400,9 +401,9 @@ object IrideFolio {
     const val CollectionTitleMaxLines = 3
     val TitleTopSpacing = 8.dp
     val TitleBottomSpacing = 4.dp
-    const val SatoshiTextHeightScale = 0.9f
-    val TitleFontSize = 34.sp
-    val TitleLineHeight = 41.sp
+    const val SatoshiTextHeightScale = IrideDesignTokens.FolioSatoshiTextHeightScale
+    val TitleFontSize = IrideDesignTokens.FolioTitleFontSize
+    val TitleLineHeight = IrideDesignTokens.FolioTitleLineHeight
     // Artist actions use 40 dp controls, with a 2 dp inset on each side.
     val ControlsHeight = 48.dp
     val ControlsTouchTargetSize = 40.dp
