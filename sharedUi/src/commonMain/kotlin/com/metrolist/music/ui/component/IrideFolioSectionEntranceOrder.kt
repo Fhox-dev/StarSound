@@ -7,19 +7,37 @@ import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
-internal val LocalFolioSectionEntranceOrder =
+internal data class IrideFolioEntranceSlot(
+    val top: Float,
+    val visible: Boolean,
+    val ready: Boolean,
+)
+
+internal data class IrideFolioEntranceCandidate(
+    val key: String,
+    val slot: IrideFolioEntranceSlot,
+)
+
+internal fun nextIrideFolioEntrance(
+    slots: List<IrideFolioEntranceCandidate>,
+    started: Set<String>,
+): IrideFolioEntranceCandidate? =
+    slots
+        .asSequence()
+        .filter { it.slot.visible && it.key !in started }
+        .minWithOrNull(compareBy({ it.slot.top }, { it.key }))
+
+val LocalFolioSectionEntranceOrder =
     staticCompositionLocalOf<IrideFolioSectionEntranceOrder?> { null }
 
 /** Order only visible blocks: a fast fling never waits for sections already above the viewport. */
-internal class IrideFolioSectionEntranceOrder {
-    private data class Slot(val top: Float, val visible: Boolean, val ready: Boolean)
-
-    private val slots = mutableStateMapOf<String, Slot>()
+class IrideFolioSectionEntranceOrder {
+    private val slots = mutableStateMapOf<String, IrideFolioEntranceSlot>()
     private val started = mutableStateMapOf<String, Boolean>()
 
     fun position(key: String, top: Float, visible: Boolean, ready: Boolean) {
         if (started[key] == true) return
-        slots[key] = Slot(top, visible, ready)
+        slots[key] = IrideFolioEntranceSlot(top, visible, ready)
     }
 
     fun readiness(key: String, ready: Boolean) {
@@ -38,10 +56,11 @@ internal class IrideFolioSectionEntranceOrder {
     private fun canStart(key: String): Boolean {
         if (started[key] == true) return true
         val next =
-            slots.entries
-                .filter { it.value.visible && started[it.key] != true }
-                .minWithOrNull(compareBy({ it.value.top }, { it.key }))
-        return next?.key == key && next.value.ready
+            nextIrideFolioEntrance(
+                slots = slots.map { (slotKey, slot) -> IrideFolioEntranceCandidate(slotKey, slot) },
+                started = started.keys,
+            )
+        return next?.key == key && next.slot.ready
     }
 
     suspend fun awaitTurn(key: String) {

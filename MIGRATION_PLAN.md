@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2 e 5 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, tutte le schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 32%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2 e 5 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, tutte le schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 33%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -205,6 +205,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Portato in `sharedUi/commonMain` il motore dell'animazione punch: curva sinusoidale, scala configurabile, durata di 420 ms, easing e applicazione grafica restano invariati. L'adapter Android continua a leggere la preferenza Iride e la scala animazioni di sistema tramite `rememberReducedMotion()` e passa lo stesso risultato al motore comune.
 - Aggiunti test comuni per scala iniziale/finale e massimo configurato. `:sharedUi:allTests` (114 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; iOS runtime non eseguibile su Windows.
 - Nessuna schermata o rendering è stato modificato. Stima progetto: 32%; completamento del sottoinsieme logica UI condivisibile: in aumento.
+
+## Avanzamento operativo — 10 dicembre 2026, ordinamento entrate Folio condiviso
+
+- Spostati in `sharedUi/commonMain` il coordinatore `IrideFolioSectionEntranceOrder` e il CompositionLocal usato dagli host Android. L'algoritmo sceglie ancora il blocco visibile più in alto, risolve parità per chiave, aspetta readiness e mantiene lo stagger di 32 ms.
+- Estratta la selezione pura del prossimo blocco e coperta in `commonTest` con casi per visibilità, ordinamento, parità, blocchi già iniziati e assenza di candidati. `:sharedUi:allTests` (118 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; iOS runtime non disponibile su Windows.
+- La schermata Android non è stata spostata né ridisegnata. Stima progetto: 33%.
 
 ## Obiettivo e vincoli
 
