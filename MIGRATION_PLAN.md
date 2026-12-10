@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, tipografia e palette neutra dark/light, player background style e slider colori. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 55%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, tipografia e palette neutra dark/light, preferenze display/playback, qualità audio/video, ricerca e slider player. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 56%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -333,6 +333,15 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Portato `PlayerSliderColors` in `sharedUi/commonMain`, preservando alpha e scelta tema/sfondo. Separata la regola del colore inattivo e aggiunti test su nomi persistiti e varianti dello sfondo.
 - Verifica: `:sharedLogic:allTests`, `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS non disponibili su Windows.
 - Stima progetto: 55%. Un modello preferenze player e la relativa regola slider ora compilano nel codice comune; integrazione playback e schermata player restano Android-only.
+
+
+## Avanzamento operativo — enum di preferenze condivisi
+
+- Portati in sharedLogic/commonMain enum puri di display, densità, slider, qualità audio/video, buffer scratch, sfondo/player buttons, azione rotella, animazione testi, quick picks, priorità sorgenti, provider testi, vista libreria e sorgente ricerca. Restano nel package com.metrolist.music.constants; i nomi usati dal codice e dai valori persistiti non cambiano.
+- Preservati DensityScale.fromValue, LibraryViewType.toggle, SearchSource.toggle e PlayerWheelAction.fromPreferenceValue. La regola slider del player usa l'enum comune e conserva gli alpha.
+- Test aggiunti per i nomi serializzati e i mapping. Verifica: :sharedLogic:allTests, :sharedUi:allTests, compilazioni iOS ARM64/Simulator ARM64, :app:compileDebugKotlin e controllo classi duplicate passano. Test runtime iOS restano disabilitati su Windows.
+- Stima progetto: 56%. Più preferenze pure sono ora condivise; il repository DataStore e le schermate che le usano restano Android-only.
+
 ## Obiettivo e vincoli
 
 - Un solo repository Gradle con UI Compose condivisa su Android, iOS/iPadOS e desktop JVM per Windows, macOS e Linux.

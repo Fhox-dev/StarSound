@@ -10,7 +10,7 @@ import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.metrolist.music.shared.model.PlayerBackgroundStyle
+import com.metrolist.music.constants.PlayerBackgroundStyle
 
 /** Shared color configuration used by all player slider styles. */
 object PlayerSliderColors {

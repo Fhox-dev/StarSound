@@ -1,7 +1,7 @@
 package com.metrolist.music.ui.theme
 
 import androidx.compose.ui.graphics.Color
-import com.metrolist.music.shared.model.PlayerBackgroundStyle
+import com.metrolist.music.constants.PlayerBackgroundStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

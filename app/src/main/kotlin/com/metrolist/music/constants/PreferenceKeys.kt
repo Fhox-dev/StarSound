@@ -14,8 +14,6 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
-typealias PlayerBackgroundStyle = com.metrolist.music.shared.model.PlayerBackgroundStyle
-
 val OfflineModeKey = booleanPreferencesKey("offlineMode")
 
 val EnableDynamicIconKey = booleanPreferencesKey("enableDynamicIcon")
@@ -28,31 +26,8 @@ val MiniPlayerOutlineKey = booleanPreferencesKey("miniPlayerOutline")
 val MiniPlayerBackgroundStyleKey = stringPreferencesKey("miniPlayerBackgroundStyle")
 val OpeningRevealDateKey = stringPreferencesKey("openingRevealDate")
 
-enum class MiniPlayerBackgroundStyle {
-    DEFAULT,
-    TRANSPARENT,
-    GRADIENT,
-    PURE_BLACK,
-}
-
 val DensityScaleKey = floatPreferencesKey("density_scale_factor")
 val CustomDensityScaleKey = floatPreferencesKey("custom_density_scale_value")
-
-enum class DensityScale(
-    val value: Float,
-    val label: String,
-) {
-    NATIVE(1.0f, "Native (100%)"),
-    SLIGHTLY_COMPACT(0.85f, "Slightly Compact (85%)"),
-    COMPACT(0.75f, "Compact (75%)"),
-    VERY_COMPACT(0.65f, "Very Compact (65%)"),
-    ULTRA_COMPACT(0.55f, "Ultra Compact (55%)"),
-    ;
-
-    companion object {
-        fun fromValue(value: Float): DensityScale = entries.find { it.value == value } ?: NATIVE
-    }
-}
 
 val DefaultOpenTabKey = stringPreferencesKey("defaultOpenTab")
 internal val LauncherIconReturnKey = stringPreferencesKey("launcherIconReturn")
@@ -86,12 +61,6 @@ val AlarmEntriesKey = stringPreferencesKey("alarmEntries")
 val DeveloperModeKey = booleanPreferencesKey("developerMode")
 val AdvancedModeKey = booleanPreferencesKey("advancedMode")
 val MuzzaPlayerLogicKey = booleanPreferencesKey("muzzaPlayerLogic")
-
-enum class SliderStyle {
-    DEFAULT,
-    WAVY,
-    SLIM,
-}
 
 const val SYSTEM_DEFAULT = "SYSTEM_DEFAULT"
 val AppLanguageKey = stringPreferencesKey("appLanguage")
@@ -154,51 +123,14 @@ val LastSessionEndedAtKey = longPreferencesKey("lastSessionEndedAt")
 
 val AudioQualityKey = stringPreferencesKey("audioQuality")
 
-/*
- * ArchiveTune (2026)
- * © Rukamori — github.com/rukamori
- * GPL-3.0 License | Contributors: see git history
- * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
- * AudioQuality adapted for Iride, 2026-10-25.
- */
-enum class AudioQuality {
-    AUTO,
-    HIGH,
-    HIGHEST,
-    LOW,
-}
-
 // Adapted for Iride (2026-10-25), SimpMusic GPL-3.0:
 // https://github.com/maxrave-dev/SimpMusic/blob/068d74435f0cf0e8552af3da07879eafd328fea7/core/common/src/commonMain/kotlin/com/maxrave/common/Config.kt
 // VIDEO_QUALITY: extended from 1080p/720p/360p to include 4K.
 val VideoQualityKey = stringPreferencesKey("video_quality")
 
-enum class VideoQuality(val maxHeight: Int) {
-    P144(144),
-    P240(240),
-    P360(360),
-    P480(480),
-    P720(720),
-    P1080(1080),
-    P1440(1440),
-    P2160(2160),
-}
-
 val AudioOffload = booleanPreferencesKey("enableOffload")
 
 val ScratchBufferKey = stringPreferencesKey("scratchBuffer")
-
-/**
- * How much already-decoded audio the turntable read head can scrub back over, i.e. how far a
- * scratch on the album disc can reach. [FULL] sizes the window to the track itself so the whole
- * song stays manipulable, at the cost of holding it all as PCM.
- */
-enum class ScratchBufferSize(val seconds: Int) {
-    SHORT(15),
-    MEDIUM(60),
-    LONG(180),
-    FULL(0),
-}
 
 val VarispeedKey = booleanPreferencesKey("varispeed")
 
@@ -361,20 +293,6 @@ val ShowUploadedPlaylistKey = booleanPreferencesKey("show_uploaded_playlist")
 val GlobalTop50CacheKey = stringPreferencesKey("global_top_50_cache")
 val GlobalTop50LastUpdateKey = longPreferencesKey("global_top_50_last_update")
 
-enum class LibraryViewType {
-    LIST,
-    GRID,
-    GRID_WIDE,
-    ;
-
-    fun toggle() =
-        when (this) {
-            LIST -> GRID
-            GRID -> GRID_WIDE
-            GRID_WIDE -> LIST
-        }
-}
-
 enum class SongFilter {
     LIBRARY,
     LIKED,
@@ -510,31 +428,6 @@ enum class MyTopFilter {
         }
 }
 
-enum class QuickPicks {
-    QUICK_PICKS,
-    LAST_LISTEN,
-}
-
-enum class FavoriteSourcePriority {
-    AUTOMATIC,
-    YOUTUBE_MUSIC,
-    SPOTIFY,
-}
-
-enum class PreferredLyricsProvider {
-    LRCLIB,
-    KUGOU,
-    BETTER_LYRICS,
-    PAXSENIX,
-}
-
-enum class PlayerButtonsStyle {
-    DEFAULT,
-    PRIMARY,
-    TERTIARY,
-}
-
-
 val TopSize = stringPreferencesKey("topSize")
 val HistoryDuration = floatPreferencesKey("historyDuration")
 
@@ -583,15 +476,6 @@ val LyricsRomanizeList = stringPreferencesKey("lyricsRomanizeList")
 val LyricsRomanizeToggleKey = booleanPreferencesKey("lyricsRomanizeToggle")
 val LyricsAnimationStyleKey = stringPreferencesKey("lyricsAnimationStyle")
 
-enum class LyricsAnimationStyle {
-    NONE,
-    FADE,
-    GLOW,
-    SLIDE,
-    KARAOKE,
-    APPLE,
-}
-
 val LyricsTextSizeKey = floatPreferencesKey("lyricsTextSize")
 val LyricsLineSpacingKey = floatPreferencesKey("lyricsLineSpacing")
 val RespectAgentPositioningKey = booleanPreferencesKey("respectAgentPositioning")
@@ -607,17 +491,6 @@ val SleepTimerFadeOutKey = booleanPreferencesKey("sleepTimerFadeOut")
 val RepeatModeKey = intPreferencesKey("repeatMode")
 val PlayerWheelActionKey = stringPreferencesKey("playerWheelAction")
 
-enum class PlayerWheelAction(val preferenceValue: String) {
-    RADIO("radio"),
-    SHUFFLE("shuffle"),
-    REPEAT("repeat");
-
-    companion object {
-        fun fromPreferenceValue(value: String): PlayerWheelAction =
-            entries.firstOrNull { it.preferenceValue == value } ?: RADIO
-    }
-}
-
 val SearchSourceKey = stringPreferencesKey("searchSource")
 val SwipeThumbnailKey = booleanPreferencesKey("swipeThumbnail")
 val ThumbnailCarouselModeKey = booleanPreferencesKey("thumbnailCarouselMode")
@@ -628,18 +501,6 @@ val SleepTimerStartTimeKey = stringPreferencesKey("sleepTimerStartTime")
 val SleepTimerEndTimeKey = stringPreferencesKey("sleepTimerEndTime")
 val SleepTimerCustomDaysKey = stringPreferencesKey("sleepTimerCustomDays")
 val SleepTimerDayTimesKey = stringPreferencesKey("sleepTimerDayTimes")
-
-enum class SearchSource {
-    LOCAL,
-    ONLINE,
-    ;
-
-    fun toggle() =
-        when (this) {
-            LOCAL -> ONLINE
-            ONLINE -> LOCAL
-        }
-}
 
 val VisitorDataKey = stringPreferencesKey("visitorData")
 val DataSyncIdKey = stringPreferencesKey("dataSyncId")
