@@ -80,6 +80,15 @@ object IrideDesignTokens {
     val SettingsItemTitleFontSize = 15.sp
     val SettingsItemTitleLetterSpacing = (-0.1).sp
     const val SettingsItemIconOpacity = 0.85f
+    val ExpandableSettingsHeaderVerticalPadding = 14.dp
+    val ExpandableSettingsHeaderIconSize = 22.dp
+    const val ExpandableSettingsHeaderIconOpacity = 0.85f
+    val ExpandableSettingsLeadingGap = 16.dp
+    val ExpandableSettingsTitleFontSize = 15.sp
+    val ExpandableSettingsTitleLetterSpacing = (-0.1).sp
+    val ExpandableSettingsIndicatorSize = 18.dp
+    val ExpandableSettingsContentTopPadding = 4.dp
+    val ExpandableSettingsContentItemSpacing = 4.dp
     val FolioHorizontalPadding = 20.dp
     val FolioShelfPagerFooterHeight = 18.dp
     val FolioShelfMosaicGap = 4.05.dp
