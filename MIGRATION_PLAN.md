@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2 e 5 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, tutte le schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 34%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2 e 5 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, tutte le schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 35%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -217,6 +217,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Spostati in `sharedUi/commonMain` `IrideBottomDockMotion`, il relativo CompositionLocal e modifier grafico. La spring, la soglia `Offset(0.002f, 0.002f)`, moltiplicatore `6.dp` e label animazione restano invariati; adapter Android continua a passare il valore di `rememberReducedMotion()`.
 - Aggiunto test comune per aggiornamento drag/reset. `:sharedUi:allTests` (119 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Nessuno screenshot o runtime Apple disponibile su Windows.
 - Stima progetto: 34%; nessuna schermata è stata ancora portata in `commonMain`.
+
+## Avanzamento operativo — 10 dicembre 2026, placeholder Compose condivisi
+
+- Spostati in `sharedUi/commonMain` `ArtworkPlaceholder` e `ButtonPlaceholder`. I wrapper Android passano gli stessi colori `MaterialTheme` e la stessa `ButtonDefaults.MinHeight` della versione precedente, mantenendo la risoluzione di Material3 confinata all'app Android.
+- Evitato di dipendere da `androidx.compose.material3:material3` nel modulo comune: la versione già usata dall'app non pubblica varianti iOS. I composable condivisi ricevono colore e altezza come parametri; rendering Android conserva gli stessi modifier e valori.
+- `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Stima progetto: 35%; schermate e entry point ancora Android-only.
 
 ## Obiettivo e vincoli
 
