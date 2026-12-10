@@ -1,7 +1,5 @@
 package com.my.kizzy.gateway
 
-import com.metrolist.innertube.OfflineAwareOkHttp
-
 import com.my.kizzy.gateway.entities.Heartbeat
 import com.my.kizzy.gateway.entities.Identify.Companion.toIdentifyPayload
 import com.my.kizzy.gateway.entities.Payload
@@ -41,9 +39,6 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
-import java.util.logging.Level
-import java.util.logging.Level.INFO
-import java.util.logging.Logger
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -57,7 +52,6 @@ open class DiscordWebSocket(
     private val browser: String = "Discord Android",
     private val device: String = "Generic Android Device",
 ) : CoroutineScope {
-    private val logger = Logger.getLogger(DiscordWebSocket::class.java.name)
     private val gatewayUrl = "wss://gateway.discord.gg/?v=9&encoding=json"
     private var websocket: DefaultClientWebSocketSession? = null
     private var sequence = 0
@@ -66,7 +60,7 @@ open class DiscordWebSocket(
     private var resumeGatewayUrl: String? = null
     private var heartbeatJob: Job? = null
     private var connected = false
-    private var client: HttpClient = HttpClient(OfflineAwareOkHttp) {
+    private var client: HttpClient = HttpClient(kizzyWebSocketEngine) {
         install(WebSockets)
     }
     private val json = Json {
@@ -82,14 +76,14 @@ open class DiscordWebSocket(
 
     fun connect() {
         if (connected) {
-            logger.info("Gateway already connected.")
+            logKizzyInfo("Gateway already connected.")
             return
         }
         reconnectionJob?.cancel()
         reconnectionJob = launch {
             try {
                 val url = resumeGatewayUrl ?: gatewayUrl
-                logger.info("Connecting to Discord Gateway at $url")
+                logKizzyInfo("Connecting to Discord Gateway at $url")
                 websocket = client.webSocketSession(url) {
                     header("User-Agent", "Discord-Android/314013;RNA")
                     header("Accept-Language", "en-US")
@@ -97,7 +91,7 @@ open class DiscordWebSocket(
                     header("Pragma", "no-cache")
                 }
                 connected = true
-                logger.info("Successfully connected to Discord Gateway.")
+                logKizzyInfo("Successfully connected to Discord Gateway.")
                 currentReconnectDelay = INITIAL_RECONNECT_DELAY
                 websocket!!.incoming.receiveAsFlow()
                     .collect {
@@ -112,7 +106,7 @@ open class DiscordWebSocket(
                     }
                 handleClose()
             } catch (e: Exception) {
-                logger.severe("Gateway connection error: ${e.stackTraceToString()}")
+                logKizzyError("Gateway connection error: ${e.stackTraceToString()}")
                 scheduleReconnection()
             }
         }
@@ -126,7 +120,7 @@ open class DiscordWebSocket(
         connected = false
         reconnectionJob = launch {
             delay(currentReconnectDelay)
-            logger.info("Attempting to reconnect...")
+            logKizzyInfo("Attempting to reconnect...")
             connect()
             currentReconnectDelay = (currentReconnectDelay * 2).coerceAtMost(MAX_RECONNECT_DELAY)
         }
@@ -137,7 +131,7 @@ open class DiscordWebSocket(
         heartbeatJob?.cancel()
         connected = false
         val close = websocket?.closeReason?.await()
-        logger.warning("Gateway closed with code: ${close?.code}, reason: ${close?.message}, can_reconnect: ${close?.code?.toInt() == 4000}")
+        logKizzyWarning("Gateway closed with code: ${close?.code}, reason: ${close?.message}, can_reconnect: ${close?.code?.toInt() == 4000}")
         if (close?.code?.toInt() == 4000) {
             delay(200.milliseconds)
             connect()
@@ -146,7 +140,7 @@ open class DiscordWebSocket(
     }
 
     private suspend fun onMessage(payload: Payload) {
-        logger.info("Gateway received: op=${payload.op}, seq=${payload.s}, event=${payload.t}")
+        logKizzyInfo("Gateway received: op=${payload.op}, seq=${payload.s}, event=${payload.t}")
         payload.s?.let {
             sequence = it
         }
@@ -166,13 +160,13 @@ open class DiscordWebSocket(
                 val ready = json.decodeFromJsonElement<Ready>(this.d!!)
                 sessionId = ready.sessionId
                 resumeGatewayUrl = ready.resumeGatewayUrl + "/?v=9&encoding=json"
-                logger.info("Gateway READY: resume_gateway_url updated to $resumeGatewayUrl, session_id updated to $sessionId")
+                logKizzyInfo("Gateway READY: resume_gateway_url updated to $resumeGatewayUrl, session_id updated to $sessionId")
                 connected = true
                 return
             }
 
             "RESUMED" -> {
-                logger.info("Gateway: Session Resumed")
+                logKizzyInfo("Gateway: Session Resumed")
             }
 
             else -> {}
@@ -180,7 +174,7 @@ open class DiscordWebSocket(
     }
 
     private suspend inline fun handleInvalidSession() {
-        logger.warning("Gateway: Handling Invalid Session. Sending Identify after 150ms")
+        logKizzyWarning("Gateway: Handling Invalid Session. Sending Identify after 150ms")
         delay(150)
         sendIdentify()
     }
@@ -192,12 +186,12 @@ open class DiscordWebSocket(
             sendIdentify()
         }
         heartbeatInterval = json.decodeFromJsonElement<Heartbeat>(this.d!!).heartbeatInterval
-        logger.info("Gateway: Setting heartbeatInterval=$heartbeatInterval")
+        logKizzyInfo("Gateway: Setting heartbeatInterval=$heartbeatInterval")
         startHeartbeatJob(heartbeatInterval)
     }
 
     private suspend fun sendHeartBeat() {
-        logger.info("Gateway: Sending $HEARTBEAT with seq: $sequence")
+        logKizzyInfo("Gateway: Sending $HEARTBEAT with seq: $sequence")
         send(
             op = HEARTBEAT,
             d = if (sequence == 0) "null" else sequence.toString(),
@@ -214,7 +208,7 @@ open class DiscordWebSocket(
     }
 
     private suspend fun sendIdentify() {
-        logger.info("Gateway: Sending $IDENTIFY")
+        logKizzyInfo("Gateway: Sending $IDENTIFY")
         send(
             op = IDENTIFY,
             d = token.toIdentifyPayload(
@@ -226,7 +220,7 @@ open class DiscordWebSocket(
     }
 
     private suspend fun sendResume() {
-        logger.info("Gateway: Sending $RESUME")
+        logKizzyInfo("Gateway: Sending $RESUME")
         send(
             op = RESUME,
             d = Resume(
@@ -265,9 +259,9 @@ open class DiscordWebSocket(
                 )
             )
             if (op == IDENTIFY) {
-                logger.info("Gateway sending payload: [REDACTED IDENTIFY PAYLOAD]")
+                logKizzyInfo("Gateway sending payload: [REDACTED IDENTIFY PAYLOAD]")
             } else {
-                logger.info("Gateway sending payload: $payload")
+                logKizzyInfo("Gateway sending payload: $payload")
             }
             websocket?.send(Frame.Text(payload))
         }
@@ -283,7 +277,7 @@ open class DiscordWebSocket(
         connected = false
         runBlocking {
             websocket?.close()
-            logger.severe("Gateway: Connection to gateway closed")
+            logKizzyError("Gateway: Connection to gateway closed")
         }
     }
 
@@ -292,7 +286,7 @@ open class DiscordWebSocket(
         while (!isSocketConnectedToAccount()) {
             delay(10.milliseconds)
         }
-        logger.info("Gateway: Sending $PRESENCE_UPDATE")
+        logKizzyInfo("Gateway: Sending $PRESENCE_UPDATE")
         send(
             op = PRESENCE_UPDATE,
             d = presence

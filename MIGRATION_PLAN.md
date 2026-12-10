@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i client LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM; i DTO e le politiche di ricerca Paxsenix e BetterLyrics/Unison, i client lyrics, il parser TTML e i DTO del Gateway Kizzy sono in `sharedLogic`. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 67%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i client LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM; i DTO e le politiche di ricerca Paxsenix e BetterLyrics/Unison, i client lyrics, il parser TTML e il Gateway Kizzy (modelli e WebSocket) sono in `sharedLogic`. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 70%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -132,6 +132,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Test comuni verificano decoding/encoding dei codici numerici, payload HELLO, nomi JSON e default Identify e serializzazione Presence con timestamp.
 - `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64, `:kizzy:compileDebugKotlin` e `:app:compileDebugKotlin` passano. Test runtime iOS richiedono macOS/Xcode.
 - `DiscordWebSocket`, RPC, cache artwork, JSON `org.json` e rete Kizzy restano nel modulo Android; nessuna schermata modificata. Avanzamento complessivo stimato: 67%.
+
+## Avanzamento operativo — 10 dicembre 2026, WebSocket Gateway Kizzy condiviso
+
+- `DiscordWebSocket` e il client Ktor WebSockets sono ora in `sharedLogic/commonMain`; eventi, identificazione, heartbeat, sequenza, ripresa sessione, reconnect/backoff e payload restano con le stesse regole. Gli engine sono Android `OfflineAwareOkHttp`, iOS Darwin e JVM CIO; logging Android resta su `java.util.logging` tramite `actual`.
+- `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64, `:kizzy:compileDebugKotlin` e `:app:compileDebugKotlin` passano. I test runtime iOS richiedono macOS/Xcode; non è stato eseguito un test d'integrazione verso il Gateway Discord live.
+- Il client RPC REST, `org.json`, cache artwork e risoluzione immagini restano Android-only; nessuna schermata o rendering modificato. Avanzamento complessivo stimato: 70%.
 
 ## Obiettivo e vincoli
 
