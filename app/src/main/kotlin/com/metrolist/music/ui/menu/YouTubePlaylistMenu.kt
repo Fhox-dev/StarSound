@@ -76,6 +76,7 @@ import com.metrolist.music.utils.joinByBullet
 import com.metrolist.music.utils.makeTimeString
 import com.metrolist.music.utils.reportException
 import com.metrolist.music.utils.saveToPublicDocuments
+import com.metrolist.music.shared.logic.SpeedDialRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -114,6 +115,7 @@ fun YouTubePlaylistMenu(
     }
     val context = LocalContext.current
     val database = LocalDatabase.current
+    val speedDialRepository = remember(database) { SpeedDialRepository(database.speedDialDao) }
     val downloadUtil = LocalDownloadUtil.current
     val playerConnection = LocalPlayerConnection.current ?: return
     val listenTogetherManager = LocalListenTogetherManager.current
@@ -311,7 +313,7 @@ fun YouTubePlaylistMenu(
                                             delete(it)
                                         }
                                     }
-                                    database.speedDialDao.delete(playlist.id)
+                                    speedDialRepository.delete(playlist.id)
                                 }
                                 .onFailure(::reportException)
                         }

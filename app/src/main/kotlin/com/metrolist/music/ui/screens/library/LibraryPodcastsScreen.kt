@@ -91,6 +91,7 @@ import com.metrolist.music.ui.utils.irideArtworkOverlayBorder
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.PodcastEntity
 import com.metrolist.music.db.entities.SpeedDialItem
+import com.metrolist.music.shared.logic.SpeedDialRepository
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.extensions.matchesNormalizedQuery
 import com.metrolist.music.extensions.normalizeForSearch
@@ -720,7 +721,8 @@ private fun PodcastEpisodePlaylistMenu(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val syncUtils = LocalSyncUtils.current
-    val isPinned by database.speedDialDao.isPinned(podcast.id).collectAsState(initial = false)
+    val speedDialRepository = remember(database) { SpeedDialRepository(database.speedDialDao) }
+    val isPinned by speedDialRepository.observePinned(podcast.id).collectAsState(initial = false)
 
     val playlistId = podcast.id.removePrefix("MPSP")
     val shareUrl = "https://music.youtube.com/playlist?list=$playlistId"
@@ -791,9 +793,9 @@ private fun PodcastEpisodePlaylistMenu(
                     onClick = {
                         coroutineScope.launch(Dispatchers.IO) {
                             if (isPinned) {
-                                database.speedDialDao.delete(podcast.id)
+                                speedDialRepository.delete(podcast.id)
                             } else {
-                                database.speedDialDao.insert(
+                                speedDialRepository.insert(
                                     SpeedDialItem(
                                         id = podcast.id,
                                         title = podcast.title,
