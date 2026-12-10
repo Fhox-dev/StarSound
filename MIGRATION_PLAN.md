@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e contorni concentrici, forme Folio e token, contenitore comune del tema, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, font e tipografia, palette neutra dark/light, gesture e geometria glyph lyrics, modelli e geometria della condivisione lyrics, testo adattivo Compose, chapter model Reverie, preferenze display/playback, qualità audio/video, filtri e ordinamenti libreria, filtri cronologia, ricerca e disegno track standard del player. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 72%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e contorni concentrici, forme Folio e token, contenitore comune del tema, componenti riusabili icona/placeholder, wrapper di stato, geometrie player, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, font e tipografia, palette neutra dark/light, gesture e geometria glyph lyrics, modelli e geometria della condivisione lyrics, testo adattivo Compose, chapter model Reverie, preferenze display/playback, qualità audio/video, filtri e ordinamenti libreria, filtri cronologia, ricerca e disegno track standard del player. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 73%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -532,6 +532,13 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Le API sono pubbliche perché le schermate Android le consumano da `sharedUi`; il contorno proporzionale resta basato su `IrideExpansionMotion.ArtworkCornerFraction`.
 - `:sharedUi:allTests`, compilazioni Android/JVM/iOS device ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Nessuno screenshot o runtime device disponibile.
 - Avanzamento complessivo stimato: 72%.
+
+## Avanzamento operativo — 10 dicembre 2026, componenti leaf e utilità condivisi
+
+- Spostati in `sharedUi/commonMain` `IrideIconTile`/`IrideIconFrame`, `TextPlaceholder`, `ItemWrapper`, `CornerBasedShape.top()` e `IrideMp3WheelGeometry`; package e firme sono conservati. La geometria wheel è pubblica per il consumo dal modulo Android.
+- Questi componenti usano solo Compose e token già condivisi; nessun valore, callback, animazione o condizione di rendering è stato cambiato.
+- `:sharedUi:allTests`, compilazioni Android/JVM/iOS device ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Runtime e confronto screenshot non eseguiti.
+- Avanzamento complessivo stimato: 73%.
 
 ## Verifica ricorrente e limiti dell'ambiente
 

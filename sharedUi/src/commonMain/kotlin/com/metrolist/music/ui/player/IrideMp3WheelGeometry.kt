@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.dp
 
 /** Shared physical dimensions for the wheel and its fullscreen transport. */
 @Immutable
-internal data class IrideMp3WheelGeometry(val diameter: Dp) {
+data class IrideMp3WheelGeometry(val diameter: Dp) {
     val centerSize: Dp
         get() = diameter * .40f
 
