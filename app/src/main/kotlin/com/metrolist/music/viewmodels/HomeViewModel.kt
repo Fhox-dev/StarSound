@@ -93,6 +93,7 @@ import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.models.toPlaylistItem
 import com.metrolist.music.models.toYTItem
 import com.metrolist.music.models.SpeedDialSnapshot
+import com.metrolist.music.shared.logic.SpeedDialRepository
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -231,6 +232,7 @@ class HomeViewModel @Inject constructor(
     private val networkConnectivity: NetworkConnectivityObserver,
 ) : ViewModel() {
     private val isFirstHomeViewModelInProcess = HomeCache.markViewModelCreated()
+    private val speedDialRepository = SpeedDialRepository(database.speedDialDao)
     val contentSnapshot = HomeContentSnapshot(viewModelScope)
     val syncState = syncUtils.syncState
 
@@ -1169,12 +1171,12 @@ class HomeViewModel @Inject constructor(
     }
 
     val pinnedSpeedDialItems: StateFlow<List<SpeedDialItem>> =
-        database.speedDialDao.getAll()
+        speedDialRepository.observeItems()
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val speedDialItems: StateFlow<List<YTItem>> =
         combine(
-            database.speedDialDao.getAll(),
+            speedDialRepository.observeItems(),
             keepListening,
             quickPicks,
             isPhase1Complete,
@@ -1405,13 +1407,7 @@ class HomeViewModel @Inject constructor(
 
     fun togglePin(item: YTItem) {
         viewModelScope.launch(Dispatchers.IO) {
-            val speedDialItem = SpeedDialItem.fromYTItem(item)
-            val isPinned = database.speedDialDao.isPinned(speedDialItem.id).first()
-            if (isPinned) {
-                database.speedDialDao.delete(speedDialItem.id)
-            } else {
-                database.speedDialDao.insert(speedDialItem)
-            }
+            speedDialRepository.toggle(item)
         }
     }
 
