@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 47%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, curva e fader EQ. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 48%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -277,6 +277,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Il ViewModel Android conserva raccolta dei device, scheduling del salvataggio, persistenza e invio al motore audio; ora delega le trasformazioni condivise. La schermata Android continua a usare lo stesso layout e gli stessi callsite tramite alias del modello.
 - Aggiunti 7 test comuni sui limiti, preset, tolleranza legacy e mantenimento delle modifiche non salvate. `:sharedLogic:allTests` (62 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; i test runtime iOS restano non eseguibili su Windows.
 - Stima progetto: 47%. L'editor visuale EQ e il repository sono ancora Android-only; non è stata migrata una schermata completa.
+
+## Avanzamento operativo — grafici EQ condivisi
+
+- Spostati in `sharedUi/commonMain` renderer Canvas della risposta EQ e fader verticale, mantenendo scala, frequenze, griglia, marker, dimensioni, alpha, gesto di selezione e regole drag-to-adjust. Le facciate Android continuano a fornire colori Material, font Iride e formatter con locale Android.
+- Le etichette della curva usano Compose `TextMeasurer` con font monospace, dimensione in pixel equivalente ai `10.dp` originali e baseline misurata; il componente non dipende più da `nativeCanvas`, Paint Android o Material3.
+- `:sharedUi:allTests`, compilazioni Android/JVM/iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS non disponibili su Windows; nessuno screenshot/device collegato per confronto visivo.
+- Stima progetto: 48%. La schermata completa dell'editor EQ, navigazione e repository restano da migrare.
 
 ## Obiettivo e vincoli
 
