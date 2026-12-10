@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam/Paxsenix, i modelli e le politiche condivise, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client, parser URL, trasformazioni Innertube, selezione/risoluzione immagini artista, animazioni copertina, estrazione colori, contrasto, tinta di sfondo artwork e geometria dei menu contestuali sono ora condivisi; trasporto/NewPipe e conversione bitmap restano Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 92%. Schermate, entry point e adapter playback/persistenza restano da migrare; test runtime iOS e confronti su device richiedono ambienti esterni.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam/Paxsenix, i modelli e le politiche condivise, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client, parser URL, trasformazioni Innertube, selezione/risoluzione immagini artista, transizioni Folio, estrazione colori, contrasto, tinta di sfondo artwork e geometria dei menu contestuali sono ora condivisi; trasporto/NewPipe e conversione bitmap restano Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 94%. Schermate, entry point e adapter playback/persistenza restano da migrare; test runtime iOS e confronti su device richiedono ambienti esterni.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -193,6 +193,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - `songMenuViewport`, `songMenuPlacement`, `songMenuPosition` e `SongMenuPlacement` sono in `sharedUi/commonMain`. L'anchor Android usa gli stessi input, margini, safe bounds, regole LTR/RTL e scelta del lato; nessun popup o stile è stato cambiato.
 - Trasferiti in `commonTest` 13 casi per viewport, finestre strette, inset, menu alti, scrolling e RTL. `:sharedUi:allTests` (89 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows.
 - Nessuna schermata migrata in questa fase. Avanzamento complessivo stimato: 92%.
+
+## Avanzamento operativo — 10 dicembre 2026, transizioni Folio condivise
+
+- `IrideExpansionMotion`, `IrideArtworkBounds`, `IrideExpansionAnchor` e `CollectionArtworkPath` sono in `sharedUi/commonMain`. Transizioni apertura/chiusura, gesture, crop viewport, dissolvenze, timing e retargeting copertine restano con algoritmi e valori invariati; gli stessi componenti Android le consumano via dipendenza KMP.
+- Trasferiti in `commonTest` i test delle traiettorie. `:sharedUi:allTests` (112 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows.
+- Nessuna schermata o composable spostato ancora; questa fase condivide il motore grafico usato da player, artista, album e Folio. Avanzamento complessivo stimato: 94%.
 
 ## Obiettivo e vincoli
 

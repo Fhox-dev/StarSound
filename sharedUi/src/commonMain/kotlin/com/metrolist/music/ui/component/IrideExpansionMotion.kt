@@ -10,10 +10,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.util.lerp
 
-internal data class IrideArtworkBounds(val bounds: Rect, val visible: Rect = bounds)
+data class IrideArtworkBounds(val bounds: Rect, val visible: Rect = bounds)
 
 /** Retarget a restored tile without changing the frame already on screen. */
-internal class IrideExpansionAnchor(val key: String, initial: IrideArtworkBounds) {
+class IrideExpansionAnchor(val key: String, initial: IrideArtworkBounds) {
     private var destination by mutableStateOf(initial)
     private var origin = initial
     private var retargetedAt = 1f
@@ -33,7 +33,7 @@ internal class IrideExpansionAnchor(val key: String, initial: IrideArtworkBounds
 }
 
 /** A late header measurement preserves the current position and remaining flight time. */
-internal class CollectionArtworkPath(
+class CollectionArtworkPath(
     source: Rect,
     destination: Rect,
 ) {
@@ -60,7 +60,7 @@ internal class CollectionArtworkPath(
 }
 
 /** Shared timing and geometry for Folio artwork-to-page transitions. */
-internal object IrideExpansionMotion {
+object IrideExpansionMotion {
     const val OpeningDuration = 560
     private const val MenuFlightDuration = 360
     private const val ClosingDuration = 560
