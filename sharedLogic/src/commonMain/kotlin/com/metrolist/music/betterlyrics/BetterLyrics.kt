@@ -1,49 +1,19 @@
 package com.metrolist.music.betterlyrics
 
-import com.metrolist.innertube.OfflineAwareOkHttp
-
 import com.metrolist.music.betterlyrics.models.TTMLResponse
-import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpStatusCode
-import io.ktor.serialization.kotlinx.json.json
-import kotlinx.serialization.json.Json
-import timber.log.Timber
 
 object BetterLyrics {
     private const val TAG = "BetterLyrics"
     private val client by lazy {
-            HttpClient(OfflineAwareOkHttp) {
-            install(ContentNegotiation) {
-                json(
-                    Json {
-                        isLenient = true
-                        ignoreUnknownKeys = true
-                    },
-                )
-            }
-
-            install(HttpTimeout) {
-                requestTimeoutMillis = 15000
-                connectTimeoutMillis = 10000
-                socketTimeoutMillis = 15000
-            }
-
-            defaultRequest {
-                url("https://lyrics-api.boidu.dev")
-                headers {
-                    append("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
-                    append("Accept", "application/json")
-                }
-            }
-
-            expectSuccess = false
-        }
+        createLyricsHttpClient(
+            baseUrl = "https://lyrics-api.boidu.dev",
+            requestTimeoutMillis = 15000,
+            socketTimeoutMillis = 15000,
+        )
     }
 
     private suspend fun fetchTTML(
@@ -54,7 +24,7 @@ object BetterLyrics {
         videoId: String? = null,
         endpoint: String = "/getLyrics",
     ): String? = runCatching {
-        Timber.tag(TAG).d("Fetching TTML for: $title by $artist (dur=$duration, album=$album, videoId=$videoId, endpoint=$endpoint)")
+        logLyricsDebug(TAG, "Fetching TTML for: $title by $artist (dur=$duration, album=$album, videoId=$videoId, endpoint=$endpoint)")
         val response = client.get(endpoint) {
             parameter("s", title)
             parameter("a", artist)
@@ -65,11 +35,11 @@ object BetterLyrics {
         if (response.status == HttpStatusCode.OK) {
             response.body<TTMLResponse>().ttml?.trim()?.takeIf { it.isNotEmpty() }
         } else {
-            Timber.tag(TAG).w("API returned status: ${response.status} on $endpoint")
+            logLyricsWarning(TAG, "API returned status: ${response.status} on $endpoint", null)
             null
         }
     }.getOrElse { e ->
-        Timber.tag(TAG).e(e, "Exception during fetchTTML")
+        logLyricsError(TAG, "Exception during fetchTTML", e)
         null
     }
 
@@ -84,7 +54,7 @@ object BetterLyrics {
         // from players often contains featured artists ("A, B") while the API catalog
         // is keyed on the primary artist, so a strict first attempt misses tracks
         // that the API actually has word-level data for.
-        val primaryArtist = primaryArtistOf(artist)
+        val primaryArtist = BetterLyricsQueryPolicy.primaryArtistOf(artist)
         val attempts = listOf(
             Triple(title, artist, true),
             Triple(title, primaryArtist, true),
@@ -110,20 +80,6 @@ object BetterLyrics {
         }
         throw lastError ?: IllegalStateException("Lyrics unavailable")
     }
-
-    private fun primaryArtistOf(artist: String): String {
-        var cleaned = artist.trim()
-        for (separator in artistSeparators) {
-            if (cleaned.contains(separator, ignoreCase = true)) {
-                cleaned = cleaned.split(separator, ignoreCase = true, limit = 2)[0]
-                break
-            }
-        }
-        return cleaned.trim().ifEmpty { artist.trim() }
-    }
-
-    private val artistSeparators =
-        listOf(" & ", " and ", ", ", " x ", " X ", " feat. ", " feat ", " ft. ", " ft ", " featuring ", " with ")
 
     suspend fun getAllLyrics(
         title: String,

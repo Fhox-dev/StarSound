@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i client LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM; i DTO e le politiche di ricerca Paxsenix e BetterLyrics/Unison sono in `sharedLogic`. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 60%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i client LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM; i DTO e le politiche di ricerca Paxsenix e BetterLyrics/Unison, i client lyrics e il parser TTML sono in `sharedLogic`. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 65%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -117,6 +117,14 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Aggiunti test comuni per decodifica JSON di timing parole e risposta Unison con campi opzionali. `UnisonLyrics` continua a usare lo stesso client Android e lo stesso parser; estratti locali nullable stabilizzano il consumo cross-module senza cambiare condizioni, formato o output.
 - Verifica forzata: `:sharedLogic:allTests`, compilazione iOS ARM64 e Simulator ARM64 passano; `:betterlyrics:compileDebugKotlin`, `:paxsenix:compileDebugKotlin` e `:app:compileDebugKotlin` passano. `iosSimulatorArm64Test` è disabilitato su Windows e richiede macOS; i test JVM comuni sono passati.
 - Nessuna schermata o rendering modificato. Client BetterLyrics/Unison, parser TTML e integrazioni Android restano Android-only. Avanzamento complessivo stimato: 60%.
+
+## Avanzamento operativo — 10 dicembre 2026, servizi e parser lyrics condivisi
+
+- I client `BetterLyrics` e `UnisonLyrics` e `TTMLParser` sono ora in `sharedLogic/commonMain`, conservando package e API pubbliche usate da app e Paxsenix. URL, query parameters, header, JSON, timeout Android, tentativi di fallback, status handling, callback e output LRC restano allineati al codice precedente.
+- Android continua a usare `OfflineAwareOkHttp` e Timber tramite `androidMain`; iOS usa Darwin e JVM usa CIO. Darwin non offre un timeout connect separato: request e socket timeout restano attivi. Il parser XML condiviso usa Ksoup 0.2.6, fissato nel catalogo versioni; [Ksoup](https://github.com/fleeksoft/ksoup) pubblica un parser XML KMP per Android, JVM e Native.
+- Test comuni coprono parsing word-level, namespace TTML, offset e matching artista. `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64, `:paxsenix:compileDebugKotlin` e `:app:compileDebugKotlin` passano.
+- `:betterlyrics:testDebugUnitTest` riproduce gli stessi 5 fallimenti TTML registrati prima della migrazione (`testLyricOffset`, `testSingleVocalistWithBackground`, `testMultipleBackgroundSpansInOneP`, `testV1000AgentMapping`, `testWordLevelSync`); nessun nuovo test fallisce. Il test di regressione formato parole passa. L'esecuzione nativa dei test iOS richiede macOS/Xcode.
+- Nessuna schermata o rendering modificato. Avanzamento complessivo stimato: 65%.
 
 ## Obiettivo e vincoli
 

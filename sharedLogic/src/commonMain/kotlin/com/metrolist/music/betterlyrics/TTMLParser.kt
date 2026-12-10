@@ -1,9 +1,10 @@
 package com.metrolist.music.betterlyrics
 
-import org.w3c.dom.Element
-import org.w3c.dom.Node
-import timber.log.Timber
-import javax.xml.parsers.DocumentBuilderFactory
+import com.fleeksoft.ksoup.Ksoup
+import com.fleeksoft.ksoup.nodes.Element
+import com.fleeksoft.ksoup.nodes.Node
+import com.fleeksoft.ksoup.nodes.TextNode
+import com.fleeksoft.ksoup.parser.Parser
 
 object TTMLParser {
     data class ParsedLine(
@@ -28,42 +29,30 @@ object TTMLParser {
     )
 
     private fun getAttr(el: Element, localName: String): String {
-        val ns = el.getAttributeNS("http://www.w3.org/ns/ttml#metadata", localName)
-        if (ns.isNotEmpty()) return ns
-        val xml = el.getAttributeNS("http://www.w3.org/XML/1998/namespace", localName)
-        if (xml.isNotEmpty()) return xml
-        val direct = el.getAttribute(localName)
-        if (direct.isNotEmpty()) return direct
-        val prefixed = el.getAttribute("ttm:$localName")
-        if (prefixed.isNotEmpty()) return prefixed
-        return ""
+        val qualifiedAttribute = el.attributes()
+            .firstOrNull { it.key.substringAfterLast(':') == localName }
+            ?.value
+            .orEmpty()
+        return el.attr("ttm:$localName")
+            .ifEmpty { qualifiedAttribute }
+            .ifEmpty { el.attr("xml:$localName") }
+            .ifEmpty { el.attr(localName) }
     }
 
     private fun nodeText(node: Node): String {
-        if (node.nodeType == Node.TEXT_NODE) return node.nodeValue ?: ""
-        val sb = StringBuilder()
-        var c = node.firstChild
-        while (c != null) { sb.append(nodeText(c)); c = c.nextSibling }
-        return sb.toString()
+        return when (node) {
+            is TextNode -> node.getWholeText()
+            else -> buildString {
+                node.childNodes().forEach { append(nodeText(it)) }
+            }
+        }
     }
 
     fun parseTTML(ttml: String): List<ParsedLine> {
         val lines = mutableListOf<ParsedLine>()
         try {
-            val factory = DocumentBuilderFactory.newInstance()
-            factory.isNamespaceAware = true
-            val featuresToDisable = listOf(
-                "http://xml.org/sax/features/external-general-entities",
-                "http://xml.org/sax/features/external-parameter-entities",
-                "http://apache.org/xml/features/nonvalidating/load-external-dtd"
-            )
-            featuresToDisable.forEach { feature ->
-                try { factory.setFeature(feature, false) } catch (_: Exception) {}
-            }
-
-            val builder = factory.newDocumentBuilder()
-            val doc = builder.parse(ttml.byteInputStream())
-            val root = doc.documentElement
+            val doc = Ksoup.parse(ttml, Parser.xmlParser())
+            val root = doc.children().firstOrNull() ?: return emptyList()
 
             var globalOffset = 0.0
             val head = findChild(root, "head")
@@ -72,7 +61,7 @@ object TTMLParser {
                 if (meta != null) {
                     val audio = findChild(meta, "audio")
                     if (audio != null) {
-                        globalOffset = audio.getAttribute("lyricOffset").toDoubleOrNull() ?: 0.0
+                        globalOffset = audio.attr("lyricOffset").toDoubleOrNull() ?: 0.0
                     }
                 }
             }
@@ -82,26 +71,18 @@ object TTMLParser {
                 walk(body, lines, globalOffset, null)
             }
         } catch (e: Exception) {
-            Timber.e(e, "TTMLParser.parseTTML: Failed to parse TTML: ${e.javaClass.simpleName}: ${e.message}")
+            logLyricsError("TTMLParser", "TTMLParser.parseTTML: Failed to parse TTML: ${e.message}", e)
             return emptyList()
         }
         return lines
     }
 
     private fun findChild(parent: Element, localName: String): Element? {
-        var child = parent.firstChild
-        while (child != null) {
-            if (child is Element) {
-                val name = child.localName ?: child.nodeName.substringAfterLast(':')
-                if (name == localName) return child
-            }
-            child = child.nextSibling
-        }
-        return null
+        return parent.children().firstOrNull { it.tagName().substringAfterLast(':') == localName }
     }
 
     private fun walk(element: Element, lines: MutableList<ParsedLine>, offset: Double, parentAgent: String?) {
-        val name = element.localName ?: element.nodeName.substringAfterLast(':')
+        val name = element.tagName().substringAfterLast(':')
         var currentAgent = parentAgent
 
         when (name) {
@@ -115,38 +96,33 @@ object TTMLParser {
             }
         }
 
-        var child = element.firstChild
-        while (child != null) {
-            if (child is Element) walk(child, lines, offset, currentAgent)
-            child = child.nextSibling
-        }
+        element.children().forEach { walk(it, lines, offset, currentAgent) }
     }
 
     private fun parseP(p: Element, lines: MutableList<ParsedLine>, offset: Double, divAgent: String?) {
-        val begin = p.getAttribute("begin")
+        val begin = p.attr("begin")
         if (begin.isEmpty()) return
         val startTime = parseTime(begin) + offset
         val spanInfos = mutableListOf<SpanInfo>()
         val backgroundLines = mutableListOf<ParsedLine>()
         val agent = getAttr(p, "agent").ifEmpty { divAgent }
         val isPBackground = getAttr(p, "role") == "x-bg"
-        var child = p.firstChild
-        while (child != null) {
+        val children = p.childNodes()
+        children.forEachIndexed { index, child ->
             if (child is Element) {
-                val name = child.localName ?: child.nodeName.substringAfterLast(':')
+                val name = child.tagName().substringAfterLast(':')
                 if (name == "span") {
                     val role = getAttr(child, "role")
                     when (role) {
                         "x-bg" -> {
-                            if (isPBackground) parseWordSpan(child, offset, spanInfos, child)
+                            if (isPBackground) parseWordSpan(child, offset, spanInfos, children.getOrNull(index + 1))
                             else parseBackgroundSpan(child, startTime, offset)?.let { backgroundLines.add(it) }
                         }
                         "x-translation", "x-roman" -> {}
-                        else -> parseWordSpan(child, offset, spanInfos, child)
+                        else -> parseWordSpan(child, offset, spanInfos, children.getOrNull(index + 1))
                     }
                 }
             }
-            child = child.nextSibling
         }
         val words = mergeSpansIntoWords(spanInfos)
         val lineText = if (words.isEmpty()) getDirectText(p).trim() else buildLineText(words)
@@ -170,34 +146,31 @@ object TTMLParser {
         }
     }
 
-    private fun parseWordSpan(span: Element, offset: Double, spanInfos: MutableList<SpanInfo>, node: Node) {
-        val begin = span.getAttribute("begin")
-        val end = span.getAttribute("end")
+    private fun parseWordSpan(span: Element, offset: Double, spanInfos: MutableList<SpanInfo>, nextNode: Node?) {
+        val begin = span.attr("begin")
+        val end = span.attr("end")
         val text = nodeText(span)
         if (begin.isNotEmpty() && end.isNotEmpty()) {
-            val next = node.nextSibling
             val space = (text.isNotEmpty() && text.last().isWhitespace()) || 
-                        (next?.nodeType == Node.TEXT_NODE && nodeText(next).firstOrNull()?.isWhitespace() == true)
+                        (nextNode is TextNode && nextNode.getWholeText().firstOrNull()?.isWhitespace() == true)
             spanInfos.add(SpanInfo(text, parseTime(begin) + offset, parseTime(end) + offset, space))
         }
     }
 
     private fun parseBackgroundSpan(span: Element, parentStart: Double, offset: Double): ParsedLine? {
-        val begin = span.getAttribute("begin")
+        val begin = span.attr("begin")
         val start = if (begin.isNotEmpty()) parseTime(begin) + offset else parentStart
         val spanInfos = mutableListOf<SpanInfo>()
-        var child = span.firstChild
         var hasSpans = false
-        while (child != null) {
+        span.childNodes().forEach { child ->
             if (child is Element) {
-                val name = child.localName ?: child.nodeName.substringAfterLast(':')
+                val name = child.tagName().substringAfterLast(':')
                 if (name == "span") {
                     hasSpans = true
                     val role = getAttr(child, "role")
-                    if (role != "x-translation" && role != "x-roman") parseWordSpan(child, offset, spanInfos, child)
+                    if (role != "x-translation" && role != "x-roman") parseWordSpan(child, offset, spanInfos, null)
                 }
             }
-            child = child.nextSibling
         }
         if (!hasSpans) {
             val text = nodeText(span).trim()
@@ -210,17 +183,15 @@ object TTMLParser {
 
     private fun getDirectText(el: Element): String {
         val sb = StringBuilder()
-        var child = el.firstChild
-        while (child != null) {
-            if (child.nodeType == Node.TEXT_NODE) sb.append(child.nodeValue ?: "")
+        el.childNodes().forEach { child ->
+            if (child is TextNode) sb.append(child.getWholeText())
             else if (child is Element) {
-                val name = child.localName ?: child.nodeName.substringAfterLast(':')
+                val name = child.tagName().substringAfterLast(':')
                 val role = getAttr(child, "role")
                 if (name == "span" && role != "x-bg" && role != "x-translation" && role != "x-roman") {
                     sb.append(nodeText(child))
                 }
             }
-            child = child.nextSibling
         }
         return sb.toString()
     }

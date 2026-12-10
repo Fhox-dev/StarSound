@@ -1,19 +1,10 @@
 package com.metrolist.music.betterlyrics
 
-import com.metrolist.innertube.OfflineAwareOkHttp
-
 import com.metrolist.music.betterlyrics.models.UnisonApiResponse
-import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpStatusCode
-import io.ktor.serialization.kotlinx.json.json
-import kotlinx.serialization.json.Json
-import timber.log.Timber
 
 /**
  * Community-sourced word-by-word ("Unison") lyrics API, distinct from the
@@ -24,30 +15,11 @@ object UnisonLyrics {
     private const val TAG = "UnisonLyrics"
 
     private val client by lazy {
-            HttpClient(OfflineAwareOkHttp) {
-            install(ContentNegotiation) {
-                json(
-                    Json {
-                        isLenient = true
-                        ignoreUnknownKeys = true
-                    },
-                )
-            }
-
-            install(HttpTimeout) {
-                requestTimeoutMillis = 12000
-                connectTimeoutMillis = 10000
-                socketTimeoutMillis = 12000
-            }
-
-            defaultRequest {
-                url("https://unison.boidu.dev")
-                headers.append("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
-                headers.append("Accept", "application/json")
-            }
-
-            expectSuccess = false
-        }
+        createLyricsHttpClient(
+            baseUrl = "https://unison.boidu.dev",
+            requestTimeoutMillis = 12000,
+            socketTimeoutMillis = 12000,
+        )
     }
 
     suspend fun getLyrics(
@@ -57,7 +29,7 @@ object UnisonLyrics {
         album: String? = null,
         videoId: String? = null,
     ) = runCatching {
-        Timber.tag(TAG).d("Fetching Unison lyrics for: $title by $artist (dur=$duration, album=$album, videoId=$videoId)")
+        logLyricsDebug(TAG, "Fetching Unison lyrics for: $title by $artist (dur=$duration, album=$album, videoId=$videoId)")
         val response = client.get("/lyrics") {
             parameter("v", videoId.orEmpty())
             parameter("song", title)
@@ -91,7 +63,7 @@ object UnisonLyrics {
             else -> throw IllegalStateException("Unknown Unison lyrics format: $format")
         }
     }.onFailure { e ->
-        Timber.tag(TAG).w(e, "Failed to fetch Unison lyrics")
+        logLyricsWarning(TAG, "Failed to fetch Unison lyrics", e)
     }
 
     suspend fun getAllLyrics(
