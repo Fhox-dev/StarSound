@@ -97,6 +97,7 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import com.metrolist.music.ui.screens.HomeSection
+import com.metrolist.music.ui.screens.orderHomeSections
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.AlbumEntity
@@ -1287,82 +1288,22 @@ class HomeViewModel @Inject constructor(
         }
 
         val homePageSections = homePage?.sections.orEmpty()
+        val mixtapeSectionIndices = homePageSections.indices.filter { i ->
+            homePageSections[i].items.any { it.isMixtape }
+        }.toSet()
         homePageSections.indices.filter { i ->
-            !homePageSections[i].items.any { it.isMixtape }
+            i !in mixtapeSectionIndices
         }.forEach { i ->
             list.add(HomeSection.HomePageSection(i))
         }
-
-        val sortedList =
-            if (randomizeHomeOrder) {
-                list.sortedByDescending { section ->
-                    val sectionRandom = Random(randomSeed + section.id.hashCode())
-                    val base =
-                        when (section) {
-                            HomeSection.SpeedDial,
-                            HomeSection.QuickPicks,
-                            HomeSection.DailyDiscover,
-                            -> 500
-                            HomeSection.KeepListening,
-                            HomeSection.AccountPlaylists,
-                            HomeSection.ForgottenFavorites,
-                            HomeSection.FromTheCommunity,
-                            -> 300
-                            is HomeSection.HomePageSection -> {
-                                if (chipActive && homePageSections.getOrNull(section.index)?.items?.any { it.isMixtape } == true) 1000 else 100
-                            }
-                            else -> 100
-                        }
-                    val modifier =
-                        when (section) {
-                            HomeSection.SpeedDial,
-                            HomeSection.QuickPicks,
-                            HomeSection.DailyDiscover,
-                            -> sectionRandom.nextInt(-200, 400)
-                            HomeSection.KeepListening,
-                            HomeSection.AccountPlaylists,
-                            HomeSection.ForgottenFavorites,
-                            HomeSection.FromTheCommunity,
-                            -> sectionRandom.nextInt(-100, 400)
-                            is HomeSection.HomePageSection -> sectionRandom.nextInt(-50, 50)
-                            else -> sectionRandom.nextInt(-50, 50)
-                        }
-                    base + modifier
-                }
-            } else {
-                val defaultOrder =
-                    mapOf(
-                        HomeSection.SpeedDial to 100,
-                        HomeSection.QuickPicks to 90,
-                        HomeSection.FromTheCommunity to 80,
-                        HomeSection.DailyDiscover to 70,
-                        HomeSection.KeepListening to 60,
-                        HomeSection.AccountPlaylists to 50,
-                        HomeSection.ForgottenFavorites to 40,
-                    )
-                list.sortedByDescending { section ->
-                    when (section) {
-                        is HomeSection.SimilarRecommendation -> 30 - section.index
-                        is HomeSection.HomePageSection -> {
-                            if (chipActive && homePageSections.getOrNull(section.index)?.items?.any { it.isMixtape } == true)
-                                1000 - section.index
-                            else
-                                20 - section.index
-                        }
-                        else -> defaultOrder[section] ?: 0
-                    }
-                }
-            }
-
-        val finalItems = mutableListOf<HomeSection>()
-        if (hasCachedSpeedDial && list.contains(HomeSection.SpeedDial)) finalItems.add(HomeSection.SpeedDial)
-        if (list.contains(HomeSection.QuickPicks)) finalItems.add(HomeSection.QuickPicks)
-
-        finalItems.addAll(sortedList.filter { section ->
-            !(hasCachedSpeedDial && section == HomeSection.SpeedDial) &&
-            section != HomeSection.QuickPicks
-        })
-        finalItems
+        orderHomeSections(
+            sections = list,
+            chipActive = chipActive,
+            randomize = randomizeHomeOrder,
+            randomSeed = randomSeed,
+            hasCachedSpeedDial = hasCachedSpeedDial,
+            mixtapeSectionIndices = mixtapeSectionIndices,
+        )
     }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private fun diversifyByAlbum(items: List<YTItem>, albumIdMap: Map<String, String?>, pageSize: Int): List<YTItem> {

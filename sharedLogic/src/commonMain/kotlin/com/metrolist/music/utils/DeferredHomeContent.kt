@@ -1,7 +1,7 @@
 package com.metrolist.music.utils
 
 /** Defer refreshes until Home is hidden; empty shelves can load and section lists can opt into growth. */
-internal class DeferredHomeContent<T>(
+class DeferredHomeContent<T>(
     initial: T,
     private val hasContent: (T) -> Boolean,
     private val identity: (T) -> Any? = { Unit },
@@ -31,7 +31,7 @@ internal class DeferredHomeContent<T>(
 }
 
 /** Append new shelves from an ongoing load without replacing or moving visible shelves. */
-internal fun <T, K> appendLoadedHomeSections(
+fun <T, K> appendLoadedHomeSections(
     displayed: List<T>,
     incoming: List<T>,
     key: (T) -> K,

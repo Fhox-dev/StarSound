@@ -1,7 +1,7 @@
 package com.metrolist.music.utils
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class DeferredHomeContentTest {
     @Test fun keepsRefreshesAndRemovalsPendingUntilHomeIsHidden() {
