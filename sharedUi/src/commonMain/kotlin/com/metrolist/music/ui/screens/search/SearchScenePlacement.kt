@@ -1,13 +1,13 @@
 package com.metrolist.music.ui.screens.search
 
-internal data class SearchScenePlacement(
+data class SearchScenePlacement(
     val fieldTop: Float,
     val resultTop: Float,
     val resultsTop: Float,
 )
 
 /** Page motion is immediate; only the detachment weight is animated. */
-internal fun searchSceneForegroundTop(
+fun searchSceneForegroundTop(
     animatedTop: Float,
     pageOffset: Float,
     pullOffset: Float,
@@ -15,7 +15,7 @@ internal fun searchSceneForegroundTop(
 ): Float = animatedTop + (pageOffset + pullOffset) * (1f - liftProgress)
 
 /** Keep the rendered field, including its zoom, inside both the scene and the visible IME edge. */
-internal fun searchSceneKeyboardSafeTop(
+fun searchSceneKeyboardSafeTop(
     proposedTop: Float,
     editing: Boolean,
     viewportHeight: Float,
@@ -34,24 +34,24 @@ internal fun searchSceneKeyboardSafeTop(
 }
 
 /** Separation is visible on the first edit frame, before the foreground starts moving. */
-internal fun searchSceneBlurRadius(editing: Boolean, progress: Float): Float =
+fun searchSceneBlurRadius(editing: Boolean, progress: Float): Float =
     if (editing) (28f * progress).coerceAtLeast(6f) else 28f * progress
 
-internal fun searchRecallVisibleRows(availableHeight: Float, rowHeight: Float, entryCount: Int): Int {
+fun searchRecallVisibleRows(availableHeight: Float, rowHeight: Float, entryCount: Int): Int {
     if (rowHeight <= 0f || availableHeight <= 0f) return 0
     return (availableHeight / rowHeight).toInt().coerceIn(0, entryCount.coerceIn(0, 6))
 }
 
 /** Once the header leaves the lazy viewport, its photo must leave with it, never reset to zero. */
-internal fun searchArtworkPageOffset(headerOffset: Int?, headerHeight: Float, firstVisibleItemIndex: Int): Float =
+fun searchArtworkPageOffset(headerOffset: Int?, headerHeight: Float, firstVisibleItemIndex: Int): Float =
     headerOffset?.toFloat() ?: if (firstVisibleItemIndex > 0) -headerHeight else 0f
 
 /** Reserve the caret's natural position, including when text fills its viewport. */
-internal fun searchCursorLeft(caretLeft: Float, scrollOffset: Int, gap: Float): Float =
+fun searchCursorLeft(caretLeft: Float, scrollOffset: Int, gap: Float): Float =
     (caretLeft - scrollOffset).coerceAtLeast(0f) + gap
 
 /** Resting titles ignore the IME; editing targets the space above its final inset. */
-internal fun searchScenePlacement(
+fun searchScenePlacement(
     viewportHeight: Float,
     initialFieldTop: Float,
     editing: Boolean,

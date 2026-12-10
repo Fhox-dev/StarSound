@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2 e 5 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, tutte le schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 36%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, oltre a componenti di movimento e ricerca. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 38%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -229,6 +229,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Portato in `sharedUi/commonMain` `IrideMp3DisplayLayout` mantenendo ordine di misura dei due slot, vincoli del viewport, `placeRelative` del footer e clamp esistente della trasparenza dei controlli.
 - Aggiunti test comuni per footer riservato inline, contenuto espanso e riserva legata all'opacità. `:sharedUi:allTests` (122 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows.
 - Stima progetto: 36%; il layout è condiviso, mentre schermate e composizione del player restano nell'app Android.
+
+## Avanzamento operativo — 10 dicembre 2026, geometria e campo ricerca condivisi
+
+- Portati in `sharedUi/commonMain` le regole pure di posizionamento `SearchScenePlacement` e il composable `IrideSearchTextField`. La logica di caret/scroll, sicurezza tastiera, geometria risultati, blink da 280 ms e disegno cursore sono comuni; l'adapter Android continua a usare lo stesso `rememberReducedMotion()` e Material3 `Text` per il placeholder.
+- Spostati in `commonTest` i 16 test di geometria della ricerca, convertendo le sole asserzioni JUnit in `kotlin.test`. `:sharedUi:allTests` (138 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS non disponibili su Windows.
+- Il resto delle schermate ricerca, risultati, repository e navigazione rimane nell'app Android. Stima progetto: 38%.
 
 ## Obiettivo e vincoli
 

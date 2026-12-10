@@ -1,8 +1,8 @@
 package com.metrolist.music.ui.screens.search
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class SearchScenePlacementTest {
     @Test
@@ -29,7 +29,7 @@ class SearchScenePlacementTest {
                 for (proposed in listOf(120f, 374f, 436f, 600f)) {
                     val top = searchSceneKeyboardSafeTop(proposed, true, 800f, 800f, keyboard, 52f, scale, 24f)
                     val bottom = top + 52f + 52f * (scale - 1f).coerceAtLeast(0f) * 0.5f
-                    assertTrue("IME=$keyboard scale=$scale top=$top", bottom + 24f <= 800f - keyboard)
+                    assertTrue(bottom + 24f <= 800f - keyboard, "IME=$keyboard scale=$scale top=$top")
                 }
             }
         }

@@ -31,7 +31,6 @@ import kotlinx.coroutines.delay
 
 internal fun irideTypewriterStepMillis(characterCount: Int): Long =
     minOf(26L, 700L / characterCount.coerceAtLeast(1)).coerceAtLeast(1L)
-internal const val IrideTypewriterCursorBlinkMillis = 280L
 private const val CURSOR_BLINKS_AT_END = 2
 
 /**
