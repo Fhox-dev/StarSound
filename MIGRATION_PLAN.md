@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i client LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM; i DTO e le politiche di ricerca Paxsenix e BetterLyrics/Unison, i client lyrics, il parser TTML e il Gateway Kizzy (modelli e WebSocket) sono in `sharedLogic`. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion; il tema Android usa gli stessi valori precedenti, senza cambiare schermate. Avanzamento complessivo stimato: 72%. Nessuna schermata è ancora stata portata; test runtime iOS e confronti su device richiedono ambienti esterni.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam, i modelli e le politiche Paxsenix, BetterLyrics/Unison, lyrics e Gateway Kizzy. I DTO Innertube e il context client sono ora in `commonMain`; trasporto/NewPipe rimangono Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 75%. Nessuna schermata è ancora stata portata; test runtime iOS e confronti su device richiedono ambienti esterni.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -144,6 +144,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - `IrideDesignTokens` ora contiene i valori esatti della palette scura/chiara, accento, raggi Folio, smoothing, misure tipografiche Material 3 e opacità semantiche già usati dall'app Android. Il tema, la tipografia e `FolioShape` Android leggono quei token; i font e il renderer restano Android.
 - Test comuni verificano i valori colore, dimensioni, smoothing, tipografia e alpha. `:sharedUi:allTests`, compilazioni `:sharedUi:compileKotlinIosArm64` e `:sharedUi:compileKotlinIosSimulatorArm64`, e `:app:compileDebugKotlin` passano. I task di test iOS vengono saltati su Windows; nessun dispositivo Android è collegato per smoke test o screenshot.
 - Nessuna schermata è stata migrata e non viene dichiarata parità visiva runtime. Avanzamento complessivo stimato: 72%.
+
+## Avanzamento operativo — 10 dicembre 2026, modelli Innertube condivisi
+
+- `:innertube` ora usa KMP e Android KMP Library Plugin. Spostati 76 file DTO, body e response da `main` a `commonMain`; `YouTube`, rete/OkHttp, NewPipeExtractor, pagine e utilità Java restano `androidMain` per preservare il client Android.
+- Test esistenti spostati in `androidHostTest`; aggiunti test comuni per serializzazione e contesto client. `:innertube:allTests`, compile iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows.
+- Nessuna API Android è stata rimossa e nessuna schermata è stata migrata. Avanzamento complessivo stimato: 75%.
 
 ## Obiettivo e vincoli
 
