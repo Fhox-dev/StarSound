@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam, i modelli e le politiche Paxsenix, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client, parser URL e 25 trasformazioni Innertube sono ora in `commonMain`; trasporto/NewPipe rimangono Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 80%. Le schermate dell'app e gli adapter playback/persistenza restano da migrare; test runtime iOS e confronti su device richiedono ambienti esterni.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam/Paxsenix, i modelli e le politiche condivise, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client, parser URL e 25 trasformazioni Innertube sono ora in `commonMain`; trasporto/NewPipe rimangono Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 82%. Le schermate dell'app e gli adapter playback/persistenza restano da migrare; test runtime iOS e confronti su device richiedono ambienti esterni.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -162,6 +162,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - 25 pagine/trasformazioni pure per home, ricerca, libreria, album, playlist, podcast, commenti e discovery sono in `commonMain`, insieme a parsing durata, cookie e ID privati. `HomePage` e `LibraryPage` usano logging `expect/actual`: Timber resta effettivo su Android; iOS e JVM scrivono su console.
 - Rimosso solo l'uso di `Locale.ROOT` dal parser album sostituendolo con `String.lowercase()` Kotlin invariant; le altre regole restano invariate. `ArtistAlbumCatalog`, `NewPipeExtractor`, rete/OkHttp e orchestrazione `YouTube` rimangono Android.
 - `:innertube:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows; nessun dispositivo collegato. Avanzamento complessivo stimato: 80%.
+
+## Avanzamento operativo — 10 dicembre 2026, client Paxsenix condiviso
+
+- Flusso di ricerca Spotify, selezione dei testi Apple Music, fallback Musixmatch, parsing JSON e conversione TTML sono ora in `sharedLogic/commonMain`; la facciata pubblica Android resta invariata. Android continua a usare `OfflineAwareOkHttp`, stesso URL, timeout, user agent e configurazione JSON.
+- Aggiunti test comuni per precedenza degli ID Spotify, fallback campi e formato LRC con sincronizzazione parole. `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64, `:paxsenix:compileDebugKotlin` e `:app:compileDebugKotlin` passano. I test runtime iOS sono saltati su Windows.
+- Nessuna schermata o rendering modificato. Avanzamento complessivo stimato: 82%.
 
 ## Obiettivo e vincoli
 
