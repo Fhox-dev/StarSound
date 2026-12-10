@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, font e tipografia, palette neutra dark/light, gesture e geometria glyph lyrics, modelli e geometria della condivisione lyrics, testo adattivo Compose, chapter model Reverie, preferenze display/playback, qualità audio/video, filtri e ordinamenti libreria, filtri cronologia, ricerca e disegno track standard del player. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 66%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu, forme Folio e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, font e tipografia, palette neutra dark/light, gesture e geometria glyph lyrics, modelli e geometria della condivisione lyrics, testo adattivo Compose, chapter model Reverie, preferenze display/playback, qualità audio/video, filtri e ordinamenti libreria, filtri cronologia, ricerca e disegno track standard del player. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 70%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -511,6 +511,13 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Adeguati i callsite Android che costruiscono `TextStyle` fuori da composable o dentro `remember`; nessuna dimensione, peso, famiglia o regola tipografica è stata cambiata. Confronto screenshot e runtime su device non eseguiti: Windows non ha device Android collegato.
 - Verifica completata: `:sharedUi:allTests`, compilazioni iOS device ARM64, iOS Simulator ARM64 e JVM, `:app:compileDebugKotlin` passano. Le risorse Compose sono configurate anche per il target Android; il run non ha assemblato APK.
 - Avanzamento complessivo stimato: 66%. Test runtime Apple e confronto visuale restano da eseguire su hardware disponibile.
+
+## Avanzamento operativo — 10 dicembre 2026, forme Folio condivise
+
+- `FolioShape.kt` (entrambe le factory e `drawFolioRoundRect`) è stato spostato in `sharedUi/commonMain`; `drawFolioRoundRect` è pubblico per poterlo riusare dall'app. `IrideShapes.Folio` centralizza le stesse cinque shape Material usate da `IrideTheme`.
+- La dipendenza Android-only `squircle-shape-android:3.0.1` è sostituita dal modulo KMP `squircle-shape:3.0.1`, stessa famiglia/versione e API geometrica, esposto da `sharedUi`. La shape non è stata riscritta e il valore di corner smoothing resta `IrideDesignTokens.FolioCornerSmoothing`.
+- Verifica completata: `:sharedUi:allTests`, `:sharedUi:compileAndroidMain`, compilazioni iOS device ARM64/Simulator ARM64 e JVM, `:app:compileDebugKotlin` passano. Nessuno screenshot o runtime device è disponibile; il confronto visivo Android resta da fare.
+- Avanzamento complessivo stimato: 70%. Non è stato assemblato APK.
 
 ## Verifica ricorrente e limiti dell'ambiente
 

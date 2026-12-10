@@ -10,7 +10,6 @@ import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -70,19 +69,11 @@ fun IrideTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        shapes = FolioShapes,
+        shapes = IrideShapes.Folio,
         typography = AppTypography,
         content = content
     )
 }
-
-private val FolioShapes = Shapes(
-    extraSmall = FolioShape(IrideDesignTokens.FolioExtraSmallCorner),
-    small = FolioShape(IrideDesignTokens.FolioSmallCorner),
-    medium = FolioShape(IrideDesignTokens.FolioMediumCorner),
-    large = FolioShape(IrideDesignTokens.FolioLargeCorner),
-    extraLarge = FolioShape(IrideDesignTokens.FolioExtraLargeCorner),
-)
 
 suspend fun Bitmap.extractThemeColor(): Color = withContext(Dispatchers.Default) {
     val colorsToPopulation = Palette.from(this@extractThemeColor)

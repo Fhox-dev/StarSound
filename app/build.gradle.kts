@@ -342,8 +342,6 @@ dependencies {
     implementation(libs.ucrop)
 
     implementation(libs.shimmer)
-    implementation("io.github.stoyan-vuchev:squircle-shape-android:3.0.1")
-
     implementation(libs.media3)
     implementation(libs.media3.hls)
     implementation(libs.media3.ui)

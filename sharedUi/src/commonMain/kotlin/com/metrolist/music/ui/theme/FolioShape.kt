@@ -32,7 +32,7 @@ fun FolioShape(
 )
 
 /** Canvas indicators use the same outline as composable surfaces. */
-internal fun DrawScope.drawFolioRoundRect(
+fun DrawScope.drawFolioRoundRect(
     color: Color,
     topLeft: Offset = Offset.Zero,
     size: Size = Size(this.size.width - topLeft.x, this.size.height - topLeft.y),
