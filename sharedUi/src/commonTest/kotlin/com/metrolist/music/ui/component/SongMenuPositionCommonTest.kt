@@ -4,9 +4,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class SongMenuPositionTest {
     private val viewport = IntRect(8, 32, 392, 768)
@@ -104,7 +105,7 @@ class SongMenuPositionTest {
         val placement = songMenuPlacement(IntRect(312, 80, 360, 128), viewport, menuSize, 8, LayoutDirection.Ltr)
         assertEquals(136, placement.position.y)
         assertEquals(300, placement.height)
-        org.junit.Assert.assertFalse(placement.constrained)
+        assertFalse(placement.constrained)
     }
 
     @Test

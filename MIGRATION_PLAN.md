@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam/Paxsenix, i modelli e le politiche condivise, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client, parser URL, trasformazioni Innertube, selezione/risoluzione immagini artista, animazioni copertina, estrazione colori, contrasto e tinta di sfondo artwork sono ora condivisi; trasporto/NewPipe e conversione bitmap restano Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 90%. Schermate, entry point e adapter playback/persistenza restano da migrare; test runtime iOS e confronti su device richiedono ambienti esterni.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam/Paxsenix, i modelli e le politiche condivise, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client, parser URL, trasformazioni Innertube, selezione/risoluzione immagini artista, animazioni copertina, estrazione colori, contrasto, tinta di sfondo artwork e geometria dei menu contestuali sono ora condivisi; trasporto/NewPipe e conversione bitmap restano Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 92%. Schermate, entry point e adapter playback/persistenza restano da migrare; test runtime iOS e confronti su device richiedono ambienti esterni.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -187,6 +187,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Trasferiti in `commonTest` i test della selezione artwork e qualità dei ritratti. Sei aspettative del vecchio `ArtistBackgroundColorTest` non corrispondevano ai risultati effettivi dell'algoritmo Android: i test comuni ora registrano quei risultati esistenti; il codice di produzione e il suo output Android non sono stati cambiati.
 - `:sharedUi:allTests` (76 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows. Schermata artista ancora Android-only; nessun confronto visivo su device.
 - Avanzamento complessivo stimato: 90%.
+
+## Avanzamento operativo — 10 dicembre 2026, geometria menu condivisa
+
+- `songMenuViewport`, `songMenuPlacement`, `songMenuPosition` e `SongMenuPlacement` sono in `sharedUi/commonMain`. L'anchor Android usa gli stessi input, margini, safe bounds, regole LTR/RTL e scelta del lato; nessun popup o stile è stato cambiato.
+- Trasferiti in `commonTest` 13 casi per viewport, finestre strette, inset, menu alti, scrolling e RTL. `:sharedUi:allTests` (89 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows.
+- Nessuna schermata migrata in questa fase. Avanzamento complessivo stimato: 92%.
 
 ## Obiettivo e vincoli
 

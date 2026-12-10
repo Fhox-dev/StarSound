@@ -5,7 +5,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 
-internal fun songMenuViewport(
+fun songMenuViewport(
     safeBounds: IntRect,
     controlsBottom: Int,
     footerTop: Int,
@@ -22,14 +22,14 @@ internal fun songMenuViewport(
     )
 }
 
-internal data class SongMenuPlacement(
+data class SongMenuPlacement(
     val position: IntOffset,
     val height: Int,
     val constrained: Boolean,
 )
 
 /** Prefer a complete menu above, then below; otherwise scroll on the roomier side. */
-internal fun songMenuPlacement(
+fun songMenuPlacement(
     anchor: IntRect,
     viewport: IntRect,
     menuSize: IntSize,
@@ -59,7 +59,7 @@ internal fun songMenuPlacement(
     )
 }
 
-internal fun songMenuPosition(
+fun songMenuPosition(
     anchor: IntRect,
     viewport: IntRect,
     menuSize: IntSize,
