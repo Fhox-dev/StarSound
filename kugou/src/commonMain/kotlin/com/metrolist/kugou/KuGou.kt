@@ -1,7 +1,5 @@
 package com.metrolist.kugou
 
-import com.metrolist.innertube.OfflineAwareOkHttp
-
 import com.metrolist.kugou.models.DownloadLyricsResponse
 import com.metrolist.kugou.models.Keyword
 import com.metrolist.kugou.models.SearchLyricsResponse
@@ -20,11 +18,10 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.serialization.json.Json
-import java.lang.Integer.min
 import kotlin.math.abs
 
 @OptIn(ExperimentalSerializationApi::class, ExperimentalEncodingApi::class)
-private val client = HttpClient(OfflineAwareOkHttp) {
+private val client = HttpClient(kugouHttpClientEngine) {
     expectSuccess = true
 
     install(ContentNegotiation) {
@@ -46,7 +43,7 @@ private val client = HttpClient(OfflineAwareOkHttp) {
     // Never hang forever on a dead network (wifi switch): bound every request.
     install(HttpTimeout) {
         requestTimeoutMillis = 15000
-        connectTimeoutMillis = 10000
+        connectTimeoutMillis = kugouConnectTimeoutMillis
         socketTimeoutMillis = 15000
     }
 }
@@ -193,7 +190,7 @@ object KuGou {
         lines().filter { line -> line.matches(ACCEPTED_REGEX) && !INSTRUMENTAL_REGEX.containsMatchIn(line) }
             .let { lines ->
                 var headCutLine = 0
-                for (i in min(HEAD_CUT_LIMIT, lines.lastIndex) downTo 0) {
+                for (i in minOf(HEAD_CUT_LIMIT, lines.lastIndex) downTo 0) {
                     if (lines[i].matches(BANNED_REGEX)) {
                         headCutLine = i + 1
                         break
@@ -202,7 +199,7 @@ object KuGou {
                 val filteredLines = lines.drop(headCutLine)
 
                 var tailCutLine = 0
-                for (i in min(lines.size - HEAD_CUT_LIMIT, lines.lastIndex) downTo 0) {
+                for (i in minOf(lines.size - HEAD_CUT_LIMIT, lines.lastIndex) downTo 0) {
                     if (lines[lines.lastIndex - i].matches(BANNED_REGEX)) {
                         tailCutLine = i + 1
                         break

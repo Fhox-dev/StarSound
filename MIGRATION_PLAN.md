@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i modelli/query di LRCLIB, Kugou, Last.fm e Shazam in `commonMain`; il client LRCLIB è ora KMP con engine per Android, Apple e JVM. I restanti client HTTP sono ancora negli adapter Android. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 40%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i modelli/query di LRCLIB, Kugou, Last.fm e Shazam in `commonMain`; i client LRCLIB e Kugou sono ora KMP con engine per Android, Apple e JVM. Last.fm e Shazam restano Android-only in questa fase. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 45%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -79,6 +79,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Android mantiene `expectSuccess`, URL base, JSON, timeout richiesta/socket da 15 s e timeout connessione da 10 s. Su iOS il timeout richiesta/socket è configurato; il timeout di connessione separato non è supportato dall'engine Darwin secondo la matrice Ktor, perciò resta null e si applica il limite complessivo di 15 s.
 - Verifica completata: `compileDebugKotlin` e `:sharedLogic:allTests` passano; `:lrclib` compila per Android, JVM, iOS device ARM64 e iOS Simulator ARM64. Nessun test nativo Apple o smoke test su dispositivo è stato eseguito da Windows.
 - Nessuna schermata è stata spostata o modificata. Avanzamento complessivo stimato: 40%.
+
+## Avanzamento operativo — 10 dicembre 2026, modulo Kugou KMP
+
+- `:kugou` ora usa Kotlin Multiplatform: query, scelta dei candidati, decodifica/normalizzazione testi sono in `commonMain`; `androidMain` mantiene `OfflineAwareOkHttp`, mentre iOS usa Darwin e JVM CIO.
+- Android mantiene timeout richiesta/socket da 15 s, timeout connessione da 10 s, content negotiation, compressione e URL/parametri correnti. Ktor Darwin non supporta il timeout connessione separato; su iOS resta il timeout richiesta da 15 s.
+- Aggiunti test comuni per la normalizzazione di query latine e CJK. `compileDebugKotlin`, `:kugou:allTests` e `:sharedLogic:allTests` passano; Kugou compila per Android, JVM, iOS device ARM64 e iOS Simulator ARM64. Esecuzione nativa Apple richiede macOS/Xcode.
+- Avanzamento complessivo stimato: 45%; nessuna schermata è stata modificata.
 
 ## Obiettivo e vincoli
 
