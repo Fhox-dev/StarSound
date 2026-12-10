@@ -256,9 +256,9 @@ import com.metrolist.music.ui.utils.rememberReducedMotion
 internal const val SHOW_FOLIO_TOP_END_EXTRAS = false
 
 object IrideFolio {
-    val SettingsRowHorizontalPadding = 16.dp
-    val SettingsRowVerticalPadding = 16.dp
-    val SettingsTitleBottomSpacing = 8.dp
+    val SettingsRowHorizontalPadding = IrideDesignTokens.SettingsRowHorizontalPadding
+    val SettingsRowVerticalPadding = IrideDesignTokens.SettingsRowVerticalPadding
+    val SettingsTitleBottomSpacing = IrideDesignTokens.SettingsTitleBottomSpacing
     const val SettingsSurfaceTintOpacity = 0.04f
 
     val ShelfPagerFooterHeight = IrideDesignTokens.FolioShelfPagerFooterHeight
