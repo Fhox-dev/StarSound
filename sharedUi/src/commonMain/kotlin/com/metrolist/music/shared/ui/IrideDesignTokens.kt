@@ -143,6 +143,13 @@ object IrideDesignTokens {
     const val OutlineShakeCycles = 3f
     const val OutlineShakeRotationDegrees = 6f
     val OutlineHopHeight = 5.dp
+    val FolioMenuItemHeight = 42.dp
+    val FolioMenuSectionHorizontalPadding = 14.dp
+    val FolioMenuSectionVerticalPadding = 2.dp
+    val FolioMenuDividerThickness = 1.dp
+    const val FolioMenuDisabledOpacity = 0.38f
+    const val FolioMenuEnabledOpacity = 1f
+    const val FolioMenuDisabledFadeDurationMillis = 160
     val ScrollbarWidth = 3.dp
     val ScrollbarTouchTargetWidth = 20.dp
     val ScrollbarEdgeInset = 6.dp

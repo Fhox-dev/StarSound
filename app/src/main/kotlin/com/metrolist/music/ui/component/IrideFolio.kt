@@ -23,13 +23,10 @@ import androidx.compose.foundation.layout.width
 import com.metrolist.music.ui.theme.FolioShape
 import com.metrolist.music.ui.theme.IrideShapes
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -435,15 +432,15 @@ object IrideFolio {
     val MenuOffset = DpOffset(0.dp, 8.dp)
     val MenuViewportVerticalMargin = 8.dp
     val MenuVerticalPadding = 8.dp
-    val MenuItemHeight = 42.dp
+    val MenuItemHeight = IrideDesignTokens.FolioMenuItemHeight
     val MenuContentPadding = 2.dp
     val MenuBorderWidth = PanelBorderWidth
     val MenuScrollbarTopInset = ControlsCornerRadius
     val MenuScrollbarBottomInset = 8.dp
     val MenuContentShape = FolioShape(ControlsCornerRadius - MenuBorderWidth)
-    val MenuSectionHorizontalPadding = 14.dp
-    val MenuSectionVerticalPadding = 2.dp
-    val MenuDividerThickness = 1.dp
+    val MenuSectionHorizontalPadding = IrideDesignTokens.FolioMenuSectionHorizontalPadding
+    val MenuSectionVerticalPadding = IrideDesignTokens.FolioMenuSectionVerticalPadding
+    val MenuDividerThickness = IrideDesignTokens.FolioMenuDividerThickness
     // Shared scroll indicators: every Folio surface uses these dimensions and ink opacities.
     val ScrollbarWidth = IrideDesignTokens.ScrollbarWidth
     val ScrollbarTouchTargetWidth = IrideDesignTokens.ScrollbarTouchTargetWidth
@@ -686,59 +683,6 @@ internal fun Modifier.irideFolioMenuSurface(
         // Keep scrolling rows inside the border, including its rounded corners.
         .padding(IrideFolio.MenuBorderWidth)
         .clip(IrideFolio.MenuContentShape)
-}
-
-@Composable
-internal fun IrideFolioMenuDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(
-            horizontal = IrideFolio.MenuSectionHorizontalPadding,
-            vertical = IrideFolio.MenuSectionVerticalPadding,
-        ),
-        color = MaterialTheme.colorScheme.strokeCard,
-        thickness = IrideFolio.MenuDividerThickness,
-    )
-}
-
-@Composable
-internal fun IrideFolioMenuItem(
-    text: @Composable () -> Unit,
-    leadingIcon: (@Composable () -> Unit)? = null,
-    selected: Boolean = false,
-    enabled: Boolean = true,
-    destructive: Boolean = false,
-    itemHeight: Dp = IrideFolio.MenuItemHeight,
-    onClick: () -> Unit,
-) {
-    val menuInk = if (destructive) MaterialTheme.colorScheme.error else LocalArtworkContentColor.current ?: Color.White
-    val opacity = remember { Animatable(1f) }
-    val reducedMotion = rememberReducedMotion()
-    LaunchedEffect(enabled, reducedMotion) {
-        val target = if (enabled) 1f else 0.38f
-        if (reducedMotion) opacity.snapTo(target) else opacity.animateTo(target, tween(160))
-    }
-    DropdownMenuItem(
-        enabled = enabled,
-        text = text,
-        leadingIcon = leadingIcon,
-        trailingIcon =
-            if (selected) {
-                { Icon(painterResource(R.drawable.check), null, tint = menuInk) }
-            } else null,
-        onClick = onClick,
-        colors =
-            MenuDefaults.itemColors(
-                textColor = menuInk,
-                leadingIconColor = menuInk,
-                trailingIconColor = menuInk,
-                disabledTextColor = menuInk,
-                disabledLeadingIconColor = menuInk,
-                disabledTrailingIconColor = menuInk,
-            ),
-        modifier = Modifier.height(itemHeight)
-            .graphicsLayer { alpha = opacity.value }
-            .semantics { this.selected = selected },
-    )
 }
 
 @Composable
