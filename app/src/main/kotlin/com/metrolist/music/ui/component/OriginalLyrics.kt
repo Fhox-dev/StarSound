@@ -29,6 +29,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberOverscrollEffect
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -209,6 +210,7 @@ fun OriginalLyrics(
     singleLineOnly: Boolean = false,
     compactPresentation: Boolean = false,
     fullness: () -> Float = { 0f },
+    rubberBandScroll: Boolean = false,
 ) {
     val currentSliderPositionProvider by rememberUpdatedState(sliderPositionProvider)
     val playerConnection = LocalPlayerConnection.current ?: return
@@ -898,6 +900,7 @@ fun OriginalLyrics(
             } else {
             LazyColumn(
                 state = lazyListState,
+                overscrollEffect = if (rubberBandScroll) null else rememberOverscrollEffect(),
                 contentPadding =
                     WindowInsets.systemBars
                         .only(WindowInsetsSides.Top)
@@ -911,6 +914,7 @@ fun OriginalLyrics(
                             translationY = 36.dp.toPx() * (1f - entrance.value)
                         }
                         .trackLyricsTouch(scrollPause)
+                        .then(if (rubberBandScroll) Modifier.irideFolioGestures(lazyListState) else Modifier)
                         .nestedScroll(
                             remember {
                                 object : NestedScrollConnection {

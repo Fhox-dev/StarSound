@@ -78,6 +78,7 @@ internal fun IrideMp3Progress(
     onSeek: (Float) -> Unit,
     touchTargetHeight: Dp = 20.dp,
     minimalExpansion: Float? = null,
+    expandMinimalTrack: Boolean = true,
 ) {
     val progress = (dragFraction ?: if (duration > 0) position().toFloat() / duration else 0f)
         .coerceIn(0f, 1f)
@@ -94,14 +95,14 @@ internal fun IrideMp3Progress(
                     setProgress { value -> onSeek(value.coerceIn(0f, 1f)); true }
                 }
             }
-            .pointerInput(duration, enabled, minimal) {
+            .pointerInput(duration, enabled, minimal, expandMinimalTrack) {
                 if (duration <= 0 || !enabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val width = size.width.toFloat()
                     if (width <= 0f) return@awaitEachGesture
                     down.consume()
-                    val sideExpansion = if (minimal) MinimalProgressSideExpansion.toPx() else 0f
+                    val sideExpansion = if (minimal && expandMinimalTrack) MinimalProgressSideExpansion.toPx() else 0f
                     val trackLeft = -sideExpansion * (latestExpansion ?: 0f)
                     val trackWidth = width - 2f * trackLeft
                     val dragWidth = width + 2f * sideExpansion

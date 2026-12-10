@@ -375,6 +375,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Verifica completata: `:sharedUi:allTests`, compilazioni Android/JVM/iOS ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS sono disabilitati su Windows; nessun confronto visivo su device eseguito.
 - Stima progetto: 61%. Nessuna schermata o entry point di piattaforma migrato in questa fase.
 
+## Avanzamento operativo — aggiornamenti Android più recenti
+
+- Il checkout Android originale conteneva 8 file tracciati modificati rispetto al commit `d791693`, inclusi scroll elastico lyrics, reset pagina player, scrubber disattivato in low-power e resa del mini-player. Ho riportato questi contenuti nel worktree migrazione; checkout originale lasciato intatto.
+- Verifica completata: `:app:compileDebugKotlin`, `:sharedLogic:allTests`, `:sharedUi:allTests`, compilazione shared iOS ARM64/Simulator ARM64 e test mirato `:app:testFossDebugUnitTest --tests com.metrolist.music.ui.component.LyricsScrollPauseTest` passano. Gradle segnala due warning già presenti in `ExperimentalLyrics.kt` e `IrideMinimalPlayer.kt`; nessun errore. Test runtime iOS richiedono macOS/Xcode.
+- Nota sync: `origin/main` remoto è integrato, ma `origin/fix/artist-cover-continuity-hq` è ancora a `0fa1c92`; il checkout Android locale è a `d791693` e mantiene gli 8 file modificati. Gli update locali sono inclusi per la fedeltà all'ultima sorgente autorizzata; non sono stati pushati. Nessun APK o confronto visivo eseguito.
+
 ## Obiettivo e vincoli
 
 - Un solo repository Gradle con UI Compose condivisa su Android, iOS/iPadOS e desktop JVM per Windows, macOS e Linux.

@@ -34,6 +34,7 @@ fun Lyrics(
     compactPresentation: Boolean = false,
     fullness: () -> Float = { if (isFullScreen) 1f else 0f },
     morphing: () -> Boolean = { false },
+    rubberBandScroll: Boolean = false,
 ) {
     val (experimentalLyrics, _) = rememberPreference(key = ExperimentalLyricsKey, defaultValue = true)
 
@@ -53,6 +54,7 @@ fun Lyrics(
             compactPresentation = compactPresentation,
             fullness = fullness,
             morphing = morphing,
+            rubberBandScroll = rubberBandScroll,
         )
     } else {
         if (pillsController != null) {
@@ -80,6 +82,7 @@ fun Lyrics(
             singleLineOnly = singleLineOnly,
             compactPresentation = compactPresentation,
             fullness = fullness,
+            rubberBandScroll = rubberBandScroll,
         )
     }
 }

@@ -1045,6 +1045,7 @@ internal fun IrideMp3Lyrics(
     separateControls: Boolean = false,
     usePlayerBackground: Boolean = false,
     fullscreen: Boolean = expansion == 1f,
+    rubberBandScroll: Boolean = false,
 ) {
     val lyricsStyle by rememberEnumPreference(Mp3LyricsStyleKey, Mp3LyricsStyle.GRADIENT)
     val lyricsViewModel: LyricsViewModel = hiltViewModel()
@@ -1136,6 +1137,7 @@ internal fun IrideMp3Lyrics(
                         textScale = 1.15f - .15f * expansion,
                         fullness = { expansion },
                         morphing = { expansion > 0f && expansion < 1f },
+                        rubberBandScroll = rubberBandScroll,
                     )
             }
             if (expansion > 0f)

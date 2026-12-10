@@ -117,8 +117,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.datastore.preferences.core.edit
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -181,7 +179,6 @@ import com.metrolist.music.constants.PlayerButtonsStyle
 import com.metrolist.music.constants.PlayerButtonsStyleKey
 import com.metrolist.music.constants.CurtainCornerRevealHeight
 import com.metrolist.music.constants.MiniPlayerHeight
-import com.metrolist.music.constants.MinimalPlayerPageKey
 import com.metrolist.music.constants.PlayerHorizontalPadding
 import com.metrolist.music.constants.SliderStyle
 import com.metrolist.music.constants.SliderStyleKey
@@ -212,8 +209,6 @@ import com.metrolist.music.ui.component.placeholderMediaMetadata
 import com.metrolist.music.ui.component.IrideMiniPlayerPreview
 import com.metrolist.music.ui.component.IrideMiniPlayerHeight
 import com.metrolist.music.utils.MiniPlayerSnapshotStore
-import com.metrolist.music.utils.dataStore
-import com.metrolist.music.utils.get
 import com.metrolist.music.ui.component.PlayerSliderTrack
 import com.metrolist.music.ui.component.SquigglySlider
 import com.metrolist.music.ui.component.WavySlider
@@ -236,7 +231,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
@@ -468,20 +462,11 @@ fun BottomSheetPlayer(
         mediaMetadata
     }
     var consumedVideoOpenRequest by rememberSaveable { mutableStateOf(0L) }
-    val playerPageScope = rememberCoroutineScope()
-    var minimalPageName by rememberSaveable(minimalPlayer) {
-        mutableStateOf(
-            if (minimalPlayer) context.dataStore[MinimalPlayerPageKey]
-                ?: IrideMp3Page.NowPlaying.name
-            else IrideMp3Page.NowPlaying.name,
-        )
-    }
-    val minimalPage = IrideMp3Page.entries.firstOrNull { it.name == minimalPageName } ?: IrideMp3Page.NowPlaying
-    val setMinimalPage: (IrideMp3Page) -> Unit = { page ->
-        if (page.name != minimalPageName) {
-            minimalPageName = page.name
-            playerPageScope.launch {
-                context.dataStore.edit { it[MinimalPlayerPageKey] = page.name }
+    var minimalPage by remember(minimalPlayer) { mutableStateOf(IrideMp3Page.NowPlaying) }
+    LaunchedEffect(state, minimalPlayer) {
+        if (minimalPlayer) {
+            snapshotFlow { state.isCollapsed || state.isDismissed }.collect { closed ->
+                if (closed) minimalPage = IrideMp3Page.NowPlaying
             }
         }
     }
@@ -495,8 +480,11 @@ fun BottomSheetPlayer(
             mediaMetadata?.id?.let(playerConnection.videoPlayback::isOpenPlayerReady) == true
         ) {
             consumedVideoOpenRequest = videoOpenRequest
-            if (minimalPlayer) setMinimalPage(IrideMp3Page.Video)
             state.expandSoft()
+            if (minimalPlayer) {
+                snapshotFlow { state.value > state.collapsedBound }.first { it }
+                minimalPage = IrideMp3Page.Video
+            }
         }
     }
     val favoriteSong by playerConnection.favoriteSong.collectAsState(initial = null)
@@ -1015,7 +1003,7 @@ fun BottomSheetPlayer(
                     track = track,
                     videoAudioTrack = minimalVideoAudio,
                     page = minimalPage,
-                    onPageChange = setMinimalPage,
+                    onPageChange = { minimalPage = it },
                     cover = minimalCover,
                     backgroundTint = minimalTint,
                     sheetProgress = state.progress,

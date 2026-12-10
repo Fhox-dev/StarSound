@@ -50,6 +50,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -251,6 +254,7 @@ fun ExperimentalLyrics(
     compactPresentation: Boolean = false,
     fullness: () -> Float = { if (isFullScreen) 1f else 0f },
     morphing: () -> Boolean = { false },
+    rubberBandScroll: Boolean = false,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val currentSliderPositionProvider by rememberUpdatedState(sliderPositionProvider)
@@ -807,7 +811,15 @@ fun ExperimentalLyrics(
         val constraintBuffer = with(density) { 1000.dp.toPx() }
         val safeMinOffset = minOf(minOffset, maxOffset - maxHeightPx) - constraintBuffer
         val safeMaxOffset = maxOf(maxOffset, 0f) + constraintBuffer
-        val dragBounds by rememberUpdatedState(safeMinOffset..safeMaxOffset)
+        val scrollBounds by rememberUpdatedState(
+            if (rubberBandScroll) {
+                val firstLineOffset = -positions.getOrDefault(0, 0f)
+                val lastLineOffset = -positions.getOrDefault(mergedLyricsList.lastIndex, 0f)
+                lastLineOffset..firstLineOffset
+            } else {
+                safeMinOffset..safeMaxOffset
+            },
+        )
         val visibleLyricsItems = remember(
             activeListIndex,
             positions,
@@ -847,7 +859,7 @@ fun ExperimentalLyrics(
                     scrollPause.manualScroll()
                     flingJob = scope.launch {
                         AnimationState(initialValue = userManualOffset).animateTo(
-                            offset.coerceIn(safeMinOffset, safeMaxOffset), tween(220, easing = FastOutSlowInEasing),
+                            offset.coerceIn(scrollBounds), tween(220, easing = FastOutSlowInEasing),
                         ) { userManualOffset = value }
                     }
                 }
@@ -1080,6 +1092,23 @@ fun ExperimentalLyrics(
         if (lyricsContentReady) {
             val layoutMorphing = morphing()
             val entranceLift = maxHeightPx * 0.50f
+            val rubberBandModifier = if (rubberBandScroll) {
+                val scrollState = rememberScrollableState { delta ->
+                    pendingLineSeek = null
+                    flingJob?.cancel()
+                    isAutoScrollEnabled = false
+                    scrollPause.manualScroll()
+                    val start = userManualOffset.coerceIn(scrollBounds)
+                    userManualOffset = (start + delta).coerceIn(scrollBounds)
+                    userManualOffset - start
+                }
+                Modifier.irideFolioGestures(scrollState).scrollable(
+                    state = scrollState,
+                    orientation = Orientation.Vertical,
+                    overscrollEffect = null,
+                    enabled = !isInitialLayout,
+                )
+            } else Modifier
             Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
             Layout(
                 modifier = Modifier
@@ -1087,7 +1116,7 @@ fun ExperimentalLyrics(
                     .fadingEdge(top = fadeTop, bottom = fadeBottom)
                     .clipToBounds()
                     .trackLyricsTouch(scrollPause)
-                    .pointerInput(mediaMetadata?.id, isSynced) {
+                    .then(if (rubberBandScroll) rubberBandModifier else Modifier.pointerInput(mediaMetadata?.id, isSynced) {
                         var dragging = false
                         detectVerticalDragGestures(
                             onDragStart = {
@@ -1104,7 +1133,7 @@ fun ExperimentalLyrics(
                                 if (dragging) {
                                     if (dy < -8f) pillsVisible = false
                                     else if (dy > 8f) pillsVisible = true
-                                    userManualOffset = (userManualOffset + dy).coerceIn(dragBounds)
+                                    userManualOffset = (userManualOffset + dy).coerceIn(scrollBounds)
                                     velocityTracker.addPosition(change.uptimeMillis, change.position)
                                 }
                             },
@@ -1114,7 +1143,7 @@ fun ExperimentalLyrics(
                                     flingJob = scope.launch {
                                         AnimationState(initialValue = userManualOffset, initialVelocity = velocity)
                                             .animateDecay(decayAnimSpec) {
-                                                val clamped = value.coerceIn(dragBounds)
+                                                val clamped = value.coerceIn(scrollBounds)
                                                 userManualOffset = clamped
                                                 if (value != clamped) cancelAnimation()
                                             }
@@ -1124,7 +1153,7 @@ fun ExperimentalLyrics(
                             },
                             onDragCancel = { dragging = false },
                         )
-                    },
+                    }),
                 content = {
                 val lyricsOffsetVal = lyricsOffset
 
