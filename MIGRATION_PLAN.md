@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli/matematica dell'equalizzatore. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 44%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 46%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -258,6 +258,11 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 
 - Spostati in `sharedLogic/commonMain` campionamento curva, conversione logaritmica frequenza/posizione, risposta combinata bande/preamp/bass boost e griglia frequenze. `EqCurve` Android resta facciata, continua a usare il math comune e mantiene invariati i formatter con la locale Android.
 - Aggiunti test comuni per estremi/round-trip frequenze, bande abilitate e risposta con preamp/bass boost. `:sharedLogic:allTests` (48 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; iOS runtime non disponibile su Windows. Stima progetto: 44%.
+
+## Avanzamento operativo — 10 dicembre 2026, parser profili EQ condiviso
+
+- Portati in `sharedLogic/commonMain` parsing da testo, estrazione metadata, validazione, testo descrittivo ed esportazione AutoEq. La facciata Android mantiene `File`, errori di accesso e log Timber; formatta Q con lo stesso `String.format("%.2f", ...)` e locale Android di prima.
+- Aggiunti test comuni per profili reali, righe ignorate, limiti/messaggi di validazione e contratto di esportazione con formatter iniettato. `:sharedLogic:allTests` (52 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; test runtime iOS non disponibili su Windows. Stima progetto: 46%.
 
 ## Obiettivo e vincoli
 
