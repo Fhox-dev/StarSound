@@ -264,8 +264,8 @@ object IrideFolio {
     val SettingsTitleBottomSpacing = 8.dp
     const val SettingsSurfaceTintOpacity = 0.04f
 
-    val ShelfPagerFooterHeight = 18.dp
-    val ShelfMosaicGap = 4.05.dp
+    val ShelfPagerFooterHeight = IrideDesignTokens.FolioShelfPagerFooterHeight
+    val ShelfMosaicGap = IrideDesignTokens.FolioShelfMosaicGap
     val PlaylistBadgeMinSize = 18.dp
     val PlaylistBadgeMaxSize = 24.dp
     val PlaylistBadgeInset = 5.dp
@@ -354,16 +354,16 @@ object IrideFolio {
     val PlayerActionSize = 40.dp
     val PlayerActionTouchTargetSize = 48.dp
     val PlayerActionIconSize = 20.dp
-    val HorizontalPadding = 20.dp
+    val HorizontalPadding = IrideDesignTokens.FolioHorizontalPadding
     // Horizontal shelves in Home and Discovery share one typographic hierarchy.
     val ShelfSectionFontSize = 24.sp
-    val ShelfTitleFontSize = 18.sp
+    val ShelfTitleFontSize = IrideDesignTokens.FolioShelfTitleFontSize
     val ShelfLabelFontSize = 12.sp
     val ShelfItemFontSize = 14.sp
     val ShelfDetailFontSize = 12.sp
-    val ShelfTopPadding = 24.dp
-    val ShelfBottomPadding = 12.dp
-    val ShelfItemSpacing = 12.dp
+    val ShelfTopPadding = IrideDesignTokens.FolioShelfTopPadding
+    val ShelfBottomPadding = IrideDesignTokens.FolioShelfBottomPadding
+    val ShelfItemSpacing = IrideDesignTokens.FolioShelfItemSpacing
     val ShelfSelectorIconSize = 18.dp
     val ShelfSelectorMaxWidth = 150.dp
     val SongRowHorizontalPadding = 12.dp

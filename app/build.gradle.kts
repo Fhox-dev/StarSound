@@ -323,6 +323,7 @@ dependencies {
         debugImplementation(libs.compose.ui.tooling)
     }
     implementation(libs.compose.animation)
+    implementation(libs.shimmer)
     implementation(libs.compose.reorderable)
 
     implementation(libs.viewmodel)
@@ -341,7 +342,6 @@ dependencies {
 
     implementation(libs.ucrop)
 
-    implementation(libs.shimmer)
     implementation(libs.media3)
     implementation(libs.media3.hls)
     implementation(libs.media3.ui)

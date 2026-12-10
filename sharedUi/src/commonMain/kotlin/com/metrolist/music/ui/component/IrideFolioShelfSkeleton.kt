@@ -23,13 +23,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.ui.component.shimmer.ShimmerHost
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
+import com.metrolist.music.shared.ui.IrideDesignTokens
 
 /** Folio loading uses the final artwork footprint and a font-scaled caption, never a spinner. */
 @Composable
 fun IrideFolioShelfSkeleton(
     thumbnailSize: Dp,
     modifier: Modifier = Modifier,
-    contentPadding: Dp = IrideFolio.HorizontalPadding,
+    contentPadding: Dp = IrideDesignTokens.FolioHorizontalPadding,
     tilesPerSide: Int = 1,
 ) {
     require(tilesPerSide in 1..2)
@@ -37,25 +38,30 @@ fun IrideFolioShelfSkeleton(
     ShimmerHost(modifier = modifier.fillMaxWidth(), showGradient = false) {
         Row(
             Modifier.fillMaxWidth().clipToBounds().padding(start = contentPadding),
-            horizontalArrangement = Arrangement.spacedBy(IrideFolio.ShelfItemSpacing),
+            horizontalArrangement = Arrangement.spacedBy(IrideDesignTokens.FolioShelfItemSpacing),
         ) {
-            repeat(4) {
+            repeat(IrideDesignTokens.FolioShelfSkeletonTileCount) {
                 Column(Modifier.width(thumbnailSize)) {
-                    val gap = if (tilesPerSide == 2) IrideFolio.ShelfMosaicGap else 0.dp
+                    val gap = if (tilesPerSide == 2) IrideDesignTokens.FolioShelfMosaicGap else 0.dp
                     val side = (thumbnailSize - gap * (tilesPerSide - 1)) / tilesPerSide
                     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                         repeat(tilesPerSide) {
                             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                                 repeat(tilesPerSide) {
                                     ArtworkPlaceholder(
-                                        modifier = Modifier.size(side).clip(FolioShape(6.dp)),
+                                        modifier = Modifier.size(side).clip(
+                                            FolioShape(IrideDesignTokens.FolioShelfSkeletonArtworkCorner)
+                                        ),
                                     )
                                 }
                             }
                         }
                     }
-                    Spacer(Modifier.height(6.dp))
-                    Box(Modifier.fillMaxWidth(0.65f).background(color, FolioShape(3.dp))) {
+                    Spacer(Modifier.height(IrideDesignTokens.FolioShelfSkeletonCaptionGap))
+                    Box(
+                        Modifier.fillMaxWidth(IrideDesignTokens.FolioShelfSkeletonCaptionWidthFraction)
+                            .background(color, FolioShape(IrideDesignTokens.FolioShelfSkeletonCaptionCorner))
+                    ) {
                         Text(
                             text = " ",
                             style = MaterialTheme.typography.bodyLarge.copy(fontFamily = IBMPlexMonoFontFamily),

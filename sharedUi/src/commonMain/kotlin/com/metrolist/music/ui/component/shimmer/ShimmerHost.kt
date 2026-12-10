@@ -22,7 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import com.valentinilk.shimmer.defaultShimmerTheme
 import com.valentinilk.shimmer.shimmer
-import com.metrolist.music.ui.utils.rememberReducedMotion
+import com.metrolist.music.ui.utils.LocalReducedMotion
+import com.metrolist.music.shared.ui.IrideDesignTokens
 
 @Composable
 fun ShimmerHost(
@@ -32,7 +33,7 @@ fun ShimmerHost(
     showGradient: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val baseModifier = if (rememberReducedMotion()) modifier else modifier
+    val baseModifier = if (LocalReducedMotion.current) modifier else modifier
         .shimmer()
         .graphicsLayer(alpha = 0.99f)
 
@@ -54,22 +55,22 @@ fun ShimmerHost(
     )
 }
 
-val ShimmerTheme =
+internal val IrideShimmerTheme =
     defaultShimmerTheme.copy(
         animationSpec =
         infiniteRepeatable(
             animation =
             tween(
-                durationMillis = 800,
+                durationMillis = IrideDesignTokens.ShimmerDurationMillis,
                 easing = LinearEasing,
-                delayMillis = 250,
+                delayMillis = IrideDesignTokens.ShimmerDelayMillis,
             ),
             repeatMode = RepeatMode.Restart,
         ),
         shaderColors =
         listOf(
-            Color.Unspecified.copy(alpha = 0.25f),
-            Color.Unspecified.copy(alpha = 0.50f),
-            Color.Unspecified.copy(alpha = 0.25f),
+            Color.Unspecified.copy(alpha = IrideDesignTokens.ShimmerLowOpacity),
+            Color.Unspecified.copy(alpha = IrideDesignTokens.ShimmerPeakOpacity),
+            Color.Unspecified.copy(alpha = IrideDesignTokens.ShimmerLowOpacity),
         ),
     )

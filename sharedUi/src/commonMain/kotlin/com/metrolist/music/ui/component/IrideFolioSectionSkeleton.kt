@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.music.ui.theme.FolioShape
 import com.metrolist.music.ui.component.shimmer.ListItemPlaceHolder
 import com.metrolist.music.ui.component.shimmer.ShimmerHost
+import com.metrolist.music.shared.ui.IrideDesignTokens
 
 /** A loading section reserves its heading and final content format as one indivisible block. */
 @Composable
@@ -34,14 +35,14 @@ fun IrideFolioSectionSkeleton(
         ShimmerHost(showGradient = false) {
             Box(
                 Modifier.padding(
-                        start = IrideFolio.HorizontalPadding,
-                        top = IrideFolio.ShelfTopPadding,
-                        bottom = IrideFolio.ShelfBottomPadding,
+                        start = IrideDesignTokens.FolioHorizontalPadding,
+                        top = IrideDesignTokens.FolioShelfTopPadding,
+                        bottom = IrideDesignTokens.FolioShelfBottomPadding,
                     )
-                    .width(190.dp)
+                    .width(IrideDesignTokens.FolioSectionSkeletonHeadingWidth)
                     .background(
                         MaterialTheme.colorScheme.surfaceContainerHighest,
-                        FolioShape(3.dp),
+                        FolioShape(IrideDesignTokens.FolioShelfSkeletonCaptionCorner),
                     )
             ) {
                 Text(
@@ -50,33 +51,38 @@ fun IrideFolioSectionSkeleton(
                         LocalFolioDisplayHeadings.current?.shelf
                             ?: MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = folioTypewriterFontFamily(),
-                                fontSize = IrideFolio.ShelfTitleFontSize,
-                                lineHeight = IrideFolio.ShelfTitleFontSize * 1.35f,
+                                fontSize = IrideDesignTokens.FolioShelfTitleFontSize,
+                                lineHeight = IrideDesignTokens.FolioShelfTitleFontSize * 1.35f,
                             ),
                     modifier = Modifier.alpha(0f),
                 )
             }
-            if (controls) Spacer(Modifier.height(40.dp))
+            if (controls) Spacer(Modifier.height(IrideDesignTokens.FolioSectionSkeletonControlsHeight))
             if (songs) {
-                repeat(songRows.coerceIn(1, 4)) {
+                repeat(songRows.coerceIn(1, IrideDesignTokens.FolioSectionSkeletonMaximumSongRows)) {
                     ListItemPlaceHolder(
-                        Modifier.padding(horizontal = IrideFolio.HorizontalPadding - 4.dp)
+                        Modifier.padding(
+                            horizontal = IrideDesignTokens.FolioHorizontalPadding - IrideDesignTokens.FolioSectionSkeletonSongInset
+                        )
                     )
                 }
-                Spacer(Modifier.height(IrideFolio.ShelfPagerFooterHeight))
+                Spacer(Modifier.height(IrideDesignTokens.FolioShelfPagerFooterHeight))
             } else if (hero) {
                 ArtworkPlaceholder(
                     modifier = Modifier.fillMaxWidth()
-                        .padding(horizontal = IrideFolio.HorizontalPadding)
-                        .height(148.dp)
-                        .clip(FolioShape(12.dp)),
+                        .padding(horizontal = IrideDesignTokens.FolioHorizontalPadding)
+                        .height(IrideDesignTokens.FolioSectionSkeletonHeroHeight)
+                        .clip(FolioShape(IrideDesignTokens.FolioSectionSkeletonHeroCorner)),
                 )
-                Spacer(Modifier.height(IrideFolio.ShelfPagerFooterHeight))
+                Spacer(Modifier.height(IrideDesignTokens.FolioShelfPagerFooterHeight))
             }
         }
         if (!songs && !hero) {
             if (controls) {
-                Box(Modifier.fillMaxWidth().height(thumbnailSize + 64.dp)) {
+                Box(
+                    Modifier.fillMaxWidth()
+                        .height(thumbnailSize + IrideDesignTokens.FolioSectionSkeletonControlsHeightOffset)
+                ) {
                     IrideFolioShelfSkeleton(thumbnailSize)
                 }
             } else {
@@ -85,7 +91,9 @@ fun IrideFolioSectionSkeleton(
                     Text(
                         text = " ",
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.alpha(0f).padding(vertical = 4.dp),
+                        modifier = Modifier.alpha(0f).padding(
+                            vertical = IrideDesignTokens.TextPlaceholderVerticalPadding
+                        ),
                     )
                 }
             }

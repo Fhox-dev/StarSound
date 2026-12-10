@@ -20,19 +20,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.random.Random
+import com.metrolist.music.shared.ui.IrideDesignTokens
 
 @Composable
 fun TextPlaceholder(
     modifier: Modifier = Modifier,
-    height: Dp = 16.dp,
-    shape: CornerBasedShape = FolioShape(0.dp)
+    height: Dp = IrideDesignTokens.TextPlaceholderHeight,
+    shape: CornerBasedShape = FolioShape(IrideDesignTokens.TextPlaceholderCorner)
 ) {
     Box(
         modifier = modifier
-            .padding(vertical = 4.dp)
+            .padding(vertical = IrideDesignTokens.TextPlaceholderVerticalPadding)
             .height(height)
-            .fillMaxWidth(remember { 0.25f + Random.nextFloat() * 0.5f })
+            .fillMaxWidth(remember {
+                IrideDesignTokens.TextPlaceholderMinimumWidthFraction +
+                    Random.nextFloat() * IrideDesignTokens.TextPlaceholderWidthVariance
+            })
             .clip(shape)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = IrideDesignTokens.TextPlaceholderOpacity))
     )
 }

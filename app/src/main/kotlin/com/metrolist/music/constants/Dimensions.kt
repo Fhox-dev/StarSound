@@ -9,6 +9,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.metrolist.music.shared.ui.IrideDesignTokens
 
 const val CONTENT_TYPE_HEADER = 0
 const val CONTENT_TYPE_LIST = 1
@@ -29,16 +30,16 @@ val AppPeekHeight = 56.dp
 
 val CurtainCornerRevealHeight = 28.dp
 
-val ListItemHeight = 58.dp
+val ListItemHeight = IrideDesignTokens.ListItemHeight
 val SuggestionItemHeight = 56.dp
 val SearchFilterHeight = 48.dp
-val ListThumbnailSize = 48.dp
+val ListThumbnailSize = IrideDesignTokens.ListThumbnailSize
 val SmallGridThumbnailHeight = 104.dp
 val GridThumbnailHeight = 128.dp
 val AlbumThumbnailSize = 144.dp
 const val PLAYER_THUMBNAIL_SIZE = 512
 
-val ThumbnailCornerRadius = 3.dp
+val ThumbnailCornerRadius = IrideDesignTokens.ThumbnailCornerRadius
 
 val IrideBaseBorderWidth = 1.5.dp
 

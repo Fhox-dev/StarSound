@@ -17,28 +17,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.constants.ListItemHeight
-import com.metrolist.music.constants.ListThumbnailSize
-import com.metrolist.music.constants.ThumbnailCornerRadius
+import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.ui.component.ArtworkPlaceholder
 
 @Composable
 fun ListItemPlaceHolder(
     modifier: Modifier = Modifier,
-    thumbnailShape: Shape = FolioShape(ThumbnailCornerRadius),
+    thumbnailShape: Shape = FolioShape(IrideDesignTokens.ThumbnailCornerRadius),
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
         modifier
-            .height(ListItemHeight)
-            .padding(horizontal = 6.dp),
+            .height(IrideDesignTokens.ListItemHeight)
+            .padding(horizontal = IrideDesignTokens.ListItemHorizontalPadding),
     ) {
         ArtworkPlaceholder(
             modifier =
             Modifier
-                .padding(4.dp)
-                .size(ListThumbnailSize)
+                .padding(IrideDesignTokens.ListThumbnailPadding)
+                .size(IrideDesignTokens.ListThumbnailSize)
                 .clip(thumbnailShape),
         )
 
@@ -46,7 +44,7 @@ fun ListItemPlaceHolder(
             modifier =
             Modifier
                 .weight(1f)
-                .padding(horizontal = 6.dp),
+                .padding(horizontal = IrideDesignTokens.ListItemTextHorizontalPadding),
         ) {
             TextPlaceholder()
             TextPlaceholder()

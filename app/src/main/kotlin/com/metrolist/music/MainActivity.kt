@@ -259,7 +259,6 @@ import com.metrolist.music.ui.component.collapsedAnchor
 import com.metrolist.music.ui.component.dismissedAnchor
 import com.metrolist.music.ui.component.persistablePlayerAnchor
 import com.metrolist.music.ui.component.rememberBottomSheetState
-import com.metrolist.music.ui.component.shimmer.ShimmerTheme
 import com.metrolist.music.ui.menu.YouTubeSongMenu
 import com.metrolist.music.ui.player.BottomSheetPlayer
 import com.metrolist.music.ui.player.IrideMp3PlayerHandle
@@ -296,7 +295,6 @@ import com.metrolist.music.utils.setAppLocale
 import com.metrolist.music.ui.utils.prefetchThumbnails
 import com.metrolist.music.viewmodels.HomeViewModel
 import com.metrolist.music.viewmodels.SharedContentViewModel
-import com.valentinilk.shimmer.LocalShimmerTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1302,7 +1300,6 @@ class MainActivity : ComponentActivity() {
                     LocalPlayerConnection provides playerConnection,
                     LocalPlayerAwareWindowInsets provides playerAwareWindowInsets,
                     LocalDownloadUtil provides downloadUtil,
-                    LocalShimmerTheme provides ShimmerTheme,
                     LocalSyncUtils provides syncUtils,
                     LocalListenTogetherManager provides listenTogetherManager,
                     LocalTopNavBarController provides topNavBarController,
