@@ -1,7 +1,7 @@
 package com.metrolist.music.ui.component
 
 /** Blur begins with the title in the upper part of the page and finishes just before the controls. */
-internal fun artistPhotoBlurProgress(
+fun artistPhotoBlurProgress(
     titleTop: Float,
     initialTitleTop: Float,
     controlsBottom: Float,

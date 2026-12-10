@@ -1,13 +1,13 @@
 package com.metrolist.music.ui.component
 
-internal data class FolioScrollbarThumb(
+data class FolioScrollbarThumb(
     val height: Float,
     val offset: Float,
     val travel: Float,
     val scrollRange: Float,
 )
 
-internal fun folioScrollbarThumb(
+fun folioScrollbarThumb(
     trackHeight: Float,
     contentHeight: Int,
     viewportHeight: Int,
