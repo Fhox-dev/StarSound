@@ -72,19 +72,23 @@ object UnisonLyrics {
 
         val body = response.body<UnisonApiResponse>()
         val data = body.data
-        if (!body.success || data?.lyrics.isNullOrBlank() || data?.format == null) {
+        if (!body.success) {
             throw IllegalStateException(body.error ?: "Lyrics unavailable")
         }
+        val lyrics = data?.lyrics?.takeIf(String::isNotBlank)
+            ?: throw IllegalStateException(body.error ?: "Lyrics unavailable")
+        val format = data.format
+            ?: throw IllegalStateException(body.error ?: "Lyrics unavailable")
 
-        when (data.format) {
+        when (format) {
             "ttml" -> {
-                val parsedLines = TTMLParser.parseTTML(data.lyrics)
+                val parsedLines = TTMLParser.parseTTML(lyrics)
                 if (parsedLines.isEmpty()) throw IllegalStateException("Failed to parse Unison TTML lyrics")
                 TTMLParser.toLRC(parsedLines)
             }
-            "lrc" -> data.lyrics
-            "plain" -> data.lyrics
-            else -> throw IllegalStateException("Unknown Unison lyrics format: ${data.format}")
+            "lrc" -> lyrics
+            "plain" -> lyrics
+            else -> throw IllegalStateException("Unknown Unison lyrics format: $format")
         }
     }.onFailure { e ->
         Timber.tag(TAG).w(e, "Failed to fetch Unison lyrics")

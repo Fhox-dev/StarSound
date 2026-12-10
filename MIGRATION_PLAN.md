@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i client LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM; i DTO e le politiche di ricerca Paxsenix sono in `sharedLogic`. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 58%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i client LRCLIB, Kugou, Last.fm e Shazam condivisi per Android, Apple e JVM; i DTO e le politiche di ricerca Paxsenix e BetterLyrics/Unison sono in `sharedLogic`. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 60%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -110,6 +110,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Pulizia titolo/artista e ranking delle ricerche Spotify sono condivisi; soglie, pesi, filtri e ordine dei candidati restano uguali. Il client HTTP e il parser TTML restano Android-only in questa fase.
 - Test comuni coprono pulizia testo e ranking. `:sharedLogic:allTests`, compilazione iOS ARM64/iOS Simulator ARM64, `:paxsenix:compileDebugKotlin` e `:app:compileDebugKotlin` passano.
 - Avanzamento complessivo stimato: 58%; nessuna schermata modificata.
+
+## Avanzamento operativo — 10 dicembre 2026, modelli BetterLyrics e Unison
+
+- I modelli serializzabili `Track`, `Lyrics`, `Line`, `Word`, `TTMLResponse`, `SearchResponse` e i DTO della risposta Unison sono ora in `sharedLogic/commonMain`, conservando package, nomi, campi, default e formato Kotlin Serialization. `:betterlyrics` espone `sharedLogic` via `api(...)` e usa compile SDK 37.
+- Aggiunti test comuni per decodifica JSON di timing parole e risposta Unison con campi opzionali. `UnisonLyrics` continua a usare lo stesso client Android e lo stesso parser; estratti locali nullable stabilizzano il consumo cross-module senza cambiare condizioni, formato o output.
+- Verifica forzata: `:sharedLogic:allTests`, compilazione iOS ARM64 e Simulator ARM64 passano; `:betterlyrics:compileDebugKotlin`, `:paxsenix:compileDebugKotlin` e `:app:compileDebugKotlin` passano. `iosSimulatorArm64Test` è disabilitato su Windows e richiede macOS; i test JVM comuni sono passati.
+- Nessuna schermata o rendering modificato. Client BetterLyrics/Unison, parser TTML e integrazioni Android restano Android-only. Avanzamento complessivo stimato: 60%.
 
 ## Obiettivo e vincoli
 
