@@ -12,7 +12,6 @@ import com.metrolist.innertube.models.oddElements
 import com.metrolist.innertube.models.response.BrowseResponse
 import com.metrolist.innertube.models.splitBySeparator
 import com.metrolist.innertube.utils.parseTime
-import java.util.Locale
 
 data class AlbumPage(
     val album: AlbumItem,
@@ -31,12 +30,12 @@ data class AlbumPage(
                 response.contents?.twoColumnBrowseResultsRenderer?.secondaryContents?.sectionListRenderer?.contents.orEmpty()
             val versions = mutableListOf<AlbumItem>()
             val recommendations = mutableListOf<AlbumItem>()
-            fun releaseName(value: String) = value.lowercase(Locale.ROOT).replace(
+            fun releaseName(value: String) = value.lowercase().replace(
                 Regex("""\s*(?:\([^)]*\)|\[[^\]]*\]|[-–:]\s*(?:deluxe|expanded|remaster|anniversary).*)"""), "",
             ).trim()
             for (shelf in sections.mapNotNull { it.musicCarouselShelfRenderer }) {
                 val title = shelf.header?.musicCarouselShelfBasicHeaderRenderer?.title?.runs.orEmpty()
-                    .joinToString("") { it.text }.lowercase(Locale.ROOT)
+                    .joinToString("") { it.text }.lowercase()
                 val isVersionsShelf = listOf("other version", "altre version", "otras version", "autres version", "andere version", "outras vers").any { it in title }
                 val albums = shelf.contents.mapNotNull { it.musicTwoRowItemRenderer }.mapNotNull { renderer ->
                     if (!renderer.isAlbum && renderer.navigationEndpoint.browseEndpoint?.browseId?.startsWith("MPRE") != true) return@mapNotNull null
