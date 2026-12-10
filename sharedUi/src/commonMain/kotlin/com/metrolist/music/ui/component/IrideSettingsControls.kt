@@ -4,14 +4,14 @@ package com.metrolist.music.ui.component
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.metrolist.music.shared.ui.component.IrideSharedSlider
 import com.metrolist.music.shared.ui.component.IrideSharedSwitch
+import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.ui.theme.FolioShape
 import com.metrolist.music.ui.theme.textPrimary
-import com.metrolist.music.ui.utils.rememberReducedMotion
+import com.metrolist.music.ui.utils.LocalReducedMotion
 
-/** Android theme and motion-preference adapter for the shared switch control. */
+/** Shared theme and motion-preference adapter for the switch control. */
 @Composable
 fun IrideSwitch(
     checked: Boolean,
@@ -26,14 +26,18 @@ fun IrideSwitch(
         onCheckedChange = onCheckedChange,
         enabled = enabled,
         activeTrackColor = textPrimary,
-        inactiveTrackBorderColor = textPrimary.copy(alpha = 0.4f),
+        inactiveTrackBorderColor = textPrimary.copy(
+            alpha = IrideDesignTokens.SettingsSwitchInactiveTrackBorderAlpha
+        ),
         checkedThumbColor = MaterialTheme.colorScheme.background,
-        uncheckedThumbColor = textPrimary.copy(alpha = 0.85f),
+        uncheckedThumbColor = textPrimary.copy(
+            alpha = IrideDesignTokens.SettingsSwitchUncheckedThumbAlpha
+        ),
         modifier = modifier,
     )
 }
 
-/** Android theme, shape and motion-preference adapter for the shared slider. */
+/** Shared theme, shape and motion-preference adapter for the slider. */
 @Composable
 fun IrideSlider(
     value: Float,
@@ -54,9 +58,9 @@ fun IrideSlider(
         steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         animateInteraction = animateInteraction,
-        reducedMotion = rememberReducedMotion(),
+        reducedMotion = LocalReducedMotion.current,
         textPrimaryColor = MaterialTheme.colorScheme.textPrimary,
-        thumbShape = FolioShape(3.dp),
-        trackShape = FolioShape(1.dp),
+        thumbShape = FolioShape(IrideDesignTokens.SettingsSliderThumbCorner),
+        trackShape = FolioShape(IrideDesignTokens.SettingsSliderTrackCorner),
     )
 }

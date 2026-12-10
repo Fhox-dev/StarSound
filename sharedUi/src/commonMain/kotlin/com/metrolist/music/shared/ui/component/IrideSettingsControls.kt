@@ -35,6 +35,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import com.metrolist.music.shared.ui.IrideDesignTokens
 
 @Composable
 fun IrideSharedSwitch(
@@ -47,10 +48,10 @@ fun IrideSharedSwitch(
     uncheckedThumbColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    val trackWidth = 42.dp
-    val trackHeight = 24.dp
-    val thumbSize = 18.dp
-    val inset = 3.dp
+    val trackWidth = IrideDesignTokens.SettingsSwitchTrackWidth
+    val trackHeight = IrideDesignTokens.SettingsSwitchTrackHeight
+    val thumbSize = IrideDesignTokens.SettingsSwitchThumbSize
+    val inset = IrideDesignTokens.SettingsSwitchInset
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) trackWidth - thumbSize - inset else inset,
         label = "irideSwitchThumbOffset",
@@ -67,11 +68,11 @@ fun IrideSharedSwitch(
     Box(
         modifier = modifier
             .size(width = trackWidth, height = trackHeight)
-            .alpha(if (enabled) 1f else 0.35f)
+            .alpha(if (enabled) 1f else IrideDesignTokens.SettingsControlDisabledOpacity)
             .clip(SwitchShape)
             .background(if (checked) activeTrackColor else Color.Transparent)
             .border(
-                width = 1.dp,
+                width = IrideDesignTokens.SettingsSwitchBorderWidth,
                 color = if (checked) Color.Transparent else inactiveTrackBorderColor,
                 shape = SwitchShape,
             )
@@ -110,16 +111,28 @@ fun IrideSharedSlider(
         val pressed by interactionSource.collectIsPressedAsState()
         val dragged by interactionSource.collectIsDraggedAsState()
         animateDpAsState(
-            targetValue = if (enabled && (pressed || dragged)) 6.dp else 2.dp,
+            targetValue = if (enabled && (pressed || dragged)) {
+                IrideDesignTokens.SettingsSliderPressedTrackHeight
+            } else {
+                IrideDesignTokens.SettingsSliderIdleTrackHeight
+            },
             animationSpec = if (animated) {
-                tween(220, easing = CubicBezierEasing(0.5f, 0.2f, 0.4f, 1f))
+                tween(
+                    IrideDesignTokens.SettingsSliderTrackAnimationMillis,
+                    easing = CubicBezierEasing(
+                        IrideDesignTokens.SettingsSliderTrackEasingX1,
+                        IrideDesignTokens.SettingsSliderTrackEasingY1,
+                        IrideDesignTokens.SettingsSliderTrackEasingX2,
+                        IrideDesignTokens.SettingsSliderTrackEasingY2,
+                    ),
+                )
             } else {
                 snap()
             },
             label = "irideSliderTrackHeight",
         ).value
     } else {
-        2.dp
+        IrideDesignTokens.SettingsSliderIdleTrackHeight
     }
 
     val rangeWidth = valueRange.endInclusive - valueRange.start
@@ -127,7 +140,11 @@ fun IrideSharedSlider(
         if (rangeWidth > 0) ((sliderValue - valueRange.start) / rangeWidth).coerceIn(0f, 1f) else 0f
 
     val animatedFraction = if (animated) {
-        animateFloatAsState(fractionFor(value), tween(100), label = "irideSliderProgress")
+        animateFloatAsState(
+            fractionFor(value),
+            tween(IrideDesignTokens.SettingsSliderProgressAnimationMillis),
+            label = "irideSliderProgress",
+        )
     } else {
         null
     }
@@ -137,7 +154,9 @@ fun IrideSharedSlider(
     Slider(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.alpha(if (enabled) 1f else 0.35f),
+        modifier = modifier.alpha(
+            if (enabled) 1f else IrideDesignTokens.SettingsControlDisabledOpacity
+        ),
         enabled = enabled,
         valueRange = valueRange,
         steps = steps,
@@ -153,7 +172,7 @@ fun IrideSharedSlider(
             }
             Box(
                 modifier = Modifier
-                    .size(14.dp)
+                    .size(IrideDesignTokens.SettingsSliderThumbSize)
                     .then(visualOffset)
                     .clip(thumbShape)
                     .background(textPrimaryColor),
@@ -168,13 +187,13 @@ fun IrideSharedSlider(
                     .height(trackHeight)
                     .then(measureTrack)
                     .clip(trackShape)
-                    .background(textPrimaryColor.copy(alpha = 0.2f)),
+                    .background(textPrimaryColor.copy(alpha = IrideDesignTokens.SettingsSliderInactiveTrackOpacity)),
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(fraction)
                         .fillMaxHeight()
-                        .background(textPrimaryColor.copy(alpha = 0.9f)),
+                        .background(textPrimaryColor.copy(alpha = IrideDesignTokens.SettingsSliderActiveTrackOpacity)),
                 )
             }
         },
