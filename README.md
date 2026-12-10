@@ -3,7 +3,7 @@
   <img src="assets/starsound-logo.svg?v=4d79208" width="360" alt="StarSound logo">
   <h3>Music, with a point of view.</h3>
   <p>A personal YouTube Music client for Android, shaped around artwork, typography and the way you listen.</p>
-  <p><a href="https://github.com/Fhox-dev/StarSound/releases">Download the APK</a> · <a href="https://github.com/Fhox-dev/StarSound/issues">Report an issue</a> · <a href="LICENSE">License</a></p>
+  <p><a href="https://github.com/Fhox006/StarSound/releases">Download the APK</a> · <a href="https://github.com/Fhox006/StarSound/issues">Report an issue</a> · <a href="LICENSE">License</a></p>
   <p><strong>StarSound is not finished yet.</strong> This is a pre-release project: some features are still being refined, and bugs or changes are to be expected.</p>
 </div>
 
