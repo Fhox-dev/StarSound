@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, tipografia e palette neutra dark/light, gesture e chapter model Reverie, preferenze display/playback, qualità audio/video, filtri e ordinamenti libreria, filtri cronologia, ricerca e slider player. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 60%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, tipografia e palette neutra dark/light, gesture e chapter model Reverie, preferenze display/playback, qualità audio/video, filtri e ordinamenti libreria, filtri cronologia, ricerca e disegno track standard del player. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 61%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -367,6 +367,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Portati in sharedLogic/commonMain HistorySource e LibraryFilter, mantenendo package e ordine dei valori enum usati dai call site.
 - Aggiunto test per nomi e ordine persistiti. Verifica: :sharedLogic:allTests, :sharedUi:allTests, compilazioni iOS ARM64/Simulator ARM64 e :app:compileDebugKotlin passano. Test runtime iOS restano disabilitati su Windows.
 - Stima progetto: 60%. Modelli di filtro libreria e cronologia, insieme a numerose preferenze pure, ora sono comuni; i repository e le schermate che li consumano restano da migrare.
+
+## Avanzamento operativo — sincronizzazione GitHub e track player condivisa
+
+- Dopo `git fetch --all --prune`, il branch migrazione è stato integrato con `origin/main` aggiornato a `d6b2408e1` tramite merge `91c8df346`. Il conflitto README è stato risolto mantenendo il link canonico Fhox006; nessun push eseguito. Il branch resta basato sullo snapshot Android `d791693` usato all'avvio della migrazione.
+- `PlayerSliderTrack` è stato spostato senza modifiche da `app` a `sharedUi/commonMain`; API, gesture dell'host, spessore, colori e disegno restano invariati. `WavySlider` resta Android perché la release Material 3 Compose Multiplatform stabile non espone l'API expressive necessaria alla sua resa.
+- Verifica completata: `:sharedUi:allTests`, compilazioni Android/JVM/iOS ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS sono disabilitati su Windows; nessun confronto visivo su device eseguito.
+- Stima progetto: 61%. Nessuna schermata o entry point di piattaforma migrato in questa fase.
 
 ## Obiettivo e vincoli
 
