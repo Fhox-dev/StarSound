@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 46%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 47%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -268,8 +268,15 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 
 - Spostato `SavedEQProfile` in `sharedLogic/commonMain`; repository `SharedPreferences`, flussi e operazioni di persistenza restano nell'adapter Android. Un alias nella posizione originale mantiene invariati i callsite dell'app.
 - Conservati nomi/campi JSON, valori predefiniti e generazione del timestamp anche quando si decodifica un profilo legacy senza quel campo; il clock usa l'API comune `kotlin.time.Clock`.
-- Aggiunti test comuni di serializzazione, profilo legacy e calcolo bass boost. `:sharedLogic:allTests` (59 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS non sono eseguibili su Windows; nessun dispositivo Android collegato per smoke test.
-- La stima complessiva resta circa 46%: si è spostato un modello persistito; repository, editor EQ, gran parte delle schermate e gli entry point multipiattaforma restano da migrare.
+- Aggiunti test comuni di serializzazione, profilo legacy e calcolo bass boost. `:sharedLogic:allTests` (55 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS non sono eseguibili su Windows; nessun dispositivo Android collegato per smoke test.
+- Stima complessiva a quella fase: circa 46%; era stato spostato solo il modello persistito. Repository, editor EQ, gran parte delle schermate e gli entry point multipiattaforma restavano da migrare.
+
+## Avanzamento operativo — stato e policy dell'editor EQ condivisi
+
+- Spostati in `sharedLogic/commonMain` il modello `EqEditorWorkingProfile` e le trasformazioni pure per conversione dei profili, merge che preserva le modifiche locali, selezione/reset banda, gain/frequenza/Q, bass boost, transient strength e conversione in profilo persistibile.
+- Il ViewModel Android conserva raccolta dei device, scheduling del salvataggio, persistenza e invio al motore audio; ora delega le trasformazioni condivise. La schermata Android continua a usare lo stesso layout e gli stessi callsite tramite alias del modello.
+- Aggiunti 7 test comuni sui limiti, preset, tolleranza legacy e mantenimento delle modifiche non salvate. `:sharedLogic:allTests` (62 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; i test runtime iOS restano non eseguibili su Windows.
+- Stima progetto: 47%. L'editor visuale EQ e il repository sono ancora Android-only; non è stata migrata una schermata completa.
 
 ## Obiettivo e vincoli
 

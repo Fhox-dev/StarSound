@@ -317,7 +317,7 @@ private fun DeviceEqCard(
     showGlobalRow: Boolean,
     isGlobalOwner: Boolean,
     iconRes: Int,
-    working: EqEditorViewModel.WorkingProfile,
+    working: WorkingProfile,
     showGeneralHint: Boolean,
     entranceIndex: Int,
     onIconClick: () -> Unit,
@@ -460,7 +460,7 @@ private fun CardHeader(
     isGeneral: Boolean,
     flashing: Boolean,
     state: EqEditorViewModel.UiState,
-    working: EqEditorViewModel.WorkingProfile,
+    working: WorkingProfile,
 ) {
     val saved = !working.modified
     val statusText =
@@ -819,7 +819,7 @@ private fun StatusDot(isConnected: Boolean, flashing: Boolean, modifier: Modifie
 
 @Composable
 private fun CustomPanel(
-    working: EqEditorViewModel.WorkingProfile,
+    working: WorkingProfile,
     onBandGain: (Int, Double) -> Unit,
     onBandFrequency: (Int, Double) -> Unit,
     onBandQ: (Int, Double) -> Unit,

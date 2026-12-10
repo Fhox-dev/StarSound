@@ -10,6 +10,7 @@ import com.metrolist.music.eq.data.EQPreset
 import com.metrolist.music.eq.data.EQProfileRepository
 import com.metrolist.music.eq.data.ParametricEQBand
 import com.metrolist.music.eq.data.SavedEQProfile
+import com.metrolist.music.shared.logic.eq.EqEditorProfilePolicy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -20,7 +21,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.math.abs
 
 /**
  * Per-device EQ ViewModel. Each device key owns an independent working copy (bands,
@@ -34,17 +34,6 @@ class EqEditorViewModel @Inject constructor(
     private val audioDeviceMonitor: AudioDeviceMonitor,
     @ApplicationScope private val appScope: CoroutineScope
 ) : ViewModel() {
-
-    data class WorkingProfile(
-        val id: String,
-        val name: String,
-        val bands: List<ParametricEQBand> = EQPreset.defaultBands(),
-        val selectedBand: Int = 0,
-        val bassBoost: Float = 0f,
-        val transientStrength: Float = 0f,
-        val presetId: String = EQPreset.PRESET_STANDARD,
-        val modified: Boolean = false
-    )
 
     data class UiState(
         val output: AudioOutput? = null,
@@ -143,15 +132,8 @@ class EqEditorViewModel @Inject constructor(
         _state.update { it.copy(working = working, bindings = bindings, globalProfileId = gid) }
     }
 
-    private fun workingFromProfile(p: SavedEQProfile): WorkingProfile = WorkingProfile(
-        id = p.id,
-        name = p.name,
-        bands = p.bands,
-        bassBoost = p.bassBoostIntensity.toFloat(),
-        transientStrength = p.transientStrength.toFloat(),
-        presetId = EQPreset.matchPreset(p.bands) ?: EQPreset.PRESET_CUSTOM,
-        modified = false
-    )
+    private fun workingFromProfile(p: SavedEQProfile): WorkingProfile =
+        EqEditorProfilePolicy.fromProfile(p)
 
     private fun ensureWorkingForKnownDevices(
         existing: Map<String, WorkingProfile>,
@@ -186,18 +168,8 @@ class EqEditorViewModel @Inject constructor(
 
     private fun mergeWorkingPreservingEdits(
         current: Map<String, WorkingProfile>,
-        fresh: Map<String, WorkingProfile>
-    ): Map<String, WorkingProfile> {
-        if (current.isEmpty()) return fresh
-        val out = current.toMutableMap()
-        fresh.forEach { (k, v) ->
-            val existing = current[k]
-            if (existing == null || !existing.modified) {
-                out[k] = v
-            }
-        }
-        return out
-    }
+        fresh: Map<String, WorkingProfile>,
+    ): Map<String, WorkingProfile> = EqEditorProfilePolicy.mergePreservingEdits(current, fresh)
 
     private fun workingForKey(key: String): WorkingProfile? = _state.value.working[key]
 
@@ -225,49 +197,30 @@ class EqEditorViewModel @Inject constructor(
     }
 
     fun selectBand(key: String, index: Int) {
-        updateWorking(key) { w -> w.copy(selectedBand = index.coerceIn(0, w.bands.lastIndex)) }
+        updateWorking(key) { w -> EqEditorProfilePolicy.selectBand(w, index) }
     }
 
     fun setBandGain(key: String, index: Int, gainDb: Double) {
         updateWorking(key) { w ->
-            val newBands = w.bands.toMutableList().also {
-                it[index] = it[index].copy(
-                    gain = gainDb.snapTo(EQPreset.GAIN_STEP).coerceIn(-EQPreset.MAX_GAIN_DB, EQPreset.MAX_GAIN_DB)
-                )
-            }
-            w.copy(bands = newBands, modified = !sameAs(newBands, baseBandsForKey(key)))
+            EqEditorProfilePolicy.setBandGain(w, index, gainDb, baseBandsForKey(key))
         }
     }
 
     fun setBandFrequency(key: String, index: Int, frequency: Double) {
-        val bounds = EQPreset.frequencyBounds(index)
         updateWorking(key) { w ->
-            val newBands = w.bands.toMutableList().also {
-                it[index] = it[index].copy(frequency = frequency.coerceIn(bounds.start, bounds.endInclusive))
-            }
-            w.copy(bands = newBands, modified = !sameAs(newBands, baseBandsForKey(key)))
+            EqEditorProfilePolicy.setBandFrequency(w, index, frequency, baseBandsForKey(key))
         }
     }
 
     fun setBandQ(key: String, index: Int, q: Double) {
         updateWorking(key) { w ->
-            val newBands = w.bands.toMutableList().also {
-                it[index] = it[index].copy(q = q.coerceIn(EQPreset.MIN_Q, EQPreset.MAX_Q))
-            }
-            w.copy(bands = newBands, modified = !sameAs(newBands, baseBandsForKey(key)))
+            EqEditorProfilePolicy.setBandQ(w, index, q, baseBandsForKey(key))
         }
     }
 
     fun resetBand(key: String, index: Int) {
         updateWorking(key) { w ->
-            val newBands = w.bands.toMutableList().also {
-                it[index] = it[index].copy(
-                    gain = 0.0,
-                    frequency = EQPreset.DEFAULT_BAND_FREQUENCIES[index],
-                    q = EQPreset.DEFAULT_Q
-                )
-            }
-            w.copy(bands = newBands, modified = !sameAs(newBands, baseBandsForKey(key)))
+            EqEditorProfilePolicy.resetBand(w, index, baseBandsForKey(key))
         }
     }
 
@@ -294,21 +247,15 @@ class EqEditorViewModel @Inject constructor(
     }
 
     fun setBassBoost(key: String, value: Float) {
-        updateWorking(key) { w -> w.copy(bassBoost = value.coerceIn(0f, 1f), modified = true) }
+        updateWorking(key) { w -> EqEditorProfilePolicy.setBassBoost(w, value) }
     }
 
     fun setTransientStrength(key: String, value: Float) {
-        updateWorking(key) { w -> w.copy(transientStrength = value.coerceIn(0f, 1f), modified = true) }
+        updateWorking(key) { w -> EqEditorProfilePolicy.setTransientStrength(w, value) }
     }
 
     fun setBassBoostStepped(key: String, step: Int) {
-        val value = when (step) {
-            0 -> 0f
-            1 -> 0.25f
-            2 -> 0.5f
-            else -> 0.85f
-        }
-        setBassBoost(key, value)
+        setBassBoost(key, EqEditorProfilePolicy.bassBoostForStep(step))
     }
 
     fun setExpandedDevice(key: String?) {
@@ -370,19 +317,8 @@ class EqEditorViewModel @Inject constructor(
     }
 
     private fun buildProfileFromWorking(key: String, w: WorkingProfile): SavedEQProfile {
-        val bassDb = w.bassBoost.toDouble() * EQPreset.MAX_BASS_BOOST_DB
         val name = displayNameForKey(key, w)
-        val id = w.id
-        return SavedEQProfile(
-            id = id,
-            name = name,
-            deviceModel = name,
-            bands = w.bands,
-            preamp = EQPreset.autoPreampDb(w.bands, bassDb),
-            isCustom = true,
-            bassBoostIntensity = w.bassBoost.toDouble(),
-            transientStrength = w.transientStrength.toDouble()
-        )
+        return EqEditorProfilePolicy.toSavedProfile(w, name)
     }
 
     private fun displayNameForKey(key: String, w: WorkingProfile): String {
@@ -411,20 +347,6 @@ class EqEditorViewModel @Inject constructor(
         val profile = buildProfileFromWorking(currentKey, wp)
         viewModelScope.launch { equalizerService.applyProfile(profile) }
     }
-
-    private fun sameAs(a: List<ParametricEQBand>, b: List<ParametricEQBand>): Boolean {
-        if (a.size != b.size) return false
-        a.forEachIndexed { i, band ->
-            val other = b[i]
-            if (abs(band.gain - other.gain) > 0.01 ||
-                abs(band.frequency - other.frequency) > 0.01 ||
-                abs(band.q - other.q) > 0.01
-            ) return false
-        }
-        return true
-    }
-
-    private fun Double.snapTo(step: Double): Double = kotlin.math.round(this / step) * step
 
     override fun onCleared() {
         saveJobs.values.forEach { it.cancel() }
