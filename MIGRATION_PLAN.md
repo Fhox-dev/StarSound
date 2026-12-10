@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i modelli/matching LRCLIB in `commonMain`; la rete LRCLIB resta nell'adapter Android. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 26%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i modelli/matching/query LRCLIB in `commonMain`; la rete LRCLIB resta nell'adapter Android. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 30%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -58,6 +58,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Il client LRCLIB, le richieste HTTP, gli engine OkHttp e i timeout restano in `lrclib`; adattati solo i riferimenti nullable ai campi del DTO, con stesso ordine e stesse condizioni delle callback.
 - Aggiunti test comuni sul matching. `:sharedLogic:allTests` passa e i sorgenti/test iOS Simulator ARM64 compilano; `compileDebugKotlin` passa per l'app e tutti i moduli. `:lrclib:testDebugUnitTest` è `NO-SOURCE` perché il modulo non aveva test JVM.
 - Avanzamento complessivo stimato: 26%; nessuna schermata o effetto Android è stato modificato.
+
+## Avanzamento operativo — 10 dicembre 2026, regole query LRCLIB
+
+- `LrcLibQueryPolicy` in `sharedLogic/commonMain` contiene gli stessi pattern per ripulire i titoli, le stesse separazioni artista e la stessa similarità Levenshtein usati dal client.
+- `LrcLib` delega a queste funzioni pure; ordine delle richieste, parametri, filtri, timeout e callback non sono cambiati.
+- Test comuni caratterizzano suffissi rimossi, separatori artista, normalizzazione, contenimento e distanza testuale. `:sharedLogic:allTests` e `compileDebugKotlin` passano; i sorgenti di test iOS Simulator ARM64 compilano, ma l'esecuzione richiede macOS.
+- Avanzamento complessivo stimato: 30%. Il client HTTP e l'engine OkHttp restano Android-specifici per questa fase.
 
 ## Obiettivo e vincoli
 
