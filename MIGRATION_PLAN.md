@@ -4,25 +4,23 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2 e 5 parziali; fasi 3, 4, 6, 7 e 8 non avviate. Sono condivisi policy, modelli/API, client selezionati, dati e stato differito Home, ordinamento delle sezioni Home, design system e tema, controlli impostazioni e gruppi Material 3, shimmer/scheletri, geometrie player, componenti/stato ricerca, parsing/matematica EQ e altri componenti. Restano da migrare repository/persistenza estesi, playback e integrazioni di piattaforma, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva: 37%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2 e 5 parziali; fasi 3, 4, 6, 7 e 8 non avviate. Sono condivisi policy, modelli/API, client selezionati, dati e stato differito Home, ordinamento delle sezioni Home, policy di navigazione Android, design system e tema, controlli impostazioni e gruppi Material 3, shimmer/scheletri, geometrie player, componenti/stato ricerca, parsing/matematica EQ e altri componenti. Restano da migrare repository/persistenza estesi, playback e integrazioni di piattaforma, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva: 38%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
-Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 65%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 37% (335/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
+Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
 ## Gate di completamento e pesi
 
-1. Baseline, backup e inventario — 100%.
-2. Struttura KMP, moduli e toolchain — 100%.
-3. Modelli, policy e logica comune — 65%.
-4. Persistenza e repository multipiattaforma — 0%.
-5. Integrazioni di piattaforma e playback — 0%.
-6. Design system e componenti UI riusabili — 70%.
-7. Migrazione delle schermate complete — 0%.
-8. Entry point Android/iOS/desktop — 0%.
-9. Packaging, verifiche end-to-end e confronto visuale — 0%.
+0. Baseline, backup e inventario — 100%.
+1. Struttura KMP, moduli e toolchain — 100%.
+2. Modelli, policy e logica comune — 70%.
+3. Persistenza e repository multipiattaforma — 0%.
+4. Integrazioni di piattaforma e playback — 0%.
+5. Design system e componenti UI riusabili — 70%.
+6. Migrazione delle schermate complete — 0%.
+7. Entry point Android/iOS/desktop — 0%.
+8. Packaging, verifiche end-to-end e confronto visuale — 0%.
 
 La percentuale complessiva è la media semplice dei nove gate; i gate sono separati per non far pesare una lunga lista di piccoli componenti più dell'app funzionante. Il target JVM attuale consente compilazione desktop ma non costituisce ancora entry point o packaging Windows/macOS/Linux.
-Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
-
 ## Avanzamento operativo — 10 dicembre 2026
 
 - Backup verificato con `git bundle verify`; branch `migration/kmp-compose-multiplatform` isolato in worktree dedicato. Checkout originale preservato.
@@ -628,6 +626,12 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - `DeferredHomeContent`, `appendLoadedHomeSections` e `HomeContentSnapshot` sono in `sharedLogic/commonMain`; i test di refresh differito e pubblicazione incrementale sono in `commonTest`. `HomeViewModel` e `HomeScreen` Android mantengono le API e usano i moduli condivisi.
 - Verifica: `:sharedUi:allTests` (222 test JVM), `:sharedLogic:allTests` (80 test JVM), compilazione Android e compilazione iOS device ARM64/Simulator ARM64 passano. Test runtime nativi Apple non eseguibili su Windows.
 - Commit: `7c75bafe0`. Gate 3 al 65%, gate 6 al 70%; stima complessiva: 37%.
+## Avanzamento operativo — 10 dicembre 2026, policy di navigazione condivisa
+
+- `NavigationExperiencePolicy` (stato gesture, guide OEM, avviso Android 14 e pannello onboarding) ora è in `sharedLogic/commonMain`, con API invariata per l'app. Il rilevamento dei segnali Android, `Build` e `Settings` resta nell'adapter Android `SystemNavigation.kt`.
+- Portati in `commonTest` i casi su modalità gesture/pulsanti/sconosciuta, eccezioni Xiaomi, guide Samsung/Google/Motorola/OnePlus, priorità onboarding, build Android 14 e scelta utente. Il test `FolioDeviceProfile` resta nell'app Android.
+- Verifica: `:sharedLogic:allTests` (91 test JVM), compilazione iOS device ARM64/Simulator ARM64, `:app:compileDebugKotlin` e `:app:testFossDebugUnitTest --tests com.metrolist.music.utils.FolioDeviceProfileTest` passano. Test runtime nativi Apple non eseguibili su Windows.
+- Commit: `f24d2cfc3` (migrazione), `65e08cca5` (API e test). Gate 2 al 70%, gate 5 al 70%; stima complessiva: 38%.
 ## Verifica ricorrente e limiti dell'ambiente
 
 - Dopo ogni modifica: `./gradlew compileDebugKotlin --no-daemon`, test unitari del modulo interessato e smoke test Android quando disponibile. Non eseguire un APK completo salvo richiesta esplicita.
