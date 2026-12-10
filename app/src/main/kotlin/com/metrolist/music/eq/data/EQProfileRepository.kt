@@ -9,32 +9,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import com.metrolist.music.shared.logic.eq.SavedEQProfile as SharedSavedEQProfile
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Saved EQ Profile with metadata
- */
-@Serializable
-data class SavedEQProfile(
-    val id: String,
-    val name: String,
-    val deviceModel: String,
-    val bands: List<ParametricEQBand>,
-    val preamp: Double = 0.0,
-    val isCustom: Boolean = false,
-    val isActive: Boolean = false,
-    val addedTimestamp: Long = System.currentTimeMillis(),
-    /** 0..1 low-shelf boost intensity around 90 Hz */
-    val bassBoostIntensity: Double = 0.0,
-    /** 0..1 transient-shaping strength (advanced "duration" parameter) */
-    val transientStrength: Double = 0.0
-) {
-    fun bassBoostDb(): Double = bassBoostIntensity * EQPreset.MAX_BASS_BOOST_DB
-}
+typealias SavedEQProfile = SharedSavedEQProfile
 
 /**
  * Repository for managing EQ profiles

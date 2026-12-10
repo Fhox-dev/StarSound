@@ -264,6 +264,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Portati in `sharedLogic/commonMain` parsing da testo, estrazione metadata, validazione, testo descrittivo ed esportazione AutoEq. La facciata Android mantiene `File`, errori di accesso e log Timber; formatta Q con lo stesso `String.format("%.2f", ...)` e locale Android di prima.
 - Aggiunti test comuni per profili reali, righe ignorate, limiti/messaggi di validazione e contratto di esportazione con formatter iniettato. `:sharedLogic:allTests` (52 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; test runtime iOS non disponibili su Windows. Stima progetto: 46%.
 
+## Avanzamento operativo — modello dei profili EQ condiviso
+
+- Spostato `SavedEQProfile` in `sharedLogic/commonMain`; repository `SharedPreferences`, flussi e operazioni di persistenza restano nell'adapter Android. Un alias nella posizione originale mantiene invariati i callsite dell'app.
+- Conservati nomi/campi JSON, valori predefiniti e generazione del timestamp anche quando si decodifica un profilo legacy senza quel campo; il clock usa l'API comune `kotlin.time.Clock`.
+- Aggiunti test comuni di serializzazione, profilo legacy e calcolo bass boost. `:sharedLogic:allTests` (59 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS non sono eseguibili su Windows; nessun dispositivo Android collegato per smoke test.
+- La stima complessiva resta circa 46%: si è spostato un modello persistito; repository, editor EQ, gran parte delle schermate e gli entry point multipiattaforma restano da migrare.
+
 ## Obiettivo e vincoli
 
 - Un solo repository Gradle con UI Compose condivisa su Android, iOS/iPadOS e desktop JVM per Windows, macOS e Linux.
