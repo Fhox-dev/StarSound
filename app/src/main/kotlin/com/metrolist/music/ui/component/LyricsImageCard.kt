@@ -161,11 +161,12 @@ fun LyricsImageCard(
         val scale = maxWidth.value / LyricsShareStyle.Width
         val density = LocalDensity.current
         val fontScale = density.fontScale
+        val satoshiFontFamily = SatoshiFontFamily
         val padding = (LyricsShareStyle.Padding * scale).dp
         val coverSize = (LyricsShareStyle.CoverSize * scale).dp
         val coverRadius = (LyricsShareStyle.CoverRadius * scale).dp
         val measurer = rememberTextMeasurer()
-        val lyricSize = remember(lyricText, maxWidth, density, measurer) {
+        val lyricSize = remember(lyricText, maxWidth, density, measurer, satoshiFontFamily) {
             val pixelsPerUnit = density.density * scale
             val availableWidth = ((LyricsShareStyle.Width - LyricsShareStyle.Padding * 2) * pixelsPerUnit).toInt()
                 .coerceAtLeast(1)
@@ -176,7 +177,7 @@ fun LyricsImageCard(
                 measurer.measure(
                     text = AnnotatedString(lyricText),
                     style = TextStyle(
-                        fontFamily = SatoshiFontFamily,
+                        fontFamily = satoshiFontFamily,
                         fontWeight = FontWeight.Black,
                         fontSize = fontSize,
                         lineHeight = fontSize * LyricsShareStyle.LineSpacing,

@@ -12,6 +12,7 @@ kotlin {
         namespace = "com.metrolist.music.shared.ui"
         compileSdk = 37
         minSdk = 26
+        androidResources.enable = true
     }
 
     iosArm64 {
@@ -40,10 +41,16 @@ kotlin {
             implementation(libs.compose.multiplatform.foundation)
             implementation(libs.compose.multiplatform.ui)
             implementation(libs.compose.multiplatform.material3)
+            implementation(libs.compose.multiplatform.resources)
         }
 
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
     }
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.metrolist.music.shared.ui.resources"
 }

@@ -35,6 +35,7 @@ internal enum class FolioHomeTypeRole {
 internal fun String.homeSentenceCase(): String =
     lowercase(Locale.getDefault()).replaceFirstChar { it.titlecase(Locale.getDefault()) }
 
+@Composable
 internal fun TextStyle.homeType(role: FolioHomeTypeRole): TextStyle =
     when (role) {
         FolioHomeTypeRole.Typewriter ->
@@ -52,6 +53,7 @@ internal fun TextStyle.homeType(role: FolioHomeTypeRole): TextStyle =
             )
     }
 
+@Composable
 private fun Typography.homeTypewriter(): Typography =
     copy(
         displayLarge = displayLarge.homeType(FolioHomeTypeRole.Typewriter),
