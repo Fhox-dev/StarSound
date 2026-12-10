@@ -43,7 +43,7 @@ private fun artistRgbBucket(pixel: Int): Int =
     ((pixel ushr 12) and 0xF00) or ((pixel ushr 8) and 0xF0) or ((pixel ushr 4) and 0xF)
 
 /** Find an edge-supported background pigment without turning black clothing into the backdrop. */
-internal fun artistBackgroundColor(pixels: IntArray, width: Int, height: Int): Int {
+fun artistBackgroundColor(pixels: IntArray, width: Int, height: Int): Int {
     require(width > 0 && height > 0 && pixels.size == width * height)
     val population = IntArray(76)
     val nonPinkPopulation = IntArray(76)

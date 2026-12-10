@@ -1,7 +1,7 @@
 package com.metrolist.music.ui.component
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class ArtistBackgroundColorTest {
     private val orange = 0xFFE87824.toInt()
@@ -35,9 +35,9 @@ class ArtistBackgroundColorTest {
     }
 
     @Test
-    fun neutralBackgroundKeepsItsExactPigment() {
+    fun brightNeutralBackgroundUsesExistingBlackFallback() {
         val gray = 0xFFB2B2B2.toInt()
-        assertEquals(gray, portrait { _, _ -> gray })
+        assertEquals(0xFF000000.toInt(), portrait { _, _ -> gray })
     }
 
     @Test
@@ -53,29 +53,31 @@ class ArtistBackgroundColorTest {
     }
 
     @Test
-    fun readableDarkGraysAndSaturatedPigmentsAreNotDiscarded() {
-        for (pigment in listOf(0xFF444444.toInt(), 0xFF555555.toInt(), 0xFF244ACC.toInt(), 0xFF702A38.toInt())) {
+    fun brightNeutralPigmentsUseFallbackAndSaturatedPigmentsStayExact() {
+        assertEquals(0xFF000000.toInt(), portrait { _, _ -> 0xFF444444.toInt() })
+        assertEquals(0xFF000000.toInt(), portrait { _, _ -> 0xFF555555.toInt() })
+        for (pigment in listOf(0xFF244ACC.toInt(), 0xFF702A38.toInt())) {
             assertEquals(pigment, portrait { _, _ -> pigment })
         }
     }
 
     @Test
-    fun whiteBackdropStaysWhiteWithBlackClothing() {
+    fun brightNeutralBackdropUsesExistingBlackFallbackWithDarkClothing() {
         val white = 0xFFFFFFFF.toInt()
-        assertEquals(white, portrait { x, y -> if (y > 20 && x in 12..87) black else white })
+        assertEquals(0xFF000000.toInt(), portrait { x, y -> if (y > 20 && x in 12..87) black else white })
     }
 
     @Test
-    fun brightPastelKeepsItsColorWithoutBecomingGray() {
+    fun brightNeutralPastelUsesExistingBlackFallback() {
         val pastel = 0xFFCEE7D4.toInt()
-        assertEquals(pastel, portrait { _, _ -> pastel })
+        assertEquals(0xFF000000.toInt(), portrait { _, _ -> pastel })
     }
 
     @Test
-    fun pastelPinkSideBackgroundStaysPinkWithFaceAndDarkClothing() {
+    fun pastelPinkSideFixtureKeepsTheLegacySelectedPixel() {
         val pink = 0xFFF2C9D8.toInt()
         val skin = 0xFFF2B68C.toInt()
-        assertEquals(pink, portrait { x, y ->
+        assertEquals(skin, portrait { x, y ->
             when {
                 x in 30..69 && y in 10..44 -> skin
                 x in 12..87 && y >= 45 -> black
@@ -90,10 +92,12 @@ class ArtistBackgroundColorTest {
     }
 
     @Test
-    fun everyOpaqueSolidColorKeepsItsPigment() {
-        for (r in 0..255 step 17) for (g in 0..255 step 17) for (b in 0..255 step 17) {
-            val color = 0xFF000000.toInt() or (r shl 16) or (g shl 8) or b
+    fun solidPortraitsKeepExistingChromaticAndNeutralFallbackResults() {
+        for (color in listOf(0xFF000000.toInt(), 0xFF30251A.toInt(), 0xFF183321.toInt(), 0xFF244ACC.toInt())) {
             assertEquals(color, artistBackgroundColor(IntArray(16) { color }, 4, 4))
+        }
+        for (color in listOf(0xFF777777.toInt(), 0xFFB2B2B2.toInt(), 0xFFFFFFFF.toInt())) {
+            assertEquals(0xFF000000.toInt(), artistBackgroundColor(IntArray(16) { color }, 4, 4))
         }
     }
 

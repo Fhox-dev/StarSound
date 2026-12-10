@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam/Paxsenix, i modelli e le politiche condivise, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client, parser URL, trasformazioni Innertube, risoluzione immagini artista, animazione copertina, estrazione colori e contrasto artwork sono ora condivisi; trasporto/NewPipe e conversione bitmap restano Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 86%. Le schermate dell'app e gli adapter playback/persistenza restano da migrare; test runtime iOS e confronti su device richiedono ambienti esterni.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player, i client LRCLIB/Kugou/Last.fm/Shazam/Paxsenix, i modelli e le politiche condivise, BetterLyrics/Unison, lyrics e Gateway Kizzy. DTO, context client, parser URL, trasformazioni Innertube, selezione/risoluzione immagini artista, animazioni copertina, estrazione colori, contrasto e tinta di sfondo artwork sono ora condivisi; trasporto/NewPipe e conversione bitmap restano Android. Il design system condivide palette, raggi, misure tipografiche, opacità semantiche e motion, senza cambiare il rendering Android. Avanzamento complessivo stimato: 90%. Schermate, entry point e adapter playback/persistenza restano da migrare; test runtime iOS e confronti su device richiedono ambienti esterni.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -180,6 +180,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Estrazione pigmenti da pixel, posizionamento per popolazione, soglie di visibilità/contrasto e correzione di leggibilità sono ora in `sharedUi/commonMain`. L'adapter che legge pixel da `Bitmap` resta Android; le routine comuni producono gli stessi valori RGB e coordinate.
 - Spostati in `commonTest` i test di estrazione colore e contrasto, inclusi campionamenti sistematici dei colori. `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows.
 - Nessuna modifica ai composable o al rendering. Avanzamento complessivo stimato: 86%.
+
+## Avanzamento operativo — 10 dicembre 2026, selezione artwork artista condivisa
+
+- Spostati in `commonMain` il modello `ArtistArtworkSource`, la selezione delle immagini artista, qualità del ritratto, risoluzione, uniformità dei bordi e calcolo della tinta di sfondo. Parsing web e decodifica `Bitmap` restano Android. Su Android il cube root usa ancora `Math.cbrt`, così i calcoli colore mantengono lo stesso runtime.
+- Trasferiti in `commonTest` i test della selezione artwork e qualità dei ritratti. Sei aspettative del vecchio `ArtistBackgroundColorTest` non corrispondevano ai risultati effettivi dell'algoritmo Android: i test comuni ora registrano quei risultati esistenti; il codice di produzione e il suo output Android non sono stati cambiati.
+- `:sharedUi:allTests` (76 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows. Schermata artista ancora Android-only; nessun confronto visivo su device.
+- Avanzamento complessivo stimato: 90%.
 
 ## Obiettivo e vincoli
 

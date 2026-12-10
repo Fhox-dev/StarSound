@@ -34,6 +34,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(project(":sharedLogic"))
             implementation(libs.compose.multiplatform.runtime)
             implementation(libs.compose.multiplatform.animation)
             implementation(libs.compose.multiplatform.foundation)

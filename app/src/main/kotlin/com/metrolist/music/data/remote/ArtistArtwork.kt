@@ -11,8 +11,6 @@ import kotlinx.serialization.json.contentOrNull
 import org.jsoup.Jsoup
 import java.net.URI
 
-enum class ArtistArtworkSource { APPLE_MUSIC, SPOTIFY, YOUTUBE_MUSIC }
-
 @Serializable
 data class ArtistArtworkCandidate(
     val source: ArtistArtworkSource,

@@ -4,13 +4,13 @@ import com.metrolist.music.data.remote.ArtistArtworkSource
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-internal const val ArtistArtworkResolution = 1200
+const val ArtistArtworkResolution = 1200
 
 /** Compare median colors in four perimeter patches, rather than isolated noisy corner pixels. */
-internal fun artistArtworkHasUniformCorners(pixels: IntArray, width: Int, height: Int): Boolean =
+fun artistArtworkHasUniformCorners(pixels: IntArray, width: Int, height: Int): Boolean =
     artistArtworkCornerDistance(pixels, width, height) <= 0.17
 
-internal fun artistArtworkCornerDistance(pixels: IntArray, width: Int, height: Int): Double {
+fun artistArtworkCornerDistance(pixels: IntArray, width: Int, height: Int): Double {
     require(width > 0 && height > 0 && pixels.size == width * height)
     val patchWidth = (width / 10).coerceAtLeast(1)
     val patchHeight = (height / 10).coerceAtLeast(1)
@@ -26,9 +26,9 @@ internal fun artistArtworkCornerDistance(pixels: IntArray, width: Int, height: I
         val r = linear(median(16))
         val g = linear(median(8))
         val b = linear(median(0))
-        val l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
-        val m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
-        val s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+        val l = artistArtworkCubeRoot(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+        val m = artistArtworkCubeRoot(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+        val s = artistArtworkCubeRoot(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
         doubleArrayOf(0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
             1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
             0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
@@ -39,7 +39,7 @@ internal fun artistArtworkCornerDistance(pixels: IntArray, width: Int, height: I
     } ?: 0.0 }
 }
 
-internal data class ArtistArtworkQuality(
+data class ArtistArtworkQuality(
     val portrait: Float,
     val borders: Float,
     val definition: Float,
@@ -77,7 +77,7 @@ private fun canReplaceAppleArtwork(apple: ArtistArtworkQuality, alternative: Art
     return technicallyBetter || replacesWeakNonPortrait
 }
 
-internal fun artistPortraitQuality(confidence: Float, eyesFraction: Float, centerX: Float, centerY: Float): Float {
+fun artistPortraitQuality(confidence: Float, eyesFraction: Float, centerX: Float, centerY: Float): Float {
     if (!confidence.isFinite() || !eyesFraction.isFinite() || !centerX.isFinite() || !centerY.isFinite() ||
         confidence < 0.4f || eyesFraction !in 0.05f..0.35f || centerX !in 0f..1f || centerY !in 0f..1f) return 0f
     val left = centerX - eyesFraction * 1.3f
@@ -93,7 +93,7 @@ internal fun artistPortraitQuality(confidence: Float, eyesFraction: Float, cente
     return confidence.coerceIn(0f, 1f) * prominence * coverage
 }
 
-internal fun artistDefinitionQuality(pixels: IntArray, width: Int, height: Int, nativeSide: Int): Float {
+fun artistDefinitionQuality(pixels: IntArray, width: Int, height: Int, nativeSide: Int): Float {
     require(width > 0 && height > 0 && pixels.size == width * height)
     fun luminance(pixel: Int): Float = ((pixel ushr 16) and 255) * 0.2126f +
         ((pixel ushr 8) and 255) * 0.7152f + (pixel and 255) * 0.0722f
@@ -110,7 +110,7 @@ internal fun artistDefinitionQuality(pixels: IntArray, width: Int, height: Int, 
     return resolution * (0.35f + 0.65f * detailQuality)
 }
 
-internal fun <T> preferredArtistArtwork(
+fun <T> preferredArtistArtwork(
     candidates: List<T>,
     source: (T) -> ArtistArtworkSource,
     uniformCorners: (T) -> Boolean,

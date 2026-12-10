@@ -1,9 +1,9 @@
 package com.metrolist.music.ui.component
 
 import com.metrolist.music.data.remote.ArtistArtworkSource
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ArtistPortraitQualityTest {
     private data class Candidate(val source: ArtistArtworkSource, val quality: ArtistArtworkQuality)
