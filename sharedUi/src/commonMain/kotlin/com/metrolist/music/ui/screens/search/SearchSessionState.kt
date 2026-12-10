@@ -1,7 +1,7 @@
 package com.metrolist.music.ui.screens.search
 
 /** The submitted page and its transition change atomically; the native field owns only the draft. */
-internal data class SearchSessionState(
+data class SearchSessionState(
     val submittedQuery: String = "",
     val event: SearchSceneEvent = SearchSceneEvent(
         mode = if (submittedQuery.isBlank()) SearchSceneMode.Landing else SearchSceneMode.Result,

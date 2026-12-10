@@ -2,10 +2,10 @@ package com.metrolist.music.ui.screens.search
 
 import androidx.compose.animation.core.FloatSpringSpec
 import kotlin.math.abs
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class SearchSceneMotionTest {
     private val landing = SearchScenePose(146f, 0f, 0f, 0f)
@@ -104,7 +104,7 @@ class SearchSceneMotionTest {
     fun restoredPressStaysCollectedDuringTheLift() {
         for (millis in listOf(32, 64)) {
             val pose = searchScenePose(landing, editor, progressAt(millis), true, false)
-            assertTrue("Press released too early at $millis ms", pose.scale < 0.96f)
+            assertTrue(pose.scale < 0.96f, "Press released too early at $millis ms")
             assertTrue(pose.scale >= 0.95f)
         }
     }
@@ -232,7 +232,7 @@ class SearchSceneMotionTest {
                 keyboard, height, pose.scale, 24f * pose.lift * pose.lift * pose.lift * pose.lift,
             )
             val centre = top + height * 0.5f
-            assertTrue("Vertical reversal at $millis ms", centre <= previous + 0.0001f)
+            assertTrue(centre <= previous + 0.0001f, "Vertical reversal at $millis ms")
             assertTrue(top + height <= 800f - keyboard + 0.0001f)
             previous = centre
         }

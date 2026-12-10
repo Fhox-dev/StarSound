@@ -3,15 +3,15 @@ package com.metrolist.music.ui.screens.search
 import kotlin.math.pow
 import kotlin.math.abs
 
-internal const val SearchMotionStiffness = 650f
+const val SearchMotionStiffness = 650f
 
-internal data class SearchSceneFrame(val centerY: Float, val progress: Float)
+data class SearchSceneFrame(val centerY: Float, val progress: Float)
 
 /** Last rendered geometry is sampled by the next user event, without invalidating composition. */
-internal class SearchSceneSnapshot(var pose: SearchScenePose)
+class SearchSceneSnapshot(var pose: SearchScenePose)
 
 /** Arm only after actual visibility; an unopened or delayed IME must not dismiss the editor. */
-internal class SearchKeyboardSession {
+class SearchKeyboardSession {
     private var becameVisible = false
 
     fun dismissesEditor(visibleBottom: Int, targetBottom: Int): Boolean {
@@ -23,7 +23,7 @@ internal class SearchKeyboardSession {
 }
 
 /** Never hand the field back to scrolling while the IME or a redirected spring is still moving. */
-internal fun searchSceneCanAttach(
+fun searchSceneCanAttach(
     progress: Float,
     running: Boolean,
     keyboardBottom: Int,
@@ -31,7 +31,7 @@ internal fun searchSceneCanAttach(
     restingCenter: Float,
 ): Boolean = progress >= 1f && !running && keyboardBottom == 0 && abs(center - restingCenter) < 1f
 
-internal data class SearchScenePose(
+data class SearchScenePose(
     val centerY: Float,
     val lift: Float,
     val result: Float,
@@ -40,7 +40,7 @@ internal data class SearchScenePose(
 )
 
 /** A single smooth trajectory, with one press envelope and no overshoot or settling bounce. */
-internal fun searchScenePose(
+fun searchScenePose(
     from: SearchScenePose,
     to: SearchScenePose,
     progress: Float,
@@ -61,20 +61,20 @@ internal fun searchScenePose(
 }
 
 /** Pressure rises quickly under the finger and releases as the shared path reaches its endpoint. */
-internal fun searchScenePressure(progress: Float): Float {
+fun searchScenePressure(progress: Float): Float {
     val p = progress.coerceIn(0f, 1f)
     val press = 1f - (1f - p).pow(14)
     val arrival = p.pow(8)
     return press * (1f - arrival)
 }
 
-internal fun searchSceneTravel(progress: Float): Float {
+fun searchSceneTravel(progress: Float): Float {
     // The clock already has physical acceleration and damping. A second easing here would
     // brake the ending twice and make the field appear to follow a programmed track.
     return progress.coerceIn(0f, 1f)
 }
 
-internal fun searchSceneArrowAlpha(lift: Float): Float {
+fun searchSceneArrowAlpha(lift: Float): Float {
     val p = ((lift - 0.12f) / 0.7f).coerceIn(0f, 1f)
     return p * p * (3f - 2f * p)
 }

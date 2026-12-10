@@ -1,9 +1,9 @@
 package com.metrolist.music.ui.screens.search
 
-internal enum class SearchSceneMode { Landing, Editing, Result }
+enum class SearchSceneMode { Landing, Editing, Result }
 
 /** Explicit user events own motion; focus notifications and network updates cannot replace it. */
-internal data class SearchSceneEvent(
+data class SearchSceneEvent(
     val revision: Int = 0,
     val mode: SearchSceneMode = SearchSceneMode.Landing,
     val confirmsSearch: Boolean = false,
@@ -25,16 +25,16 @@ internal data class SearchSceneEvent(
 }
 
 /** Data is released only by the transition which requested the reset, never a stale callback. */
-internal fun searchRootReturnComplete(event: SearchSceneEvent, completedRevision: Int): Boolean =
+fun searchRootReturnComplete(event: SearchSceneEvent, completedRevision: Int): Boolean =
     event.returnsToRoot && event.revision == completedRevision && event.mode == SearchSceneMode.Landing
 
-internal fun searchSceneHasResult(event: SearchSceneEvent, submittedQuery: String): Boolean =
+fun searchSceneHasResult(event: SearchSceneEvent, submittedQuery: String): Boolean =
     event.mode == SearchSceneMode.Result || (event.mode == SearchSceneMode.Editing && submittedQuery.isNotBlank())
 
-internal enum class SearchBackAction { None, DismissEditor, ReturnToRoot }
+enum class SearchBackAction { None, DismissEditor, ReturnToRoot }
 
 /** A cancelled gesture, or one overtaken by another action, cannot clear a newer search. */
-internal fun searchBackAction(start: SearchSceneEvent, current: SearchSceneEvent): SearchBackAction = when {
+fun searchBackAction(start: SearchSceneEvent, current: SearchSceneEvent): SearchBackAction = when {
     start.revision != current.revision || current.returnsToRoot -> SearchBackAction.None
     start.mode == SearchSceneMode.Editing -> SearchBackAction.DismissEditor
     start.mode == SearchSceneMode.Result -> SearchBackAction.ReturnToRoot
