@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, tipografia e palette neutra dark/light, gesture e geometria glyph lyrics, modelli e geometria della condivisione lyrics, chapter model Reverie, preferenze display/playback, qualità audio/video, filtri e ordinamenti libreria, filtri cronologia, ricerca e disegno track standard del player. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 64%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; Fasi 2, 5 e 6 parziali. Sono condivisi policy, modelli/API, trasformazioni Innertube, logiche grafiche Folio/artwork/menu e token, componenti/stato ricerca e modelli, parsing e matematica dell'equalizzatore, modello e policy editor EQ, curva, fader, controlli di trim EQ, switch, slider, colori semantici, tipografia e palette neutra dark/light, gesture e geometria glyph lyrics, modelli e geometria della condivisione lyrics, testo adattivo Compose, chapter model Reverie, preferenze display/playback, qualità audio/video, filtri e ordinamenti libreria, filtri cronologia, ricerca e disegno track standard del player. Restano da migrare gran parte di repository/persistenza, playback e integrazioni di piattaforma, design system completo, la maggior parte delle schermate, entry point iOS/desktop e packaging. **Stima complessiva corretta: 65%**, calcolata sui deliverable dell'intero prodotto; richiede revisione man mano che si chiudono fasi. Le percentuali 20–94% nelle note storiche descrivono la quota di logica esaminata e resa condivisibile, non il completamento dell'app: la stima precedente sovrastimava lo stato totale e non va usata come indicatore finale. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -398,6 +398,12 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - `LyricsBackgroundStyle` e tutti i parametri geometrici/testuali di `LyricsShareStyle` sono ora in `sharedUi/commonMain`. Il renderer bitmap e il blend colore Android restano nell'host; la UI Android delega agli stessi valori condivisi.
 - Test comuni coprono ordine degli stili, soglie testo, altezza quadrata e fitting. `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS richiedono macOS/Xcode.
 - Stima progetto: 64%. Preview Compose e generazione bitmap continuano a essere Android-only.
+
+## Avanzamento operativo — testo adattivo Compose condiviso
+
+- `AutoResizeText` e `FontSizeRange` sono stati spostati senza modifiche in `sharedUi/commonMain`; API e algoritmo di riduzione dimensione carattere restano invariati.
+- Test comuni verificano step predefinito e vincoli min/max. `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS non disponibili su Windows.
+- Stima progetto: 65%. Componente visuale riutilizzabile condiviso; screenshot Android non confrontati perché il codice è stato trasferito senza modifiche.
 
 ## Obiettivo e vincoli
 
