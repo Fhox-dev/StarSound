@@ -14,6 +14,8 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
+typealias PlayerBackgroundStyle = com.metrolist.music.shared.model.PlayerBackgroundStyle
+
 val OfflineModeKey = booleanPreferencesKey("offlineMode")
 
 val EnableDynamicIconKey = booleanPreferencesKey("enableDynamicIcon")
@@ -532,13 +534,6 @@ enum class PlayerButtonsStyle {
     TERTIARY,
 }
 
-enum class PlayerBackgroundStyle {
-    DEFAULT,
-    GRADIENT,
-    ANIMATED_GRADIENT,
-    BLUR,
-    BETTER_ANIMATED_GRADIENT,
-}
 
 val TopSize = stringPreferencesKey("topSize")
 val HistoryDuration = floatPreferencesKey("historyDuration")
