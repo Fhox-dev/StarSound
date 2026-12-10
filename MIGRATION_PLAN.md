@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i modelli/query di LRCLIB, Kugou, Last.fm e Shazam in `commonMain`; i client LRCLIB e Kugou sono ora KMP con engine per Android, Apple e JVM. Last.fm e Shazam restano Android-only in questa fase. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 45%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e modelli/client di LRCLIB, Kugou e Last.fm condivisi per Android, Apple e JVM; Shazam mantiene ancora il client Android. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 50%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -86,6 +86,15 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - Android mantiene timeout richiesta/socket da 15 s, timeout connessione da 10 s, content negotiation, compressione e URL/parametri correnti. Ktor Darwin non supporta il timeout connessione separato; su iOS resta il timeout richiesta da 15 s.
 - Aggiunti test comuni per la normalizzazione di query latine e CJK. `compileDebugKotlin`, `:kugou:allTests` e `:sharedLogic:allTests` passano; Kugou compila per Android, JVM, iOS device ARM64 e iOS Simulator ARM64. Esecuzione nativa Apple richiede macOS/Xcode.
 - Avanzamento complessivo stimato: 45%; nessuna schermata è stata modificata.
+
+## Avanzamento operativo — 10 dicembre 2026, client Last.fm KMP
+
+- `LastFM` è stato spostato in `lastfm/commonMain`; API pubblica, parametri, URL, serializzazione, gestione errori, ordine della firma e stato sessione restano invariati.
+- Firma Last.fm usa Okio 3.17.0 `ByteString.md5()` in codice comune. Test comuni coprono vettore MD5 noto e ordinamento dei parametri.
+- `androidMain` continua a usare `OfflineAwareOkHttp`; iOS usa Ktor Darwin e JVM usa CIO. Il client Android conserva quindi lo stesso engine e la stessa politica offline.
+- Verifica completata: `:lastfm:allTests`, compilazione Android/JVM/iOS device ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS restano disabilitati su Windows e richiedono macOS/Xcode.
+- Non è stata modificata alcuna schermata. Rendering, dati e flussi Android restano quelli esistenti; non è disponibile un device per smoke test o confronto visivo.
+- Avanzamento complessivo stimato: 50%.
 
 ## Obiettivo e vincoli
 

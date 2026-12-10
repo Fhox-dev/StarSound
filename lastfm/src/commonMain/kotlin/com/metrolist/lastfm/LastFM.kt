@@ -1,7 +1,5 @@
 package com.metrolist.lastfm
 
-import com.metrolist.innertube.OfflineAwareOkHttp
-
 import com.metrolist.lastfm.models.Authentication
 import com.metrolist.lastfm.models.LastFmError
 import com.metrolist.lastfm.models.TokenResponse
@@ -16,7 +14,6 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
-import java.security.MessageDigest
 
 object LastFM {
     var sessionKey: String? = null
@@ -27,20 +24,13 @@ object LastFM {
     }
 
     private val client by lazy {
-        HttpClient(OfflineAwareOkHttp) {
+        HttpClient(lastFmHttpClientEngine) {
             install(ContentNegotiation) {
                 json(json)
             }
             defaultRequest { url("https://ws.audioscrobbler.com/2.0/") }
             expectSuccess = false
         }
-    }
-
-    private fun Map<String, String>.apiSig(secret: String): String {
-        val sorted = toSortedMap()
-        val toHash = sorted.entries.joinToString("") { it.key + it.value } + secret
-        val digest = MessageDigest.getInstance("MD5").digest(toHash.toByteArray())
-        return digest.joinToString("") { "%02x".format(it) }
     }
 
     private fun HttpRequestBuilder.lastfmParams(
@@ -60,7 +50,7 @@ object LastFM {
             sessionKey?.let { put("sk", it) }
             putAll(extra)
         }
-        val apiSig = paramsForSig.apiSig(secret)
+        val apiSig = paramsForSig.lastFmApiSignature(secret)
         setBody(FormDataContent(Parameters.build {
             paramsForSig.forEach { (k, v) -> append(k, v) }
             append("api_sig", apiSig)
