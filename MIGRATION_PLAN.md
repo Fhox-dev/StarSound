@@ -4,7 +4,7 @@ Aggiornato: 10 dicembre 2026
 
 ## Stato
 
-Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i modelli/matching/query LRCLIB in `commonMain`; la rete LRCLIB resta nell'adapter Android. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 30%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
+Fase 0 e Fase 1 completate. Fase 2 avanza con la politica performance, le regole pure del player e i modelli/query di LRCLIB, Kugou, Last.fm e Shazam in `commonMain`; i client HTTP restano negli adapter Android. Primo passaggio controllato del design system condiviso completato con token colore e motion, senza riscrivere schermate. Avanzamento complessivo stimato: 35%. Android continua a usare le stesse schermate e gli stessi valori grafici; i confronti runtime restano da eseguire su device.
 
 Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 installata in Codex. L'installazione delle skill non modifica il progetto.
 
@@ -65,6 +65,13 @@ Skill KMP Compose aggiornata dalla sorgente indicata; skill JetBrains per AGP 9 
 - `LrcLib` delega a queste funzioni pure; ordine delle richieste, parametri, filtri, timeout e callback non sono cambiati.
 - Test comuni caratterizzano suffissi rimossi, separatori artista, normalizzazione, contenimento e distanza testuale. `:sharedLogic:allTests` e `compileDebugKotlin` passano; i sorgenti di test iOS Simulator ARM64 compilano, ma l'esecuzione richiede macOS.
 - Avanzamento complessivo stimato: 30%. Il client HTTP e l'engine OkHttp restano Android-specifici per questa fase.
+
+## Avanzamento operativo — 10 dicembre 2026, modelli API
+
+- I DTO di Kugou, Last.fm e Shazam, inclusi campi serializzati e nested models, sono stati spostati in `sharedLogic/commonMain` mantenendo package e proprietà. `Keyword`, i risultati di riconoscimento e gli stati Shazam sono ora tipi condivisi.
+- I moduli Android client espongono `sharedLogic` via `api(...)`; il loro compile SDK è 37 per consumare il modulo condiviso. Nessun minSdk, engine HTTP, URL o flusso di rete è cambiato.
+- Aggiunti test comuni di serializzazione sui nomi JSON di Kugou, Last.fm e Shazam. `compileDebugKotlin` e `:sharedLogic:allTests` passano; i sorgenti e i test comuni compilano per iOS Simulator ARM64. Esecuzione nativa iOS resta su macOS/Xcode.
+- Avanzamento complessivo stimato: 35%; UI Android e comportamento a runtime restano invariati.
 
 ## Obiettivo e vincoli
 
