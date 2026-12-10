@@ -20,6 +20,8 @@ import com.metrolist.music.constants.PlayerLowResolutionCoversKey
 import com.metrolist.music.constants.ReducedFolioModeKey
 import com.metrolist.music.ui.component.AdvancedLyricsEffectsKey
 import com.metrolist.music.ui.component.FolioEffect
+import com.metrolist.music.ui.component.simplifyKey
+import com.metrolist.music.ui.component.title
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageFrame
 import com.metrolist.music.ui.component.gestureNavigationEnabled

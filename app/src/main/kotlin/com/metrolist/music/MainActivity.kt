@@ -32,6 +32,7 @@ import com.metrolist.music.ui.component.IrideExpansionMotion
 import com.metrolist.music.ui.component.isIrideArtworkDetailPage
 import com.metrolist.music.ui.component.isIrideLibrarySectionPage
 import com.metrolist.music.ui.component.FolioEffect
+import com.metrolist.music.ui.component.simplifyKey
 import com.metrolist.music.ui.component.LocalFolioLowPowerMode
 import com.metrolist.music.ui.component.rememberSimplifiedFolioEffect
 import com.metrolist.music.ui.component.rememberLightweightFolioMode

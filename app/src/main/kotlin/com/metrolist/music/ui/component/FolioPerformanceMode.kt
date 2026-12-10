@@ -23,6 +23,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import com.metrolist.music.R
 import com.metrolist.music.constants.AutoReducedFolioModeKey
 import com.metrolist.music.constants.ReducedFolioModeKey
+import com.metrolist.music.shared.logic.FolioEffectPolicy
 import com.metrolist.music.shared.logic.FolioPerformancePolicy
 import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.utils.rememberPreference
@@ -49,18 +50,23 @@ internal fun rememberFolioDeviceProfile(): FolioDeviceProfile {
     }
 }
 
-internal enum class FolioEffect(preferenceName: String, @StringRes val title: Int) {
-    FloatingBar("floatingBar", R.string.visual_effect_floating_bar),
-    ActionButtons("actionButtons", R.string.visual_effect_action_buttons),
-    Search("search", R.string.visual_effect_search),
-    DetailOpening("detailOpening", R.string.visual_effect_detail_opening),
-    PlayerOpening("playerOpening", R.string.visual_effect_player_opening),
-    Menus("menus", R.string.visual_effect_menus),
-    BackGesture("backGesture", R.string.visual_effect_back_gesture),
-    HomeOpening("homeOpening", R.string.visual_effect_home_opening);
+internal typealias FolioEffect = FolioEffectPolicy
 
-    val simplifyKey = booleanPreferencesKey("folioSimplify_" + preferenceName)
-}
+internal val FolioEffect.simplifyKey
+    get() = booleanPreferencesKey(simplifyPreferenceKey)
+
+@get:StringRes
+internal val FolioEffect.title: Int
+    get() = when (this) {
+        FolioEffect.FloatingBar -> R.string.visual_effect_floating_bar
+        FolioEffect.ActionButtons -> R.string.visual_effect_action_buttons
+        FolioEffect.Search -> R.string.visual_effect_search
+        FolioEffect.DetailOpening -> R.string.visual_effect_detail_opening
+        FolioEffect.PlayerOpening -> R.string.visual_effect_player_opening
+        FolioEffect.Menus -> R.string.visual_effect_menus
+        FolioEffect.BackGesture -> R.string.visual_effect_back_gesture
+        FolioEffect.HomeOpening -> R.string.visual_effect_home_opening
+    }
 
 internal val AdvancedLyricsEffectsKey = booleanPreferencesKey("advancedLyricsEffects")
 internal val LocalFolioLowPowerMode = staticCompositionLocalOf { false }
