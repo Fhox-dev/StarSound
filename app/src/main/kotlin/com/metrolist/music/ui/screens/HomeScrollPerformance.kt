@@ -27,6 +27,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.metrolist.music.constants.ReducedFolioModeKey
+import com.metrolist.music.shared.logic.HomeScrollFrameSampler
 import com.metrolist.music.utils.dataStore
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -38,8 +39,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val MaxLaunches = 5
-private const val FramesPerLaunch = 90
-private const val SlowFramesPerLaunch = 18
 private val LaunchCountKey = intPreferencesKey("homePerformanceLaunchCount")
 private val SlowLaunchCountKey = intPreferencesKey("homePerformanceSlowLaunchCount")
 internal val HomePerformanceNoticeKey = booleanPreferencesKey("homePerformanceNoticePending")
@@ -56,19 +55,14 @@ internal class HomeScrollSample(
     val window: Window,
     private val onResult: (Boolean) -> Unit,
 ) {
-    private var frames = 0
-    private var slowFrames = 0
+    private val sampler = HomeScrollFrameSampler()
     var complete by mutableStateOf(false)
         private set
 
     fun record(duration: Long, budget: Long) {
-        if (complete || duration <= 0L || budget <= 0L) return
-        if (duration >= 2 * budget) slowFrames++
-        frames++
-        if (frames == FramesPerLaunch) {
-            complete = true
-            onResult(slowFrames >= SlowFramesPerLaunch)
-        }
+        val result = sampler.record(duration, budget) ?: return
+        complete = true
+        onResult(result)
     }
 }
 
