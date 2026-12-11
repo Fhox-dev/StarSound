@@ -1064,3 +1064,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Dimensioni relative 0,97/0,40/0,035, sei scanalature, colori e spessori restano invariati e centralizzati in `IrideDesignTokens`. Android mantiene Coil, crossfade e conversione delle Bitmap.
 - Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
 - Commit: `b976b3283`. Gate 5 al 99%, gate 6 al 18%; totale 467/9 = 51,89%, arrotondato a 52%.
+
+## Avanzamento operativo - 11 dicembre 2026, parametri gesto vinile condivisi
+
+- Frazioni peek/shift, velocità di rotazione, durata reveal e conversione posizione-touch/angolo ora risiedono in `sharedUi/commonMain`; Album e Welcome usano lo stesso codice comune.
+- Valori, convenzione angolare e sequenza floating point restano invariati; i parametri puramente interni al gesto scratch Android restano nell'adapter della schermata.
+- Aggiunti test comuni per i quattro parametri e gli angoli cardinali. Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS richiedono macOS/Xcode; confronto visuale su device non eseguito.
+- Commit codice: `c0e1bb3ff`. Gate 5 al 99%, gate 6 al 18%; totale 467/9 = 51,89%, arrotondato a 52%.
