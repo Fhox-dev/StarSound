@@ -2,14 +2,14 @@
  * SPDX-License-Identifier: GPL-3.0-only
  * Adapted from SimpMusic/core, AMHlsVariant.kt, by SimpMusic contributors.
  * Source: https://github.com/maxrave-dev/core/blob/2894e549763b8a68225b4456d3290f3227bdbb01/service/lyricsService/src/commonMain/kotlin/org/simpmusic/lyrics/am/AMHlsVariant.kt
- * Iride changes: package and internal visibility.
+ * Iride changes: package and public visibility for shared module use.
  */
 package com.metrolist.music.data.remote
 
 /**
  * One `#EXT-X-STREAM-INF` entry of an animated-artwork master playlist.
  */
-internal data class AMHlsVariant(
+data class AMHlsVariant(
     val uri: String,
     val width: Int,
     val height: Int,
@@ -32,7 +32,7 @@ private val BANDWIDTH = Regex("""(?:^|,)BANDWIDTH=(\d+)""")
  * Parse the variants out of a master playlist. `#EXT-X-I-FRAME-STREAM-INF` lines are ignored: they
  * are trick-play thumbnails, not playable renditions.
  */
-internal fun parseAMHlsVariants(
+fun parseAMHlsVariants(
     masterPlaylist: String,
     masterUrl: String,
 ): List<AMHlsVariant> =
@@ -69,7 +69,7 @@ internal fun parseAMHlsVariants(
  * either, because it does not track resolution: on one measured ladder `486x648` costs 1516 kbps
  * while the larger `664x886` costs 1494.
  */
-internal fun List<AMHlsVariant>.pickAMRendition(minWidth: Int): AMHlsVariant? {
+fun List<AMHlsVariant>.pickAMRendition(minWidth: Int): AMHlsVariant? {
     if (isEmpty()) return null
     val pool = filter { it.isH264 }.ifEmpty { this }
     val wideEnough = pool.filter { it.width >= minWidth }
