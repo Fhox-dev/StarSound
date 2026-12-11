@@ -30,13 +30,9 @@ import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.AlbumArtistMap
 import com.metrolist.music.db.entities.AlbumEntity
 import com.metrolist.music.db.entities.AlbumWithSongs
-import com.metrolist.music.db.entities.AlbumPlayEvent
 import com.metrolist.music.db.entities.Artist
 import com.metrolist.music.db.entities.ArtistEntity
 import com.metrolist.music.db.entities.Event
-import com.metrolist.music.db.entities.EventWithSong
-import com.metrolist.music.db.entities.RotationSongStats
-import com.metrolist.music.db.entities.GlobalAlbumPlayEvent
 import com.metrolist.music.db.entities.PlayCountEntity
 import com.metrolist.music.db.entities.Playlist
 import com.metrolist.music.db.entities.CategoryStats
@@ -1386,40 +1382,6 @@ interface DatabaseDao {
     @Query("SELECT * FROM album_artist_map WHERE albumId = :albumId")
     fun albumArtistMaps(albumId: String): List<AlbumArtistMap>
 
-    @Query(
-        """
-        SELECT event.* FROM event
-        JOIN song_album_map ON song_album_map.songId = event.songId
-        WHERE song_album_map.albumId = :albumId
-        ORDER BY event.timestamp DESC
-        LIMIT 1
-        """
-    )
-    fun latestAlbumEvent(albumId: String): Flow<Event?>
-
-    @Query(
-        """
-        SELECT event.songId AS songId, song_album_map.`index` AS songIndex, event.timestamp AS timestamp
-        FROM event
-        JOIN song_album_map ON song_album_map.songId = event.songId
-        WHERE song_album_map.albumId = :albumId
-        ORDER BY event.timestamp DESC
-        LIMIT :limit
-        """
-    )
-    fun recentAlbumPlayEvents(albumId: String, limit: Int = 20): Flow<List<AlbumPlayEvent>>
-
-    @Query(
-        """
-        SELECT event.songId AS songId, song_album_map.albumId AS albumId, event.timestamp AS timestamp
-        FROM event
-        JOIN song_album_map ON song_album_map.songId = event.songId
-        ORDER BY event.timestamp DESC
-        LIMIT :limit
-        """
-    )
-    fun recentGlobalAlbumPlayEvents(limit: Int = 300): Flow<List<GlobalAlbumPlayEvent>>
-
     @Transaction
     @Query("SELECT * FROM album WHERE id IN (:ids)")
     fun albumsByIds(ids: List<String>): Flow<List<Album>>
@@ -1850,29 +1812,6 @@ interface DatabaseDao {
     )
     fun searchDownloadedAlbums(query: String): Flow<List<Album>>
 
-    @Transaction
-    @Query("SELECT * FROM event ORDER BY rowId DESC")
-    fun events(): Flow<List<EventWithSong>>
-
-    @Query("SELECT songId, SUM(playTime) AS playTime FROM event WHERE timestamp >= :fromTimestamp GROUP BY songId")
-    fun rotationSongStats(fromTimestamp: Long): Flow<List<RotationSongStats>>
-
-    @Query("SELECT DISTINCT songId FROM event WHERE timestamp >= :fromTimestamp")
-    fun recentlyPlayedSongIds(fromTimestamp: Long): Flow<List<String>>
-
-    @Query("SELECT DISTINCT songId FROM event WHERE songId IN (:songIds)")
-    fun playedSongIds(songIds: List<String>): Flow<List<String>>
-
-    @Transaction
-    @Query("SELECT * FROM event ORDER BY rowId ASC LIMIT 1")
-    fun firstEvent(): Flow<EventWithSong?>
-
-    @Query("SELECT DISTINCT strftime('%Y-%m', timestamp / 1000, 'unixepoch') FROM event WHERE playTime > 0 ORDER BY 1 DESC")
-    fun listeningMonths(): Flow<List<String>>
-
-    @Query("SELECT MIN(timestamp) FROM event WHERE playTime > 0")
-    fun firstListeningTimestamp(): Flow<Long?>
-
     @Query("""
         SELECT strftime('%Y-%m', e.timestamp / 1000, 'unixepoch') AS month,
                COUNT(DISTINCT e.songId) AS tracks, SUM(e.playTime) AS milliseconds,
@@ -1883,10 +1822,6 @@ interface DatabaseDao {
         GROUP BY month ORDER BY month DESC
     """)
     fun reverieMonthActivity(hideVideo: Boolean, hideExplicit: Boolean): Flow<List<com.metrolist.music.models.ReverieMonthActivity>>
-
-    @Transaction
-    @Query("SELECT * FROM event WHERE timestamp > :fromTimestamp AND timestamp <= :toTimestamp AND playTime > 0 ORDER BY timestamp, id")
-    fun reverieEvents(fromTimestamp: Long, toTimestamp: Long): Flow<List<EventWithSong>>
 
     @Query("""
         SELECT MIN(name) AS name, MAX(colorHex) AS colorHex,
@@ -1908,29 +1843,6 @@ interface DatabaseDao {
         LIMIT 4
     """)
     fun reverieCategories(fromTimestamp: Long, toTimestamp: Long, hideVideo: Boolean, hideExplicit: Boolean): Flow<List<CategoryStats>>
-
-    @Transaction
-    @Query("SELECT * FROM event ORDER BY rowId DESC LIMIT 1")
-    fun latestEvent(): Flow<EventWithSong?>
-
-    @Transaction
-    @Query(
-        """
-        SELECT event.* FROM event
-        INNER JOIN (SELECT songId, MAX(rowId) AS maxRowId FROM event GROUP BY songId) latest
-            ON event.rowId = latest.maxRowId
-        ORDER BY event.rowId DESC
-        LIMIT :limit
-        """,
-    )
-    fun recentEventsPerSong(limit: Int): Flow<List<EventWithSong>>
-
-    @Query("SELECT COUNT(*) FROM event")
-    fun eventCount(): Flow<Int>
-
-    @Transaction
-    @Query("DELETE FROM event")
-    fun clearListenHistory()
 
     @Transaction
     @Query("SELECT * FROM recognition_history ORDER BY recognizedAt DESC")

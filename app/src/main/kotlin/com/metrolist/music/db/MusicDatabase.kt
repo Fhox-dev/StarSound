@@ -22,6 +22,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import com.metrolist.music.db.daos.MediaCacheDao
+import com.metrolist.music.db.daos.EventDao
 import com.metrolist.music.db.daos.SearchHistoryDao
 import com.metrolist.music.db.daos.SetVideoIdDao
 import com.metrolist.music.db.daos.SpeedDialDao
@@ -59,7 +60,7 @@ import java.util.Date
 
 class MusicDatabase(
     private val delegate: InternalDatabase,
-) : DatabaseDao by delegate.dao {
+) : DatabaseDao by delegate.dao, EventDao by delegate.eventDao {
     val searchHistoryRepository = SearchHistoryRepository(delegate.searchHistoryDao)
 
     private val mediaCacheDao: MediaCacheDao
@@ -206,6 +207,7 @@ class MusicDatabase(
 @TypeConverters(Converters::class, SharedDateTimeConverters::class)
 abstract class InternalDatabase : RoomDatabase() {
     abstract val dao: DatabaseDao
+    abstract val eventDao: EventDao
     abstract val speedDialDao: SpeedDialDao
     abstract val searchHistoryDao: SearchHistoryDao
     abstract val mediaCacheDao: MediaCacheDao
