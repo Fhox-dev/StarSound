@@ -8,14 +8,14 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 43%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 482/9 = 53,56%, arrotondata a **54%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 44%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 483/9 = 53,67%, arrotondata a **54%**.
 
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
-3. Persistenza e repository multipiattaforma - 43%.
+3. Persistenza e repository multipiattaforma - 44%.
 4. Integrazioni di piattaforma e playback - 20%.
 5. Design system e componenti UI riusabili - 99%.
 6. Migrazione delle schermate complete — 20%.
@@ -1182,3 +1182,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - `DatabaseDao` e le schermate Android continuano a usare lo stesso tipo; nessuna modifica alle query o allo schema Room 51.
 - Test comune dei campi e del default `isVideo` aggiunto. `:sharedLogic:allTests`, compilazioni iOS device ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; i test runtime iOS non sono eseguibili su Windows.
 - Commit codice: `0048d7446`. Gate 3 al 43%; totale 482/9 = 53,56%, arrotondato a 54%.
+
+## Avanzamento operativo - 11 dicembre 2026, modelli e relazioni degli elementi locali condivisi
+
+- `LocalItem`, `Song`, `Album`, `Artist`, `Playlist`, `AlbumWithSongs`, `EventWithSong` e `PlaylistSong` ora risiedono in `sharedLogic/commonMain`; relazioni Room, campi derivati e policy restano invariati.
+- `@Immutable` resta disponibile nel modulo comune tramite Compose Runtime Multiplatform; la funzione di conversione `AlbumItem.toAlbumEntity()` è comune. Rimosso solo `@JvmOverloads`, non disponibile in commonMain e senza callsite Java nel progetto.
+- Test comuni coprono proprietà dei wrapper e classificazione album/EP/singoli. `:sharedLogic:allTests`, compilazioni iOS device ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; schema Room 51 invariato. Test runtime iOS non eseguibili su Windows.
+- Commit codice: `9b9bbfea4`. Gate 3 al 44%; totale 483/9 = 53,67%, arrotondato a 54%.
