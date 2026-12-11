@@ -8,14 +8,14 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 35%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 474/9 = 52,67%, arrotondata a **53%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 36%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 475/9 = 52,78%, arrotondata a **53%**.
 
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
-3. Persistenza e repository multipiattaforma - 35%.
+3. Persistenza e repository multipiattaforma - 36%.
 4. Integrazioni di piattaforma e playback - 20%.
 5. Design system e componenti UI riusabili - 99%.
 6. Migrazione delle schermate complete — 20%.
@@ -1131,3 +1131,9 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - DAO, database e schema Room 51 non cambiano. Aggiornati i callsite Android e le conversioni date per mantenere sorting, sync, import Spotify, playlist chart e statistiche.
 - Verifica: `:sharedLogic:allTests`, compilazioni iOS device ARM64 e Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale su device non eseguiti su Windows.
 - Commit codice: `65e2fbcb0`. Gate 3 al 35%; totale 474/9 = 52,67%, arrotondato a 53%.
+## Avanzamento operativo - 11 dicembre 2026, proiezione categoria playlist condivisa
+
+- `PlaylistCategoryWithCount` ora risiede in `sharedLogic/commonMain`; mantiene il modello Room `@Embedded`, il tipo categoria e il conteggio consumati da DAO e UI Android.
+- Il tipo non contiene riferimenti Android; il database e lo schema 51 restano invariati. Test comune controlla che categoria e conteggio siano preservati.
+- Verifica: `:sharedLogic:allTests`, compilazioni iOS device ARM64 e Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit codice: `675577949`. Gate 3 al 36%; totale 475/9 = 52,78%, arrotondato a 53%.
