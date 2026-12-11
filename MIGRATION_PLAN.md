@@ -686,3 +686,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Room KSP ha generato `MediaCacheDao_Impl` per Android. `app/schemas/com.metrolist.music.db.InternalDatabase/51.json` conserva lo stesso blob Git del commit precedente; nessuna migrazione o modifica alle tabelle.
 - Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic JVM/iOS ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e verifica su database installato non eseguiti su Windows.
 - Commit: `fb5bff5fe`. Gate 3 al 20%; totale 374/9 = 41,56%, arrotondato a 42%.
+
+## Avanzamento operativo — 11 dicembre 2026, audit di affidabilità Search History
+
+- L'audit dei callsite ha rilevato che la composizione Compose poteva chiudersi subito dopo l'avvio di una scrittura suspend, cancellando il salvataggio della cronologia avviato prima della navigazione. Le mutazioni brevi del repository ora completano la scrittura già accettata anche se il chiamante viene cancellato; navigazione e UI restano non bloccanti.
+- Aggiunto un test comune che cancella la coroutine dopo l'avvio del salvataggio artista e verifica che la riga venga comunque registrata.
+- Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic JVM/iOS ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime nativo iOS resta non disponibile su Windows.
+- Commit: `0ebd0c682`. Gate 3 resta al 20%; stima complessiva 42%.
