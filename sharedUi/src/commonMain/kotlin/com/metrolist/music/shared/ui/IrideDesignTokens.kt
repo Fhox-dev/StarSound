@@ -82,6 +82,9 @@ object IrideDesignTokens {
     val FolioHomePageHeadingLetterSpacing = (-0.3).sp
     val FolioHomeShelfHeadingFontSize = 20.sp
     val FolioHomeShelfHeadingLineHeight = 27.sp
+    val CollectionTitleFontSize = 20.sp
+    val CollectionTitleLetterSpacing = (-0.2).sp
+    const val CollectionTitleMaxLines = 3
     const val FolioHomeShelfHeadingScaleX = 1.1f
     val PanelBorderWidth = 1.dp
     val ControlsCornerRadius = 18.dp

@@ -393,9 +393,9 @@ object IrideFolio {
     val GeneratedPlaylistTitleGap = 20.dp
     val GeneratedPlaylistMetadataGap = 8.dp
     val GeneratedPlaylistMetadataFontSize = 13.sp
-    val CollectionTitleFontSize = 20.sp
-    val CollectionTitleLetterSpacing = (-0.2).sp
-    const val CollectionTitleMaxLines = 3
+    val CollectionTitleFontSize = IrideDesignTokens.CollectionTitleFontSize
+    val CollectionTitleLetterSpacing = IrideDesignTokens.CollectionTitleLetterSpacing
+    const val CollectionTitleMaxLines = IrideDesignTokens.CollectionTitleMaxLines
     val TitleTopSpacing = 8.dp
     val TitleBottomSpacing = 4.dp
     const val SatoshiTextHeightScale = IrideDesignTokens.FolioSatoshiTextHeightScale

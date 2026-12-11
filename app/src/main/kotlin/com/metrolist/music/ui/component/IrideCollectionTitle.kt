@@ -37,24 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 
 @Composable
-fun IrideCollectionTitle(title: String, modifier: Modifier = Modifier) {
-    Text(
-        text = title,
-        style = TextStyle(
-            fontFamily = IBMPlexMonoFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = IrideFolio.CollectionTitleFontSize,
-            letterSpacing = IrideFolio.CollectionTitleLetterSpacing,
-        ),
-        color = MaterialTheme.colorScheme.onBackground,
-        maxLines = IrideFolio.CollectionTitleMaxLines,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = TextAlign.Center,
-        modifier = modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
 fun EditableCollectionTitle(title: String, onSave: (String) -> Unit, modifier: Modifier = Modifier) {
     var editing by remember(title) { mutableStateOf(false) }
     var value by remember(title) { mutableStateOf(TextFieldValue(title)) }
