@@ -7,13 +7,14 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
-import org.jsoup.Jsoup
-import java.net.URI
-import java.text.Normalizer
-import java.util.Locale
+
+internal expect fun normalizeGenreArtworkUnicode(value: String): String
+internal expect fun genreArtworkImageIdentity(url: String): String?
+internal expect fun genreArtworkIsPlaylistPage(url: String): Boolean
+internal expect fun genreArtworkAppleServerData(html: String): String?
 
 @Serializable
-internal data class GenreArtworkCandidate(
+data class GenreArtworkCandidate(
     val title: String,
     val imageUrl: String,
     val pageUrl: String,
@@ -27,7 +28,7 @@ internal data class GenreArtworkCandidate(
         .replace("1000x1000-", "${minOf(side, 1000)}x${minOf(side, 1000)}-")
 }
 
-internal object GenreArtworkParser {
+object GenreArtworkParser {
     const val MINIMUM_SIDE = 1000
     private val marks = Regex("\\p{M}+")
     private val separators = Regex("[^\\p{L}\\p{N}]+")
@@ -35,8 +36,8 @@ internal object GenreArtworkParser {
         "\\b(?:inspired by|influences|tribute|discography|artist|concert set list|presents|feat|featuring)\\b",
     )
 
-    fun normalize(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFKD)
-        .replace(marks, "").lowercase(Locale.ROOT).replace(separators, " ").trim()
+    fun normalize(value: String): String = normalizeGenreArtworkUnicode(value)
+        .replace(marks, "").lowercase().replace(separators, " ").trim()
 
     fun matchesTitle(genre: String, title: String): Boolean {
         val name = normalize(genre)
@@ -64,23 +65,7 @@ internal object GenreArtworkParser {
         }
     }
 
-    fun imageIdentity(url: String): String? {
-        val uri = runCatching { URI(url.replace("{w}", "1000").replace("{h}", "1000").replace("{f}", "jpg")) }
-            .getOrNull() ?: return null
-        if (uri.scheme != "https" || uri.userInfo != null || (uri.port != -1 && uri.port != 443)) return null
-        val host = uri.host.orEmpty().lowercase(Locale.ROOT)
-        if (host.endsWith(".mzstatic.com") && uri.path.startsWith("/image/thumb/")) {
-            val asset = uri.path.removePrefix("/image/thumb/").substringBeforeLast('/')
-            if (Regex("(?:^|/)(?:Music|AMCArtistImages|ArtistImages)[0-9]*(?:/|$)").containsMatchIn(asset) ||
-                uri.path.contains("SC.FP")) return null
-            return "apple:$asset"
-        }
-        if ((host == "dzcdn.net" || host.endsWith(".dzcdn.net")) && uri.path.startsWith("/images/playlist/")) {
-            val hash = uri.path.removePrefix("/images/playlist/").substringBefore('/')
-            return hash.takeIf { it.matches(Regex("[a-f0-9]{32}")) }?.let { "deezer:$it" }
-        }
-        return null
-    }
+    fun imageIdentity(url: String): String? = genreArtworkImageIdentity(url)
 
     fun appleSearch(genre: String, html: String): List<GenreArtworkCandidate> {
         val page = applePage(html, "SearchResultsPageIntent") ?: return emptyList()
@@ -142,17 +127,10 @@ internal object GenreArtworkParser {
             !referencesArtist(title, artists, genre)
     }
 
-    fun isPlaylistPage(url: String): Boolean {
-        val uri = runCatching { URI(url) }.getOrNull() ?: return false
-        return uri.scheme == "https" && uri.userInfo == null && (uri.port == -1 || uri.port == 443) &&
-            ((uri.host == "music.apple.com" &&
-                uri.path.matches(Regex("/[a-z]{2}/playlist/[^/]+/pl\\.[a-zA-Z0-9]+"))) ||
-                (uri.host == "api.deezer.com" &&
-                    uri.path.matches(Regex("/playlist/[0-9]+"))))
-    }
+    fun isPlaylistPage(url: String): Boolean = genreArtworkIsPlaylistPage(url)
 
     private fun applePage(html: String, kind: String): JsonObject? {
-        val server = Jsoup.parse(html).selectFirst("script#serialized-server-data")?.data() ?: return null
+        val server = genreArtworkAppleServerData(html) ?: return null
         val json = Json.parseToJsonElement(server) as? JsonObject ?: return null
         return json.objects("data").singleOrNull { it.obj("intent")?.text("\$kind") == kind }?.obj("data")
     }
@@ -166,7 +144,7 @@ internal object GenreArtworkParser {
 }
 
 /** A small luminance fingerprint also catches the same photo uploaded under different URLs. */
-internal fun genreArtworkFingerprint(pixels: IntArray): Long {
+fun genreArtworkFingerprint(pixels: IntArray): Long {
     require(pixels.size == 9 * 8)
     fun luminance(pixel: Int): Int = ((pixel ushr 16) and 255) * 299 +
         ((pixel ushr 8) and 255) * 587 + (pixel and 255) * 114
@@ -179,5 +157,5 @@ internal fun genreArtworkFingerprint(pixels: IntArray): Long {
     return fingerprint
 }
 
-internal fun genreArtworkIsDuplicate(identity: String, fingerprint: Long, otherIdentity: String, otherFingerprint: Long): Boolean =
-    identity == otherIdentity || java.lang.Long.bitCount(fingerprint xor otherFingerprint) <= 4
+fun genreArtworkIsDuplicate(identity: String, fingerprint: Long, otherIdentity: String, otherFingerprint: Long): Boolean =
+    identity == otherIdentity || (fingerprint xor otherFingerprint).countOneBits() <= 4

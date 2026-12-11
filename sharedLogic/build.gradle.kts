@@ -47,6 +47,7 @@ kotlin {
 
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
+            implementation(libs.jsoup)
             implementation(libs.timber)
         }
 
@@ -56,6 +57,7 @@ kotlin {
 
         jvmMain.dependencies {
             implementation(libs.ktor.client.cio)
+            implementation(libs.jsoup)
         }
 
         commonTest.dependencies {
