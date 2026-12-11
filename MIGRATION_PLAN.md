@@ -8,14 +8,14 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 47%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 486/9 = 54,00%, arrotondata a **54%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 48%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 487/9 = 54,11%, arrotondata a **54%**.
 
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
-3. Persistenza e repository multipiattaforma - 47%.
+3. Persistenza e repository multipiattaforma - 48%.
 4. Integrazioni di piattaforma e playback - 20%.
 5. Design system e componenti UI riusabili - 99%.
 6. Migrazione delle schermate complete — 20%.
@@ -1210,3 +1210,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - `WrappedManager` usa `MusicDatabase`, che mantiene gli stessi metodi Android e delega le statistiche al DAO comune. Schema Room 51 invariato.
 - `:sharedLogic:allTests`, compile iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS non disponibili su Windows.
 - Commit codice: `5a29cf70d`. Gate 3 al 47%; totale 486/9 = 54,00%.
+
+## Avanzamento operativo - 11 dicembre 2026, query analytics e raccomandazioni condivise
+
+- `EventDao` in `sharedLogic/commonMain` ora gestisce anche quick picks, album raccomandati, brani/artisti/album/categorie più ascoltati, artisti ordinati per tempo d'ascolto e preferiti dimenticati. Le stesse query sono state rimosse da `DatabaseDao`; gli altri metodi Android e le operazioni di trasferimento restano nell'adapter.
+- SQL, limiti, ordinamenti e filtri sono stati mantenuti. I default temporali usano `kotlinx-datetime` con la stessa base epoch e conversione UTC del codice precedente. Schema Room 51 invariato.
+- `:sharedLogic:allTests`, `:sharedLogic:compileKotlinIosArm64`, `:sharedLogic:compileKotlinIosSimulatorArm64` e `:app:compileDebugKotlin` passano. KSP Android mostra avvisi di colonne non mappate nelle proiezioni statistiche, senza errori di compilazione. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit codice: `5a31c9780`. Gate 3 al 48%; totale 487/9 = 54,11%, arrotondato a 54%.
