@@ -8,7 +8,7 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 99%, gate 6 18%, gate 7/8 0%. Media = 467/9 = 51,89%, arrotondata a **52%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 99%, gate 6 19%, gate 7/8 0%. Media = 468/9 = 52,00%, arrotondata a **52%**.
 
 ## Gate di completamento e pesi
 
@@ -18,7 +18,7 @@ Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%
 3. Persistenza e repository multipiattaforma - 30%.
 4. Integrazioni di piattaforma e playback - 20%.
 5. Design system e componenti UI riusabili - 99%.
-6. Migrazione delle schermate complete — 18%.
+6. Migrazione delle schermate complete — 19%.
 7. Entry point Android/iOS/desktop — 0%.
 8. Packaging, verifiche end-to-end e confronto visuale — 0%.
 
@@ -1071,3 +1071,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Valori, convenzione angolare e sequenza floating point restano invariati; i parametri puramente interni al gesto scratch Android restano nell'adapter della schermata.
 - Aggiunti test comuni per i quattro parametri e gli angoli cardinali. Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS richiedono macOS/Xcode; confronto visuale su device non eseguito.
 - Commit codice: `c0e1bb3ff`. Gate 5 al 99%, gate 6 al 18%; totale 467/9 = 51,89%, arrotondato a 52%.
+
+## Avanzamento operativo - 11 dicembre 2026, calcoli scratch vinile condivisi
+
+- Policy in `sharedUi/commonMain` ora gestisce wrapping dell'angolo, clamp e smoothing della velocità, attrito, rotazione di coast e timeout del dito fermo. Album delega i calcoli alla policy; input, coroutine e `scratchProcessor` Media3 restano Android.
+- Costanti e ordine delle operazioni numeriche mantengono le soglie Android attuali. Test comuni coprono wrap, clamp, smoothing, curva attrito e wrap rotazione.
+- Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale su device non eseguiti.
+- Commit codice: `4c8a43c99`. Gate 5 al 99%, gate 6 al 19%; totale 468/9 = 52,00%, arrotondato a 52%.
