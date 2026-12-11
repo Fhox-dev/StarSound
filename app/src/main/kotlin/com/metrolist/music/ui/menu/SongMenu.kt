@@ -101,6 +101,7 @@ import com.metrolist.music.constants.AutoLinkFeaturedArtistsKey
 import com.metrolist.music.constants.ListItemHeight
 import com.metrolist.music.constants.ListThumbnailSize
 import com.metrolist.music.db.MusicDatabase
+import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.ArtistEntity
 import com.metrolist.music.db.entities.Event
@@ -837,7 +838,7 @@ fun SongMenu(
                                 update(
                                     song.song.copy(
                                         inLibrary =
-                                            if (shouldBeSaved) LocalDateTime.now() else null,
+                                            if (shouldBeSaved) currentLocalDateTime() else null,
                                         isEpisode = true,
                                     )
                                 )

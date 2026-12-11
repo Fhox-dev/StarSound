@@ -18,6 +18,7 @@ import com.metrolist.music.constants.HideVideoSongsKey
 import com.metrolist.music.constants.SongSortType
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.Song
+import com.metrolist.music.db.toJavaLocalDateTime
 import com.metrolist.music.di.DownloadCache
 import com.metrolist.music.di.PlayerCache
 import com.metrolist.music.extensions.filterVideoSongs
@@ -255,7 +256,10 @@ private fun sortCollectionSongs(
     val collator = Collator.getInstance(Locale.getDefault()).apply { strength = Collator.PRIMARY }
     val sorted = when (sortType) {
         AutoPlaylistSongSortType.CREATE_DATE -> songs.sortedBy {
-            it.song.inLibrary ?: it.song.dateDownload ?: it.song.date ?: LocalDateTime.MIN
+            it.song.inLibrary.toJavaLocalDateTime()
+                ?: it.song.dateDownload.toJavaLocalDateTime()
+                ?: it.song.date.toJavaLocalDateTime()
+                ?: LocalDateTime.MIN
         }
         AutoPlaylistSongSortType.NAME -> songs.sortedWith(compareBy(collator) { it.song.title })
         AutoPlaylistSongSortType.ARTIST -> songs.sortedWith(

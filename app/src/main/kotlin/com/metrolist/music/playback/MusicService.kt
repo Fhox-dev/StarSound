@@ -176,6 +176,8 @@ import com.metrolist.music.db.entities.LyricsEntity.Companion.LYRICS_NOT_FOUND
 import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.db.entities.RelatedSongMap
 import com.metrolist.music.db.entities.Song
+import com.metrolist.music.db.entities.toggleLibrary
+import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.di.DownloadCache
 import com.metrolist.music.di.PlayerCache
 import com.metrolist.music.eq.EqualizerService
@@ -2555,7 +2557,7 @@ class MusicService :
         database.query {
             update(
                 songEntity.copy(
-                    inLibrary = if (isCurrentlySaved) null else java.time.LocalDateTime.now(),
+                    inLibrary = if (isCurrentlySaved) null else currentLocalDateTime(),
                     isEpisode = true,
                 ),
             )

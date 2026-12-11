@@ -1935,7 +1935,7 @@ fun LibraryMixScreen(
                     is Album -> item.album.bookmarkedAt.toJavaLocalDateTime()
                     is Artist -> item.artist.bookmarkedAt.toJavaLocalDateTime()
                     is Playlist -> item.playlist.createdAt.toJavaLocalDateTime()
-                    is Song -> item.song.dateDownload ?: item.song.inLibrary ?: LocalDateTime.now()
+                    is Song -> item.song.dateDownload.toJavaLocalDateTime() ?: item.song.inLibrary.toJavaLocalDateTime() ?: LocalDateTime.now()
                 }
             }
         }
@@ -1957,7 +1957,7 @@ fun LibraryMixScreen(
                     is Album -> item.album.lastUpdateTime.toJavaLocalDateTime()
                     is Artist -> item.artist.lastUpdateTime.toJavaLocalDateTime()
                     is Playlist -> item.playlist.lastUpdateTime.toJavaLocalDateTime()
-                    is Song -> item.song.dateDownload ?: item.song.inLibrary ?: LocalDateTime.now()
+                    is Song -> item.song.dateDownload.toJavaLocalDateTime() ?: item.song.inLibrary.toJavaLocalDateTime() ?: LocalDateTime.now()
                 }
             }
         }

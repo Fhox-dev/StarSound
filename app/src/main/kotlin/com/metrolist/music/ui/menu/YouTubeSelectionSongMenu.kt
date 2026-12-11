@@ -31,6 +31,7 @@ import com.metrolist.music.LocalDownloadUtil
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
+import com.metrolist.music.db.toKotlinxLocalDateTime
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
@@ -115,7 +116,7 @@ fun YouTubeSelectionSongMenu(
                                     albumName = metadata.album?.title,
                                     liked = metadata.liked,
                                     totalPlayTime = 0,
-                                    inLibrary = metadata.inLibrary,
+                                    inLibrary = metadata.inLibrary?.toKotlinxLocalDateTime(),
                                     isLocal = false,
                                     libraryAddToken = metadata.libraryAddToken,
                                     libraryRemoveToken = metadata.libraryRemoveToken,

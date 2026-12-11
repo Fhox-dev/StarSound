@@ -5,33 +5,16 @@
 
 package com.metrolist.music.db.entities
 
-import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.metrolist.innertube.YouTube
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
-import timber.log.Timber
-import java.time.LocalDateTime
+import com.metrolist.music.db.currentLocalDateTime
+import kotlinx.datetime.LocalDateTime
 
-/**
- * Hidden bias applied on top of the user-facing lyrics offset (which still displays/edits
- * around a "0" center). Compensates for the word-timing animation being perceptibly early.
- */
+/** Hidden bias compensating for early word-timing animation. */
 const val LYRICS_OFFSET_BIAS_MS = 250L
 
-/**
- * Single shared scope for immediate YouTube sync of like/library toggles.
- * SupervisorJob: one failing sync never cancels the others; every body below
- * is wrapped in runCatching so nothing ever reaches the uncaught handler.
- */
-internal val EntitySyncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-@Immutable
 @Entity(
     tableName = "song",
     indices = [
@@ -91,24 +74,12 @@ data class SongEntity(
     val noteText: String? = null,
 ) {
     fun localToggleLike() =
-        if (liked) clearLike() else copy(liked = true, likedDate = LocalDateTime.now())
-
-    fun toggleLike(): SongEntity = toggleLike(syncToYouTube = true)
-
-    fun toggleLike(syncToYouTube: Boolean): SongEntity =
-        withLikeStatus(!liked).also {
-            if (syncToYouTube && !isLocal) {
-                EntitySyncScope.launch {
-                    runCatching { YouTube.likeVideo(id, !liked).getOrThrow() }
-                        .onFailure { error -> Timber.e(error, "Failed to sync song like: %s", id) }
-                }
-            }
-        }
+        if (liked) clearLike() else copy(liked = true, likedDate = currentLocalDateTime())
 
     fun withLikeStatus(isLiked: Boolean): SongEntity {
         if (!isLiked) return clearLike()
 
-        val timestamp = if (liked) likedDate ?: LocalDateTime.now() else LocalDateTime.now()
+        val timestamp = if (liked) likedDate ?: currentLocalDateTime() else currentLocalDateTime()
         return copy(
             liked = true,
             likedDate = timestamp,
@@ -123,33 +94,20 @@ data class SongEntity(
             inLibrary = if (wasAddedToLibraryByLike()) null else inLibrary,
         )
 
-    // Like-created library timestamps follow likedDate; older timestamps mean an independent save.
+    /** Like-created library timestamps follow likedDate; older timestamps mean an independent save. */
     private fun wasAddedToLibraryByLike(): Boolean =
-        likedDate != null && inLibrary != null && !inLibrary.isBefore(likedDate)
+        likedDate != null && inLibrary != null && inLibrary >= likedDate
 
-    fun toggleLibrary(syncToYouTube: Boolean = true): SongEntity =
+    fun localToggleLibrary() =
         copy(
             liked = if (inLibrary == null) liked else false,
-            inLibrary = if (inLibrary == null) LocalDateTime.now() else null,
+            inLibrary = if (inLibrary == null) currentLocalDateTime() else null,
             likedDate = if (inLibrary == null) likedDate else null,
-        ).also {
-            if (syncToYouTube && !isLocal) {
-                EntitySyncScope.launch {
-                    runCatching { YouTube.toggleSongLibrary(id, inLibrary == null).getOrThrow() }
-                        .onFailure { error -> Timber.e(error, "Failed to sync song library state: %s", id) }
-                }
-            }
-        }
-
-    fun toggleUploaded() =
-        copy(
-            isUploaded = !isUploaded,
         )
 
-    fun toggleStarred() =
-        copy(
-            starred = !starred,
-        )
+    fun toggleUploaded() = copy(isUploaded = !isUploaded)
+
+    fun toggleStarred() = copy(starred = !starred)
 
     val effectiveLyricsOffset: Long
         get() = lyricsOffset + LYRICS_OFFSET_BIAS_MS

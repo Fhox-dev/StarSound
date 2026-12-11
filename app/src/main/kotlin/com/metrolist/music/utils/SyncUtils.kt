@@ -36,6 +36,8 @@ import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.toKotlinxLocalDateTime
 import com.metrolist.music.db.entities.SetVideoIdEntity
 import com.metrolist.music.db.entities.SongEntity
+import com.metrolist.music.db.entities.toggleLike
+import com.metrolist.music.db.entities.toggleLibrary
 import com.metrolist.music.extensions.collectLatest
 import com.metrolist.music.extensions.isInternetConnected
 import com.metrolist.music.extensions.isSyncEnabled
@@ -984,7 +986,7 @@ class SyncUtils @Inject constructor(
                         database.withTransaction {
                             if (pendingLikes.containsKey(song.id)) return@withTransaction
                             val dbSong = getSongByIdBlocking(song.id)
-                            val timestamp = dbSong?.song?.likedDate ?: now.minusSeconds(index.toLong())
+                            val timestamp = dbSong?.song?.likedDate ?: now.minusSeconds(index.toLong()).toKotlinxLocalDateTime()
                             if (dbSong == null) {
                                 insert(song.toMediaMetadata()) {
                                     it.copy(liked = true, likedDate = timestamp, isVideo = isVideoSong)
@@ -1569,7 +1571,7 @@ class SyncUtils @Inject constructor(
                                     Timber.d("[EPISODES_SYNC] Inserting new episode: ${episode.id}")
                                     val mediaMetadata = episode.toMediaMetadata()
                                     insert(mediaMetadata.toSongEntity().copy(
-                                        inLibrary = LocalDateTime.now(),
+                                        inLibrary = LocalDateTime.now().toKotlinxLocalDateTime(),
                                         isEpisode = true
                                     ))
                                     mediaMetadata.artists.forEach { artist ->
@@ -1587,7 +1589,7 @@ class SyncUtils @Inject constructor(
                                     update(
                                         dbSong.song.copy(
                                             isEpisode = true,
-                                            inLibrary = dbSong.song.inLibrary ?: LocalDateTime.now(),
+                                            inLibrary = dbSong.song.inLibrary ?: LocalDateTime.now().toKotlinxLocalDateTime(),
                                             libraryAddToken = episode.libraryAddToken ?: dbSong.song.libraryAddToken,
                                             libraryRemoveToken = episode.libraryRemoveToken ?: dbSong.song.libraryRemoveToken,
                                         )

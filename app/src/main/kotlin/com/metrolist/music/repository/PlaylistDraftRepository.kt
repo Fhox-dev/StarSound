@@ -91,7 +91,7 @@ class PlaylistDraftRepository @Inject constructor(
                 if (existing == null) {
                     database.withTransaction {
                         insert(metadata.copy(thumbnailUrl = artworkUri)) {
-                            it.copy(isLocal = true, inLibrary = LocalDateTime.now())
+                            it.copy(isLocal = true, inLibrary = currentLocalDateTime())
                         }
                     }
                 } else if (artworkUri != null) {

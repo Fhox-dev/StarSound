@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.datasource.cache.SimpleCache
 import com.metrolist.music.constants.HideVideoSongsKey
 import com.metrolist.music.db.MusicDatabase
+import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.di.DownloadCache
 import com.metrolist.music.di.PlayerCache
@@ -64,7 +65,7 @@ class CachePlaylistViewModel
                         database.query {
                             completeSongs.forEach {
                                 if (it.song.dateDownload == null) {
-                                    update(it.song.copy(dateDownload = LocalDateTime.now()))
+                                    update(it.song.copy(dateDownload = currentLocalDateTime()))
                                 }
                             }
                         }

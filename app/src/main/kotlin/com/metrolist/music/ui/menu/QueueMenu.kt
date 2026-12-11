@@ -65,6 +65,8 @@ import com.metrolist.music.LocalDownloadUtil
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
+import com.metrolist.music.db.currentLocalDateTime
+import com.metrolist.music.db.entities.toggleLike
 import com.metrolist.music.constants.ListItemHeight
 import com.metrolist.music.constants.ListThumbnailSize
 import com.metrolist.music.extensions.toMediaItem
@@ -203,7 +205,7 @@ fun QueueMenu(
                             if (songEntity.isEpisode) {
                                 val isCurrentlySaved = songEntity.inLibrary != null
                                 database.query {
-                                    update(songEntity.copy(inLibrary = if (isCurrentlySaved) null else java.time.LocalDateTime.now()))
+                                    update(songEntity.copy(inLibrary = if (isCurrentlySaved) null else currentLocalDateTime()))
                                 }
                                 launch {
                                     if (isCurrentlySaved) {

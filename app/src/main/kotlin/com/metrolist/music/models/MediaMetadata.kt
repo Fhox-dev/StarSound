@@ -11,6 +11,7 @@ import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.db.entities.SongEntity
+import com.metrolist.music.db.toKotlinxLocalDateTime
 import java.io.Serializable
 import java.time.LocalDateTime
 
@@ -60,8 +61,8 @@ data class MediaMetadata(
             albumName = album?.title,
             explicit = explicit,
             liked = liked,
-            likedDate = likedDate,
-            inLibrary = inLibrary,
+            likedDate = likedDate?.toKotlinxLocalDateTime(),
+            inLibrary = inLibrary?.toKotlinxLocalDateTime(),
             libraryAddToken = libraryAddToken,
             libraryRemoveToken = libraryRemoveToken,
             isVideo = isVideoSong,
@@ -70,8 +71,9 @@ data class MediaMetadata(
         )
 }
 
-fun Song.toMediaMetadata() =
-    MediaMetadata(
+fun Song.toMediaMetadata(): MediaMetadata {
+    val songAlbumId = song.albumId
+    return MediaMetadata(
         id = song.id,
         title = song.title,
         artists =
@@ -82,14 +84,14 @@ fun Song.toMediaMetadata() =
             )
         },
         duration = song.duration,
-        thumbnailUrl = if (song.albumId?.startsWith("itunes:") == true) {
+        thumbnailUrl = if (songAlbumId?.startsWith("itunes:") == true) {
             album?.thumbnailUrl ?: song.thumbnailUrl
         } else song.thumbnailUrl?.takeIf { it.isNotBlank() } ?: album?.thumbnailUrl,
-        album = if (song.albumId?.startsWith("itunes:") == true) {
-            MediaMetadata.Album(song.albumId, song.albumName.orEmpty())
+        album = if (songAlbumId?.startsWith("itunes:") == true) {
+            MediaMetadata.Album(songAlbumId, song.albumName.orEmpty())
         } else album?.let {
             MediaMetadata.Album(id = it.id, title = it.title)
-        } ?: song.albumId?.let { albumId ->
+        } ?: songAlbumId?.let { albumId ->
             MediaMetadata.Album(id = albumId, title = song.albumName.orEmpty())
         },
         explicit = song.explicit,
@@ -97,6 +99,7 @@ fun Song.toMediaMetadata() =
         suggestedBy = null,
         isEpisode = song.isEpisode,
     )
+}
 
 fun SongItem.toMediaMetadata() =
     MediaMetadata(
