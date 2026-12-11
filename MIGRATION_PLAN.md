@@ -4,11 +4,11 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 4, 5 e 6 parziali; fasi 7 e 8 non avviate. I metodi endpoint InnerTube ora sono in `commonMain`, con retry policy, header, firma cookie, locale, builder transcript e mapping `MediaInfo` condivisi. Policy/modelli selezionati, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e campionamento performance, policy navigazione e identificatori Folio sono condivisi; anche cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, parser artwork di genere, design system, selettore underline coda, filtri generi/categorie, controlli Folio e feedback press condivisi sono comuni. L'adapter OkHttp, proxy, cache/offline mode e reset connessioni restano Android-only. Le factory Ktor Darwin (iOS) e CIO (JVM desktop) costruiscono i client condivisi InnerTube e LyricsPlus; rete live e parità runtime iOS/desktop restano da verificare. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 47%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2, 3, 4, 5 e 6 parziali; fasi 7 e 8 non avviate. I metodi endpoint InnerTube ora sono in `commonMain`, con retry policy, header, firma cookie, locale, builder transcript e mapping `MediaInfo` condivisi. Policy/modelli selezionati, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e campionamento performance, policy navigazione e identificatori Folio sono condivisi; anche cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, parser/client artwork di genere, design system, selettore underline coda, filtri generi/categorie, controlli Folio e feedback press condivisi sono comuni. L'adapter OkHttp, proxy, cache/offline mode e reset connessioni restano Android-only. Le factory Ktor Darwin (iOS) e CIO (JVM desktop) costruiscono i client condivisi InnerTube, LyricsPlus e artwork; rete live e parità runtime iOS/desktop restano da verificare. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 47%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 25%, gate 4 8%, gate 5 85%, gate 6 5%, gate 7/8 0%. Media = 423/9 = 47,00%, arrotondata a **47%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 25%, gate 4 10%, gate 5 85%, gate 6 5%, gate 7/8 0%. Media = 425/9 = 47,22%, arrotondata a **47%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
@@ -902,3 +902,11 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Test token e suite `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test simulator iOS vengono saltati su Windows.
 - Nessun confronto screenshot su dispositivo eseguito; nessun valore o rendering Android è stato modificato.
 - Commit: `3733a5754`. Gate 5 all'85%; totale 423/9 = 47,00%, arrotondato a 47%.
+
+## Avanzamento operativo — 11 dicembre 2026, rete artwork di genere condivisa
+
+- Query Apple Music/Deezer, validazione playlist, limite risposta 6 MB, semaforo a 3 richieste, header e gestione errori ora risiedono in `sharedLogic/commonMain`.
+- Il client Android usa ancora `OfflineAwareOkHttp` con timeout richiesta/connessione 10/5 s. JVM usa CIO con gli stessi timeout; iOS usa Darwin con timeout richiesta 10 s, senza timeout connessione separato.
+- Hilt mantiene adapter Android singleton; UI, parser e caricamento artwork conservano API e criteri esistenti.
+- Verifica: `:sharedLogic:allTests`, compilazioni Android/JVM/iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e rete Apple/Deezer live non eseguiti su Windows.
+- Commit: `fc72da7f1`. Gate 4 al 10%; totale 425/9 = 47,22%, arrotondato a 47%.
