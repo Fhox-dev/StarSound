@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,7 +17,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.widthIn
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.music.LocalSyncUtils
@@ -30,8 +28,8 @@ import com.metrolist.music.ui.component.iridePageTitleTextStyle
 import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.ui.utils.rememberReducedMotion
-import com.metrolist.music.ui.screens.onboarding.SharedOnboardingAccountField
 import com.metrolist.music.ui.screens.onboarding.SharedOnboardingServiceButton
+import com.metrolist.music.ui.screens.onboarding.SharedOnboardingSpotifySignInPage
 import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.utils.rememberPreference
 import kotlinx.coroutines.CancellationException
@@ -195,34 +193,29 @@ internal fun OnboardingAccountPage(
                     } else signInSpotify()
                 }
             }
-            Column(
-                Modifier.widthIn(max = 520.dp).fillMaxWidth().align(Alignment.TopCenter)
-                    .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Text(stringResource(R.string.onboarding_sign_in_spotify), style = iridePageTitleTextStyle())
-                Text(stringResource(R.string.spotify_import_desc), color = MaterialTheme.colorScheme.textSecondary)
-                if (needsCode) {
-                    Text(stringResource(R.string.onboarding_spotify_code_sent, email),
-                        color = MaterialTheme.colorScheme.textSecondary,
-                        style = MaterialTheme.typography.bodyMedium)
-                    SharedOnboardingAccountField(code, { code = it.filter { char -> char in '0'..'9' }.take(codeLength) },
-                        stringResource(R.string.onboarding_spotify_code), KeyboardType.Number, true, submit)
+            SharedOnboardingSpotifySignInPage(
+                title = stringResource(R.string.onboarding_sign_in_spotify),
+                description = stringResource(R.string.spotify_import_desc),
+                codeSentMessage = if (needsCode) stringResource(R.string.onboarding_spotify_code_sent, email) else null,
+                value = if (needsCode) code else email,
+                onValueChange = if (needsCode) {
+                    { code = it.filter { char -> char in '0'..'9' }.take(codeLength) }
                 } else {
-                    SharedOnboardingAccountField(email, { email = it }, stringResource(R.string.onboarding_spotify_email),
-                        KeyboardType.Email, !spotifyBusy, submit)
-                }
-                if (loginFailed) {
-                    Text(stringResource(R.string.onboarding_spotify_sign_in_error),
-                        color = MaterialTheme.colorScheme.textSecondary,
-                        style = MaterialTheme.typography.bodyMedium)
-                }
+                    { email = it }
+                },
+                fieldLabel = stringResource(if (needsCode) R.string.onboarding_spotify_code else R.string.onboarding_spotify_email),
+                keyboardType = if (needsCode) KeyboardType.Number else KeyboardType.Email,
+                fieldEnabled = needsCode || !spotifyBusy,
+                onSubmit = submit,
+                errorMessage = if (loginFailed) stringResource(R.string.onboarding_spotify_sign_in_error) else null,
+                actions = {
                 ExperienceButton(
                     stringResource(if (needsCode) R.string.onboarding_spotify_verify_code else R.string.onboarding_spotify_send_code),
                     submit, secondary = true, enabled = canSubmit,
                 )
                 IrideFolioTertiaryButton(stringResource(R.string.onboarding_accounts_cancel), ::cancel)
-            }
+                },
+            )
         }
     }
 }
