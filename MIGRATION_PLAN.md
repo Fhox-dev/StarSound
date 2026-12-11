@@ -8,14 +8,14 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 33%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 472/9 = 52,44%, arrotondata a **52%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 34%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 473/9 = 52,56%, arrotondata a **53%**.
 
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
-3. Persistenza e repository multipiattaforma - 33%.
+3. Persistenza e repository multipiattaforma - 34%.
 4. Integrazioni di piattaforma e playback - 20%.
 5. Design system e componenti UI riusabili - 99%.
 6. Migrazione delle schermate complete — 20%.
@@ -1116,3 +1116,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - `InternalDatabase` e i DAO Android restano invariati; Room schema 51 non è cambiato.
 - Verifica: `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non sono eseguibili su Windows.
 - Commit codice: `84d9b2b4b`. Gate 3 al 33%, gate 6 al 20%; totale 472/9 = 52,44%, arrotondato a 52%.
+
+## Avanzamento operativo - 11 dicembre 2026, categoria playlist condivisa
+
+- `PlaylistCategoryEntity` ora risiede in `sharedLogic/commonMain`; tabella, colonne, indice, default e formato ID `PC` + 8 lettere restano uguali. Android conserva lo stesso `RandomStringUtils`; iOS e JVM hanno un generatore con lo stesso formato.
+- `createdAt` usa il converter comune e mantiene i millisecondi UTC esistenti. `PlaylistCategorySongMap` e database/DAO Android restano compatibili; Room schema 51 non cambia.
+- Test comune verifica prefisso, lunghezza e alfabeto degli ID. `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS non disponibili su Windows.
+- Commit codice: `e0f3c243d`. Gate 3 al 34%, gate 6 al 20%; totale 473/9 = 52,56%, arrotondato a 53%.
