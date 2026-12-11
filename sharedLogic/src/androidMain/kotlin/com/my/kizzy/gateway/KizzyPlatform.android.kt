@@ -5,6 +5,12 @@ import io.ktor.client.engine.HttpClientEngineFactory
 import java.util.logging.Logger
 
 internal actual val kizzyWebSocketEngine: HttpClientEngineFactory<*> = OfflineAwareOkHttp
+actual val defaultDiscordClientIdentity = DiscordClientIdentity(
+    os = "Android",
+    browser = "Discord Android",
+    device = "Generic Android Device",
+    userAgent = "Discord-Android/314013;RNA",
+)
 
 private val logger = Logger.getLogger("com.my.kizzy.gateway.DiscordWebSocket")
 

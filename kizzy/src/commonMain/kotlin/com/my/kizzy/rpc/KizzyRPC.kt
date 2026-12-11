@@ -2,9 +2,8 @@
 
 package com.my.kizzy.rpc
 
-import com.metrolist.innertube.OfflineAwareOkHttp
-
 import com.my.kizzy.gateway.DiscordWebSocket
+import com.my.kizzy.gateway.defaultDiscordClientIdentity
 import com.my.kizzy.gateway.entities.presence.Activity
 import com.my.kizzy.gateway.entities.presence.Assets
 import com.my.kizzy.gateway.entities.presence.Metadata
@@ -14,21 +13,25 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Modified by Zion Huang
  */
 open class KizzyRPC(
     private val token: String,
-    os: String = "Android",
-    browser: String = "Discord Android",
-    device: String = "Generic Android Device",
-    private val userAgent: String = "Discord-Android/314013;RNA",
+    os: String = defaultDiscordClientIdentity.os,
+    browser: String = defaultDiscordClientIdentity.browser,
+    device: String = defaultDiscordClientIdentity.device,
+    private val userAgent: String = defaultDiscordClientIdentity.userAgent,
     private val superPropertiesBase64: String? = null
 ) {
     private val discordWebSocket = DiscordWebSocket(token, os, browser, device)
-    private val discordApiClient = HttpClient(OfflineAwareOkHttp)
+    private val discordApiClient = HttpClient(kizzyRpcHttpClientEngine)
 
     fun closeRPC() {
         discordWebSocket.close()
@@ -131,30 +134,43 @@ open class KizzyRPC(
     companion object {
         suspend fun getUserInfo(
             token: String,
-            userAgent: String = "Discord-Android/314013;RNA",
+            userAgent: String = defaultDiscordClientIdentity.userAgent,
             superPropertiesBase64: String? = null
         ): Result<UserInfo> = runCatching {
-            val client = HttpClient(OfflineAwareOkHttp)
-            val response = client.get("https://discord.com/api/v9/users/@me") {
-                header("Authorization", token)
-                header("User-Agent", userAgent)
-                if (superPropertiesBase64 != null) {
-                    header("X-Super-Properties", superPropertiesBase64)
+            val client = HttpClient(kizzyRpcHttpClientEngine)
+            try {
+                val response = client.get("https://discord.com/api/v9/users/@me") {
+                    header("Authorization", token)
+                    header("User-Agent", userAgent)
+                    if (superPropertiesBase64 != null) {
+                        header("X-Super-Properties", superPropertiesBase64)
+                    }
                 }
-            }.bodyAsText()
-            val json = JSONObject(response)
-            val id = json.getString("id")
-            val username = json.getString("username")
-            val name = json.optString("global_name", username)
-            val avatarHash = json.optString("avatar")
-            val avatar = if (avatarHash.isNotEmpty() && avatarHash != "null") {
-                "https://cdn.discordapp.com/avatars/$id/$avatarHash.png"
-            } else {
-                null
+                    .bodyAsText()
+                parseDiscordUserInfo(response)
+            } finally {
+                client.close()
             }
-            client.close()
-
-            UserInfo(id, username, name, avatar)
         }
     }
+}
+
+internal fun parseDiscordUserInfo(response: String): UserInfo {
+    val json = Json.parseToJsonElement(response).jsonObject
+    val id = json.getValue("id").jsonPrimitive.content
+    val username = json.getValue("username").jsonPrimitive.content
+    val name = json["global_name"]
+        ?.takeUnless { it == JsonNull }
+        ?.jsonPrimitive
+        ?.contentOrNull
+        ?: username
+    val avatarHash = json["avatar"]?.let {
+        if (it == JsonNull) "null" else it.jsonPrimitive.contentOrNull.orEmpty()
+    }.orEmpty()
+    val avatar = if (avatarHash.isNotEmpty() && avatarHash != "null") {
+        "https://cdn.discordapp.com/avatars/$id/$avatarHash.png"
+    } else {
+        null
+    }
+    return UserInfo(id, username, name, avatar)
 }

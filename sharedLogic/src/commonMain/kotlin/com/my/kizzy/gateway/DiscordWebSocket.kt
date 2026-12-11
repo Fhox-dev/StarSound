@@ -48,9 +48,10 @@ import kotlin.time.Duration.Companion.seconds
  */
 open class DiscordWebSocket(
     private val token: String,
-    private val os: String = "Android",
-    private val browser: String = "Discord Android",
-    private val device: String = "Generic Android Device",
+    private val os: String = defaultDiscordClientIdentity.os,
+    private val browser: String = defaultDiscordClientIdentity.browser,
+    private val device: String = defaultDiscordClientIdentity.device,
+    private val userAgent: String = defaultDiscordClientIdentity.userAgent,
 ) : CoroutineScope {
     private val gatewayUrl = "wss://gateway.discord.gg/?v=9&encoding=json"
     private var websocket: DefaultClientWebSocketSession? = null
@@ -85,7 +86,7 @@ open class DiscordWebSocket(
                 val url = resumeGatewayUrl ?: gatewayUrl
                 logKizzyInfo("Connecting to Discord Gateway at $url")
                 websocket = client.webSocketSession(url) {
-                    header("User-Agent", "Discord-Android/314013;RNA")
+                    header("User-Agent", userAgent)
                     header("Accept-Language", "en-US")
                     header("Cache-Control", "no-cache")
                     header("Pragma", "no-cache")
