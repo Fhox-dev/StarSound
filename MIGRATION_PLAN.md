@@ -8,7 +8,7 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 99%, gate 6 17%, gate 7/8 0%. Media = 466/9 = 51,78%, arrotondata a **52%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 99%, gate 6 18%, gate 7/8 0%. Media = 467/9 = 51,89%, arrotondata a **52%**.
 
 ## Gate di completamento e pesi
 
@@ -18,7 +18,7 @@ Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%
 3. Persistenza e repository multipiattaforma - 30%.
 4. Integrazioni di piattaforma e playback - 20%.
 5. Design system e componenti UI riusabili - 99%.
-6. Migrazione delle schermate complete — 17%.
+6. Migrazione delle schermate complete — 18%.
 7. Entry point Android/iOS/desktop — 0%.
 8. Packaging, verifiche end-to-end e confronto visuale — 0%.
 
@@ -1057,3 +1057,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Android mantiene Media3, estrazione lyrics, Bitmap/artwork, menu e rilevamento device/viewport; iOS e desktop ricevono il renderer comune ma non sono stati eseguiti a runtime.
 - Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
 - Commit: `d8bbbe3a5`. Gate 5 al 99%, gate 6 al 17%; totale 466/9 = 51,78%, arrotondato a 52%.
+
+## Avanzamento operativo - 11 dicembre 2026, disco in vinile condiviso
+
+- `VinylPeekDisc` ora delega a `SharedVinylPeekDisc` in `sharedUi/commonMain`; Album, Reverie e welcome usano stessa geometria di groove, etichetta, mandrino, bordi, ombre e animazione fade.
+- Dimensioni relative 0,97/0,40/0,035, sei scanalature, colori e spessori restano invariati e centralizzati in `IrideDesignTokens`. Android mantiene Coil, crossfade e conversione delle Bitmap.
+- Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit: `b976b3283`. Gate 5 al 99%, gate 6 al 18%; totale 467/9 = 51,89%, arrotondato a 52%.
