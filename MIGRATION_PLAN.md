@@ -4,11 +4,11 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query/policy di ricerca e servizio Paxsenix, client Discord RPC Kizzy, policy player, dissolvenze/crossfade e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback di piattaforma, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 54%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query/policy di ricerca e servizio Paxsenix, client Discord RPC Kizzy, policy player, dissolvenze/crossfade e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback di piattaforma, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 55%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 48%, gate 4 22%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 489/9 = 54,33%, arrotondata a **54%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 48%, gate 4 24%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 491/9 = 54,56%, arrotondata a **55%**.
 
 ## Gate di completamento e pesi
 
@@ -16,7 +16,7 @@ Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 48%
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
 3. Persistenza e repository multipiattaforma - 48%.
-4. Integrazioni di piattaforma e playback - 22%.
+4. Integrazioni di piattaforma e playback - 24%.
 5. Design system e componenti UI riusabili - 99%.
 6. Migrazione delle schermate complete — 20%.
 7. Entry point Android/iOS/desktop — 0%.
@@ -1224,3 +1224,33 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Il clock monotono usa `TimeSource.Monotonic`, preservando la progressione effettiva durante playback e pause. Aggiunti test comuni per inviluppo, limiti timer, crossfade, cancellazione e buffer silenzioso.
 - `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; i test app dei moduli `PlaybackDissolve`, `ManualDissolveGate` e `ReverieMixer` passano. `:app:testFossDebugUnitTest` completa 474 test ma fallisce 19 test in aree search/discovery, video-edition e ordinamento release date. Test runtime iOS non disponibili su Windows.
 - Commit codice: `6c582a7b9`. Gate 4 al 22%; totale 489/9 = 54,33%, arrotondato a 54%.
+
+## Batch completato - 11 dicembre 2026
+
+- Spostati in `sharedLogic/commonMain` modelli catalogo/home, calendario e policy mensile Reverie, palette/edizione, selezione soundtrack e ranking generi. Gli adapter Android conservano le API `java.time` gia' usate dai callsite.
+- Portate in codice comune le regole di selezione radio artista e raccomandazioni album, il parser dei featuring e la decisione pura per gli aggiornamenti su rete a consumo/roaming. Android conserva accesso a rete, SIM, locale e DataStore.
+- Aggiunti test `commonTest` per calendario, ranking, soundtrack, raccomandazioni, parser e policy rete. Test Android esistenti di recap restano per verificare gli adapter.
+- Verifica aggregata successiva dettagliata nel checkpoint seguente. I 7 errori di linkage `ArtistVideoSegmentKt` della prima esecuzione sono stati eliminati rinominando l'adapter Android; restano fallimenti preesistenti nelle stesse aree app.
+
+## Lotto successivo completato - 11 dicembre 2026
+
+- Rinominato l'adapter Android `ArtistVideoSegment.kt` in `ArtistVideoSegmentPlatform.kt` per eliminare collisione di facciata JVM con il parser comune; gli errori di linkage non compaiono piu'.
+- Migrati in comune anche il rilevamento Album Deluxe e l''identita'' delle playlist liked, aggiungendo test comuni; resa pubblica la parte minima di parsing data album necessaria per confronto comune. Deprecazioni Kotlinx DateTime sostituite con proprieta'' attuali.
+- Queste modifiche sono state verificate nella compilazione aggregata; dettaglio test e limiti registrati sotto.
+
+## Lotto comune successivo - verificato
+
+- `ArtistNameMatcher`, il riconoscimento playlist liked e `SpotifyTrackMatcher` ora usano normalizzazione Unicode condivisa. I DTO Spotify sono comuni; parser CSV/ZIP resta Android per i flussi `InputStream` e `java.util.zip`. Nomi DataStore Android conservati senza variazioni.
+- Ricerca discovery, predizione/suggerimenti e personalizzazione generi sono state portate in `sharedLogic/commonMain`. Test esistenti di matching artista, suggerimenti, ranking generi e ricerca genere sono ora `commonTest`; aggiunti test mirati comuni per discovery e match Spotify.
+- Tutto il lotto da `UnicodeNormalization` in poi ora compila su Android, JVM, iOS ARM64 e Simulator ARM64. Test comuni passano. La suite app resta con 12 fallimenti gia' registrati nelle stesse aree preesistenti di discovery/search, release date, VideoEdition e NewReleases.
+- Anche parser, modello e test artwork artista sono ora comuni: HTML usa Ksoup, URL si valida con Ktor; Android mantiene repository, rete e storage. Ksoup e Ktor erano gia' dipendenze condivise, quindi nessuna nuova dipendenza.
+- Ranking, validazione e matching delle edizioni audio/video sono ora policy in `sharedLogic/commonMain`; Android converte `MediaMetadata` nel DTO comune e conserva i callsite playback. Aggiunti test comuni su matching, titoli non ufficiali, posizione e miniature.
+- Primo tentativo aggregato interrotto prima dei test Android: accessore del mese non disponibile nella versione kotlinx-datetime e conversione `NSString.create` non supportata dal compilatore Kotlin/Native. Correzioni applicate (`monthNumber` compatibile e cast documentato Kotlin/Native); correzione completata nella verifica aggregata.
+- Secondo tentativo ha confermato il compile JVM e individuato gli import extension Foundation mancanti sulle due proprietà di normalizzazione. Import aggiunti dai binding Kotlin/Native locali; correzione completata, come registra il checkpoint aggregato.
+## Verifica aggregata - 11 dicembre 2026
+
+- `:sharedLogic:allTests` (251 test) e `:sharedUi:allTests` (233 test): 484/484 passati. Compilazioni condivise Android, JVM, iOS device ARM64 e iOS Simulator ARM64, piu `:app:compileDebugKotlin`: passate.
+- `:app:testFossDebugUnitTest`: 428 test, 416 passati e 12 falliti. Fallimenti: NewReleases (1), SearchDiscovery (1), AlbumReleaseDate (1), VideoEdition (4), SearchSuggestionRanking (5). Stesse aree di baseline; i 7 errori di linkage del tentativo precedente sono stati eliminati.
+- Totale aggregato: 912 test; 900 passati e 12 falliti. Test runtime iOS saltati su Windows; nessun confronto visivo o APK eseguito.
+- Gate 4 sale al 24% per il porting delle policy playback delle edizioni; gate 3 al 48%, gate 5 al 99% e gate 6 al 20%. Totale: 491/9 = 54,56%, arrotondato a 55%.
+- Da questo checkpoint: massimo 5 esecuzioni aggregate di test fino al completamento, su richiesta dell'utente; aggiornamenti richiesti a 60%, poi ogni 10%.
