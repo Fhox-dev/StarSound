@@ -4,19 +4,20 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 4, 5 e 6 parziali; fasi 7 e 8 non avviate. I metodi endpoint InnerTube ora sono in `commonMain`, con retry policy, header, firma cookie, locale, builder transcript e mapping `MediaInfo` condivisi. Policy/modelli selezionati, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e campionamento performance, policy navigazione e identificatori Folio sono condivisi; anche cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, parser/client artwork di genere, design system, selettore underline coda, filtri generi/categorie, controlli Folio e feedback press condivisi sono comuni. L'adapter OkHttp, proxy, cache/offline mode e reset connessioni restano Android-only. Le factory Ktor Darwin (iOS) e CIO (JVM desktop) costruiscono i client condivisi InnerTube, LyricsPlus e artwork; rete live e parità runtime iOS/desktop restano da verificare. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 47%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query e policy di ricerca Paxsenix, policy player e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 48%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 25%, gate 4 10%, gate 5 85%, gate 6 5%, gate 7/8 0%. Media = 425/9 = 47,22%, arrotondata a **47%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 28%, gate 4 12%, gate 5 85%, gate 6 5%, gate 7/8 0%. Media = 430/9 = 47,78%, arrotondata a **48%**.
+
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
-3. Persistenza e repository multipiattaforma — 25%.
-4. Integrazioni di piattaforma e playback — 5%.
-5. Design system e componenti UI riusabili — 75%.
+3. Persistenza e repository multipiattaforma - 28%.
+4. Integrazioni di piattaforma e playback - 12%.
+5. Design system e componenti UI riusabili - 85%.
 6. Migrazione delle schermate complete — 5%.
 7. Entry point Android/iOS/desktop — 0%.
 8. Packaging, verifiche end-to-end e confronto visuale — 0%.
@@ -910,3 +911,12 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Hilt mantiene adapter Android singleton; UI, parser e caricamento artwork conservano API e criteri esistenti.
 - Verifica: `:sharedLogic:allTests`, compilazioni Android/JVM/iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e rete Apple/Deezer live non eseguiti su Windows.
 - Commit: `fc72da7f1`. Gate 4 al 10%; totale 425/9 = 47,22%, arrotondato a 47%.
+
+## Avanzamento operativo - 11 dicembre 2026, provider generi e cache condivisi
+
+- `SharedGenreProvider` in `sharedLogic/commonMain` gestisce canonicalizzazione, filtro/ordinamento dei tag Last.fm, lookup iTunes, deduplicazione, cache generi e cache dell'ordine. Android conserva l'API `GenreProvider` e il callback Last.fm.
+- Restano invariati file `genre_cache_v2.json` e `genre_order_cache.json`, directory `filesDir`, flush ogni 3 secondi, TTL miss di 15 minuti, blacklist, priorita tag, limite di 3 tag Last.fm/6 totali, query iTunes e timeout richiesta di 8 secondi. Android continua a usare il motore Ktor basato su `OfflineAwareOkHttp`.
+- Le operazioni file e dispatcher usano adapter `expect/actual`: `File`/`Dispatchers.IO` su Android e JVM; Okio/`Dispatchers.Default` su iOS. Il callback Last.fm resta Android-specifico finche non viene collegato all'entry point Apple.
+- `GenreProviderPolicyTest` copre alias hip-hop, blacklist, ordinamento, limiti e deduplicazione. Verifica: `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS sono saltati su Windows; nessuna richiesta live o prova su dispositivo Apple eseguita.
+- `:app:testFossDebugUnitTest` non e stato rieseguito in questa fase; resta registrato il precedente blocco della cache Hilt (`invalid stored block lengths`), lasciata intatta secondo la skill `build`. Nessun confronto screenshot eseguito.
+- Commit: `9bdb1502c`. Gate 3 al 28%, gate 4 al 12%; totale 430/9 = 47,78%, arrotondato a 48%.
