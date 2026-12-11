@@ -6,9 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,12 +14,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
@@ -31,14 +26,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
 import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.ui.component.IrideFolio
 import com.metrolist.music.ui.component.IrideFolioSecondaryButton
 import com.metrolist.music.ui.component.IrideFolioTertiaryButton
-import com.metrolist.music.ui.component.irideFolioPanelBorder
 import com.metrolist.music.ui.component.iridePageTitleTextStyle
 import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.ui.utils.rememberReducedMotion
+import com.metrolist.music.ui.screens.onboarding.SharedOnboardingAccountField
 import com.metrolist.music.utils.rememberPreference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -212,10 +206,10 @@ internal fun OnboardingAccountPage(
                     Text(stringResource(R.string.onboarding_spotify_code_sent, email),
                         color = MaterialTheme.colorScheme.textSecondary,
                         style = MaterialTheme.typography.bodyMedium)
-                    AccountField(code, { code = it.filter { char -> char in '0'..'9' }.take(codeLength) },
+                    SharedOnboardingAccountField(code, { code = it.filter { char -> char in '0'..'9' }.take(codeLength) },
                         stringResource(R.string.onboarding_spotify_code), KeyboardType.Number, true, submit)
                 } else {
-                    AccountField(email, { email = it }, stringResource(R.string.onboarding_spotify_email),
+                    SharedOnboardingAccountField(email, { email = it }, stringResource(R.string.onboarding_spotify_email),
                         KeyboardType.Email, !spotifyBusy, submit)
                 }
                 if (loginFailed) {
@@ -258,39 +252,4 @@ internal fun AccountServiceButton(
             Text(name, color = MaterialTheme.colorScheme.textPrimary)
         }
     }
-}
-
-@Composable
-private fun AccountField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    keyboardType: KeyboardType,
-    enabled: Boolean,
-    submit: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val style = MaterialTheme.typography.bodyLarge.copy(color = colors.textPrimary)
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
-        enabled = enabled,
-        singleLine = true,
-        textStyle = style,
-        cursorBrush = SolidColor(colors.textPrimary),
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { submit() }),
-        decorationBox = { field ->
-            Box(
-                Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp)
-                    .background(colors.surface, IrideFolio.ControlsShape)
-                    .irideFolioPanelBorder(IrideFolio.ControlsShape).padding(horizontal = 16.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (value.isEmpty()) Text(label, style = style.copy(color = colors.textSecondary))
-                field()
-            }
-        },
-    )
 }
