@@ -731,4 +731,4 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - `DailyChartParser` mantiene la firma Android esistente e conserva l'eccezione `DateTimeParseException` per date sorgente invalide. Schema e formato JSON delle classifiche non sono cambiati.
 - Test comuni coprono parsing titolo/artisti/stream, mercati piccoli, chart globale incompleta, date bisestili e confini di freschezza, rank movement e snapshot futuri/non confrontabili.
 - Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test Android esistenti `DailyChartTest` e `ChartMarketCatalogTest` non hanno raggiunto l'esecuzione: `:app:hiltAggregateDepsFossDebug` fallisce su cache Gradle/Hilt corrotta (`invalid stored block lengths`), anche dopo refresh dipendenze. I test iOS runtime richiedono macOS/Xcode.
-- Gate 2 all'82%, gate 3 al 25%; totale 387/9 = 43%.
+- Commit: `fa7a99cc6`. Gate 2 all'82%, gate 3 al 25%; totale 387/9 = 43%.
