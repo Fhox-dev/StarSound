@@ -792,6 +792,6 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 
 - `InnerTube` delega il client HTTP e la gestione delle connessioni a `InnerTubeAndroidTransport`; la facciata `YouTube` e il tipo pubblico `Proxy` restano invariati.
 - L'adapter conserva `OfflineAwareOkHttp`, dispatcher, pool, HTTP/2, timeout, proxy/autenticazione, retry OkHttp e cancellazione selettiva in `resetConnections()`. Aggiornare il proxy continua a creare un dispatcher/client nuovi e a chiudere il client precedente.
-- Il callback `onUpload` è ancora specifico Android/OkHttp: va isolato prima di spostare i metodi endpoint in `commonMain`.
+- `onUpload` è API comune di Ktor 3.5 ([documentazione](https://api.ktor.io/3.5.x/ktor-client-core/io.ktor.client.plugins/on-upload.html)) e può migrare con gli endpoint; il supporto effettivo della callback va verificato su ciascun engine.
 - Verifica: `:innertube:allTests`, `:innertube:testAndroidHostTest` e `:app:compileDebugKotlin` passano; i target iOS continuano a compilare, ma i test runtime Apple richiedono macOS/Xcode.
 - Commit: `00afc3e8f`. Gate 4 all'1%; totale 398/9 = 44,22%, arrotondato a 44%.
