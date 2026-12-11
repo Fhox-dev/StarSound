@@ -8,7 +8,7 @@ Fasi 0 e 1 completate; fasi 2, 3, 4, 5 e 6 parziali; fasi 7 e 8 non avviate. I m
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 25%, gate 4 5%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 410/9 = 45,56%, arrotondata a **46%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 25%, gate 4 5%, gate 5 76%, gate 6 5%, gate 7/8 0%. Media = 411/9 = 45,67%, arrotondata a **46%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
@@ -844,3 +844,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - API comune espone `close()` per terminare il `HttpClient`. Test JVM e host Android verificano creazione e chiusura senza rete; nessuna richiesta live né test su dispositivo Apple eseguiti.
 - Verifica: `:innertube:allTests`, `:innertube:testAndroidHostTest`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test simulator iOS saltati su Windows.
 - Commit: `fde7d96f6`. Gate 2 al 100%, gate 4 al 5%; totale 410/9 = 45,56%, arrotondato a 46%.
+
+## Avanzamento operativo — 11 dicembre 2026, renderer preferenze condiviso
+
+- Il layout Compose di `PreferenceEntry` è stato spostato in `sharedUi/commonMain`; API Android e contenuti restano invariati tramite adapter, incluse spaziature, allineamento, opacità, tipografia e callback.
+- Verifica: `:sharedUi:allTests` e `:app:compileDebugKotlin` passano; JVM, iOS Simulator ARM64 e Android compilano. I test runtime iOS richiedono macOS/Xcode.
+- Nessun confronto screenshot su dispositivo eseguito in questo ambiente.
+- Commit: `99290ddb0`. Gate 5 al 76%; totale 411/9 = 45,67%, arrotondato a 46%.
