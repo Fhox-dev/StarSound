@@ -8,7 +8,7 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 93%, gate 6 10%, gate 7/8 0%. Media = 453/9 = 50,33%, arrotondata a **50%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 94%, gate 6 11%, gate 7/8 0%. Media = 455/9 = 50,56%, arrotondata a **51%**.
 
 ## Gate di completamento e pesi
 
@@ -17,8 +17,8 @@ Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%
 2. Modelli, policy e logica comune — 100%.
 3. Persistenza e repository multipiattaforma - 30%.
 4. Integrazioni di piattaforma e playback - 20%.
-5. Design system e componenti UI riusabili - 93%.
-6. Migrazione delle schermate complete — 10%.
+5. Design system e componenti UI riusabili - 94%.
+6. Migrazione delle schermate complete — 11%.
 7. Entry point Android/iOS/desktop — 0%.
 8. Packaging, verifiche end-to-end e confronto visuale — 0%.
 
@@ -972,3 +972,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - `PredictiveBackHandler` Android continua a ricevere eventi touch e a guidare il renderer tramite parametri; gesture, recupero e reduced motion non sono cambiati.
 - Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
 - Commit: `b61d4956c`. Gate 5 al 93%; totale 453/9 = 50,33%, arrotondato a 50%.
+
+## Avanzamento operativo - 11 dicembre 2026, illustrazione identita condivisa
+
+- Geometria Canvas, moto dei tile, dimensioni, rotazioni e colori del diagramma Account ora sono in `sharedUi/commonMain`; API `applyAccountTileMotion` è comune anche per Welcome e About.
+- Adapter Android conserva esattamente i tre drawable esistenti e seleziona il testo accessibile. L'account onboarding mantiene auth e stato Android, mentre shell e illustrazione sono riusabili.
+- Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit: `b3f05bdbd`. Gate 5 al 94%, gate 6 all'11%; totale 455/9 = 50,56%, arrotondato a 51%.
