@@ -4,17 +4,17 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, stato Home e di campionamento performance, policy navigazione e identificatori Folio, quattro entity Room, DAO Speed Dial/Search History/Media Cache e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 42%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 42%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 74%, gate 3 20%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 374/9 = 41,56%, arrotondata a **42%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 74%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 379/9 = 42,11%, arrotondata a **42%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 74%.
-3. Persistenza e repository multipiattaforma — 20%.
+3. Persistenza e repository multipiattaforma — 25%.
 4. Integrazioni di piattaforma e playback — 0%.
 5. Design system e componenti UI riusabili — 75%.
 6. Migrazione delle schermate complete — 5%.
@@ -693,3 +693,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Aggiunto un test comune che cancella la coroutine dopo l'avvio del salvataggio artista e verifica che la riga venga comunque registrata.
 - Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic JVM/iOS ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime nativo iOS resta non disponibile su Windows.
 - Commit: `0ebd0c682`. Gate 3 resta al 20%; stima complessiva 42%.
+
+## Avanzamento operativo — 11 dicembre 2026, cache mapping video condivisa
+
+- `SetVideoIdEntity` e `SetVideoIdDao` ora sono in `sharedLogic/commonMain`; lettura, upsert, conteggio, pulizia e limite della cache mantengono query e firme. `MusicDatabase` conserva le API Android esistenti e inoltra al DAO comune.
+- Il timestamp predefinito usa [`kotlin.time.Clock.System`](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-clock/-system/now.html) e resta epoch millisecond, come `System.currentTimeMillis()`. Room genera `SetVideoIdDao_Impl` per Android; blob dello schema v51 invariato.
+- Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic JVM/iOS ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e verifica su database installato non eseguiti su Windows.
+- Commit: `b980de4bf`. Gate 3 al 25%; totale 379/9 = 42,11%, arrotondato a 42%.
