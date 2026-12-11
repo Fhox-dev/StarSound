@@ -6,8 +6,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -96,27 +94,7 @@ import kotlin.math.roundToInt
 private const val PreviewTitle = "Blinding Lights"
 private const val PreviewArtist = "The Weeknd"
 private const val PreviewTrackDurationSeconds = 200
-private const val WelcomeSceneMillis = 4000
-private const val WelcomeBlackHoldMillis = 100
 private val PreviewTint = Color(0xFFC18428)
-private val WelcomeEaseInOut = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
-
-@Composable
-internal fun rememberWelcomeEntrance(reducedMotion: Boolean, startsOnWelcome: Boolean): Animatable<Float, *> {
-    var hasPlayed by rememberSaveable { mutableStateOf(false) }
-    val entrance = remember { Animatable(if (reducedMotion || !startsOnWelcome || hasPlayed) 1f else 0f) }
-    LaunchedEffect(reducedMotion) {
-        if (reducedMotion) {
-            hasPlayed = true
-            entrance.snapTo(1f)
-        } else if (!hasPlayed && entrance.value < 1f) {
-            hasPlayed = true
-            delay(WelcomeBlackHoldMillis.toLong())
-            entrance.animateTo(1f, tween(WelcomeSceneMillis - WelcomeBlackHoldMillis, easing = LinearEasing))
-        }
-    }
-    return entrance
-}
 
 @Composable
 internal fun OnboardingWelcomeBackdrop(visible: Boolean, reducedMotion: Boolean) {
@@ -127,11 +105,11 @@ internal fun OnboardingWelcomeBackdrop(visible: Boolean, reducedMotion: Boolean)
             opacity.snapTo(if (visible) 1f else 0f)
             if (visible) hasPresented = true
         } else if (visible) {
-            val duration = if (hasPresented) 440 else WelcomeSceneMillis
+            val duration = if (hasPresented) 440 else OnboardingWelcomeSceneMillis
             hasPresented = true
-            opacity.animateTo(1f, tween(duration, easing = WelcomeEaseInOut))
+            opacity.animateTo(1f, tween(duration, easing = OnboardingWelcomeEaseInOut))
         } else if (opacity.value > 0f) {
-            opacity.animateTo(0f, tween(440, easing = WelcomeEaseInOut))
+            opacity.animateTo(0f, tween(440, easing = OnboardingWelcomeEaseInOut))
         }
     }
     val showing by remember { derivedStateOf { opacity.value > 0f } }
@@ -314,27 +292,6 @@ internal fun OnboardingWelcomePage(
         }
     }
 }
-
-private fun Modifier.welcomeEntrance(
-    phase: Animatable<Float, *>,
-    start: Float,
-    end: Float,
-    tilt: Float = 0f,
-    floatPhase: Animatable<Float, *>? = null,
-    floatIndex: Int = 0,
-) =
-    graphicsLayer {
-        val progress = WelcomeEaseInOut.transform(((phase.value - start) / (end - start)).coerceIn(0f, 1f))
-        val depth = 1f - progress
-        alpha = progress
-        translationY = depth * 22.dp.toPx()
-        rotationZ = tilt * (1f + depth)
-        rotationX = 22f * depth
-        cameraDistance = 16.dp.toPx()
-        scaleX = 0.24f + 0.76f * progress
-        scaleY = scaleX
-        if (floatPhase != null) applyAccountTileMotion(floatPhase.value, floatIndex, (1f - 5f * depth).coerceAtLeast(0f))
-    }
 
 @Composable
 private fun PreviewRecord(
