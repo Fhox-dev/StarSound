@@ -644,7 +644,7 @@ class AccountFavorites @Inject constructor(
                             explicit = item.youtubeAlbumExplicit)).copy(
                             bookmarkedAt = album?.bookmarkedAt?.takeUnless {
                                 initial && item.uri in before.seededSpotifyAlbums && id !in before.youtubeAlbumOrder
-                            } ?: addedAt,
+                            } ?: addedAt.toKotlinxLocalDateTime(),
                         )
                         if (album == null) insert(saved) else update(saved)
                         item.youtubeArtists.forEach { artist ->

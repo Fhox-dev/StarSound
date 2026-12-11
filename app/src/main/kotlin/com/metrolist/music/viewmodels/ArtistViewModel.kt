@@ -318,7 +318,8 @@ class ArtistViewModel @Inject constructor(
                 _recentAlbumPreciseDate.value = null
                 val album = info?.album?.album ?: return@collectLatest
                 val regex = Regex("""\d{4}-\d{2}(-\d{2})?""")
-                if (album.releaseDate != null && regex.matches(album.releaseDate)) return@collectLatest
+                val releaseDate = album.releaseDate
+                if (releaseDate != null && regex.matches(releaseDate)) return@collectLatest
                 val artistName = artistPage?.artist?.title ?: libraryArtist.value?.artist?.name
                 val date = musicBrainzRepository.getAlbumReleaseDate(
                     albumTitle = album.title,

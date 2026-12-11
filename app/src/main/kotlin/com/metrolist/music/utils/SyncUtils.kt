@@ -406,7 +406,7 @@ class SyncUtils @Inject constructor(
                 albumType = item.albumType ?: existing?.albumType,
                 thumbnailUrl = item.thumbnail.takeIf(String::isNotBlank) ?: existing?.thumbnailUrl,
                 explicit = item.explicit || existing?.explicit == true,
-                bookmarkedAt = if (liked) existing?.bookmarkedAt?.takeUnless { initial && it.year == 2000 } ?: now else existing?.bookmarkedAt,
+                bookmarkedAt = if (liked) existing?.bookmarkedAt?.takeUnless { initial && it.year == 2000 } ?: now.toKotlinxLocalDateTime() else existing?.bookmarkedAt,
                 isUploaded = uploaded || existing?.isUploaded == true,
             )
             if (existing == null) insert(summary) else update(summary)

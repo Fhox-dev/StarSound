@@ -514,7 +514,7 @@ fun LibraryAlbumsScreen(
             matchesNormalizedQuery(normalizedQuery, album.album.title, *artistNames)
         }.distinctBy { it.id }
         if (sortType != AlbumSortType.CREATE_DATE) matching else {
-            matching.sortedBy { (it.album.bookmarkedAt ?: it.album.inLibrary).libraryOrderDate(spotifyFirst) }
+            matching.sortedBy { (it.album.bookmarkedAt ?: it.album.inLibrary).toJavaLocalDateTime().libraryOrderDate(spotifyFirst) }
                 .reversed(descending)
         }
     }
@@ -1932,7 +1932,7 @@ fun LibraryMixScreen(
         MixSortType.CREATE_DATE -> {
             base.sortedBy { item ->
                 when (item) {
-                    is Album -> item.album.bookmarkedAt
+                    is Album -> item.album.bookmarkedAt.toJavaLocalDateTime()
                     is Artist -> item.artist.bookmarkedAt.toJavaLocalDateTime()
                     is Playlist -> item.playlist.createdAt.toJavaLocalDateTime()
                     is Song -> item.song.dateDownload ?: item.song.inLibrary ?: LocalDateTime.now()
@@ -1954,7 +1954,7 @@ fun LibraryMixScreen(
         MixSortType.LAST_UPDATED -> {
             base.sortedBy { item ->
                 when (item) {
-                    is Album -> item.album.lastUpdateTime
+                    is Album -> item.album.lastUpdateTime.toJavaLocalDateTime()
                     is Artist -> item.artist.lastUpdateTime.toJavaLocalDateTime()
                     is Playlist -> item.playlist.lastUpdateTime.toJavaLocalDateTime()
                     is Song -> item.song.dateDownload ?: item.song.inLibrary ?: LocalDateTime.now()

@@ -5,16 +5,12 @@
 
 package com.metrolist.music.db.entities
 
-import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.metrolist.innertube.YouTube
-import kotlinx.coroutines.launch
-import timber.log.Timber
-import java.time.LocalDateTime
+import com.metrolist.music.db.currentLocalDateTime
+import kotlinx.datetime.LocalDateTime
 
-@Immutable
 @Entity(tableName = "album")
 data class AlbumEntity(
     @PrimaryKey val id: String,
@@ -29,7 +25,7 @@ data class AlbumEntity(
     val duration: Int,
     @ColumnInfo(defaultValue = "0")
     val explicit: Boolean = false,
-    val lastUpdateTime: LocalDateTime = LocalDateTime.now(),
+    val lastUpdateTime: LocalDateTime = currentLocalDateTime(),
     val bookmarkedAt: LocalDateTime? = null,
     val likedDate: LocalDateTime? = null,
     val inLibrary: LocalDateTime? = null,
@@ -45,25 +41,14 @@ data class AlbumEntity(
     val noteText: String? = null,
 ) {
     fun localToggleLike() = copy(
-        bookmarkedAt = if (bookmarkedAt != null) null else LocalDateTime.now()
+        bookmarkedAt = if (bookmarkedAt != null) null else currentLocalDateTime(),
     )
 
     fun toggleUploaded() = copy(
-        isUploaded = !isUploaded
+        isUploaded = !isUploaded,
     )
 
     fun toggleLibrary() = copy(
-        inLibrary = if (inLibrary != null) null else LocalDateTime.now()
+        inLibrary = if (inLibrary != null) null else currentLocalDateTime(),
     )
-
-    // Immediate sync via shared supervised scope (same package: SongEntity.kt).
-    // runCatching: nothing ever reaches the uncaught handler.
-    fun toggleLike(): AlbumEntity = localToggleLike().also {
-        playlistId?.let { id ->
-            EntitySyncScope.launch {
-                runCatching { YouTube.likePlaylist(id, bookmarkedAt == null).getOrThrow() }
-                    .onFailure { error -> Timber.e(error, "Failed to sync album like: %s", id) }
-            }
-        }
-    }
 }
