@@ -4,11 +4,11 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 4, 5 e 6 parziali; fasi 7 e 8 non avviate. I metodi endpoint InnerTube ora sono in `commonMain`, con retry policy, header, firma cookie, locale, builder transcript e mapping `MediaInfo` condivisi. Policy/modelli selezionati, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e campionamento performance, policy navigazione e identificatori Folio sono condivisi; anche cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili sono comuni. L'adapter OkHttp, proxy, cache/offline mode e reset connessioni restano Android-only. Le factory Ktor Darwin (iOS) e CIO (JVM desktop) costruiscono i client condivisi InnerTube e LyricsPlus; rete live e parità runtime iOS/desktop restano da verificare. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 46%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2, 3, 4, 5 e 6 parziali; fasi 7 e 8 non avviate. I metodi endpoint InnerTube ora sono in `commonMain`, con retry policy, header, firma cookie, locale, builder transcript e mapping `MediaInfo` condivisi. Policy/modelli selezionati, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e campionamento performance, policy navigazione e identificatori Folio sono condivisi; anche cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, parser artwork di genere, design system e componenti riusabili sono comuni. L'adapter OkHttp, proxy, cache/offline mode e reset connessioni restano Android-only. Le factory Ktor Darwin (iOS) e CIO (JVM desktop) costruiscono i client condivisi InnerTube e LyricsPlus; rete live e parità runtime iOS/desktop restano da verificare. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 46%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 25%, gate 4 8%, gate 5 76%, gate 6 5%, gate 7/8 0%. Media = 414/9 = 46,00%, arrotondata a **46%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 25%, gate 4 8%, gate 5 77%, gate 6 5%, gate 7/8 0%. Media = 415/9 = 46,11%, arrotondata a **46%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
@@ -858,3 +858,13 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Test comuni verificano formato timestamp, durate oltre 99 minuti, righe vuote e risposta senza lyrics.
 - Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS richiedono macOS/Xcode; nessuna richiesta live eseguita.
 - Commit: `7226923b5`. Gate 4 all'8%; totale 414/9 = 46,00%, arrotondato a 46%.
+
+## Avanzamento operativo — 11 dicembre 2026, parser artwork di genere condiviso
+
+- Modello `GenreArtworkCandidate`, matching dei titoli, validazione playlist Apple Music/Deezer, identità immagini e fingerprint anti-duplicato ora risiedono in `sharedLogic/commonMain`; API e criteri restano invariati.
+- Android e JVM mantengono `Jsoup`, `java.net.URI` e normalizzazione Unicode Java. iOS usa Ksoup, URL Ktor e normalizzazione Foundation; nessun comportamento grafico Android è stato modificato.
+- Test comuni coprono alias, accenti Unicode, album/artisti esclusi, URL non attendibili, playlist e fingerprint.
+- Verifica: `:sharedLogic:jvmTest --rerun-tasks`, `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS non eseguibili su Windows.
+- Il test app `GenreArtworkTest` non è partito: `:app:hiltAggregateDepsFossDebug` fallisce caricando una voce cache Hilt (`invalid stored block lengths`). Cache lasciata intatta per istruzione della skill `build`.
+- Nessun confronto screenshot su dispositivo eseguito; nessuna schermata o rendering modificato.
+- Gate 5 al 77%; totale 415/9 = 46,11%, arrotondato a 46%.
