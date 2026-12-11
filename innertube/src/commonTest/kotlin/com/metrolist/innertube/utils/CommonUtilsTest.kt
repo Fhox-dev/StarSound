@@ -25,6 +25,21 @@ class CommonUtilsTest {
     }
 
     @Test
+    fun sapisidHeaderUsesExactTimestampCookieAndOriginPayload() {
+        var digestInput: String? = null
+        val header = sapisidAuthorizationHeader(
+            cookieValues = mapOf("SAPISID" to "cookie-secret"),
+            timestampSeconds = 1_234L,
+            origin = "https://music.youtube.com",
+            sha1 = { input -> digestInput = input; "digest" },
+        )
+
+        assertEquals("1234 cookie-secret https://music.youtube.com", digestInput)
+        assertEquals("SAPISIDHASH 1234_digest", header)
+        assertNull(sapisidAuthorizationHeader(emptyMap(), 1234L, "https://music.youtube.com") { "unused" })
+    }
+
+    @Test
     fun identifiesPrivateBrowseIdsByExistingMarker() {
         assertTrue(isPrivateId("VLprivately-owned"))
         assertFalse(isPrivateId("VLpublic"))

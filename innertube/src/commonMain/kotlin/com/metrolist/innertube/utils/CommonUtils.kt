@@ -10,6 +10,17 @@ fun parseCookieString(cookie: String): Map<String, String> =
         }
         .toMap()
 
+fun sapisidAuthorizationHeader(
+    cookieValues: Map<String, String>,
+    timestampSeconds: Long,
+    origin: String,
+    sha1: (String) -> String,
+): String? {
+    val sapisid = cookieValues["SAPISID"] ?: return null
+    val digest = sha1("$timestampSeconds $sapisid $origin")
+    return "SAPISIDHASH ${timestampSeconds}_$digest"
+}
+
 fun String.parseTime(): Int? {
     try {
         val parts = split(":").map { it.toInt() }

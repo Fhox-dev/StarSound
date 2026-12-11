@@ -4,16 +4,16 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 44%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API e policy firma SAPISID, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 44%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 88%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 393/9 = 43,67%, arrotondata a **44%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 89%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 394/9 = 43,78%, arrotondata a **44%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
-2. Modelli, policy e logica comune — 88%.
+2. Modelli, policy e logica comune — 89%.
 3. Persistenza e repository multipiattaforma — 25%.
 4. Integrazioni di piattaforma e playback — 0%.
 5. Design system e componenti UI riusabili — 75%.
@@ -753,3 +753,16 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - `ChartState`, `ChartTrackStatus` e `ChartTrackState` sono ora in `sharedLogic/commonMain`; API e flag restano invariati. Il timestamp predefinito usa `kotlin.time.Clock.System` in epoch millisecond, come il precedente clock Android.
 - Verifica: test comuni del modulo, compilazioni sharedLogic iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime nativi Apple non eseguibili su Windows.
 - Commit: `8e2f934cc`. Gate 2 all'88%, gate 3 al 25%; totale 393/9 = 43,67%, arrotondato a 44%.
+
+## Audit architetturale — client InnerTube
+
+- Il backend KMP corrente di Metrolist delega il client a [InnerTubeX](https://github.com/MetrolistGroup/innertubex), repository/libreria separata con target Android, JVM e iOS; non è codice del repository Metrolist da copiare direttamente. La libreria usa versioni `0.x` sperimentali.
+- Iride ha un client locale di circa 900 righe che conserva richieste e API specifiche; il trasporto Android aggiunge `OfflineAwareOkHttp`, proxy HTTP/SOCKS, autenticazione proxy, pool e reset selettivo delle richieste. Una sostituzione diretta cambierebbe dipendenze, modelli/API e potenzialmente il comportamento Android.
+- Direzione scelta: portare il client Iride per passi, mantenendo la facciata e il trasporto Android attuali; isolare engine Ktor, clock, locale, firma SAPISID e controllo connessioni per Android/iOS/JVM. Prima di migrare tutti gli endpoint, compilare la matrice di compatibilità con InnerTubeX e verificare ogni contratto sul client Iride.
+
+## Avanzamento operativo — 11 dicembre 2026, firma SAPISID condivisa
+
+- La costruzione dell'header `SAPISIDHASH` è in `innertube/commonMain`; time source e SHA-1 restano forniti dall'adapter Android. I quattro endpoint mantengono lo stesso timestamp, payload da firmare e comportamento senza cookie SAPISID.
+- Test comuni controllano il payload esatto e il caso cookie assente.
+- Verifica: `:innertube:allTests`, `:innertube:testAndroidHostTest`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS non disponibili su Windows.
+- Gate 2 all'89%, gate 3 al 25%; totale 394/9 = 43,78%, arrotondato a 44%.

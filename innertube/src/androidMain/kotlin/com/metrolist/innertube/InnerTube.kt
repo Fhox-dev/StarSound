@@ -8,6 +8,7 @@ import com.metrolist.innertube.models.YouTubeLocale
 import com.metrolist.innertube.models.body.*
 import com.metrolist.innertube.models.response.NextResponse
 import com.metrolist.innertube.utils.parseCookieString
+import com.metrolist.innertube.utils.sapisidAuthorizationHeader
 import com.metrolist.innertube.utils.sha1
 import io.ktor.client.*
 import io.ktor.client.call.body
@@ -159,8 +160,8 @@ class InnerTube {
                     append("cookie", cookie)
                     if ("SAPISID" !in cookieMap) return@let
                     val currentTime = System.currentTimeMillis() / 1000
-                    val sapisidHash = sha1("$currentTime ${cookieMap["SAPISID"]} ${YouTubeClient.ORIGIN_YOUTUBE_MUSIC}")
-                    append("Authorization", "SAPISIDHASH ${currentTime}_${sapisidHash}")
+                    sapisidAuthorizationHeader(cookieMap, currentTime, YouTubeClient.ORIGIN_YOUTUBE_MUSIC, ::sha1)
+                        ?.let { append("Authorization", it) }
                 }
             }
         }
@@ -748,8 +749,8 @@ class InnerTube {
                     append("cookie", cookie)
                     if ("SAPISID" !in cookieMap) return@let
                     val currentTime = System.currentTimeMillis() / 1000
-                    val sapisidHash = sha1("$currentTime ${cookieMap["SAPISID"]} ${YouTubeClient.ORIGIN_YOUTUBE_MUSIC}")
-                    append("Authorization", "SAPISIDHASH ${currentTime}_${sapisidHash}")
+                    sapisidAuthorizationHeader(cookieMap, currentTime, YouTubeClient.ORIGIN_YOUTUBE_MUSIC, ::sha1)
+                        ?.let { append("Authorization", it) }
                 }
             }
             contentType(ContentType.Application.FormUrlEncoded)
@@ -775,8 +776,8 @@ class InnerTube {
                     append("cookie", cookie)
                     if ("SAPISID" !in cookieMap) return@let
                     val currentTime = System.currentTimeMillis() / 1000
-                    val sapisidHash = sha1("$currentTime ${cookieMap["SAPISID"]} ${YouTubeClient.ORIGIN_YOUTUBE_MUSIC}")
-                    append("Authorization", "SAPISIDHASH ${currentTime}_${sapisidHash}")
+                    sapisidAuthorizationHeader(cookieMap, currentTime, YouTubeClient.ORIGIN_YOUTUBE_MUSIC, ::sha1)
+                        ?.let { append("Authorization", it) }
                 }
             }
             contentType(ContentType.Application.FormUrlEncoded)
@@ -804,8 +805,8 @@ class InnerTube {
                     append("cookie", cookie)
                     if ("SAPISID" !in cookieMap) return@let
                     val currentTime = System.currentTimeMillis() / 1000
-                    val sapisidHash = sha1("$currentTime ${cookieMap["SAPISID"]} ${YouTubeClient.ORIGIN_YOUTUBE_MUSIC}")
-                    append("Authorization", "SAPISIDHASH ${currentTime}_${sapisidHash}")
+                    sapisidAuthorizationHeader(cookieMap, currentTime, YouTubeClient.ORIGIN_YOUTUBE_MUSIC, ::sha1)
+                        ?.let { append("Authorization", it) }
                 }
             }
             parameter("key", "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX3")
