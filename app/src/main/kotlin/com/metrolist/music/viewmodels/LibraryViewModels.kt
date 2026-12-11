@@ -307,7 +307,7 @@ private fun deriveContinueListeningCandidates(events: List<GlobalAlbumPlayEvent>
         var j = i
         while (j < events.size && events[j].albumId == albumId) j++
         if (j - i >= CONTINUE_LISTENING_MIN_STREAK && albumId !in result) {
-            result[albumId] = events[i].timestamp
+            result[albumId] = requireNotNull(events[i].timestamp.toJavaLocalDateTime())
         }
         i = j
     }

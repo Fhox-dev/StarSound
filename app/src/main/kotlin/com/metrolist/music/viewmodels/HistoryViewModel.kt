@@ -13,6 +13,7 @@ import com.metrolist.innertube.pages.HistoryPage
 import com.metrolist.music.constants.HideVideoSongsKey
 import com.metrolist.music.constants.HistorySource
 import com.metrolist.music.db.MusicDatabase
+import com.metrolist.music.db.toJavaLocalDateTime
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -58,7 +59,7 @@ constructor(
                         events
                             .filter { !hideVideoSongs || !it.song.song.isVideo }
                             .groupBy {
-                                val date = it.event.timestamp.toLocalDate()
+                                val date = requireNotNull(it.event.timestamp.toJavaLocalDateTime()).toLocalDate()
                                 val daysAgo = ChronoUnit.DAYS.between(date, today).toInt()
                                 when {
                                     daysAgo == 0 -> DateAgo.Today

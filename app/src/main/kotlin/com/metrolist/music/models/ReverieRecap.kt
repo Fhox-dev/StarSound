@@ -2,6 +2,7 @@ package com.metrolist.music.models
 
 import com.metrolist.music.db.entities.CategoryStats
 import com.metrolist.music.db.entities.EventWithSong
+import com.metrolist.music.db.toJavaLocalDateTime
 import java.time.YearMonth
 import java.util.Locale
 
@@ -127,7 +128,7 @@ fun createReverieRecap(
     hideExplicit: Boolean = false,
 ): ReverieRecap {
     val listening = events.filter {
-        YearMonth.from(it.event.timestamp) == month && it.event.playTime > 0 &&
+        YearMonth.from(requireNotNull(it.event.timestamp.toJavaLocalDateTime())) == month && it.event.playTime > 0 &&
             !it.song.song.isEpisode && (!hideVideoSongs || !it.song.song.isVideo) &&
             (!hideExplicit || !it.song.song.explicit)
     }

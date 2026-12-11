@@ -4043,7 +4043,7 @@ class MusicService :
                     insert(
                         Event(
                             songId = mediaItem.mediaId,
-                            timestamp = LocalDateTime.now(),
+                            timestamp = currentLocalDateTime(),
                             playTime = playedTimeMs,
                         ),
                     )

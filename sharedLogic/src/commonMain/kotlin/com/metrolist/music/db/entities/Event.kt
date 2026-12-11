@@ -5,14 +5,13 @@
 
 package com.metrolist.music.db.entities
 
-import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
-import java.time.LocalDateTime
+import kotlinx.datetime.LocalDateTime
 
-@Immutable
 @Entity(
     tableName = "event",
     foreignKeys = [
@@ -24,9 +23,9 @@ import java.time.LocalDateTime
         ),
     ],
     indices = [
-        androidx.room.Index(value = ["songId"]),
-        androidx.room.Index(value = ["timestamp"]),
-        androidx.room.Index(value = ["songId", "timestamp"]),
+        Index(value = ["songId"]),
+        Index(value = ["timestamp"]),
+        Index(value = ["songId", "timestamp"]),
     ],
 )
 data class Event(
@@ -36,20 +35,17 @@ data class Event(
     val playTime: Long,
 )
 
-@Immutable
 data class RotationSongStats(
     val songId: String,
     val playTime: Long,
 )
 
-@Immutable
 data class AlbumPlayEvent(
     val songId: String,
     val songIndex: Int,
     val timestamp: LocalDateTime,
 )
 
-@Immutable
 data class GlobalAlbumPlayEvent(
     val songId: String,
     val albumId: String,
