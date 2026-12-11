@@ -8,8 +8,8 @@ package com.metrolist.music.db.entities
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import org.apache.commons.lang3.RandomStringUtils
-import java.time.LocalDateTime
+import com.metrolist.music.db.currentLocalDateTime
+import kotlinx.datetime.LocalDateTime
 
 @Entity(tableName = "playlist_category")
 data class PlaylistCategoryEntity(
@@ -19,9 +19,9 @@ data class PlaylistCategoryEntity(
     val colorHex: String? = null,
     val position: Int = 0,
     val isAuto: Boolean = false,
-    val createdAt: LocalDateTime? = LocalDateTime.now(),
+    val createdAt: LocalDateTime? = currentLocalDateTime(),
 ) {
     companion object {
-        fun generateCategoryId() = "PC" + RandomStringUtils.insecure().next(8, true, false)
+        fun generateCategoryId() = generatePlatformPlaylistCategoryId()
     }
 }

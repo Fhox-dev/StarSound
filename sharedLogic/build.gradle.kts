@@ -48,6 +48,7 @@ kotlin {
         }
 
         androidMain.dependencies {
+            implementation(libs.apache.lang3)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.jsoup)
             implementation(libs.timber)
