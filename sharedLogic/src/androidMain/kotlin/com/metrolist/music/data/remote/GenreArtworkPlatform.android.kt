@@ -3,15 +3,11 @@ package com.metrolist.music.data.remote
 import com.metrolist.innertube.OfflineAwareOkHttp
 import io.ktor.client.engine.HttpClientEngineFactory
 import java.net.URI
-import java.text.Normalizer
 import java.util.Locale
 import org.jsoup.Jsoup
 
 internal actual val genreArtworkHttpClientEngine: HttpClientEngineFactory<*> = OfflineAwareOkHttp
 internal actual val genreArtworkConnectTimeoutMillis: Long? = 5_000
-
-internal actual fun normalizeGenreArtworkUnicode(value: String): String =
-    Normalizer.normalize(value, Normalizer.Form.NFKD)
 
 internal actual fun genreArtworkAppleServerData(html: String): String? =
     Jsoup.parse(html).selectFirst("script#serialized-server-data")?.data()

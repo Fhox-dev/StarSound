@@ -11,9 +11,6 @@ internal actual val genreArtworkHttpClientEngine: HttpClientEngineFactory<*> = D
 internal actual val genreArtworkConnectTimeoutMillis: Long? = null
 
 @OptIn(kotlinx.cinterop.BetaInteropApi::class)
-internal actual fun normalizeGenreArtworkUnicode(value: String): String =
-    NSString.create(value).decomposedStringWithCompatibilityMapping
-
 internal actual fun genreArtworkAppleServerData(html: String): String? =
     Ksoup.parse(html).select("script#serialized-server-data").firstOrNull()?.data()
 

@@ -7,8 +7,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import com.metrolist.music.utils.decomposeUnicode
 
-internal expect fun normalizeGenreArtworkUnicode(value: String): String
 internal expect fun genreArtworkImageIdentity(url: String): String?
 internal expect fun genreArtworkIsPlaylistPage(url: String): Boolean
 internal expect fun genreArtworkAppleServerData(html: String): String?
@@ -36,7 +36,7 @@ object GenreArtworkParser {
         "\\b(?:inspired by|influences|tribute|discography|artist|concert set list|presents|feat|featuring)\\b",
     )
 
-    fun normalize(value: String): String = normalizeGenreArtworkUnicode(value)
+    fun normalize(value: String): String = decomposeUnicode(value, compatibility = true)
         .replace(marks, "").lowercase().replace(separators, " ").trim()
 
     fun matchesTitle(genre: String, title: String): Boolean {

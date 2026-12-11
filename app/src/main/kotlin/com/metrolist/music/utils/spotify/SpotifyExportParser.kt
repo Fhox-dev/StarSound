@@ -9,27 +9,6 @@ import java.security.MessageDigest
 import java.util.Locale
 import java.util.zip.ZipInputStream
 
-data class SpotifyExportTrack(
-    val title: String,
-    val artists: List<String>,
-    val durationSeconds: Int?,
-    val spotifyUri: String,
-    val albumArtworkUrl: String? = null,
-)
-
-data class SpotifyExportPlaylist(
-    val name: String,
-    val tracks: List<SpotifyExportTrack>,
-    val fingerprint: String,
-    val invalid: Boolean = false,
-)
-
-data class SpotifyExportResult(
-    val playlists: List<SpotifyExportPlaylist>,
-)
-
-class SpotifyExportTooLargeException : IllegalArgumentException()
-
 /** Reads exports in memory without extracting ZIP paths onto the filesystem. */
 object SpotifyExportParser {
     const val MAX_BYTES = 128L * 1024 * 1024

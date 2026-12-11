@@ -1,7 +1,6 @@
 package com.metrolist.music.utils.spotify
 
-import java.text.Normalizer
-import java.util.Locale
+import com.metrolist.music.utils.decomposeUnicode
 import kotlin.math.abs
 
 /** Conservative matching keeps covers and alternate versions out of imported playlists. */
@@ -43,8 +42,8 @@ object SpotifyTrackMatcher {
 
     private fun normalizedTitle(value: String) = normalized(value.replace(FEATURED_ARTISTS, ""))
 
-    private fun normalized(value: String) = Normalizer.normalize(value, Normalizer.Form.NFD)
-        .replace(DIACRITICS, "").lowercase(Locale.ROOT).replace(PUNCTUATION, " ")
+    private fun normalized(value: String) = decomposeUnicode(value, compatibility = false)
+        .replace(DIACRITICS, "").lowercase().replace(PUNCTUATION, " ")
         .trim().replace(WHITESPACE, " ")
 
     private fun similarity(first: String, second: String): Double {

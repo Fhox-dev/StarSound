@@ -1,13 +1,10 @@
 package com.metrolist.music.utils
 
-import java.text.Normalizer
-import java.util.Locale
-
-internal object ArtistNameMatcher {
+object ArtistNameMatcher {
     fun normalize(name: String): String =
-        Normalizer.normalize(name, Normalizer.Form.NFKD)
+        decomposeUnicode(name, compatibility = true)
             .replace(Regex("\\p{M}+"), "")
-            .lowercase(Locale.ROOT)
+            .lowercase()
             .removeSuffix(" - topic")
             .filter { it.isLetterOrDigit() }
 
