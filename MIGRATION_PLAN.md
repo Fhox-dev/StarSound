@@ -8,12 +8,12 @@ Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Son
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 89%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 394/9 = 43,78%, arrotondata a **44%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 90%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 395/9 = 43,89%, arrotondata a **44%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
-2. Modelli, policy e logica comune — 89%.
+2. Modelli, policy e logica comune — 90%.
 3. Persistenza e repository multipiattaforma — 25%.
 4. Integrazioni di piattaforma e playback — 0%.
 5. Design system e componenti UI riusabili — 75%.
@@ -766,3 +766,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Test comuni controllano il payload esatto e il caso cookie assente.
 - Verifica: `:innertube:allTests`, `:innertube:testAndroidHostTest`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS non disponibili su Windows.
 - Commit: `a656d56ff`. Gate 2 all'89%, gate 3 al 25%; totale 394/9 = 43,78%, arrotondato a 44%.
+
+## Avanzamento operativo — 11 dicembre 2026, SHA-1 multi-target
+
+- `sha1` è disponibile nei source set Android, JVM e iOS con la stessa API. Android e JVM conservano `MessageDigest`; iOS usa l'implementazione SHA-1 Kotlin pura in `commonMain`, senza dipendenze native aggiuntive.
+- Test comuni verificano digest vuoto, ASCII, input multi-blocco e UTF-8 accentato sia per gli actual testabili sia per l'implementazione pura usata da iOS.
+- Verifica: `:innertube:allTests`, `:innertube:testAndroidHostTest`, compilazione iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS richiedono macOS/Xcode; su Windows sono compilati ma non eseguiti.
+- Commit: `fbe32df55`. Gate 2 al 90%, gate 3 al 25%; totale 395/9 = 43,89%, arrotondato a 44%.
