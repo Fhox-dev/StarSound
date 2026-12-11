@@ -1,9 +1,14 @@
 package com.metrolist.music.data.remote
 
+import io.ktor.client.engine.HttpClientEngineFactory
+import io.ktor.client.engine.darwin.Darwin
 import io.ktor.http.Url
 import io.ktor.http.decodeURLPart
 import com.fleeksoft.ksoup.Ksoup
 import platform.Foundation.*
+
+internal actual val genreArtworkHttpClientEngine: HttpClientEngineFactory<*> = Darwin
+internal actual val genreArtworkConnectTimeoutMillis: Long? = null
 
 @OptIn(kotlinx.cinterop.BetaInteropApi::class)
 internal actual fun normalizeGenreArtworkUnicode(value: String): String =
