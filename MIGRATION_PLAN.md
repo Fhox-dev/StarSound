@@ -4,11 +4,11 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 4, 5 e 6 parziali; fasi 7 e 8 non avviate. I metodi endpoint InnerTube ora sono in `commonMain`, con retry policy, header, firma cookie, locale, builder transcript e mapping `MediaInfo` condivisi. Policy/modelli selezionati, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e campionamento performance, policy navigazione e identificatori Folio sono condivisi; anche cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, parser artwork di genere, design system e componenti riusabili sono comuni. L'adapter OkHttp, proxy, cache/offline mode e reset connessioni restano Android-only. Le factory Ktor Darwin (iOS) e CIO (JVM desktop) costruiscono i client condivisi InnerTube e LyricsPlus; rete live e parità runtime iOS/desktop restano da verificare. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 46%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2, 3, 4, 5 e 6 parziali; fasi 7 e 8 non avviate. I metodi endpoint InnerTube ora sono in `commonMain`, con retry policy, header, firma cookie, locale, builder transcript e mapping `MediaInfo` condivisi. Policy/modelli selezionati, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e campionamento performance, policy navigazione e identificatori Folio sono condivisi; anche cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, parser artwork di genere, design system, selettore underline coda e feedback press condivisi sono comuni. L'adapter OkHttp, proxy, cache/offline mode e reset connessioni restano Android-only. Le factory Ktor Darwin (iOS) e CIO (JVM desktop) costruiscono i client condivisi InnerTube e LyricsPlus; rete live e parità runtime iOS/desktop restano da verificare. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 46%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 25%, gate 4 8%, gate 5 77%, gate 6 5%, gate 7/8 0%. Media = 415/9 = 46,11%, arrotondata a **46%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 25%, gate 4 8%, gate 5 79%, gate 6 5%, gate 7/8 0%. Media = 417/9 = 46,33%, arrotondata a **46%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
@@ -868,3 +868,11 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Il test app `GenreArtworkTest` non è partito: `:app:hiltAggregateDepsFossDebug` fallisce caricando una voce cache Hilt (`invalid stored block lengths`). Cache lasciata intatta per istruzione della skill `build`.
 - Nessun confronto screenshot su dispositivo eseguito; nessuna schermata o rendering modificato.
 - Gate 5 al 77%; totale 415/9 = 46,11%, arrotondato a 46%.
+
+## Avanzamento operativo — 11 dicembre 2026, selettore underline condiviso
+
+- `UnderlinePill` della coda è stato spostato in `sharedUi/commonMain` senza cambiare dimensioni, colori, font, spaziatura o spring.
+- Il modifier `pressScale` ora è comune e legge `LocalReducedMotion`, valorizzato dal tema Android con la preferenza utente e l'impostazione di sistema già usate dal modifier precedente.
+- Verifica: `:sharedUi:allTests`, compilazioni JVM/iOS ARM64/Simulator ARM64, `:app:compileDebugKotlin` passano. Test simulator iOS vengono saltati su Windows.
+- Nessun confronto screenshot su dispositivo eseguito. Nessuna schermata o comportamento Android è stato modificato.
+- Commit: `ce4895039`. Gate 5 al 79%; totale 417/9 = 46,33%, arrotondato a 46%.
