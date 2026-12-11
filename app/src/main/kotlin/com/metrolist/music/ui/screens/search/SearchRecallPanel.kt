@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
@@ -49,6 +50,7 @@ import com.metrolist.music.ui.component.IrideFolioSecondaryButton
 import com.metrolist.music.ui.component.rubberBandOverscroll
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.utils.distinctSearchHistoryEntries
+import kotlinx.coroutines.launch
 
 /** Artwork recap with the same edge resistance and scrollbar as Folio pages. */
 @Composable
@@ -66,7 +68,8 @@ internal fun SearchRecallPanel(
     modifier: Modifier = Modifier,
 ) {
     val database = LocalDatabase.current
-    val historyFlow = remember(database) { database.searchHistory() }
+    val coroutineScope = rememberCoroutineScope()
+    val historyFlow = remember(database) { database.searchHistoryRepository.observe() }
     val history by historyFlow.collectAsState(initial = emptyList())
     val recentHistory = history.distinctSearchHistoryEntries().take(5)
     var displayedResults by remember { androidx.compose.runtime.mutableStateOf<SearchRecallSnapshot?>(null) }
@@ -243,7 +246,7 @@ internal fun SearchRecallPanel(
                     item(key = "clear_search_history") {
                         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
                             IrideFolioSecondaryButton(
-                                onClick = { database.query { clearSearchHistory() } },
+                                onClick = { coroutineScope.launch { database.searchHistoryRepository.clear() } },
                                 modifier = Modifier.fillMaxWidth().requiredHeight(40.dp),
                             ) {
                                 Text(stringResource(R.string.iride_clear_search_history))

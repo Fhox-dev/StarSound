@@ -51,7 +51,6 @@ import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.db.entities.PodcastEntity
 import com.metrolist.music.db.entities.RecognitionHistory
 import com.metrolist.music.db.entities.RelatedSongMap
-import com.metrolist.music.db.entities.SearchHistory
 import com.metrolist.music.db.entities.SetVideoIdEntity
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.db.entities.SongAlbumMap
@@ -1946,17 +1945,6 @@ interface DatabaseDao {
     fun clearListenHistory()
 
     @Transaction
-    @Query("SELECT * FROM search_history WHERE itemId IS NOT NULL AND itemType IS NOT NULL AND `query` LIKE :query || '%' ORDER BY id DESC")
-    fun searchHistory(query: String = ""): Flow<List<SearchHistory>>
-
-    @Query("DELETE FROM search_history WHERE itemId = :itemId AND itemType = :itemType")
-    fun deleteSearchHistoryForItem(itemId: String, itemType: String)
-
-    @Transaction
-    @Query("DELETE FROM search_history")
-    fun clearSearchHistory()
-
-    @Transaction
     @Query("SELECT * FROM recognition_history ORDER BY recognizedAt DESC")
     fun recognitionHistory(): Flow<List<RecognitionHistory>>
 
@@ -2121,18 +2109,6 @@ interface DatabaseDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insert(map: PlaylistSongMap)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertSearchHistoryRow(searchHistory: SearchHistory)
-
-    @Transaction
-    fun insert(searchHistory: SearchHistory) {
-        insertSearchHistoryRow(searchHistory)
-        trimSearchHistory()
-    }
-
-    @Query("DELETE FROM search_history WHERE id NOT IN (SELECT id FROM search_history ORDER BY id DESC LIMIT 15)")
-    fun trimSearchHistory()
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insert(event: Event)
@@ -2478,9 +2454,6 @@ interface DatabaseDao {
 
     @Delete
     fun delete(lyrics: LyricsEntity)
-
-    @Delete
-    fun delete(searchHistory: SearchHistory)
 
     @Delete
     fun delete(event: Event)

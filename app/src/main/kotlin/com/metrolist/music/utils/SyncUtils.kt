@@ -663,7 +663,7 @@ class SyncUtils @Inject constructor(
 
             Timber.d("[LOGOUT_CLEAR] Clearing listen history and search history")
             database.clearListenHistory()
-            database.clearSearchHistory()
+            database.searchHistoryRepository.clear()
 
             val allTables = getAllUserTables()
             Timber.d("[LOGOUT_CLEAR] Found ${allTables.size} tables: $allTables")

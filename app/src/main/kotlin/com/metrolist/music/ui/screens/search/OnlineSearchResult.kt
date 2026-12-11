@@ -112,6 +112,7 @@ import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.OnlineSearchViewModel
 import java.net.URLDecoder
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 private fun filterSectionTitleRes(filter: YouTube.SearchFilter): Int =
     when (filter) {
@@ -286,8 +287,11 @@ fun OnlineSearchResultsBody(
                     Modifier.irideFolioCombinedClickable(
                             explicitTrack = item.isExplicitSong(),
                             onClick = {
-                                if (!pauseSearchHistory)
-                                    database.recordSearchHistoryOpen(viewModel.query, item)
+                                    if (!pauseSearchHistory) {
+                                        coroutineScope.launch {
+                                            database.recordSearchHistoryOpen(viewModel.query, item)
+                                        }
+                                    }
                                 when (item) {
                                     is SongItem -> {
                                         if (item.isVideoSong)
@@ -369,8 +373,11 @@ fun OnlineSearchResultsBody(
                         Modifier.irideFolioCombinedClickable(
                                 explicitTrack = rowItem.isExplicitSong(),
                                 onClick = {
-                                    if (!pauseSearchHistory)
-                                        database.recordSearchHistoryOpen(viewModel.query, rowItem)
+                                    if (!pauseSearchHistory) {
+                                        coroutineScope.launch {
+                                            database.recordSearchHistoryOpen(viewModel.query, rowItem)
+                                        }
+                                    }
                                     when (rowItem) {
                                         is SongItem -> {
                                             if (rowItem.isVideoSong)

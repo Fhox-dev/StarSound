@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -54,11 +55,13 @@ import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrivacySettings(navController: NavController) {
     val database = LocalDatabase.current
+    val coroutineScope = rememberCoroutineScope()
     val (advancedMode, _) = rememberPreference(AdvancedModeKey, false)
     val (pauseListenHistory, onPauseListenHistoryChange) =
         rememberPreference(
@@ -131,9 +134,7 @@ fun PrivacySettings(navController: NavController) {
                 IrideFolioPrimaryButton(
                     onClick = {
                         showClearSearchHistoryDialog = false
-                        database.query {
-                            clearSearchHistory()
-                        }
+                        coroutineScope.launch { database.searchHistoryRepository.clear() }
                     }
                 ) {
                     Text(text = stringResource(android.R.string.ok))

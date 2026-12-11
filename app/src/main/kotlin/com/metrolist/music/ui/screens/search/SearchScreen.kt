@@ -441,14 +441,20 @@ fun SearchScreen(
             onSubmit = { handleSearch(it) },
             onComplete = ::acceptCompletion,
             onOpenArtist = { artistId, artistName, thumbnailUrl ->
-                database.recordArtistSearchHistoryOpen(artistId, artistName, thumbnailUrl)
+                coroutineScope.launch {
+                    database.recordArtistSearchHistoryOpen(artistId, artistName, thumbnailUrl)
+                }
                 openSection("artist/$artistId", artistName)
             },
             onOpenAlbum = { albumId, albumTitle ->
                 openSection("album/$albumId", albumTitle?.takeIf(String::isNotBlank) ?: query.text)
             },
             onOpenItem = { item ->
-                if (!pauseSearchHistory) database.recordSearchHistoryOpen(query.text, item)
+                if (!pauseSearchHistory) {
+                    coroutineScope.launch {
+                        database.recordSearchHistoryOpen(query.text, item)
+                    }
+                }
                 when (item) {
                     is ArtistItem -> openSection("artist/${item.id}", item.title)
                     is AlbumItem -> openSection("album/${item.id}", item.title)

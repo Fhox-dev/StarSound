@@ -126,6 +126,7 @@ import com.metrolist.music.utils.distinctSearchHistoryEntries
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.OnlineSearchSuggestionViewModel
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
@@ -308,8 +309,11 @@ fun OnlineSearchScreen(
                             Modifier.irideFolioCombinedClickable(
                                     explicitTrack = item.isExplicitSong(),
                                     onClick = {
-                                        if (!pauseSearchHistory)
-                                            database.recordSearchHistoryOpen(query, item)
+                                        if (!pauseSearchHistory) {
+                                            coroutineScope.launch {
+                                                database.recordSearchHistoryOpen(query, item)
+                                            }
+                                        }
                                         when (item) {
                                             is SongItem -> {
                                                 if (item.id == mediaMetadata?.id) {
@@ -491,7 +495,9 @@ fun OnlineSearchScreen(
                                 val artistId = history.itemId
                                 if (!artistId.isNullOrBlank()) {
                                     val artistName = history.title?.takeIf(String::isNotBlank) ?: history.query
-                                    database.recordArtistSearchHistoryOpen(artistId, artistName, history.thumbnailUrl)
+                                    coroutineScope.launch {
+                                        database.recordArtistSearchHistoryOpen(artistId, artistName, history.thumbnailUrl)
+                                    }
                                     onDismiss()
                                     onSearch(artistName)
                                     navController.navigate("artist/$artistId")
@@ -511,8 +517,8 @@ fun OnlineSearchScreen(
                         }
                     },
                     onDelete = {
-                        database.query {
-                            delete(history)
+                        coroutineScope.launch {
+                            database.searchHistoryRepository.delete(history)
                         }
                     },
                     onFillTextField = {
@@ -653,7 +659,9 @@ fun OnlineSearchScreen(
                                 explicitTrack = item.isExplicitSong(),
                                 onClick = {
                                     if (!pauseSearchHistory)
-                                        database.recordSearchHistoryOpen(query, item)
+                                        coroutineScope.launch {
+                                            database.recordSearchHistoryOpen(query, item)
+                                        }
                                     when (item) {
                                         is SongItem -> {
                                             if (item.id == mediaMetadata?.id) {

@@ -22,6 +22,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import com.metrolist.music.db.daos.SpeedDialDao
+import com.metrolist.music.db.daos.SearchHistoryDao
 import com.metrolist.music.db.entities.AlbumArtistMap
 import com.metrolist.music.db.entities.AlbumEntity
 import com.metrolist.music.db.entities.ArtistEntity
@@ -45,6 +46,7 @@ import com.metrolist.music.db.entities.SongEntity
 import com.metrolist.music.db.entities.SortedSongAlbumMap
 import com.metrolist.music.db.entities.SortedSongArtistMap
 import com.metrolist.music.db.entities.SpeedDialItem
+import com.metrolist.music.shared.logic.SearchHistoryRepository
 import com.metrolist.music.extensions.toSQLiteQuery
 import timber.log.Timber
 import java.time.Instant
@@ -55,6 +57,8 @@ import java.util.Date
 class MusicDatabase(
     private val delegate: InternalDatabase,
 ) : DatabaseDao by delegate.dao {
+    val searchHistoryRepository = SearchHistoryRepository(delegate.searchHistoryDao)
+
     val speedDialDao: SpeedDialDao
         get() = delegate.speedDialDao
 
@@ -174,6 +178,7 @@ class MusicDatabase(
 abstract class InternalDatabase : RoomDatabase() {
     abstract val dao: DatabaseDao
     abstract val speedDialDao: SpeedDialDao
+    abstract val searchHistoryDao: SearchHistoryDao
 
     companion object {
         const val DB_NAME = "song.db"

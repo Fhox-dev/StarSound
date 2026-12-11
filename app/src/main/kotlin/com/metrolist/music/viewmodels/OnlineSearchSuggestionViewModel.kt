@@ -154,7 +154,7 @@ class OnlineSearchSuggestionViewModel
                             )
                         }
                     }.flowOn(Dispatchers.IO)
-                    combine(network, personalItems, database.searchHistory()) { remote, personal, history ->
+                    combine(network, personalItems, database.searchHistoryRepository.observe()) { remote, personal, history ->
                         withContext(Dispatchers.Default) {
                             val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                             val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
