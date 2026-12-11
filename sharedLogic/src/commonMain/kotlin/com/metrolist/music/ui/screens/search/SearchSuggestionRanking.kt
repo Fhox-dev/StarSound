@@ -8,9 +8,9 @@ import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.YTItem
 import com.metrolist.music.discovery.SearchDiscovery
 
-internal const val MAIN_SEARCH_RESULT_LIMIT = 7
+const val MAIN_SEARCH_RESULT_LIMIT = 7
 
-internal fun YTItem.isSearchMusic(): Boolean = when (this) {
+fun YTItem.isSearchMusic(): Boolean = when (this) {
     is PodcastItem, is EpisodeItem -> false
     is SongItem -> !isVideoSong && !isEpisode
     is ArtistItem -> !isProfile
@@ -18,7 +18,7 @@ internal fun YTItem.isSearchMusic(): Boolean = when (this) {
 }
 
 /** Place the primary artist before matching tracks, while keeping similar artists out. */
-internal fun rankSearchSuggestions(
+fun rankSearchSuggestions(
     query: String,
     personal: List<YTItem>,
     remote: List<YTItem>,
@@ -98,7 +98,7 @@ internal fun rankSearchSuggestions(
 }
 
 /** One vertical group only; selected playback stays first. */
-internal fun searchTopItems(
+fun searchTopItems(
     pinned: List<YTItem>,
     promoted: List<YTItem>,
     results: List<YTItem>,
@@ -110,7 +110,7 @@ internal fun searchTopItems(
         .take(limit.coerceAtLeast(0))
 
 /** Playback establishes intent, even when the draft was an ambiguous fragment of the title. */
-internal fun searchSongContextItems(
+fun searchSongContextItems(
     seed: SongItem,
     artists: List<ArtistItem>,
     familiar: List<SongItem>,

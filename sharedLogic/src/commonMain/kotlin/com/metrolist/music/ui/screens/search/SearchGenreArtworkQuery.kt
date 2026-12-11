@@ -13,4 +13,4 @@ private val genreArtworkNames = SearchGenrePersonalization.catalog.associate {
 )
 
 /** Exact genre names keep an artist or song containing words like "rock" out of this pipeline. */
-internal fun searchGenreArtworkName(query: String): String? = genreArtworkNames[GenreArtworkParser.normalize(query)]
+fun searchGenreArtworkName(query: String): String? = genreArtworkNames[GenreArtworkParser.normalize(query)]

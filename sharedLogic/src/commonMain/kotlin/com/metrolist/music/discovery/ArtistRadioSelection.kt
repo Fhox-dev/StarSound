@@ -3,7 +3,7 @@ package com.metrolist.music.discovery
 import com.metrolist.music.models.HeroCarouselItem
 import kotlin.random.Random
 
-internal fun selectArtistRadios(
+fun selectArtistRadios(
     candidates: List<HeroCarouselItem.ArtistRadio>,
     previousArtistIds: Set<String>,
     seed: Long,

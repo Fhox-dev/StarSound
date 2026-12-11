@@ -1,10 +1,10 @@
 package com.metrolist.music.discovery
 
 import com.metrolist.music.models.HeroCarouselItem
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ArtistRadioSelectionTest {
     private fun radio(index: Int, cover: String? = null) =
@@ -40,7 +40,7 @@ class ArtistRadioSelectionTest {
     }
 
     @Test
-    fun changesTheLeadingArtistEvenWhenTheSmallPoolIsUnchanged() {
+    fun changesLeadingArtistWithoutChangingSmallPoolMembership() {
         val candidates = (0 until 3).map { radio(it) }
         val previous = selectArtistRadios(candidates, emptySet(), 42)
         val result = selectArtistRadios(candidates, previous.map { it.artistId }.toSet(), 42, previous.first().artistId)

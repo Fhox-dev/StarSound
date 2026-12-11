@@ -5,25 +5,19 @@
 
 package com.metrolist.music.ui.screens.search
 
-import androidx.datastore.preferences.core.stringPreferencesKey
-import java.util.Locale
-
-internal data class SearchGenre(
+data class SearchGenre(
     val name: String,
     val family: String,
 )
 
-internal data class SearchGenreListening(
+data class SearchGenreListening(
     val tags: List<String>,
     val playTimeMs: Long,
 )
 
-internal object SearchGenrePersonalization {
+object SearchGenrePersonalization {
     const val MAX_LISTENING_SEEDS = 40
     const val TAP_POINTS = 10f
-
-    val listeningScoresKey = stringPreferencesKey("search_genre_listening_scores")
-    val tapScoresKey = stringPreferencesKey("search_genre_tap_scores")
 
     /** Fixed editorial order for the search landing page; no listening or tap history involved. */
     val featured = listOf(
@@ -122,7 +116,7 @@ internal object SearchGenrePersonalization {
         "Noise" to "alternative", "Industrial" to "alternative", "Industrial Metal" to "metal",
         "Hyperpop" to "pop", "Art Pop" to "pop", "Baroque Pop" to "pop", "Power Pop" to "pop",
         "A cappella" to "vocal", "Chanson" to "vocal", "Schlager" to "pop",
-    ).distinctBy { it.first.lowercase(Locale.ROOT) }.map { SearchGenre(it.first, it.second) }
+    ).distinctBy { it.first.lowercase() }.map { SearchGenre(it.first, it.second) }
 
     private val affinity = mapOf(
         "Rap" to mapOf(
@@ -197,7 +191,7 @@ internal object SearchGenrePersonalization {
         }
     }
 
-    private fun normalize(value: String): String = value.lowercase(Locale.ROOT)
+    private fun normalize(value: String): String = value.lowercase()
         .replace(Regex("[^a-z0-9]+"), " ")
         .trim()
 }

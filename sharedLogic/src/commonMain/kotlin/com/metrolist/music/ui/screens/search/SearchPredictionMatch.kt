@@ -1,19 +1,18 @@
 package com.metrolist.music.ui.screens.search
 
-import java.text.Normalizer
-import java.util.Locale
+import com.metrolist.music.utils.decomposeUnicode
 
 private val predictionMarks = Regex("\\p{M}+")
 private val predictionSeparators = Regex("[^\\p{L}\\p{N}]+")
 private val predictionKinds = setOf("artista", "artist", "cantante", "singer", "album", "disco", "brano", "song", "canzone", "playlist")
 
 private fun predictionWords(value: String): List<String> = predictionSeparators.split(
-    predictionMarks.replace(Normalizer.normalize(value, Normalizer.Form.NFD), "")
-        .lowercase(Locale.ROOT),
+    predictionMarks.replace(decomposeUnicode(value, compatibility = false), "")
+        .lowercase(),
 ).filter { it.isNotEmpty() }
 
 /** All typed words must match; a single typo is accepted only after four characters. */
-internal fun searchPredictionScore(query: String, title: String, relatedText: String = ""): Int? {
+fun searchPredictionScore(query: String, title: String, relatedText: String = ""): Int? {
     val typed = predictionWords(query)
     if (typed.isEmpty()) return null
     val titleWords = predictionWords(title)

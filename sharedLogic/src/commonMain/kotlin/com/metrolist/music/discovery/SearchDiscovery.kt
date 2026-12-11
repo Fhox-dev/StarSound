@@ -6,10 +6,9 @@ import com.metrolist.innertube.models.Artist
 import com.metrolist.music.utils.TitleFeaturingParser
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.YTItem
-import java.text.Normalizer
-import java.util.Locale
+import com.metrolist.music.utils.decomposeUnicode
 
-internal object SearchDiscovery {
+object SearchDiscovery {
     const val MAX_SONGS = 40
     const val MAX_RECOMMENDATIONS = 20
     const val MAX_ARTISTS = 12
@@ -17,9 +16,9 @@ internal object SearchDiscovery {
     private val separators = Regex("[^\\p{L}\\p{N}]+")
 
     private fun normalize(text: String): String =
-        Normalizer.normalize(text, Normalizer.Form.NFKD)
+        decomposeUnicode(text, compatibility = true)
             .replace(combiningMarks, "")
-            .lowercase(Locale.ROOT)
+            .lowercase()
             .replace(separators, " ")
             .trim()
 
