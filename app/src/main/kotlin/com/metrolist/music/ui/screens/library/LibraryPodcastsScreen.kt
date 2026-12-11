@@ -691,9 +691,10 @@ private fun PodcastEpisodePlaylistItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (!podcast.author.isNullOrBlank()) {
+            val author = podcast.author
+            if (!author.isNullOrBlank()) {
                 Text(
-                    text = podcast.author,
+                    text = author,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

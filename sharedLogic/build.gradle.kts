@@ -37,6 +37,7 @@ kotlin {
             api(project(":innertube"))
             api(libs.room.runtime)
             implementation(libs.kotlinx.serialization.core)
+            api(libs.kotlinx.datetime)
             implementation(libs.ksoup)
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.websockets)

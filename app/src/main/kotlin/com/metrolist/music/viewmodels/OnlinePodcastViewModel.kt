@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.time.LocalDateTime
+import com.metrolist.music.db.currentLocalDateTime
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -105,7 +105,7 @@ class OnlinePodcastViewModel @Inject constructor(
                     author = currentPodcast.author?.name,
                     thumbnailUrl = currentPodcast.thumbnail,
                     channelId = channelId,
-                    bookmarkedAt = LocalDateTime.now(),
+                    bookmarkedAt = currentLocalDateTime(),
                 )
                 Timber.d("[PODCAST_TOGGLE] Inserting new entity: ${newEntity.id}")
                 database.insert(newEntity)

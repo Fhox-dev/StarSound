@@ -202,7 +202,7 @@ class MusicDatabase(
         AutoMigration(from = 49, to = 50),
     ],
 )
-@TypeConverters(Converters::class)
+@TypeConverters(Converters::class, SharedDateTimeConverters::class)
 abstract class InternalDatabase : RoomDatabase() {
     abstract val dao: DatabaseDao
     abstract val speedDialDao: SpeedDialDao

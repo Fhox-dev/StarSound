@@ -32,6 +32,7 @@ import com.metrolist.music.db.entities.ArtistEntity
 import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.db.entities.PodcastEntity
+import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.SetVideoIdEntity
 import com.metrolist.music.db.entities.SongEntity
 import com.metrolist.music.extensions.collectLatest
@@ -1407,7 +1408,7 @@ class SyncUtils @Inject constructor(
                                             author = podcast.author?.name,
                                             thumbnailUrl = podcast.thumbnail,
                                             channelId = podcast.channelId ?: podcast.author?.id,
-                                            bookmarkedAt = LocalDateTime.now(),
+                                            bookmarkedAt = currentLocalDateTime(),
                                         )
                                     )
                                 } else if (dbPodcast.bookmarkedAt != null) {
@@ -1418,7 +1419,7 @@ class SyncUtils @Inject constructor(
                                             author = podcast.author?.name,
                                             thumbnailUrl = podcast.thumbnail,
                                             channelId = podcast.channelId ?: podcast.author?.id ?: dbPodcast.channelId,
-                                            lastUpdateTime = LocalDateTime.now(),
+                                            lastUpdateTime = currentLocalDateTime(),
                                         )
                                     )
                                 } else {
@@ -1467,7 +1468,7 @@ class SyncUtils @Inject constructor(
                                             author = podcast.author?.name,
                                             thumbnailUrl = podcast.thumbnail,
                                             channelId = podcast.channelId ?: podcast.author?.id,
-                                            bookmarkedAt = LocalDateTime.now(),
+                                            bookmarkedAt = currentLocalDateTime(),
                                         )
                                     )
                                 } else if (dbPodcast.bookmarkedAt != null) {
@@ -1478,7 +1479,7 @@ class SyncUtils @Inject constructor(
                                             author = podcast.author?.name,
                                             thumbnailUrl = podcast.thumbnail,
                                             channelId = podcast.channelId ?: podcast.author?.id ?: dbPodcast.channelId,
-                                            lastUpdateTime = LocalDateTime.now(),
+                                            lastUpdateTime = currentLocalDateTime(),
                                         )
                                     )
                                 } else {
