@@ -40,6 +40,25 @@ class CommonUtilsTest {
     }
 
     @Test
+    fun sha1MatchesStandardDigestVectors() {
+        assertEquals("da39a3ee5e6b4b0d3255bfef95601890afd80709", sha1(""))
+        assertEquals("a9993e364706816aba3e25717850c26c9cd0d89d", sha1("abc"))
+        assertEquals(
+            "84983e441c3bd26ebaae4aa1f95129e5e54670f1",
+            sha1("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"),
+        )
+        assertEquals("bf15be717ac1b080b4f1c456692825891ff5073d", sha1("é"))
+
+        assertEquals("da39a3ee5e6b4b0d3255bfef95601890afd80709", sha1PureKotlin(""))
+        assertEquals("a9993e364706816aba3e25717850c26c9cd0d89d", sha1PureKotlin("abc"))
+        assertEquals(
+            "84983e441c3bd26ebaae4aa1f95129e5e54670f1",
+            sha1PureKotlin("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"),
+        )
+        assertEquals("bf15be717ac1b080b4f1c456692825891ff5073d", sha1PureKotlin("é"))
+    }
+
+    @Test
     fun identifiesPrivateBrowseIdsByExistingMarker() {
         assertTrue(isPrivateId("VLprivately-owned"))
         assertFalse(isPrivateId("VLpublic"))
