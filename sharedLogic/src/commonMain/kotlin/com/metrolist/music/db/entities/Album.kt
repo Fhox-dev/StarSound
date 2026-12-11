@@ -10,7 +10,6 @@ import androidx.room.Embedded
 import androidx.room.Junction
 import androidx.room.Relation
 import com.metrolist.innertube.models.AlbumItem
-import java.util.Locale
 
 @Immutable
 data class Album(
@@ -40,7 +39,7 @@ data class Album(
 }
 
 fun AlbumEntity.isSingleRelease(): Boolean {
-    val type = albumType?.trim()?.lowercase(Locale.ROOT).orEmpty()
+    val type = albumType?.trim()?.lowercase().orEmpty()
     return when {
         "ep" in type || "extended play" in type -> false
         "single" in type || "singol" in type -> true

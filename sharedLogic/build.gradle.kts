@@ -35,6 +35,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":innertube"))
+            api(libs.compose.multiplatform.runtime)
             api(libs.room.runtime)
             implementation(libs.kotlinx.serialization.core)
             api(libs.kotlinx.datetime)
