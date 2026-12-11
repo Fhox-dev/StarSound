@@ -1,6 +1,6 @@
 package com.metrolist.innertube.utils
 
-internal data class ParsedAlbumReleaseDate(
+data class ParsedAlbumReleaseDate(
     val year: Int,
     val month: Int = 1,
     val day: Int = 1,
@@ -28,6 +28,11 @@ internal fun parseAlbumReleaseDateParts(value: String?): ParsedAlbumReleaseDate?
     if (day !in 1..daysInMonth) return null
     return ParsedAlbumReleaseDate(year, month, day)
 }
+
+/** Platform-free release date with the same year-only fallback used by album sorting. */
+fun albumReleaseDateParts(releaseDate: String?, year: Int?): ParsedAlbumReleaseDate? =
+    parseAlbumReleaseDateParts(releaseDate)
+        ?: year?.takeIf { it in 1..9999 }?.let { ParsedAlbumReleaseDate(it) }
 
 fun needsPreciseAlbumReleaseDate(current: String?, year: Int?): Boolean {
     val date = parseAlbumReleaseDateParts(current) ?: return true

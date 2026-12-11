@@ -19,6 +19,13 @@ class AlbumReleaseDatePolicyTest {
     }
 
     @Test
+    fun albumReleaseDatePartsUsesSameValidYearFallbackAsPlatformAdapters() {
+        assertEquals(ParsedAlbumReleaseDate(2026), albumReleaseDateParts("invalid", 2026))
+        assertEquals(ParsedAlbumReleaseDate(2026, 7), albumReleaseDateParts("2026-07", null))
+        assertNull(albumReleaseDateParts("invalid", 0))
+    }
+
+    @Test
     fun precisionPolicyKeepsEditionYearAndNeverDowngradesDate() {
         assertTrue(needsPreciseAlbumReleaseDate("2026-07", 2026))
         assertTrue(needsPreciseAlbumReleaseDate("2025-07-10", 2026))

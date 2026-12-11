@@ -7,13 +7,6 @@ import android.os.Build
 import android.telephony.TelephonyManager
 import androidx.datastore.preferences.core.edit
 import com.metrolist.music.constants.UpdateHomeCountryIsoKey
-import java.util.Locale
-
-enum class UpdateNetworkStatus {
-    NO_CONNECTION,
-    AUTOMATIC,
-    ROAMING_CONFIRMATION_REQUIRED,
-}
 
 object UpdateNetworkPolicy {
     suspend fun currentStatus(context: Context): UpdateNetworkStatus {
@@ -28,12 +21,12 @@ object UpdateNetworkPolicy {
 
         val isMetered = !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
         val telephony = context.getSystemService(TelephonyManager::class.java)
-        val simCountry = telephony?.let { runCatching { normalizeCountry(it.simCountryIso) }.getOrNull() }
-        val networkCountry = telephony?.let { runCatching { normalizeCountry(it.networkCountryIso) }.getOrNull() }
+        val simCountry = telephony?.let { runCatching { normalizeUpdateCountryCode(it.simCountryIso) }.getOrNull() }
+        val networkCountry = telephony?.let { runCatching { normalizeUpdateCountryCode(it.networkCountryIso) }.getOrNull() }
         val savedHomeCountry = context.dataStore.get(UpdateHomeCountryIsoKey, "")
             .takeIf(String::isNotBlank)
-            ?.let(::normalizeCountry)
-        val localeCountry = normalizeCountry(Locale.getDefault().country)
+            ?.let(::normalizeUpdateCountryCode)
+        val localeCountry = normalizeUpdateCountryCode(java.util.Locale.getDefault().country)
         val homeCountry = savedHomeCountry ?: simCountry ?: localeCountry
 
         if (savedHomeCountry == null && homeCountry != null) {
@@ -54,19 +47,13 @@ object UpdateNetworkPolicy {
             } else {
                 false
             }
-        val countryChanged =
-            networkIsCellular && homeCountry != null && networkCountry != null && homeCountry != networkCountry
-
-        return if (carrierReportsRoaming || countryChanged) {
-            UpdateNetworkStatus.ROAMING_CONFIRMATION_REQUIRED
-        } else {
-            UpdateNetworkStatus.AUTOMATIC
-        }
+        return classifyUpdateNetworkStatus(
+            networkValidated = true,
+            isMetered = isMetered,
+            networkIsCellular = networkIsCellular,
+            carrierReportsRoaming = carrierReportsRoaming,
+            homeCountry = homeCountry,
+            networkCountry = networkCountry,
+        )
     }
-
-    private fun normalizeCountry(value: String?): String? =
-        value
-            ?.trim()
-            ?.lowercase(Locale.ROOT)
-            ?.takeIf { it.length == 2 && it.all(Char::isLetter) }
 }
