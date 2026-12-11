@@ -7,6 +7,7 @@ import com.metrolist.innertube.models.YouTubeClient
 import com.metrolist.innertube.models.YouTubeLocale
 import com.metrolist.innertube.models.body.*
 import com.metrolist.innertube.models.response.NextResponse
+import com.metrolist.innertube.models.response.toMediaInfo
 import com.metrolist.innertube.utils.parseCookieString
 import com.metrolist.innertube.utils.sha1
 import io.ktor.client.call.body
@@ -695,72 +696,9 @@ class InnerTube {
     suspend fun getMediaInfo(videoId: String): Result<MediaInfo> =
         runCatching {
             val response = next(client = YouTubeClient.WEB, videoId, null, null, null, null, null).body<NextResponse>()
-
-            val baseForInfo =
-                response.contents?.twoColumnWatchNextResults
-                    ?.results
-                    ?.results
-                    ?.content
-                    ?.find {
-                        it?.videoSecondaryInfoRenderer != null
-                    }?.videoSecondaryInfoRenderer
-
-            val baseForTitle =
-                response.contents?.twoColumnWatchNextResults
-                    ?.results
-                    ?.results
-                    ?.content
-                    ?.find {
-                        it?.videoPrimaryInfoRenderer != null
-                    }?.videoPrimaryInfoRenderer
-
             val returnYouTubeDislikeResponse =
                 returnYouTubeDislike(videoId).body<ReturnYouTubeDislikeResponse>()
-
-            return@runCatching MediaInfo(
-                videoId = videoId,
-                title = baseForTitle
-                    ?.title
-                    ?.runs
-                    ?.firstOrNull()
-                    ?.text,
-                author = baseForInfo
-                    ?.owner
-                    ?.videoOwnerRenderer
-                    ?.title
-                    ?.runs
-                    ?.firstOrNull()
-                    ?.text,
-                authorId =
-                    baseForInfo
-                        ?.owner
-                        ?.videoOwnerRenderer
-                        ?.navigationEndpoint
-                        ?.browseEndpoint
-                        ?.browseId,
-                authorThumbnail =
-                    baseForInfo
-                        ?.owner
-                        ?.videoOwnerRenderer
-                        ?.thumbnail
-                        ?.thumbnails
-                        ?.find {
-                            it.height == 48
-                        }?.url
-                        ?.replace("s48", "s960"),
-                description = baseForInfo?.attributedDescription?.content,
-                subscribers =
-                    baseForInfo
-                        ?.owner
-                        ?.videoOwnerRenderer
-                        ?.subscriberCountText
-                        ?.simpleText?.split(" ")?.firstOrNull(),
-                uploadDate = baseForTitle?.dateText?.simpleText,
-                viewCount = returnYouTubeDislikeResponse.viewCount,
-                like = returnYouTubeDislikeResponse.likes,
-                dislike = returnYouTubeDislikeResponse.dislikes,
-            )
-
+            response.toMediaInfo(videoId, returnYouTubeDislikeResponse)
         }
 
     suspend fun createComment(
