@@ -8,7 +8,7 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 98%, gate 6 11%, gate 7/8 0%. Media = 459/9 = 51,00%, arrotondata a **51%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 99%, gate 6 11%, gate 7/8 0%. Media = 460/9 = 51,11%, arrotondata a **51%**.
 
 ## Gate di completamento e pesi
 
@@ -1007,3 +1007,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Colore verde `#399B67`, opacita sfondo 0,12, bordo 1 dp e misure 22/14 dp sono token condivisi e conservano i valori preesistenti.
 - Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
 - Commit: `fddd502b7`. Gate 3 al 30%, gate 5 al 98%, gate 6 all'11%; totale 459/9 = 51,00%.
+
+## Avanzamento operativo - 11 dicembre 2026, schermata accesso Spotify condivisa
+
+- Composizione del modulo di accesso Spotify ora in `sharedUi/commonMain`: titolo, descrizione, avviso codice, campo, errore e layout scorrevole; Android passa stato, testi localizzati e azioni native.
+- Restano larghezza massima 520 dp, padding 24x20 dp, spaziatura 14 dp, ordine dei contenuti, tastiera e submit IME invariati.
+- Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Il primo tentativo segnalava un import `verticalScroll` errato, corretto prima del commit. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit: `2a32a5847`. Gate 5 al 99%, gate 6 all'11%; totale 460/9 = 51,11%, arrotondato a 51%.
