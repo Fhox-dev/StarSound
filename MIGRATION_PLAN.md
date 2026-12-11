@@ -8,7 +8,7 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 94%, gate 6 11%, gate 7/8 0%. Media = 455/9 = 50,56%, arrotondata a **51%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 95%, gate 6 11%, gate 7/8 0%. Media = 456/9 = 50,67%, arrotondata a **51%**.
 
 ## Gate di completamento e pesi
 
@@ -979,3 +979,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Adapter Android conserva esattamente i tre drawable esistenti e seleziona il testo accessibile. L'account onboarding mantiene auth e stato Android, mentre shell e illustrazione sono riusabili.
 - Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
 - Commit: `b3f05bdbd`. Gate 5 al 94%, gate 6 all'11%; totale 455/9 = 50,56%, arrotondato a 51%.
+
+## Avanzamento operativo - 11 dicembre 2026, griglia artisti onboarding condivisa
+
+- Titolo, ricerca ospitata, griglia adattiva, selezione, stato caricamento, semantica e azioni ora sono composti da `SharedOnboardingArtistPage` in `sharedUi/commonMain`. Android mantiene ricerca YouTube, risoluzione artisti, immagini Coil, risorse localizzate e selezione/view model.
+- Dimensioni, spaziature, overlay di selezione, indicatore, tipografia, overscroll e layout restano uguali ai valori Android preesistenti. Il titolo risolto dal backend continua a essere visualizzato.
+- Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit: `52f817fa8`. Gate 5 al 95%, gate 6 all'11%; totale 456/9 = 50,67%, arrotondato a 51%.
