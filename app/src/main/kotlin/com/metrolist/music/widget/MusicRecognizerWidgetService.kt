@@ -29,6 +29,7 @@ import coil3.toBitmap
 import com.metrolist.music.MainActivity
 import com.metrolist.music.R
 import com.metrolist.music.db.DatabaseDao
+import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.RecognitionHistory
 import com.metrolist.music.recognition.MusicRecognitionService
 import com.metrolist.shazamkit.models.RecognitionStatus
@@ -36,7 +37,6 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -183,7 +183,7 @@ class MusicRecognizerWidgetService : Service() {
                                     spotifyUrl = result.result.spotifyUrl,
                                     isrc = result.result.isrc,
                                     youtubeVideoId = result.result.youtubeVideoId,
-                                    recognizedAt = LocalDateTime.now()
+                                    recognizedAt = currentLocalDateTime()
                                 )
                             )
                             MusicRecognitionService.resultSavedExternally = true

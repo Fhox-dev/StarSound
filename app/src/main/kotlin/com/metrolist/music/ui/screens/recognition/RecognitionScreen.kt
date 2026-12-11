@@ -76,6 +76,7 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.metrolist.music.LocalDatabase
 import com.metrolist.music.R
+import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.RecognitionHistory
 import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.gestureNavigationEnabled
@@ -84,7 +85,6 @@ import com.metrolist.music.ui.component.IridePageFrame
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.shazamkit.models.RecognitionResult
 import com.metrolist.shazamkit.models.RecognitionStatus
-import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -178,7 +178,7 @@ fun RecognitionScreen(
                         spotifyUrl = result.spotifyUrl,
                         isrc = result.isrc,
                         youtubeVideoId = result.youtubeVideoId,
-                        recognizedAt = LocalDateTime.now(),
+                        recognizedAt = currentLocalDateTime(),
                     )
                 )
             }

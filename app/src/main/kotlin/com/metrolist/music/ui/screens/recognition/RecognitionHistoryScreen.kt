@@ -2,6 +2,7 @@
 package com.metrolist.music.ui.screens.recognition
 
 import java.time.format.FormatStyle
+import java.time.LocalDateTime
 import androidx.compose.ui.platform.LocalConfiguration
 import com.metrolist.music.ui.component.IrideFolioPrimaryButton
 import com.metrolist.music.ui.component.IrideFolioSecondaryButton
@@ -299,7 +300,15 @@ private fun RecognitionHistoryItem(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = item.recognizedAt.format(dateFormatter),
+                    text = LocalDateTime.of(
+                        item.recognizedAt.year,
+                        item.recognizedAt.month.ordinal + 1,
+                        item.recognizedAt.day,
+                        item.recognizedAt.hour,
+                        item.recognizedAt.minute,
+                        item.recognizedAt.second,
+                        item.recognizedAt.nanosecond,
+                    ).format(dateFormatter),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 )
