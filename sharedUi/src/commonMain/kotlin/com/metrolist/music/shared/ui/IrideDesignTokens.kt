@@ -15,6 +15,20 @@ object IrideDesignTokens {
     val OnboardingConnectedIconSize = 14.dp
     val OnboardingConnectedIndicatorBorderWidth = 1.dp
     const val OnboardingConnectedIndicatorBackgroundOpacity = 0.12f
+    val VinylPeekDiscBaseBottom = Color(0xFF060607)
+    val VinylPeekDiscShadowElevation = 4.dp
+    val VinylPeekDiscLabelShadowElevation = 2.dp
+    val VinylPeekDiscBorderWidth = 1.dp
+    val VinylPeekDiscLabelBorderWidth = 0.5.dp
+    val VinylPeekDiscRingGap = 15.dp
+    val VinylPeekDiscOuterGrooveInset = 4.dp
+    val VinylPeekDiscGrooveStrokeWidth = 0.6.dp
+    val VinylPeekDiscSpindleBorderWidth = 0.5.dp
+    val VinylPeekDiscSpindleBorder = Color.Black.copy(alpha = 0.6f)
+    const val VinylPeekDiscOuterRadiusFraction = 0.97f
+    const val VinylPeekDiscLabelFraction = 0.40f
+    const val VinylPeekDiscSpindleFraction = 0.035f
+    const val VinylPeekDiscGrooveCount = 6
 
     val DarkBackground = Color.Black
     val DarkOnBackground = Color.White

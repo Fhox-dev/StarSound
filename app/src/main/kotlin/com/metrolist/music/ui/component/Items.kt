@@ -117,6 +117,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import com.metrolist.music.shared.ui.IrideDesignTokens
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
@@ -349,11 +350,7 @@ private const val ThumbnailRequestSize = 448
  * [com.metrolist.music.ui.screens.AlbumScreen]. Draw this *before* the square album [ItemThumbnail]
  * in the same Box so the square covers the hidden portion of the disc.
  */
-val VinylPeekDiscBaseBottom = Color(0xFF060607)
-
-private const val VinylPeekDiscLabelFraction = 0.40f
-private const val VinylPeekDiscSpindleFraction = 0.035f
-private const val VinylPeekDiscGrooveCount = 6
+val VinylPeekDiscBaseBottom = IrideDesignTokens.VinylPeekDiscBaseBottom
 
 @Composable
 fun VinylPeekDisc(
@@ -373,81 +370,25 @@ fun VinylPeekDisc(
         )
     val painterState by painter.state.collectAsState()
     val isLoaded = artwork != null || painterState is AsyncImagePainter.State.Success
-    val grooveColor = MaterialTheme.colorScheme.fillSubtle
-
-    AnimatedVisibility(
-        visible = isLoaded,
-        enter = fadeIn(),
+    SharedVinylPeekDisc(
+        size = size,
+        rotationDegrees = rotationDegrees,
+        isLoaded = isLoaded,
         modifier = modifier,
-    ) {
-        Box(
-            modifier =
-                Modifier.size(size)
-                    .graphicsLayer { rotationZ = rotationDegrees }
-                    .shadow(elevation = 4.dp, shape = CircleShape, clip = false)
-                    .clip(CircleShape)
-                    .drawBehind {
-                        drawRect(VinylPeekDiscBaseBottom)
-                        val outerRadius = this.size.minDimension / 2f * 0.97f
-                        val labelRadius = this.size.minDimension / 2f * VinylPeekDiscLabelFraction
-                        drawCircle(
-                            color = grooveColor,
-                            radius = labelRadius + 15.dp.toPx(),
-                            center = center,
-                        )
-                        repeat(VinylPeekDiscGrooveCount) { i ->
-                            val t = i / (VinylPeekDiscGrooveCount - 1f)
-                            val radius = outerRadius - (outerRadius - labelRadius - 4.dp.toPx()) * t
-                            drawCircle(
-                                color = grooveColor,
-                                radius = radius,
-                                center = center,
-                                style = Stroke(width = 0.6.dp.toPx()),
-                            )
-                        }
-                    }
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.strokeCard,
-                        shape = CircleShape,
-                    )
-        ) {
-            val labelModifier =
-                Modifier.align(Alignment.Center)
-                    .fillMaxSize(VinylPeekDiscLabelFraction)
-                    .shadow(elevation = 2.dp, shape = CircleShape, clip = false)
-                    .clip(CircleShape)
-                    .border(
-                        width = 0.5.dp,
-                        color = MaterialTheme.colorScheme.strokeCard,
-                        shape = CircleShape,
-                    )
-            if (artwork != null) {
-                Image(
-                    artwork.asImageBitmap(),
-                    null,
-                    contentScale = ContentScale.Crop,
-                    modifier = labelModifier,
-                )
-            } else {
-                Image(
-                    painter = painter,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = labelModifier,
-                )
-            }
-            Box(
-                modifier =
-                    Modifier.align(Alignment.Center)
-                        .fillMaxSize(VinylPeekDiscSpindleFraction)
-                        .clip(CircleShape)
-                        .background(VinylPeekDiscBaseBottom)
-                        .border(
-                            width = 0.5.dp,
-                            color = Color.Black.copy(alpha = 0.6f),
-                            shape = CircleShape,
-                        )
+    ) { labelModifier ->
+        if (artwork != null) {
+            Image(
+                artwork.asImageBitmap(),
+                null,
+                contentScale = ContentScale.Crop,
+                modifier = labelModifier,
+            )
+        } else {
+            Image(
+                painter = painter,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = labelModifier,
             )
         }
     }
