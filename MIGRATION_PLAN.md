@@ -4,16 +4,16 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API e policy firma SAPISID, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 44%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, policy firma SAPISID e configurazione HTTP comune InnerTube, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 44%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 90%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 395/9 = 43,89%, arrotondata a **44%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 91%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 396/9 = 44,00%, arrotondata a **44%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
-2. Modelli, policy e logica comune — 90%.
+2. Modelli, policy e logica comune — 91%.
 3. Persistenza e repository multipiattaforma — 25%.
 4. Integrazioni di piattaforma e playback — 0%.
 5. Design system e componenti UI riusabili — 75%.
@@ -773,3 +773,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Test comuni verificano digest vuoto, ASCII, input multi-blocco e UTF-8 accentato sia per gli actual testabili sia per l'implementazione pura usata da iOS.
 - Verifica: `:innertube:allTests`, `:innertube:testAndroidHostTest`, compilazione iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS richiedono macOS/Xcode; su Windows sono compilati ma non eseguiti.
 - Commit: `fbe32df55`. Gate 2 al 90%, gate 3 al 25%; totale 395/9 = 43,89%, arrotondato a 44%.
+
+## Avanzamento operativo — 11 dicembre 2026, configurazione HTTP InnerTube condivisa
+
+- Timeout Ktor, serializzazione JSON, compressione gzip/deflate, URL base e header predefiniti sono ora configurati da `commonMain` con gli stessi valori Android.
+- Android mantiene `OfflineAwareOkHttp`, dispatcher, connection pool, proxy e autenticazione proxy, retry e reset/cancellazione selettiva delle connessioni; nessun engine o comportamento di rete Android sostituito.
+- Verifica: `:innertube:allTests`, `:innertube:testAndroidHostTest`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime Apple non eseguibili su Windows.
+- Commit: `10e0ed6f4`. Gate 2 al 91%, gate 3 al 25%; totale 396/9 = 44,00%, arrotondato a 44%.
