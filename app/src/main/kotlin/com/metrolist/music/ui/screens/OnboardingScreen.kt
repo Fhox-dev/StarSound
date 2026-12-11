@@ -16,13 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.edit
 import androidx.navigation.NavController
 import com.metrolist.innertube.models.ArtistItem
@@ -30,9 +24,7 @@ import com.metrolist.music.constants.Android14AcknowledgedBuildKey
 import com.metrolist.music.constants.OnboardingCompletedKey
 import com.metrolist.music.constants.ReducedFolioModeKey
 import com.metrolist.music.ui.component.rememberFolioDeviceProfile
-import com.metrolist.music.ui.theme.FolioShape
-import com.metrolist.music.ui.theme.strokeHairline
-import com.metrolist.music.ui.theme.textPrimary
+import com.metrolist.music.ui.screens.onboarding.SharedOnboardingPagerIndicator
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.get
@@ -142,34 +134,12 @@ fun OnboardingScreen(navController: NavController, homeViewModel: HomeViewModel)
                 }
             }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(top = 4.dp, bottom = 16.dp)
-                    .graphicsLayer {
-                        alpha = if (pagerState.currentPage == 0) (2f * welcomeEntrance.value - 1f).coerceIn(0f, 1f) else 1f
-                    }
-                    .semantics {
-                        progressBarRangeInfo = ProgressBarRangeInfo(
-                            current = pagerState.currentPage.toFloat(),
-                            range = 0f..(pagerState.pageCount - 1).toFloat(),
-                            steps = pagerState.pageCount - 2,
-                        )
-                    },
-            ) {
-                repeat(pagerState.pageCount) { index ->
-                    Box(
-                        modifier = Modifier
-                            .size(width = 24.dp, height = 3.dp)
-                            .clip(FolioShape(1.dp))
-                            .background(
-                                if (pagerState.currentPage == index) MaterialTheme.colorScheme.textPrimary
-                                else MaterialTheme.colorScheme.strokeHairline,
-                            ),
-                    )
-                }
-            }
+            SharedOnboardingPagerIndicator(
+                currentPage = pagerState.currentPage,
+                pageCount = pagerState.pageCount,
+                alpha = if (pagerState.currentPage == 0) (2f * welcomeEntrance.value - 1f).coerceIn(0f, 1f) else 1f,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         }
     }
 }
