@@ -8,7 +8,7 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 41%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 480/9 = 53,33%, arrotondata a **53%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 42%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 481/9 = 53,44%, arrotondata a **53%**.
 
 ## Gate di completamento e pesi
 
@@ -1167,3 +1167,11 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Chiavi, colonne, default, indici, vincoli e `ON DELETE CASCADE` restano identici; gli endpoint delle foreign key sono ora anch'essi entità comuni. Nessuna modifica allo schema Room 51.
 - Test comune controlla ID/default/posizioni e payload dei sei mapping. `:sharedLogic:allTests`, compilazioni iOS device ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; KSP Room Android elabora il database.
 - Test runtime iOS e confronto visuale restano da eseguire su macOS/device. Commit codice: `6839867ef`. Gate 3 al 41%; totale 480/9 = 53,33%, arrotondato a 53%.
+
+
+## Avanzamento operativo - 11 dicembre 2026, modelli evento playback condivisi
+
+- Event, RotationSongStats, AlbumPlayEvent e GlobalAlbumPlayEvent ora risiedono in sharedLogic/commonMain; i timestamp usano kotlinx-datetime.
+- Foreign key, indici, colonne, default e play time restano invariati. I callsite Android convertono le date Java mantenendo grouping e formattazione; Room schema 51 non cambia.
+- Aggiunto test comune dei modelli. :sharedLogic:allTests, compilazioni iOS device ARM64/Simulator ARM64 e :app:compileDebugKotlin passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit codice: 271ecd543. Gate 3 al 42%; totale 481/9 = 53,44%, arrotondato a 53%.
