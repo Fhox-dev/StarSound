@@ -4,11 +4,11 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query/policy di ricerca e servizio Paxsenix, client Discord RPC Kizzy, policy player e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 54%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query/policy di ricerca e servizio Paxsenix, client Discord RPC Kizzy, policy player, dissolvenze/crossfade e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback di piattaforma, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 54%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 48%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 487/9 = 54,11%, arrotondata a **54%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 48%, gate 4 22%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 489/9 = 54,33%, arrotondata a **54%**.
 
 ## Gate di completamento e pesi
 
@@ -16,7 +16,7 @@ Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 48%
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
 3. Persistenza e repository multipiattaforma - 48%.
-4. Integrazioni di piattaforma e playback - 20%.
+4. Integrazioni di piattaforma e playback - 22%.
 5. Design system e componenti UI riusabili - 99%.
 6. Migrazione delle schermate complete — 20%.
 7. Entry point Android/iOS/desktop — 0%.
@@ -1217,3 +1217,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - SQL, limiti, ordinamenti e filtri sono stati mantenuti. I default temporali usano `kotlinx-datetime` con la stessa base epoch e conversione UTC del codice precedente. Schema Room 51 invariato.
 - `:sharedLogic:allTests`, `:sharedLogic:compileKotlinIosArm64`, `:sharedLogic:compileKotlinIosSimulatorArm64` e `:app:compileDebugKotlin` passano. KSP Android mostra avvisi di colonne non mappate nelle proiezioni statistiche, senza errori di compilazione. Test runtime iOS e confronto visuale non eseguiti su Windows.
 - Commit codice: `5a31c9780`. Gate 3 al 48%; totale 487/9 = 54,11%, arrotondato a 54%.
+
+## Avanzamento operativo - 11 dicembre 2026, transizioni playback condivise
+
+- `PlaybackDissolve`, inviluppo gain, gate di selezione rapida e `ReverieMixer` ora risiedono in `sharedLogic/commonMain`; il mixer accetta elementi con identità playback comune, mentre `MediaMetadata` Android implementa il contratto. Il timer Android conserva integrazione Media3 e delega a policy comune intervallo e dissolvenza finale.
+- Il clock monotono usa `TimeSource.Monotonic`, preservando la progressione effettiva durante playback e pause. Aggiunti test comuni per inviluppo, limiti timer, crossfade, cancellazione e buffer silenzioso.
+- `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; i test app dei moduli `PlaybackDissolve`, `ManualDissolveGate` e `ReverieMixer` passano. `:app:testFossDebugUnitTest` completa 474 test ma fallisce 19 test in aree search/discovery, video-edition e ordinamento release date. Test runtime iOS non disponibili su Windows.
+- Commit codice: `6c582a7b9`. Gate 4 al 22%; totale 489/9 = 54,33%, arrotondato a 54%.
