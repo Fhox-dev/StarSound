@@ -3,9 +3,7 @@ package com.metrolist.music.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +31,8 @@ import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.ui.screens.onboarding.SharedOnboardingAccountField
+import com.metrolist.music.ui.screens.onboarding.SharedOnboardingServiceButton
+import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.utils.rememberPreference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -235,21 +235,18 @@ internal fun AccountServiceButton(
     modifier: Modifier = Modifier.fillMaxWidth(),
     onClick: () -> Unit,
 ) {
-    val green = Color(0xFF399B67)
-    IrideFolioSecondaryButton(onClick, modifier, enabled) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            if (connected) {
-                val description = stringResource(R.string.onboarding_accounts_connected)
-                Box(
-                    Modifier.align(Alignment.CenterStart).size(22.dp)
-                        .background(green.copy(alpha = 0.12f), CircleShape).border(1.dp, green, CircleShape)
-                        .semantics { contentDescription = description },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(painterResource(R.drawable.check), null, Modifier.size(14.dp), tint = green)
-                }
-            }
-            Text(name, color = MaterialTheme.colorScheme.textPrimary)
-        }
-    }
+    SharedOnboardingServiceButton(
+        name = name,
+        connected = connected,
+        connectedDescription = stringResource(R.string.onboarding_accounts_connected),
+        enabled = enabled,
+        onClick = onClick,
+        modifier = modifier,
+        actionButton = { click, buttonModifier, buttonEnabled, content ->
+            IrideFolioSecondaryButton(click, buttonModifier, buttonEnabled, content = content)
+        },
+        connectedIcon = { iconModifier, tint ->
+            Icon(painterResource(R.drawable.check), null, iconModifier, tint = tint)
+        },
+    )
 }

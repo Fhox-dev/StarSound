@@ -10,6 +10,11 @@ import androidx.compose.ui.unit.sp
 object IrideDesignTokens {
     val DefaultAccent = Color(0xFFED5564)
     val FolioLowPerformanceSurface = Color(0xFF101012)
+    val OnboardingConnectedAccount = Color(0xFF399B67)
+    val OnboardingConnectedIndicatorSize = 22.dp
+    val OnboardingConnectedIconSize = 14.dp
+    val OnboardingConnectedIndicatorBorderWidth = 1.dp
+    const val OnboardingConnectedIndicatorBackgroundOpacity = 0.12f
 
     val DarkBackground = Color.Black
     val DarkOnBackground = Color.White
