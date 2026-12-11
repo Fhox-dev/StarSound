@@ -22,6 +22,7 @@ import java.util.*
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.serialization.json.Json
+import kotlin.time.Clock
 
 /**
  * Provide access to InnerTube endpoints.
@@ -61,28 +62,16 @@ class InnerTube {
 
     var useLoginForBrowse: Boolean = false
 
-    private fun HttpRequestBuilder.ytClient(client: YouTubeClient, setLogin: Boolean = false) {
-        contentType(ContentType.Application.Json)
-        headers {
-            append("X-Goog-Api-Format-Version", "1")
-            append("X-YouTube-Client-Name", client.clientId )
-            append("X-YouTube-Client-Version", client.clientVersion)
-            append("X-Origin", YouTubeClient.ORIGIN_YOUTUBE_MUSIC)
-            append("Referer", YouTubeClient.REFERER_YOUTUBE_MUSIC)
-            visitorData?.let { append("X-Goog-Visitor-Id", it) }
-            if (setLogin && client.loginSupported) {
-                cookie?.let { cookie ->
-                    append("cookie", cookie)
-                    if ("SAPISID" !in cookieMap) return@let
-                    val currentTime = System.currentTimeMillis() / 1000
-                    sapisidAuthorizationHeader(cookieMap, currentTime, YouTubeClient.ORIGIN_YOUTUBE_MUSIC, ::sha1)
-                        ?.let { append("Authorization", it) }
-                }
-            }
-        }
-        userAgent(client.userAgent)
-        parameter("prettyPrint", false)
-    }
+    private fun HttpRequestBuilder.ytClient(client: YouTubeClient, setLogin: Boolean = false) =
+        configureYouTubeClientHeaders(
+            client = client,
+            visitorData = visitorData,
+            cookie = cookie,
+            cookieValues = cookieMap,
+            setLogin = setLogin,
+            timestampSeconds = Clock.System.now().epochSeconds,
+            sha1 = ::sha1,
+        )
 
     /**
      * Simple retry wrapper for transient IO errors (socket aborts, timeouts).
@@ -655,7 +644,7 @@ class InnerTube {
                 cookie?.let { cookie ->
                     append("cookie", cookie)
                     if ("SAPISID" !in cookieMap) return@let
-                    val currentTime = System.currentTimeMillis() / 1000
+                    val currentTime = Clock.System.now().epochSeconds
                     sapisidAuthorizationHeader(cookieMap, currentTime, YouTubeClient.ORIGIN_YOUTUBE_MUSIC, ::sha1)
                         ?.let { append("Authorization", it) }
                 }
@@ -682,7 +671,7 @@ class InnerTube {
                 cookie?.let { cookie ->
                     append("cookie", cookie)
                     if ("SAPISID" !in cookieMap) return@let
-                    val currentTime = System.currentTimeMillis() / 1000
+                    val currentTime = Clock.System.now().epochSeconds
                     sapisidAuthorizationHeader(cookieMap, currentTime, YouTubeClient.ORIGIN_YOUTUBE_MUSIC, ::sha1)
                         ?.let { append("Authorization", it) }
                 }
@@ -711,7 +700,7 @@ class InnerTube {
                 cookie?.let { cookie ->
                     append("cookie", cookie)
                     if ("SAPISID" !in cookieMap) return@let
-                    val currentTime = System.currentTimeMillis() / 1000
+                    val currentTime = Clock.System.now().epochSeconds
                     sapisidAuthorizationHeader(cookieMap, currentTime, YouTubeClient.ORIGIN_YOUTUBE_MUSIC, ::sha1)
                         ?.let { append("Authorization", it) }
                 }
