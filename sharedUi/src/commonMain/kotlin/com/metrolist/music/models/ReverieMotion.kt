@@ -25,7 +25,9 @@ private val reveriePoses = listOf(
 
 /** A chapter owns a fixed pose. Only the transition between two chapters interpolates it. */
 fun reverieFigurePose(chapter: Int, variant: Int = 0): ReverieFigurePose =
-    reveriePoses[Math.floorMod(chapter.coerceIn(reveriePoses.indices) + variant, reveriePoses.size)]
+    reveriePoses[positivePoseIndex(chapter.coerceIn(reveriePoses.indices) + variant)]
+
+private fun positivePoseIndex(value: Int): Int = (value % reveriePoses.size + reveriePoses.size) % reveriePoses.size
 
 /** Radial blends keep a single closed contour and nested rings, including during interrupted seeks. */
 fun reverieMorphRadius(angle: Float, squareWeight: Float, rosetteWeight: Float, diamondWeight: Float): Float {

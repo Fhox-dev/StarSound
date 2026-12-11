@@ -2521,7 +2521,8 @@ private fun HomeScreenContent(
                                         radioEndpoint = null,
                                     )
                                 }
-                                val similarAlbumItem = when (val title = rec.title) {
+                                val recommendationTitle = rec.title
+                                val similarAlbumItem = when (val title = recommendationTitle) {
                                     is Album -> AlbumItem(
                                         browseId = title.id,
                                         playlistId = title.album.playlistId ?: title.id,
@@ -2547,7 +2548,7 @@ private fun HomeScreenContent(
                                     else -> null
                                 }
                                 shelfOrder.added(hasFourRows = false)
-                                item(key = "similar_to_${rec.title.id}", contentType = "home_song_shelf") {
+                                item(key = "similar_to_${recommendationTitle.id}", contentType = "home_song_shelf") {
                                     IrideFolioSection(
                                         modifier =
                                             Modifier.animateItem(
@@ -2555,7 +2556,7 @@ private fun HomeScreenContent(
                                                 placementSpec = if (homeReducedMotion) null else IrideMotion.PlacementSpec,
                                                 fadeOutSpec = null,
                                             ),
-                                        sectionKey = "similar_to_${rec.title.id}",
+                                        sectionKey = "similar_to_${recommendationTitle.id}",
                                         artwork =
                                             similarItems.take(4).map {
                                                 it.thumbnail?.resize(448, 448)
@@ -2571,11 +2572,11 @@ private fun HomeScreenContent(
                                         },
                                     ) {
                                         HomeSimilarityTitle(
-                                            name = rec.title.title,
+                                            name = recommendationTitle.title,
                                             thumbnailUrl = rec.thumbnailUrl,
-                                            artistId = (rec.title as? Artist)?.id,
+                                            artistId = (recommendationTitle as? Artist)?.id,
                                             albumId = similarAlbumItem?.id,
-                                            isArtist = rec.title is Artist,
+                                            isArtist = recommendationTitle is Artist,
                                             onLongClick = when {
                                                 similarArtistItem != null -> {
                                                     {
@@ -2601,21 +2602,21 @@ private fun HomeScreenContent(
                                                 else -> null
                                             },
                                             onClick = {
-                                                when (rec.title) {
+                                                when (recommendationTitle) {
                                                     is Song ->
                                                         navController.navigate(
-                                                            "album/${rec.title.album!!.id}"
+                                                            "album/${recommendationTitle.album!!.id}"
                                                         )
                                                     is Album ->
                                                         navController.navigate(
-                                                            "album/${rec.title.id}"
+                                                            "album/${recommendationTitle.id}"
                                                         )
                                                     is Artist ->
                                                         navController.navigate(
-                                                            "artist/${rec.title.id}"
+                                                            "artist/${recommendationTitle.id}"
                                                         )
                                                     is Playlist ->
-                                                        rec.title.playlist.browseId?.let {
+                                                        recommendationTitle.playlist.browseId?.let {
                                                             navController.navigate(
                                                                 "online_playlist/${it.removePrefix("VL")}"
                                                             )

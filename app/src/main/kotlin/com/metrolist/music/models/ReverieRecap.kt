@@ -47,55 +47,38 @@ data class ReverieRecap(
 
     private val soundtracks: Map<ReverieChapter, MediaMetadata> by lazy {
         val available = songs.map { it.soundtrack }.distinctBy { it.id }
-        val spotlights = setOf(ReverieChapter.SONG, ReverieChapter.ARTIST, ReverieChapter.ALBUM)
-        val used = mutableSetOf<String>()
-        val artistUses = mutableMapOf<String, Int>()
-        fun MediaMetadata.artistKeys(): Set<String> = artists.map {
-            it.id?.takeIf(String::isNotBlank) ?: it.name.trim().lowercase(Locale.ROOT)
-        }.filter(String::isNotBlank).toSet()
-        fun preferred(chapter: ReverieChapter): List<MediaMetadata> = when (chapter) {
-            ReverieChapter.SONG -> available.take(1)
-            ReverieChapter.ARTIST -> available.filter { track -> track.artists.any { it.id == artists.firstOrNull()?.id } }
-            ReverieChapter.ALBUM -> available.filter { it.album?.id == albums.firstOrNull()?.id }
-            ReverieChapter.GENRES -> listOfNotNull(genres.firstOrNull()?.soundtrack)
-            else -> emptyList()
+        val genreTrack = genres.firstOrNull()?.soundtrack
+        val candidates = buildList {
+            available.forEachIndexed { index, track ->
+                add(track.toReverieSoundtrackCandidate("available:$index"))
+            }
+            genreTrack?.let { add(it.toReverieSoundtrackCandidate("genre")) }
         }
-        buildMap {
-            fun choose(chapter: ReverieChapter): MediaMetadata? {
-                val candidates = available.filter { it.id !in used }
-                val preferred = preferred(chapter)
-                val previous = chapters.getOrNull(chapters.indexOf(chapter) - 1)?.let { get(it)?.artistKeys() }.orEmpty()
-                val selection = preferred.firstOrNull { it.id !in used }
-                    ?: preferred.firstOrNull().takeIf { chapter in spotlights }
-                    ?: candidates.minWithOrNull(compareBy<MediaMetadata> { track -> track.artistKeys().count { it in previous } }
-                        .thenBy { track -> track.artistKeys().sumOf { artistUses[it] ?: 0 } })
-                    ?: available.firstOrNull()
-                selection?.let {
-                    used.add(it.id)
-                    it.artistKeys().forEach { key -> artistUses[key] = (artistUses[key] ?: 0) + 1 }
-                }
-                return selection
-            }
-            if (available.size >= chapters.size) {
-                listOf(ReverieChapter.SONG, ReverieChapter.ARTIST, ReverieChapter.ALBUM).filter { it in chapters }.forEach { chapter ->
-                    choose(chapter)?.let { put(chapter, it) }
-                }
-            }
-            var pairSong: MediaMetadata? = null
-            var pairSize = 0
-            chapters.forEach { chapter ->
-                if (chapter in spotlights) {
-                    if (!containsKey(chapter)) choose(chapter)?.let { put(chapter, it) }
-                    pairSong = null
-                    pairSize = 0
-                } else {
-                    if (pairSize == 0) pairSong = choose(chapter)
-                    pairSong?.let { put(chapter, it) }
-                    pairSize = (pairSize + 1) % 2
-                }
-            }
+        val metadataByKey = buildMap {
+            available.forEachIndexed { index, track -> put("available:$index", track) }
+            genreTrack?.let { put("genre", it) }
         }
+        val selected = assignReverieSoundtracks(
+            chapters = chapters,
+            available = candidates.take(available.size),
+            genreCandidate = candidates.lastOrNull()?.takeIf { genreTrack != null },
+            artistId = artists.firstOrNull()?.id,
+            albumId = albums.firstOrNull()?.id,
+        )
+        selected.mapNotNull { (chapter, candidate) ->
+            metadataByKey[candidate.key]?.let { chapter to it }
+        }.toMap()
     }
+
+    private fun MediaMetadata.toReverieSoundtrackCandidate(key: String) = ReverieSoundtrackCandidate(
+        key = key,
+        id = id,
+        artistIds = artists.map { it.id }.toSet(),
+        artistKeys = artists.map {
+            it.id?.takeIf(String::isNotBlank) ?: it.name.trim().lowercase(Locale.ROOT)
+        }.filter(String::isNotBlank).toSet(),
+        albumId = album?.id,
+    )
 
     fun soundtrack(chapter: ReverieChapter): MediaMetadata? = soundtracks[chapter]
 
@@ -111,13 +94,14 @@ data class ReverieRecap(
 
 
 fun rankReverieGenres(songs: List<ReverieRank>, assignments: Map<String, List<String>>): List<ReverieGenre> =
-    songs.flatMap { song ->
-        assignments[song.id].orEmpty().map(String::trim).filter(String::isNotBlank)
-            .distinctBy { it.lowercase(Locale.ROOT) }.map { it to song }
-    }.groupBy { it.first.lowercase(Locale.ROOT) }.values.map { matches ->
-        val representative = matches.maxBy { it.second.milliseconds }
-        ReverieGenre(representative.first, matches.sumOf { it.second.milliseconds }, matches.size, representative.second.soundtrack)
-    }.sortedWith(compareByDescending<ReverieGenre> { it.milliseconds }.thenBy { it.name }).take(4)
+    rankReverieGenreAssignments(
+        songs.map { ReverieGenreSong(it.id, it.milliseconds) },
+        assignments,
+    ).mapNotNull { ranked ->
+        songs.firstOrNull { it.id == ranked.representativeSongId }?.let {
+            ReverieGenre(ranked.name, ranked.milliseconds, ranked.songCount, it.soundtrack)
+        }
+    }
 
 /** Snapshot only recorded listening. Preview playback never enters the history database. */
 fun createReverieRecap(
@@ -157,17 +141,10 @@ fun createReverieRecap(
         rank(id, album.title, song.orderedArtists.joinToString { it.name }, artwork, rows)
     }.sortedWith(ranking)
     val days = LongArray(month.lengthOfMonth())
-    listening.forEach { days[it.event.timestamp.dayOfMonth - 1] += it.event.playTime }
+    listening.forEach { days[it.event.timestamp.day - 1] += it.event.playTime }
     return ReverieRecap(
         month, listening.sumOf { it.event.playTime }, listening.size, songs, artists, albums,
         // Category membership comes from YouTube Music playlists; it is not an inferred audio mood.
         categories.filter { (it.timeListened ?: 0) > 0 }.sortedByDescending { it.timeListened }, days.toList(),
     )
 }
-
-const val REVERIE_CHAPTER_MILLIS = 10_000L
-const val REVERIE_DISSOLVE_MILLIS = 800L
-
-fun reverieChapterAt(positionMillis: Long, chapterCount: Int): Int =
-    (positionMillis.coerceAtLeast(0) / REVERIE_CHAPTER_MILLIS)
-        .coerceAtMost((chapterCount - 1).coerceAtLeast(0).toLong()).toInt()

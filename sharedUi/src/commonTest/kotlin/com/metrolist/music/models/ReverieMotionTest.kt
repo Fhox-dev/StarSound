@@ -1,8 +1,8 @@
 package com.metrolist.music.models
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.math.PI
 import kotlin.math.abs
 
@@ -14,6 +14,7 @@ class ReverieMotionTest {
             assertEquals(.59f, pose.radius, 0f)
         }
         assertEquals(12, REVERIE_RING_COUNT)
+        assertEquals(reverieFigurePose(8), reverieFigurePose(0, variant = -1))
     }
 
     @Test fun chapterChangesMoveTheSingleFigureWithinABoundedArea() {

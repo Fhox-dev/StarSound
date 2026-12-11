@@ -1,7 +1,5 @@
 package com.metrolist.music.models
 
-import java.util.Locale
-import java.time.YearMonth
 import kotlin.math.pow
 
 data class ReveriePalette(
@@ -66,15 +64,17 @@ fun reveriePalette(source: Int, soft: Boolean = false): ReveriePalette {
     return ReveriePalette(background, accent, accent)
 }
 
-fun reverieMonthPalette(month: YearMonth): ReveriePalette = reveriePalette(reverieEdition(month).primary)
+fun reverieMonthPalette(year: Int, monthNumber: Int): ReveriePalette =
+    reveriePalette(reverieEdition(year, monthNumber).primary)
 
 /** Displayed artwork always owns the paper tint; the month's colour is the fallback. */
 fun reverieChapterPalettes(
-    month: YearMonth,
+    year: Int,
+    monthNumber: Int,
     chapters: List<ReverieChapter>,
     artworkColors: Map<ReverieChapter, Int>,
 ): Map<ReverieChapter, ReveriePalette> {
-    val primary = reverieEdition(month).primary
+    val primary = reverieEdition(year, monthNumber).primary
     val used = mutableListOf<Int>()
     return chapters.mapIndexed { index, chapter ->
         val hasImage = chapter in setOf(ReverieChapter.OVERTURE, ReverieChapter.ARTIST,
@@ -98,8 +98,8 @@ fun reverieGenreColor(name: String): Int {
         0xFFAE6A28.toInt(), 0xFF387987.toInt(), 0xFFB34669.toInt(), 0xFF747329.toInt(),
         0xFF6652A3.toInt(), 0xFF9B543D.toInt(), 0xFF327C83.toInt(), 0xFF9C3971.toInt(),
     )
-    val key = name.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
-    return pigments[Math.floorMod(key.hashCode(), pigments.size)]
+    val key = name.trim().lowercase().replace(Regex("\\s+"), " ")
+    return pigments[positiveModulo(key.hashCode(), pigments.size)]
 }
 
 fun blendReverieColor(base: Int, tint: Int, amount: Float): Int {
