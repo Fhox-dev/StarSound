@@ -19,9 +19,6 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import java.net.Proxy
 import java.io.IOException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import java.util.*
 import kotlin.io.encoding.Base64
 import timber.log.Timber
@@ -152,22 +149,14 @@ class InnerTube {
         initialDelay: Long = 500L,
         factor: Double = 2.0,
         block: suspend () -> T,
-    ): T {
-        var currentDelay = initialDelay
-        var attempt = 0
-        while (true) {
-            try {
-                return block()
-            } catch (e: IOException) {
-                currentCoroutineContext().ensureActive()
-                connectionPool.evictAll()
-                attempt++
-                if (attempt >= maxAttempts) throw e
-                delay(currentDelay)
-                currentDelay = (currentDelay * factor).toLong()
-            }
-        }
-    }
+    ): T = retryInnerTubeRequest(
+        maxAttempts = maxAttempts,
+        initialDelayMillis = initialDelay,
+        factor = factor,
+        shouldRetry = { it is IOException },
+        onRetry = connectionPool::evictAll,
+        block = block,
+    )
 
     suspend fun search(
         client: YouTubeClient,

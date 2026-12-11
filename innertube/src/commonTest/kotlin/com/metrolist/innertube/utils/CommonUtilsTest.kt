@@ -1,12 +1,17 @@
 package com.metrolist.innertube.utils
 
+import com.metrolist.innertube.retryInnerTubeRequest
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CommonUtilsTest {
+    private class RetryableFailure : Exception()
+
     @Test
     fun parseTimeKeepsMinuteAndHourFormats() {
         assertEquals(187, "3:07".parseTime())
@@ -56,6 +61,65 @@ class CommonUtilsTest {
             sha1PureKotlin("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"),
         )
         assertEquals("bf15be717ac1b080b4f1c456692825891ff5073d", sha1PureKotlin("é"))
+    }
+
+    @Test
+    fun innerTubeRetryUsesBackoffAndPlatformRetryHook() = runTest {
+        var attempts = 0
+        var retryHooks = 0
+
+        val result = retryInnerTubeRequest(
+            maxAttempts = 3,
+            initialDelayMillis = 10,
+            factor = 2.0,
+            shouldRetry = { it is RetryableFailure },
+            onRetry = { retryHooks++ },
+        ) {
+            attempts++
+            if (attempts < 3) throw RetryableFailure()
+            "success"
+        }
+
+        assertEquals("success", result)
+        assertEquals(3, attempts)
+        assertEquals(2, retryHooks)
+    }
+
+    @Test
+    fun innerTubeRetryDoesNotRunHookForNonRetryableFailures() = runTest {
+        var retryHooks = 0
+
+        assertFailsWith<IllegalStateException> {
+            retryInnerTubeRequest(
+                shouldRetry = { it is RetryableFailure },
+                onRetry = { retryHooks++ },
+            ) {
+                throw IllegalStateException("permanent")
+            }
+        }
+
+        assertEquals(0, retryHooks)
+    }
+
+    @Test
+    fun innerTubeRetryRunsHookBeforeRethrowingLastRetryableFailure() = runTest {
+        var attempts = 0
+        var retryHooks = 0
+
+        assertFailsWith<RetryableFailure> {
+            retryInnerTubeRequest(
+                maxAttempts = 2,
+                initialDelayMillis = 0,
+                shouldRetry = { it is RetryableFailure },
+                onRetry = { retryHooks++ },
+            ) {
+                attempts++
+                throw RetryableFailure()
+            }
+        }
+
+        assertEquals(2, attempts)
+        assertEquals(2, retryHooks)
     }
 
     @Test
