@@ -8,14 +8,14 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 36%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 475/9 = 52,78%, arrotondata a **53%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 37%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 476/9 = 52,89%, arrotondata a **53%**.
 
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
-3. Persistenza e repository multipiattaforma - 36%.
+3. Persistenza e repository multipiattaforma - 37%.
 4. Integrazioni di piattaforma e playback - 20%.
 5. Design system e componenti UI riusabili - 99%.
 6. Migrazione delle schermate complete — 20%.
@@ -1142,3 +1142,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - `isCustomPlaylistImage` ora risiede in `sharedLogic/commonMain`; riconosce le stesse URI `file:`, `content:` e le copertine legacy `studio_square_thumbnail`. Il composable Android continua a usare la medesima regola.
 - Test comuni coprono URI custom, copertina legacy, URL remoto predefinito e valore nullo. `:sharedLogic:allTests`, compilazioni iOS device ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano.
 - Non cambia rendering o flusso immagini Android; runtime iOS e confronto visuale restano da eseguire su dispositivi adatti. Commit codice: `8932d986d`. Gate e totale invariati: 53%.
+## Avanzamento operativo - 11 dicembre 2026, ArtistEntity condivisa
+
+- `ArtistEntity` ora risiede in `sharedLogic/commonMain`; campi, tabella, colonne, default, classificazione YouTube e toggle locali sono comuni. I timestamp usano `kotlinx-datetime` e il converter mantiene epoch-millisecond UTC.
+- L'adapter Android conserva la sottoscrizione YouTube; generazione ID Android resta Apache RandomStringUtils e mantiene formato `LA` + 8 lettere. JVM/iOS usano un generatore con lo stesso formato.
+- Aggiornati i callsite di sync, onboarding, account Spotify, DAO, sorting e statistiche. Database e schema Room 51 invariati.
+- Test comuni verificano formato ID e classificazione artista. `:sharedLogic:allTests`, compilazioni iOS device ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit codice: `af133d143`. Gate 3 al 37%; totale 476/9 = 52,89%, arrotondato a 53%.
