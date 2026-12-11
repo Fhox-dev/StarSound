@@ -1,8 +1,8 @@
 package com.metrolist.music.data.remote
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class ArtistArtworkParserTest {
     private val spotifyUrl = "https://open.spotify.com/artist/6eUKZXaKkcviH0Ku9w2n3V"
@@ -78,6 +78,7 @@ class ArtistArtworkParserTest {
         assertNull(ArtistArtworkParser.profileUrl(ArtistArtworkSource.SPOTIFY, spotifyUrl.replace("https:", "http:")))
         assertNull(ArtistArtworkParser.profileUrl(ArtistArtworkSource.SPOTIFY, spotifyUrl.replace("open.spotify.com", "open.spotify.com.evil.example")))
         assertNull(ArtistArtworkParser.profileUrl(ArtistArtworkSource.SPOTIFY, spotifyUrl.replace("open.spotify.com", "user@open.spotify.com")))
+        assertNull(ArtistArtworkParser.profileUrl(ArtistArtworkSource.SPOTIFY, spotifyUrl.replace("open.spotify.com", "open.spotify.com:443")))
     }
 
     @Test

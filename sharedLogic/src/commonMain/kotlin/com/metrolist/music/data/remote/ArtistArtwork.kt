@@ -1,6 +1,9 @@
 package com.metrolist.music.data.remote
 
 import com.metrolist.music.utils.ArtistNameMatcher
+import com.fleeksoft.ksoup.Ksoup
+import io.ktor.http.Url
+import io.ktor.http.decodeURLPart
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -8,8 +11,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import org.jsoup.Jsoup
-import java.net.URI
 
 @Serializable
 data class ArtistArtworkCandidate(
@@ -19,11 +20,10 @@ data class ArtistArtworkCandidate(
     val imageUrl: String,
 )
 
-internal object ArtistArtworkParser {
+object ArtistArtworkParser {
     fun profileUrl(source: ArtistArtworkSource, url: String): String? {
-        val uri = runCatching { URI(url) }.getOrNull() ?: return null
-        if (uri.scheme != "https" || uri.userInfo != null || uri.port != -1) return null
-        val path = uri.path.orEmpty()
+        val uri = parseArtistArtworkUrl(url) ?: return null
+        val path = decodedPath(uri) ?: return null
         return when (source) {
             ArtistArtworkSource.YOUTUBE_MUSIC -> null
             ArtistArtworkSource.SPOTIFY -> {
@@ -43,7 +43,7 @@ internal object ArtistArtworkParser {
 
     fun parse(source: ArtistArtworkSource, name: String, url: String, html: String): ArtistArtworkCandidate? {
         val profile = profileUrl(source, url) ?: return null
-        val document = Jsoup.parse(html, profile)
+        val document = Ksoup.parse(html, profile)
         val canonical = document.selectFirst("meta[property=og:url]")?.attr("content")
             ?: document.selectFirst("link[rel=canonical]")?.attr("href")
         if (canonical != null && profileUrl(source, canonical) != profile) return null
@@ -76,7 +76,7 @@ internal object ArtistArtworkParser {
         return ArtistArtworkCandidate(source, name, profile, imageUrl)
     }
 
-    internal fun imageUrl(source: ArtistArtworkSource, url: String, resolution: Int): String {
+    fun imageUrl(source: ArtistArtworkSource, url: String, resolution: Int): String {
         require(resolution > 0)
         if (source != ArtistArtworkSource.APPLE_MUSIC || !validImage(source, url)) return url
         // Replace thumbnail dimensions and low-quality suffixes, keeping the artist asset and query intact.
@@ -87,13 +87,12 @@ internal object ArtistArtworkParser {
     }
 
     private fun validImage(source: ArtistArtworkSource, url: String): Boolean {
-        val uri = runCatching { URI(url) }.getOrNull() ?: return false
-        if (uri.scheme != "https" || uri.userInfo != null || uri.port != -1) return false
+        val uri = parseArtistArtworkUrl(url) ?: return false
+        val path = decodedPath(uri) ?: return false
         return when (source) {
             ArtistArtworkSource.YOUTUBE_MUSIC -> false
-            ArtistArtworkSource.SPOTIFY -> uri.host == "i.scdn.co" && uri.path.startsWith("/image/")
-            ArtistArtworkSource.APPLE_MUSIC -> uri.host?.endsWith(".mzstatic.com") == true &&
-                uri.path.contains("ArtistImages")
+            ArtistArtworkSource.SPOTIFY -> uri.host == "i.scdn.co" && path.startsWith("/image/")
+            ArtistArtworkSource.APPLE_MUSIC -> uri.host.endsWith(".mzstatic.com") && path.contains("ArtistImages")
         }
     }
 
@@ -103,10 +102,24 @@ internal object ArtistArtworkParser {
         else -> emptyList()
     }
 
-    internal fun sameName(left: String, right: String?): Boolean {
+    fun sameName(left: String, right: String?): Boolean {
         val normalized = ArtistNameMatcher.normalize(left)
         return normalized.isNotEmpty() && right != null && normalized == ArtistNameMatcher.normalize(right)
     }
 
-    internal fun JsonObject.text(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull
+    fun JsonObject.text(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull
 }
+
+private fun parseArtistArtworkUrl(value: String): Url? {
+    if (!value.startsWith("https://")) return null
+    val authority = value.removePrefix("https://")
+        .substringBefore('/')
+        .substringBefore('?')
+        .substringBefore('#')
+    if (authority.isBlank() || '@' in authority || ':' in authority) return null
+    val url = runCatching { Url(value) }.getOrNull() ?: return null
+    return url.takeIf { it.protocol.name == "https" && it.host.isNotBlank() }
+}
+
+private fun decodedPath(url: Url): String? =
+    runCatching { url.encodedPath.decodeURLPart() }.getOrNull()
