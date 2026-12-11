@@ -4,17 +4,17 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, stato Home e di campionamento performance, policy navigazione e identificatori Folio, un'entità/DAO Room, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 40%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, stato Home e di campionamento performance, policy navigazione e identificatori Folio, quattro entity Room e il pilot DAO/repository Speed Dial, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 41%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 74%, gate 3 8%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 362/9 = 40,22%, arrotondata a **40%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 74%, gate 3 11%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 365/9 = 40,56%, arrotondata a **41%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 74%.
-3. Persistenza e repository multipiattaforma — 8%.
+3. Persistenza e repository multipiattaforma — 11%.
 4. Integrazioni di piattaforma e playback — 0%.
 5. Design system e componenti UI riusabili — 75%.
 6. Migrazione delle schermate complete — 5%.
@@ -664,3 +664,11 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Il DAO e la costruzione del database restano forniti da Room Android. Schema 51 e comportamento di persistenza non sono cambiati; database builder iOS/desktop e migrazione dati multipiattaforma restano aperti.
 - Verifica: `:sharedLogic:allTests` e `:app:compileDebugKotlin` passano. La compilazione segnala solo warning preesistenti; test runtime iOS non eseguibili su Windows.
 - Commit: `3c12b43cf` (repository comune), `f4674692d` (callsite). Gate 3 all'8%; gate 2 al 74%, gate 5 al 75%, gate 6 al 5%; totale 362/9 = 40,22%, arrotondato a 40%.
+
+## Avanzamento operativo — 11 dicembre 2026, audit upstream Metrolist KMP e modelli Room comuni
+
+- `SearchHistory`, `FormatEntity` e `LyricsEntity` ora risiedono in `sharedLogic/commonMain`; API e colonne restano invariate. `OnlineSearchScreen` salva `itemId` in una variabile locale, necessaria perché il modello proviene da un altro modulo.
+- Verificato `metrolist/main` al commit `41fa0a18e`: contiene `androidApp`, `iosApp`, `desktopApp`, `shared` e 835 file Kotlin `commonMain`. È un riferimento riutilizzabile per API, repository, playback e integrazioni multipiattaforma; non contiene i componenti Iride Folio specifici.
+- Audit Room: il database Iride e quello upstream hanno entrambi uno schema v51 ma differiscono già a quella versione. Iride ha `speed_dial_item`, `playlist_category` e `playlist_category_song_map`; upstream ha `speed_dial`, `cached_audio`, `import_track_match`, `history_snapshot`, `history_provenance` e `history_import_policy`, oltre a colonne differenti su song, album, search history, lyrics, event e set_video_id. Non applicare le migrazioni upstream senza un bridge e test di conservazione dati; mantenere le tabelle/campi Iride.
+- Spostamento entity verificato senza variazioni a `app/schemas/com.metrolist.music.db.InternalDatabase/51.json`. `:sharedLogic:allTests`, compilazioni sharedLogic JVM/iOS ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano; i test runtime Apple restano non eseguibili su Windows.
+- Commit: `3dd9d4d4e`. Gate 3 all'11%; totale 365/9 = 40,56%, arrotondato a 41%.
