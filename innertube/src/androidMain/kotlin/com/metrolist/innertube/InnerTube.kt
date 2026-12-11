@@ -17,7 +17,6 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import java.net.Proxy
 import java.io.IOException
-import java.util.*
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.serialization.json.Json
@@ -35,10 +34,7 @@ class InnerTube {
 
     fun resetConnections() = transport.resetConnections()
 
-    var locale = YouTubeLocale(
-        gl = Locale.getDefault().country,
-        hl = Locale.getDefault().toLanguageTag()
-    )
+    var locale = defaultYouTubeLocale()
     var visitorData: String? = null
     var dataSyncId: String? = null
     var cookie: String? = null
