@@ -1078,3 +1078,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Costanti e ordine delle operazioni numeriche mantengono le soglie Android attuali. Test comuni coprono wrap, clamp, smoothing, curva attrito e wrap rotazione.
 - Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale su device non eseguiti.
 - Commit codice: `4c8a43c99`. Gate 5 al 99%, gate 6 al 19%; totale 468/9 = 52,00%, arrotondato a 52%.
+
+## Audit riferimento Metrolist KMP - 11 dicembre 2026
+
+- Il branch upstream `MetrolistGroup/Metrolist` (`main` a `0b406d6`) ora include moduli condivisi, host Android/iOS e app desktop; Room 3 KMP e la catena di migrazione sono nel modulo `shared`. L'architettura upstream è un riferimento concreto per persistence e entry point.
+- Non trapiantare direttamente la catena Room: stesso numero di schema 51 descrive database diversi. Iride 51 contiene campi `starred`/note, `albumType`/`releaseDate` e tabelle `playlist_category*`; upstream 51 contiene invece `customTitle`/`customArtist`, `history_snapshot`, `history_provenance` e `import_track_match`. Le migrazioni 51+ hanno quindi precondizioni incompatibili.
+- Proposta per il gate 3: Room 3 KMP in `commonMain`, mantenendo entità e dati specifici Iride e definendo una migrazione esplicita dallo schema Iride 51 al nuovo schema condiviso, verificata su fixture del database attuale prima di sostituire l'implementazione Android. Questa decisione architetturale resta da approvare; nel frattempo non modifico database, schema o file dati.
+- Riferimento letto in checkout separato sotto `.codex-tmp/metrolist-kmp-reference`; nessun file upstream è stato modificato. La checkout non entra nei commit.
