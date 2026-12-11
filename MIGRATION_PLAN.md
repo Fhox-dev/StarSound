@@ -4,16 +4,16 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, parser di classifiche e HLS Apple, policy date album, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 43%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, parser e catalogo mercati delle classifiche, parser HLS Apple, policy date album, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 43%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 82%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 387/9 = 43%, arrotondata a **43%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 84%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 389/9 = 43,22%, arrotondata a **43%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
-2. Modelli, policy e logica comune — 82%.
+2. Modelli, policy e logica comune — 84%.
 3. Persistenza e repository multipiattaforma — 25%.
 4. Integrazioni di piattaforma e playback — 0%.
 5. Design system e componenti UI riusabili — 75%.
@@ -732,3 +732,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Test comuni coprono parsing titolo/artisti/stream, mercati piccoli, chart globale incompleta, date bisestili e confini di freschezza, rank movement e snapshot futuri/non confrontabili.
 - Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test Android esistenti `DailyChartTest` e `ChartMarketCatalogTest` non hanno raggiunto l'esecuzione: `:app:hiltAggregateDepsFossDebug` fallisce su cache Gradle/Hilt corrotta (`invalid stored block lengths`), anche dopo refresh dipendenze. I test iOS runtime richiedono macOS/Xcode.
 - Commit: `fa7a99cc6`. Gate 2 all'82%, gate 3 al 25%; totale 387/9 = 43%.
+
+## Avanzamento operativo — 11 dicembre 2026, catalogo mercati classifiche condiviso
+
+- Modello `ChartMarketCatalog` e parser/validatore del catalogo sono ora in `sharedLogic/commonMain`; HTML usa Ksoup, URL e controllo host/protocollo usano Ktor. L'adapter Android continua a fornire il set ISO da `Locale.getISOCountries()` e conserva API, nomi localizzati e fallback esistenti.
+- Test comuni coprono link relativi/assoluti, duplicati, paesi non validi, host lookalike, protocollo non HTTPS, indice non valido e snapshot catalogo corrotti.
+- Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Il test Android `ChartMarketCatalogTest` resta non eseguibile finché il cache transform Hilt/Gradle non viene riparato; la stessa logica è coperta dai test comuni.
+- Gate 2 all'84%, gate 3 al 25%; totale 389/9 = 43,22%, arrotondato a 43%.
