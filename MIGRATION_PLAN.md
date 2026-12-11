@@ -8,14 +8,14 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 38%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 477/9 = 53,00%, arrotondata a **53%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 39%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 478/9 = 53,11%, arrotondata a **53%**.
 
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
-3. Persistenza e repository multipiattaforma - 38%.
+3. Persistenza e repository multipiattaforma - 39%.
 4. Integrazioni di piattaforma e playback - 20%.
 5. Design system e componenti UI riusabili - 99%.
 6. Migrazione delle schermate complete — 20%.
@@ -1155,3 +1155,9 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - L'adapter Android conserva la richiesta YouTube dei like album. Aggiornati i callsite per sync account, salvataggi Spotify e sorting Java/Kotlinx senza cambiare criteri.
 - Database e schema Room 51 invariati. Test comuni coprono transizioni dei toggle locali; `:sharedLogic:allTests`, compilazioni iOS device ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
 - Commit codice: `edf4235bc`. Gate 3 al 38%; totale 477/9 = 53,00%.
+## Avanzamento operativo - 11 dicembre 2026, SongEntity condivisa
+
+- `SongEntity` ora risiede in `sharedLogic/commonMain`; campi, tabella, indici, default e logica like/library/star/download sono comuni. I timestamp usano `kotlinx-datetime` e il converter mantiene epoch-millisecond UTC.
+- `EntitySyncScope`, chiamate YouTube like/library e adapter restano Android; i callsite sincronizzano gli stessi stati remoti. Convertiti i timestamp dei modelli metadata e dei percorsi di sync/import/playback senza cambiare criteri.
+- Test comuni verificano rimozione coordinata del like, mantenimento salvataggio indipendente e transizioni della libreria. `:sharedLogic:allTests`, compilazioni iOS device ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Room schema 51 invariato. Commit codice: `efc9c922c`. Gate 3 al 39%; totale 478/9 = 53,11%, arrotondato a 53%.
