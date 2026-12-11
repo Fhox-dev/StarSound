@@ -765,4 +765,4 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - La costruzione dell'header `SAPISIDHASH` è in `innertube/commonMain`; time source e SHA-1 restano forniti dall'adapter Android. I quattro endpoint mantengono lo stesso timestamp, payload da firmare e comportamento senza cookie SAPISID.
 - Test comuni controllano il payload esatto e il caso cookie assente.
 - Verifica: `:innertube:allTests`, `:innertube:testAndroidHostTest`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS non disponibili su Windows.
-- Gate 2 all'89%, gate 3 al 25%; totale 394/9 = 43,78%, arrotondato a 44%.
+- Commit: `a656d56ff`. Gate 2 all'89%, gate 3 al 25%; totale 394/9 = 43,78%, arrotondato a 44%.
