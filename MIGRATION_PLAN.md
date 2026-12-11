@@ -4,11 +4,11 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query/policy di ricerca e servizio Paxsenix, client Discord RPC Kizzy, policy player e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 49%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query/policy di ricerca e servizio Paxsenix, client Discord RPC Kizzy, policy player e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 51%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 99%, gate 6 11%, gate 7/8 0%. Media = 460/9 = 51,11%, arrotondata a **51%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 99%, gate 6 12%, gate 7/8 0%. Media = 461/9 = 51,22%, arrotondata a **51%**.
 
 ## Gate di completamento e pesi
 
@@ -17,8 +17,8 @@ Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%
 2. Modelli, policy e logica comune — 100%.
 3. Persistenza e repository multipiattaforma - 30%.
 4. Integrazioni di piattaforma e playback - 20%.
-5. Design system e componenti UI riusabili - 94%.
-6. Migrazione delle schermate complete — 11%.
+5. Design system e componenti UI riusabili - 99%.
+6. Migrazione delle schermate complete — 12%.
 7. Entry point Android/iOS/desktop — 0%.
 8. Packaging, verifiche end-to-end e confronto visuale — 0%.
 
@@ -1014,3 +1014,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Restano larghezza massima 520 dp, padding 24x20 dp, spaziatura 14 dp, ordine dei contenuti, tastiera e submit IME invariati.
 - Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Il primo tentativo segnalava un import `verticalScroll` errato, corretto prima del commit. Test runtime iOS e confronto visuale non eseguiti su Windows.
 - Commit: `2a32a5847`. Gate 5 al 99%, gate 6 all'11%; totale 460/9 = 51,11%, arrotondato a 51%.
+
+## Avanzamento operativo - 11 dicembre 2026, pannello accesso YouTube condiviso
+
+- Il contenitore del login YouTube ora risiede in `sharedUi/commonMain`: larghezza, altezza, padding, gestione IME, spaziatura, titolo ed errore. Android continua a fornire `YouTubeLoginPanel`, retry, stringhe e annullamento.
+- Il pannello mantiene larghezza massima 520 dp, padding 24x16 dp, spaziatura 12 dp e ordine originale; autenticazione e callback non sono cambiati.
+- Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit: `c0a81e910`. Gate 5 al 99%, gate 6 al 12%; totale 461/9 = 51,22%, arrotondato a 51%.
