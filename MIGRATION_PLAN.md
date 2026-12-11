@@ -8,7 +8,7 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 85%, gate 6 5%, gate 7/8 0%. Media = 440/9 = 48,89%, arrotondata a **49%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 88%, gate 6 10%, gate 7/8 0%. Media = 448/9 = 49,78%, arrotondata a **50%**.
 
 ## Gate di completamento e pesi
 
@@ -17,8 +17,8 @@ Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%
 2. Modelli, policy e logica comune — 100%.
 3. Persistenza e repository multipiattaforma - 30%.
 4. Integrazioni di piattaforma e playback - 20%.
-5. Design system e componenti UI riusabili - 85%.
-6. Migrazione delle schermate complete — 5%.
+5. Design system e componenti UI riusabili - 88%.
+6. Migrazione delle schermate complete — 10%.
 7. Entry point Android/iOS/desktop — 0%.
 8. Packaging, verifiche end-to-end e confronto visuale — 0%.
 
@@ -943,3 +943,11 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - SQL delle viste, nomi, colonne, tipi e valori predefiniti restano identici. Nessuna modifica allo schema o alle query.
 - Test comuni verificano campi e valori predefiniti. Verifica: `:sharedLogic:allTests`, `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows.
 - Commit: `764146aac`. Gate 3 al 30%; gate 4 al 20%, gate 5 all'85%, gate 6 al 5%; totale 440/9 = 48,89%, arrotondato a 49%.
+
+## Avanzamento operativo - 11 dicembre 2026, schermata performance condivisa
+
+- Il layout responsive `ExperiencePage` e `ExperienceBody` ora risiede in `sharedUi/commonMain`; wrapper Android mantiene call site e comportamento esistenti.
+- `SharedDevicePerformancePage` ora condivide animazione della barra, gestione reduced motion, card grafica e composizione della schermata. Android continua a fornire profilo dispositivo, risorse localizzate, preferenze, pulsante e stato di salvataggio.
+- Token di carico restano 0,28/0,94/0,66; animazione resta 650 ms con `EaseOutQuart`. Test comuni coprono profili low-RAM e modalità full/light.
+- Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit: `3b63e2228`. Gate 5 all'88%, gate 6 al 10%; totale 448/9 = 49,78%, arrotondato a 50%.
