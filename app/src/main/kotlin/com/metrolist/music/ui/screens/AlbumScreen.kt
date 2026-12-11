@@ -183,7 +183,6 @@ import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.AlbumViewModel
 import kotlin.math.abs
-import kotlin.math.exp
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -196,18 +195,6 @@ import kotlinx.coroutines.launch
 import sv.lib.squircleshape.SquircleShape
 import com.metrolist.music.ui.component.IridePlaylistControlPanel
 
-private const val AlbumDiscMsPerRevolution = 3600L
-private const val AlbumDiscFrictionPerSecond = 3.2f
-private const val AlbumDiscCoastSettleEpsilon = 0.02
-// Touch events can land only a few ms apart (batched input), and dividing a normal angle delta
-// by a near-zero dtMs spikes the instantaneous velocity estimate absurdly high. Clamping caps how
-// far off a single noisy sample can seed the release coast — without it, one bad sample right
-// before release could make the coast (and so the audio settling back to 1x) take seconds.
-private const val AlbumDiscMaxScratchVelocity = 12.0
-// A finger resting on the platter reports no drag events at all, so silence for this long means
-// "held", not "still moving at the last speed I heard about" — without it the music kept running
-// under a stopped finger.
-private const val AlbumDiscHoldTimeoutMs = 70L
 @OptIn(
     ExperimentalFoundationApi::class,
     ExperimentalMaterial3Api::class,
@@ -789,30 +776,24 @@ fun AlbumScreen(
                                                     playerConnection.service.scratchProcessor
                                                 var velocity = lastVelocity
                                                 var lastFrame = withFrameNanos { it }
-                                                while (
-                                                    abs(velocity - 1.0) >
-                                                        AlbumDiscCoastSettleEpsilon
-                                                ) {
+                                                while (AlbumDiscScratchPolicy.isCoasting(velocity)) {
                                                     withFrameNanos { now ->
                                                         val dtSec =
                                                             (now - lastFrame) / 1_000_000_000.0
                                                         lastFrame = now
                                                         velocity =
-                                                            1.0 +
-                                                                (velocity - 1.0) *
-                                                                    exp(
-                                                                        -AlbumDiscFrictionPerSecond *
-                                                                            dtSec
-                                                                    )
-                                                        val deltaDegrees =
-                                                            (velocity * dtSec * 1000.0 /
-                                                                    AlbumDiscMsPerRevolution *
-                                                                    360f)
-                                                                .toFloat()
+                                                            AlbumDiscScratchPolicy.coastVelocity(
+                                                                velocity,
+                                                                dtSec,
+                                                            )
                                                         discRotation =
-                                                            (discRotation +
-                                                                deltaDegrees +
-                                                                360f) % 360f
+                                                            AlbumDiscScratchPolicy.rotationAfterDelta(
+                                                                discRotation,
+                                                                AlbumDiscScratchPolicy.coastRotationDelta(
+                                                                    velocity,
+                                                                    dtSec,
+                                                                ),
+                                                            )
                                                         scratch.setVelocity(velocity)
                                                     }
                                                 }
@@ -846,14 +827,14 @@ fun AlbumScreen(
                                                     .setVelocity(0.0)
                                                 holdWatchJob = coroutineScope.launch {
                                                     while (true) {
-                                                        delay(AlbumDiscHoldTimeoutMs)
+                                                        delay(AlbumDiscScratchPolicy.HoldTimeoutMs)
                                                         val idleMs =
                                                             android.os.SystemClock
                                                                 .uptimeMillis() -
                                                                 lastEventUptimeMillis
                                                         if (
                                                             lastEventUptimeMillis != 0L &&
-                                                                idleMs >= AlbumDiscHoldTimeoutMs
+                                                                idleMs >= AlbumDiscScratchPolicy.HoldTimeoutMs
                                                         ) {
                                                             lastVelocity = 0.0
                                                             playerConnection.service
@@ -867,30 +848,33 @@ fun AlbumScreen(
                                                 if (!acceptedDrag || !isScratchingDisc) return@detectDragGestures
                                                 val angle =
                                                     angleOfTouch(change.position, center)
-                                                var delta = angle - lastAngle
-                                                if (delta > 180f) delta -= 360f
-                                                if (delta < -180f) delta += 360f
+                                                val delta =
+                                                    AlbumDiscScratchPolicy.shortestAngleDelta(
+                                                        lastAngle,
+                                                        angle,
+                                                    )
                                                 lastAngle = angle
                                                 discRotation =
-                                                    (discRotation + delta + 360f) % 360f
+                                                    AlbumDiscScratchPolicy.rotationAfterDelta(
+                                                        discRotation,
+                                                        delta,
+                                                    )
                                                 val scratch =
                                                     playerConnection.service.scratchProcessor
                                                 val dtMs =
                                                     change.uptimeMillis - lastEventUptimeMillis
                                                 if (lastEventUptimeMillis != 0L && dtMs > 0) {
                                                     val instVelocity =
-                                                        ((delta / 360f *
-                                                                AlbumDiscMsPerRevolution) /
-                                                                dtMs)
-                                                            .toDouble()
-                                                            .coerceIn(
-                                                                -AlbumDiscMaxScratchVelocity,
-                                                                AlbumDiscMaxScratchVelocity,
-                                                            )
+                                                        AlbumDiscScratchPolicy.scratchVelocity(
+                                                            delta,
+                                                            dtMs,
+                                                        )
                                                     scratch.setVelocity(instVelocity)
                                                     lastVelocity =
-                                                        lastVelocity +
-                                                            (instVelocity - lastVelocity) * 0.35
+                                                        AlbumDiscScratchPolicy.smoothVelocity(
+                                                            lastVelocity,
+                                                            instVelocity,
+                                                        )
                                                 }
                                                 lastEventUptimeMillis = change.uptimeMillis
                                             },
