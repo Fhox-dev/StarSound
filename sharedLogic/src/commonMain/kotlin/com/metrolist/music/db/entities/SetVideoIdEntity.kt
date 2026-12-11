@@ -5,14 +5,16 @@
 
 package com.metrolist.music.db.entities
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import kotlin.time.Clock
 
 @Entity(tableName = "set_video_id")
 data class SetVideoIdEntity(
     @PrimaryKey(autoGenerate = false)
     val videoId: String = "",
     val setVideoId: String? = null,
-    @androidx.room.ColumnInfo(defaultValue = "0")
-    val timestamp: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "0")
+    val timestamp: Long = Clock.System.now().toEpochMilliseconds(),
 )

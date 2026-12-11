@@ -49,7 +49,6 @@ import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.db.entities.PodcastEntity
 import com.metrolist.music.db.entities.RecognitionHistory
 import com.metrolist.music.db.entities.RelatedSongMap
-import com.metrolist.music.db.entities.SetVideoIdEntity
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.db.entities.SongAlbumMap
 import com.metrolist.music.db.entities.SongArtistMap
@@ -1059,9 +1058,6 @@ interface DatabaseDao {
     """,
     )
     fun allArtistsByPlayTime(): Flow<List<Artist>>
-
-    @Query("SELECT * FROM set_video_id WHERE videoId = :videoId")
-    suspend fun getSetVideoId(videoId: String): SetVideoIdEntity?
 
     @Transaction
     @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
@@ -2108,18 +2104,6 @@ interface DatabaseDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insert(playCountEntity: PlayCountEntity): Long
-
-    @Upsert
-    fun insert(setVideoIdEntity: SetVideoIdEntity)
-
-    @Query("DELETE FROM set_video_id WHERE videoId NOT IN (SELECT videoId FROM set_video_id ORDER BY timestamp DESC LIMIT :limit)")
-    fun trimSetVideoIdCache(limit: Int)
-
-    @Query("DELETE FROM set_video_id")
-    fun clearSetVideoIdCache()
-
-    @Query("SELECT COUNT(*) FROM set_video_id")
-    fun getSetVideoIdCount(): Int
 
     @Transaction
     fun insert(
