@@ -75,6 +75,7 @@ import com.metrolist.music.ui.component.rememberSimplifiedFolioEffect
 import com.metrolist.music.ui.player.IrideMp3BackgroundColor
 import com.metrolist.music.ui.player.Mp3LyricsBackground
 import com.metrolist.music.ui.screens.settings.LyricsPosition
+import com.metrolist.music.ui.screens.onboarding.SharedOnboardingWelcomeLayout
 import com.metrolist.music.ui.theme.FolioShape
 import com.metrolist.music.ui.theme.strokeHairline
 import com.metrolist.music.ui.theme.textPrimary
@@ -119,7 +120,6 @@ internal fun OnboardingWelcomePage(
     val context = LocalContext.current
     val visible = LocalExperienceVisible.current
     val reducedMotion = rememberReducedMotion()
-    val colors = MaterialTheme.colorScheme
     val cover = remember(context.resources) {
         BitmapFactory.decodeResource(context.resources, R.drawable.onboarding_blinding_lights_cover)
     }
@@ -192,87 +192,66 @@ internal fun OnboardingWelcomePage(
     }
 
     val floatPhase = rememberNavigationIllustrationPhase().takeUnless { reducedMotion }
-    val recordEntering by remember(entrance) { derivedStateOf { entrance.value >= 0.35f } }
-    val sceneReady by remember(entrance) { derivedStateOf { entrance.value >= 0.94f } }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val compact = maxHeight < 720.dp
-        val sceneWidth = (minOf(maxWidth, 520.dp) - 56.dp).coerceAtLeast(1.dp)
-        val recordSize = (maxHeight * (if (compact) 0.25f else 0.27f)).coerceIn(112.dp, 216.dp)
-            .coerceAtMost(sceneWidth * 0.66f)
-        val lyricsHeight = (maxHeight * 0.22f).coerceIn(132.dp, 166.dp)
-        Column(
-            Modifier.align(Alignment.TopCenter).widthIn(max = 520.dp).fillMaxSize()
-                .padding(horizontal = 28.dp, vertical = if (compact) 12.dp else 24.dp),
-        ) {
-            Column(
-                Modifier.weight(1f).fillMaxWidth().layoutBounds(welcomeViewport)
-                    .verticalScroll(rememberScrollState()).padding(top = if (compact) 8.dp else 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Image(
-                    painterResource(R.drawable.starsound_wordmark),
-                    contentDescription = "StarSound",
-                    modifier = Modifier.width(minOf(sceneWidth * 0.86f, 288.dp)).aspectRatio(3.3427f)
-                        .welcomeEntrance(entrance, start = 0.02f, end = 0.42f, tilt = -2f),
-                )
-                Text(
-                    stringResource(R.string.onboarding_first_play_caption),
-                    color = colors.textSecondary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 8.dp)
-                        .welcomeEntrance(entrance, start = 0.14f, end = 0.51f, tilt = -1f),
-                )
-                Column(
-                    Modifier.fillMaxWidth().padding(top = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    PreviewRecord(
-                        cover, recordSize, visible && recordEntering, playing, reducedMotion,
-                        entranceAlreadyCompleted = entrance.value >= 1f,
-                        modifier = Modifier.width(recordSize * 1.45f)
-                            .welcomeEntrance(entrance, start = 0.25f, end = 0.69f, tilt = -6f, floatPhase = floatPhase),
-                    )
-                    PreviewLyrics(
-                        cover, lines, position, reducedMotion, visible,
-                        modifier = Modifier.fillMaxWidth(0.96f).height(lyricsHeight)
-                            .welcomeEntrance(entrance, start = 0.39f, end = 0.81f, tilt = 3f, floatPhase = floatPhase),
-                    )
-                    PreviewTrack(
-                        playing = playing,
-                        previewActive = visible && sceneReady && trackVisible && !pageLeaving,
-                        unavailable = unavailable,
-                        onTogglePlayback = togglePlayback@{
-                            if (pageLeaving) return@togglePlayback
-                            val current = player ?: return@togglePlayback
-                            if (current.playWhenReady && current.playerError == null && current.playbackState != Player.STATE_ENDED) current.pause()
-                            else {
-                                if (current.playbackState == Player.STATE_ENDED) audio?.replay()
-                                if (current.playerError != null) {
-                                    unavailable = false
-                                    current.prepare()
-                                }
-                                current.play()
-                            }
-                        },
-                        onPlayNext = { enqueue(next = true) },
-                        onQueue = { enqueue(next = false) },
-                        modifier = Modifier.fillMaxWidth()
-                            .onVisibilityChanged(minFractionVisible = 0.7f, viewportBounds = welcomeViewport) { trackVisible = it }
-                            .welcomeEntrance(entrance, start = 0.53f, end = 0.93f,
-                                tilt = -1.5f, floatPhase = floatPhase, floatIndex = 1),
-                    )
-                }
-            }
-            Box(Modifier.padding(top = 12.dp).welcomeEntrance(entrance, start = 0.70f, end = 1f)) {
+    SharedOnboardingWelcomeLayout(
+        entrance = entrance,
+        floatPhase = floatPhase,
+        visible = visible,
+        caption = stringResource(R.string.onboarding_first_play_caption),
+        viewportModifier = Modifier.layoutBounds(welcomeViewport),
+        trackVisibilityModifier = Modifier.onVisibilityChanged(
+            minFractionVisible = 0.7f,
+            viewportBounds = welcomeViewport,
+        ) { trackVisible = it },
+        wordmark = { modifier ->
+            Image(painterResource(R.drawable.starsound_wordmark), contentDescription = "StarSound", modifier = modifier)
+        },
+        record = { recordSize, recordVisible, entranceCompleted, modifier ->
+            PreviewRecord(
+                cover = cover,
+                recordSize = recordSize,
+                visible = recordVisible,
+                playing = playing,
+                reducedMotion = reducedMotion,
+                entranceAlreadyCompleted = entranceCompleted,
+                modifier = modifier,
+            )
+        },
+        lyrics = { modifier ->
+            PreviewLyrics(cover, lines, position, reducedMotion, visible, modifier = modifier)
+        },
+        track = { sceneReady, modifier ->
+            PreviewTrack(
+                playing = playing,
+                previewActive = visible && sceneReady && trackVisible && !pageLeaving,
+                unavailable = unavailable,
+                onTogglePlayback = togglePlayback@{
+                    if (pageLeaving) return@togglePlayback
+                    val current = player ?: return@togglePlayback
+                    if (current.playWhenReady && current.playerError == null && current.playbackState != Player.STATE_ENDED) current.pause()
+                    else {
+                        if (current.playbackState == Player.STATE_ENDED) audio?.replay()
+                        if (current.playerError != null) {
+                            unavailable = false
+                            current.prepare()
+                        }
+                        current.play()
+                    }
+                },
+                onPlayNext = { enqueue(next = true) },
+                onQueue = { enqueue(next = false) },
+                modifier = modifier,
+            )
+        },
+        continueButton = { sceneReady, modifier ->
+            Box(modifier) {
                 ExperienceButton(
                     stringResource(R.string.onboarding_continue),
                     onClick = onNext,
                     enabled = sceneReady && !pageLeaving,
                 )
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable
