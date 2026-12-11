@@ -1,12 +1,10 @@
 package com.metrolist.music.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,10 +18,8 @@ import com.metrolist.music.R
 import com.metrolist.music.constants.InnerTubeCookieKey
 import com.metrolist.music.ui.component.IrideFolioSecondaryButton
 import com.metrolist.music.ui.component.IrideFolioTertiaryButton
-import com.metrolist.music.ui.theme.textPrimary
-import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.ui.utils.rememberReducedMotion
-import com.metrolist.music.ui.screens.onboarding.SharedOnboardingServiceButton
+import com.metrolist.music.ui.screens.onboarding.SharedOnboardingAccountChoicesPage
 import com.metrolist.music.ui.screens.onboarding.SharedOnboardingSpotifySignInPage
 import com.metrolist.music.ui.screens.onboarding.SharedOnboardingYouTubeSignInPage
 import com.metrolist.music.utils.rememberPreference
@@ -149,34 +145,38 @@ internal fun OnboardingAccountPage(
 
     Box(pageModifier.imePadding()) {
         if (panel == AccountPanel.Choices) {
-        ExperiencePage(
-            title = stringResource(R.string.onboarding_accounts_title),
-            illustration = { NavigationMotionIllustration(NavigationDemo.Account) },
-            applyInsets = false,
-            actions = {
-                Column(
-                    Modifier.fillMaxWidth().then(if (reducedMotion) Modifier else Modifier.animateContentSize()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    AccountServiceButton("Spotify", spotify.connected, enabled) {
-                        if (spotify.connected) sync.refreshSpotifyFavorites(force = false)
-                        else panel = AccountPanel.Spotify
-                    }
-                    AccountServiceButton("YouTube Music", youtubeConnected, enabled) {
-                        if (youtubeConnected) sync.primeYouTubeLibrary()
-                        else panel = AccountPanel.YouTube
-                    }
-                    ExperienceButton(
-                        stringResource(if (spotify.connected || youtubeConnected) R.string.onboarding_accounts_continue
-                            else R.string.onboarding_continue_without_account),
-                        { onContinue(spotify.connected || youtubeConnected) }, enabled = enabled,
-                    )
-                    if (saveFailed) {
-                        Text(stringResource(R.string.experience_save_failed), color = MaterialTheme.colorScheme.textSecondary)
-                    }
-                }
-            },
-        )
+            SharedOnboardingAccountChoicesPage(
+                title = stringResource(R.string.onboarding_accounts_title),
+                spotifyConnected = spotify.connected,
+                youtubeConnected = youtubeConnected,
+                enabled = enabled,
+                reducedMotion = reducedMotion,
+                connectedDescription = stringResource(R.string.onboarding_accounts_connected),
+                continueLabel = stringResource(
+                    if (spotify.connected || youtubeConnected) R.string.onboarding_accounts_continue
+                    else R.string.onboarding_continue_without_account,
+                ),
+                saveFailedMessage = if (saveFailed) stringResource(R.string.experience_save_failed) else null,
+                illustration = { NavigationMotionIllustration(NavigationDemo.Account) },
+                onSpotifyClick = {
+                    if (spotify.connected) sync.refreshSpotifyFavorites(force = false)
+                    else panel = AccountPanel.Spotify
+                },
+                onYouTubeClick = {
+                    if (youtubeConnected) sync.primeYouTubeLibrary()
+                    else panel = AccountPanel.YouTube
+                },
+                onContinue = { onContinue(spotify.connected || youtubeConnected) },
+                accountButton = { click, buttonModifier, buttonEnabled, content ->
+                    IrideFolioSecondaryButton(click, buttonModifier, buttonEnabled, content = content)
+                },
+                connectedIcon = { iconModifier, tint ->
+                    Icon(painterResource(R.drawable.check), null, iconModifier, tint = tint)
+                },
+                continueButton = { label, buttonEnabled, click ->
+                    ExperienceButton(label, click, enabled = buttonEnabled)
+                },
+            )
         } else {
             val canSubmit = if (needsCode) code.length == codeLength
                 else !spotifyBusy && android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
@@ -213,28 +213,4 @@ internal fun OnboardingAccountPage(
             )
         }
     }
-}
-
-@Composable
-internal fun AccountServiceButton(
-    name: String,
-    connected: Boolean,
-    enabled: Boolean,
-    modifier: Modifier = Modifier.fillMaxWidth(),
-    onClick: () -> Unit,
-) {
-    SharedOnboardingServiceButton(
-        name = name,
-        connected = connected,
-        connectedDescription = stringResource(R.string.onboarding_accounts_connected),
-        enabled = enabled,
-        onClick = onClick,
-        modifier = modifier,
-        actionButton = { click, buttonModifier, buttonEnabled, content ->
-            IrideFolioSecondaryButton(click, buttonModifier, buttonEnabled, content = content)
-        },
-        connectedIcon = { iconModifier, tint ->
-            Icon(painterResource(R.drawable.check), null, iconModifier, tint = tint)
-        },
-    )
 }
