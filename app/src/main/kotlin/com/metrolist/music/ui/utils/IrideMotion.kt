@@ -13,8 +13,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -293,38 +291,6 @@ fun Modifier.revealMask(progress: State<Float>): Modifier = drawWithContent {
         p >= 1f -> drawContent()
         p <= 0f -> Unit
         else -> clipRect(right = size.width * p) { this@drawWithContent.drawContent() }
-    }
-}
-
-/**
- * Shrinks slightly while held. Physical answer to the finger for whole rows and cards, where a
- * ripple reads as nothing.
- */
-@Composable
-fun Modifier.pressScale(
-    interactionSource: InteractionSource,
-    pressedScale: Float = 0.96f,
-): Modifier {
-    val reducedMotion = rememberReducedMotion()
-    var pressed by remember { mutableStateOf(false) }
-    LaunchedEffect(interactionSource) {
-        interactionSource.interactions.collect { interaction ->
-            pressed = when (interaction) {
-                is PressInteraction.Press -> true
-                is PressInteraction.Release, is PressInteraction.Cancel -> false
-                else -> pressed
-            }
-        }
-    }
-    if (reducedMotion) return this
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) pressedScale else 1f,
-        animationSpec = IrideMotion.PressSpring,
-        label = "irideTapScale",
-    )
-    return graphicsLayer {
-        scaleX = scale
-        scaleY = scale
     }
 }
 
