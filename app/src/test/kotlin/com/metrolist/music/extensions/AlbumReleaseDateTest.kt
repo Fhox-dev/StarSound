@@ -5,7 +5,7 @@ import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.AlbumEntity
 import com.metrolist.music.db.entities.toAlbumEntity
 import com.metrolist.innertube.models.AlbumItem
-import java.time.LocalDateTime
+import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -48,14 +48,14 @@ class AlbumReleaseDateTest {
     fun albumsWithoutReleaseDatesUseMostRecentLibraryAdditionFirst() {
         val addedEarlier = album("addedEarlier", 2026).copy(
             album = album("addedEarlier", 2026).album.copy(
-                bookmarkedAt = LocalDateTime.parse("2026-07-01T10:00:00"),
-                lastUpdateTime = LocalDateTime.parse("2026-07-01T10:00:00"),
+                bookmarkedAt = LocalDateTime(2026, 7, 1, 10, 0),
+                lastUpdateTime = LocalDateTime(2026, 7, 1, 10, 0),
             ),
         )
         val addedLater = album("addedLater", 2026).copy(
             album = album("addedLater", 2026).album.copy(
-                bookmarkedAt = LocalDateTime.parse("2026-07-02T10:00:00"),
-                lastUpdateTime = LocalDateTime.parse("2026-07-02T10:00:00"),
+                bookmarkedAt = LocalDateTime(2026, 7, 2, 10, 0),
+                lastUpdateTime = LocalDateTime(2026, 7, 2, 10, 0),
             ),
         )
         val albums = listOf(addedEarlier, addedLater)
@@ -68,7 +68,7 @@ class AlbumReleaseDateTest {
         val albums = listOf(
             album("old", 2025, "2025-12-31"),
             album("currentYear", 2026).copy(album = album("currentYear", 2026).album.copy(
-                bookmarkedAt = LocalDateTime.parse("2026-07-02T10:00:00"),
+                bookmarkedAt = LocalDateTime(2026, 7, 2, 10, 0),
             )),
         )
         assertEquals(listOf("currentYear", "old"), albums.sortedByReleaseDate(true).map { it.id })

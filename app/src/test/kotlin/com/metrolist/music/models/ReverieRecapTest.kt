@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.datetime.LocalDateTime
 import java.time.YearMonth
 
 class ReverieRecapTest {
@@ -28,7 +29,7 @@ class ReverieRecapTest {
     private val album = AlbumEntity(id = "album", title = "Album", songCount = 2, duration = 400)
     private fun event(id: String, day: Int, playTime: Long, video: Boolean = false, explicit: Boolean = false,
                       episode: Boolean = false, artists: List<ArtistEntity> = listOf(artist), inAlbum: Boolean = true) = EventWithSong(
-        Event(songId = id, timestamp = month.atDay(day).atTime(12, 0), playTime = playTime),
+        Event(songId = id, timestamp = LocalDateTime(month.year, month.monthValue, day, 12, 0), playTime = playTime),
         Song(SongEntity(id, id, duration = 200, isVideo = video, explicit = explicit, isEpisode = episode),
             artists, album = album.takeIf { inAlbum }),
     )
@@ -37,9 +38,9 @@ class ReverieRecapTest {
         val first = event("first", 1, 60_000)
         val last = event("last", 29, 120_000)
         val recap = createReverieRecap(month, listOf(
-            first.copy(event = first.event.copy(timestamp = month.atDay(1).atStartOfDay())), last,
-            first.copy(event = first.event.copy(timestamp = month.minusMonths(1).atEndOfMonth().atTime(23, 59))),
-            last.copy(event = last.event.copy(timestamp = month.plusMonths(1).atDay(1).atStartOfDay())),
+            first.copy(event = first.event.copy(timestamp = LocalDateTime(month.year, month.monthValue, 1, 0, 0))), last,
+            first.copy(event = first.event.copy(timestamp = LocalDateTime(month.year, 1, 31, 23, 59))),
+            last.copy(event = last.event.copy(timestamp = LocalDateTime(month.year, 3, 1, 0, 0))),
         ))
         assertEquals(3, recap.minutes)
         assertEquals(2, recap.plays)

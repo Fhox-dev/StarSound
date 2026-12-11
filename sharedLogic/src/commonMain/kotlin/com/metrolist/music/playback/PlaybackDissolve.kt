@@ -3,8 +3,9 @@ package com.metrolist.music.playback
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
+import kotlin.time.TimeSource
 
-internal const val PlaybackEditionDissolveMillis = 450L
+const val PlaybackEditionDissolveMillis = 450L
 
 /** The skip-fade envelope used by both the music service and the monthly film. */
 fun playbackFadeInGain(progress: Float): Float {
@@ -20,20 +21,20 @@ suspend fun runPlaybackDissolve(
     apply: (Float) -> Unit,
 ) {
     var elapsed = 0L
-    var previous = System.nanoTime()
+    var previous = TimeSource.Monotonic.markNow()
     apply(0f)
     while (!isComplete() && elapsed < durationMillis.coerceAtLeast(1) * 1_000_000) {
         coroutineContext.ensureActive()
         delay(16)
-        val now = System.nanoTime()
-        if (isPlaying()) elapsed += now - previous
+        val now = TimeSource.Monotonic.markNow()
+        if (isPlaying()) elapsed += (now - previous).inWholeNanoseconds
         previous = now
         apply((elapsed / (durationMillis.coerceAtLeast(1) * 1_000_000f)).coerceIn(0f, 1f))
     }
     apply(1f)
 }
 
-internal suspend fun runPlaybackGainDissolve(
+suspend fun runPlaybackGainDissolve(
     durationMillis: Long,
     isPlaying: () -> Boolean,
     apply: (outgoingGain: Float, incomingGain: Float) -> Unit,
@@ -44,7 +45,7 @@ internal suspend fun runPlaybackGainDissolve(
     }
 }
 
-class ReveriePlaybackLease internal constructor(val volume: Float, private val restore: (Boolean) -> Unit) {
+class ReveriePlaybackLease(val volume: Float, private val restore: (Boolean) -> Unit) {
     private var released = false
     fun release(resume: Boolean) {
         if (released) return

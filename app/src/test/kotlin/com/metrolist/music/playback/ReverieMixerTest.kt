@@ -10,7 +10,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReverieMixerTest {
-    private class Deck : ReveriePreviewDeck {
+    private class Deck : ReveriePreviewDeck<MediaMetadata> {
         override var mediaId: String? = null
         override var ready = false
         override var failed = false

@@ -62,7 +62,7 @@ class ReverieAudio internal constructor(
 
     private fun previewStart(song: MediaMetadata): Long = if (song.duration >= 50) 30_000L else 0L
 
-    private inner class PreviewDeck : ReveriePreviewDeck {
+    private inner class PreviewDeck : ReveriePreviewDeck<MediaMetadata> {
         var player: ExoPlayer? = null
             private set
         override val mediaId: String? get() = player?.currentMediaItem?.mediaId

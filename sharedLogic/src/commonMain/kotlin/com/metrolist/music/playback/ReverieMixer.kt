@@ -1,6 +1,5 @@
 package com.metrolist.music.playback
 
-import com.metrolist.music.models.MediaMetadata
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -14,13 +13,14 @@ import kotlin.coroutines.coroutineContext
 import kotlin.math.sqrt
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.time.TimeSource
 
-interface ReveriePreviewDeck {
+interface ReveriePreviewDeck<T : PlaybackQueueItem> {
     val mediaId: String?
     val ready: Boolean
     val failed: Boolean
     val playing: Boolean
-    fun prepare(song: MediaMetadata)
+    fun prepare(song: T)
     fun setPlaying(value: Boolean)
 }
 
@@ -34,8 +34,8 @@ fun reverieCrossfadeGains(progress: Float, incomingStart: Float, outgoingStart: 
 }
 
 /** Audio owns its transition job: a chapter boundary must never cancel an audible overlap. */
-class ReverieMixer(
-    private val decks: List<ReveriePreviewDeck>,
+class ReverieMixer<T : PlaybackQueueItem>(
+    private val decks: List<ReveriePreviewDeck<T>>,
     private val scope: CoroutineScope,
     private val applyGain: (Int, Float) -> Unit,
 ) {
@@ -57,7 +57,7 @@ class ReverieMixer(
         decks.indices.forEach { index -> play(index, false); gain(index, 0f) }
     }
 
-    fun prime(first: MediaMetadata?, second: MediaMetadata?) {
+    fun prime(first: T?, second: T?) {
         if (activeId != null || transition != null) return
         listOf(first, second).forEachIndexed { position, song ->
             if (song != null && (position == 0 || song.id != first?.id)) decks[1 - position].prepare(song)
@@ -86,14 +86,14 @@ class ReverieMixer(
         apply(0f)
         while (elapsed < total) {
             playingState.first { it }
-            val previous = System.nanoTime()
+            val previous = TimeSource.Monotonic.markNow()
             delay(16)
-            if (enabled && sounding()) elapsed += System.nanoTime() - previous
+            if (enabled && sounding()) elapsed += previous.elapsedNow().inWholeNanoseconds
             apply((elapsed.toFloat() / total).coerceIn(0f, 1f))
         }
     }
 
-    fun preload(song: MediaMetadata?) {
+    fun preload(song: T?) {
         if (song == null || song.id == activeId) return
         val index = 1 - active
         if (gains[index] > 0f) return
@@ -104,7 +104,7 @@ class ReverieMixer(
         deck.prepare(song)
     }
 
-    suspend fun transitionTo(song: MediaMetadata?, duration: Long): Boolean {
+    suspend fun transitionTo(song: T?, duration: Long): Boolean {
         transition?.takeIf { requestedId == song?.id && !it.isCancelled }?.let { previous ->
             if (!previous.isCompleted) return previous.await()
             if (previous.await() && decks.any { it.mediaId == song?.id && it.ready && !it.failed }) return true
@@ -123,7 +123,7 @@ class ReverieMixer(
         activeId = null
     }
 
-    private suspend fun mixTo(song: MediaMetadata?, duration: Long): Boolean {
+    private suspend fun mixTo(song: T?, duration: Long): Boolean {
         if (song == null) { silence(duration); return false }
         val incoming = if (song.id == activeId) active else 1 - active
         val outgoing = 1 - incoming

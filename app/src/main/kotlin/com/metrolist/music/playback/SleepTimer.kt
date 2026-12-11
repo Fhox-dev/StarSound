@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import com.metrolist.music.playback.SleepTimerPolicy.TICK_INTERVAL_MILLIS
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -23,11 +24,6 @@ class SleepTimer(
     var player: Player,
     private val onVolumeMultiplierChanged: (Float) -> Unit = {},
 ) : Player.Listener {
-    private companion object {
-        private const val TIMER_TICK_MS = 1000L
-        private const val FADE_OUT_WINDOW_MS = 60_000L
-    }
-
     private var sleepTimerJob: Job? = null
     var triggerTime by mutableLongStateOf(-1L)
         private set
@@ -67,7 +63,7 @@ class SleepTimer(
                     scope.launch {
                         while (this@SleepTimer.isActive) {
                             updateVolumeMultiplierForCurrentSong()
-                            delay(TIMER_TICK_MS)
+                            delay(TICK_INTERVAL_MILLIS)
                         }
                     }
             }
@@ -99,7 +95,7 @@ class SleepTimer(
                             updateVolumeMultiplierForCurrentSong()
                         }
 
-                        delay(TIMER_TICK_MS)
+                        delay(TICK_INTERVAL_MILLIS)
                     }
                 }
         }
@@ -170,8 +166,7 @@ class SleepTimer(
     }
 
     private fun volumeMultiplierForRemainingTime(remainingMs: Long): Float {
-        if (remainingMs >= FADE_OUT_WINDOW_MS) return 1f
-        return (remainingMs.toFloat() / FADE_OUT_WINDOW_MS).coerceIn(0f, 1f)
+        return SleepTimerPolicy.volumeMultiplierForRemainingTime(remainingMs)
     }
 
     private fun updateVolumeMultiplier(multiplier: Float) {

@@ -12,12 +12,13 @@ import com.metrolist.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedC
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.db.entities.SongEntity
 import com.metrolist.music.db.toKotlinxLocalDateTime
+import com.metrolist.music.playback.PlaybackQueueItem
 import java.io.Serializable
 import java.time.LocalDateTime
 
 @Immutable
 data class MediaMetadata(
-    val id: String,
+    override val id: String,
     val title: String,
     val artists: List<Artist>,
     val duration: Int,
@@ -34,7 +35,7 @@ data class MediaMetadata(
     val suggestedBy: String? = null,
     val isEpisode: Boolean = false,
     val uploadEntityId: String? = null,
-) : Serializable {
+) : Serializable, PlaybackQueueItem {
     val isExternalAlbumTrack: Boolean
         get() = album?.id?.startsWith("itunes:") == true
 
