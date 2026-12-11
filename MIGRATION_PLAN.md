@@ -4,18 +4,18 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, policy firma SAPISID, configurazione HTTP comune e retry InnerTube, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 44%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2, 3, 4, 5 e 6 parziali; fasi 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, policy firma SAPISID, configurazione HTTP comune e retry InnerTube, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. L'adapter di trasporto OkHttp è separato ma resta Android-only. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 44%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 92%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 397/9 = 44,11%, arrotondata a **44%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 92%, gate 3 25%, gate 4 1%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 398/9 = 44,22%, arrotondata a **44%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 92%.
 3. Persistenza e repository multipiattaforma — 25%.
-4. Integrazioni di piattaforma e playback — 0%.
+4. Integrazioni di piattaforma e playback — 1%.
 5. Design system e componenti UI riusabili — 75%.
 6. Migrazione delle schermate complete — 5%.
 7. Entry point Android/iOS/desktop — 0%.
@@ -787,3 +787,11 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Test comuni coprono successo dopo errori transienti, errori permanenti e hook eseguito anche sull'ultimo errore prima del rilancio.
 - Verifica: `:innertube:allTests`, `:innertube:testAndroidHostTest`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS richiedono macOS/Xcode.
 - Commit: `f9a795eae`. Gate 2 al 92%, gate 3 al 25%; totale 397/9 = 44,11%, arrotondato a 44%.
+
+## Avanzamento operativo — 11 dicembre 2026, adapter trasporto Android isolato
+
+- `InnerTube` delega il client HTTP e la gestione delle connessioni a `InnerTubeAndroidTransport`; la facciata `YouTube` e il tipo pubblico `Proxy` restano invariati.
+- L'adapter conserva `OfflineAwareOkHttp`, dispatcher, pool, HTTP/2, timeout, proxy/autenticazione, retry OkHttp e cancellazione selettiva in `resetConnections()`. Aggiornare il proxy continua a creare un dispatcher/client nuovi e a chiudere il client precedente.
+- Il callback `onUpload` è ancora specifico Android/OkHttp: va isolato prima di spostare i metodi endpoint in `commonMain`.
+- Verifica: `:innertube:allTests`, `:innertube:testAndroidHostTest` e `:app:compileDebugKotlin` passano; i target iOS continuano a compilare, ma i test runtime Apple richiedono macOS/Xcode.
+- Commit: `00afc3e8f`. Gate 4 all'1%; totale 398/9 = 44,22%, arrotondato a 44%.
