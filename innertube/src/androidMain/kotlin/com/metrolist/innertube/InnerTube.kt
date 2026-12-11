@@ -17,8 +17,6 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import java.net.Proxy
 import java.io.IOException
-import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.serialization.json.Json
 import kotlin.time.Clock
 
@@ -26,7 +24,6 @@ import kotlin.time.Clock
  * Provide access to InnerTube endpoints.
  * For making HTTP requests, not parsing response.
  */
-@OptIn(ExperimentalEncodingApi::class)
 class InnerTube {
     private val transport = InnerTubeAndroidTransport()
 
@@ -272,18 +269,7 @@ class InnerTube {
         videoId: String,
     ) = withRetry {
         transport.httpClient.post("https://music.youtube.com/youtubei/v1/get_transcript") {
-            parameter("key", "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX3")
-            headers {
-                append("Content-Type", "application/json")
-            }
-            setBody(
-                GetTranscriptBody(
-                    context = client.toContext(locale, null, null),
-                    params = Base64.Default.encode(
-                        "\n${11.toChar()}$videoId".encodeToByteArray()
-                    )
-                )
-            )
+            configureYouTubeTranscriptRequest(client, locale, videoId)
         }
     }
 
