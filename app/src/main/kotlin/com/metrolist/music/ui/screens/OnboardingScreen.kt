@@ -9,12 +9,10 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.preferences.core.edit
@@ -24,7 +22,7 @@ import com.metrolist.music.constants.Android14AcknowledgedBuildKey
 import com.metrolist.music.constants.OnboardingCompletedKey
 import com.metrolist.music.constants.ReducedFolioModeKey
 import com.metrolist.music.ui.component.rememberFolioDeviceProfile
-import com.metrolist.music.ui.screens.onboarding.SharedOnboardingPagerIndicator
+import com.metrolist.music.ui.screens.onboarding.SharedOnboardingPagerContent
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.get
@@ -92,54 +90,44 @@ fun OnboardingScreen(navController: NavController, homeViewModel: HomeViewModel)
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         OnboardingWelcomeBackdrop(visible = onWelcome, reducedMotion = reducedMotion)
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            HorizontalPager(
-                state = pagerState,
-                userScrollEnabled = false,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) { page ->
-                CompositionLocalProvider(LocalExperienceVisible provides (pagerState.settledPage == page)) {
-                    when (page) {
-                        0 -> OnboardingWelcomePage(welcomeEntrance, welcomePlayer, leaving = !onWelcome, onNext = { goTo(1) })
-                        gesturePage -> GestureNavigationFlow(
-                            mode = navigationMode,
-                            applyInsets = false,
-                            onComplete = { goTo(accountPage) },
-                        )
-                        accountPage -> OnboardingAccountPage(
-                            onContinue = { connected ->
-                                if (connected) finish() else goTo(artistsPage)
-                            },
-                            enabled = !finishing,
-                            saveFailed = saveFailed,
-                        )
-                        artistsPage -> OnboardingArtistPage(
-                            homeViewModel = homeViewModel,
-                            enabled = !finishing,
-                            onContinue = ::finish,
-                        )
-                        else -> DevicePerformancePage(
-                            device = device,
-                            fullMotion = fullMotion,
-                            onFullMotionChange = {
-                                fullMotion = it
-                                changedPerformanceMode = true
-                            },
-                            onNext = { goTo(gesturePage) },
-                            applyInsets = false,
-                        )
-                    }
+        SharedOnboardingPagerContent(
+            pagerState = pagerState,
+            welcomeIndicatorAlpha = if (pagerState.currentPage == 0) {
+                (2f * welcomeEntrance.value - 1f).coerceIn(0f, 1f)
+            } else 1f,
+        ) { page ->
+            CompositionLocalProvider(LocalExperienceVisible provides (pagerState.settledPage == page)) {
+                when (page) {
+                    0 -> OnboardingWelcomePage(welcomeEntrance, welcomePlayer, leaving = !onWelcome, onNext = { goTo(1) })
+                    gesturePage -> GestureNavigationFlow(
+                        mode = navigationMode,
+                        applyInsets = false,
+                        onComplete = { goTo(accountPage) },
+                    )
+                    accountPage -> OnboardingAccountPage(
+                        onContinue = { connected ->
+                            if (connected) finish() else goTo(artistsPage)
+                        },
+                        enabled = !finishing,
+                        saveFailed = saveFailed,
+                    )
+                    artistsPage -> OnboardingArtistPage(
+                        homeViewModel = homeViewModel,
+                        enabled = !finishing,
+                        onContinue = ::finish,
+                    )
+                    else -> DevicePerformancePage(
+                        device = device,
+                        fullMotion = fullMotion,
+                        onFullMotionChange = {
+                            fullMotion = it
+                            changedPerformanceMode = true
+                        },
+                        onNext = { goTo(gesturePage) },
+                        applyInsets = false,
+                    )
                 }
             }
-
-            SharedOnboardingPagerIndicator(
-                currentPage = pagerState.currentPage,
-                pageCount = pagerState.pageCount,
-                alpha = if (pagerState.currentPage == 0) (2f * welcomeEntrance.value - 1f).coerceIn(0f, 1f) else 1f,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
         }
     }
 }
