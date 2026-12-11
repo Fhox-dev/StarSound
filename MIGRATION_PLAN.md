@@ -4,16 +4,16 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 4, 5 e 6 parziali; fasi 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, policy firma SAPISID, header e clock delle richieste InnerTube, configurazione HTTP comune e retry, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. L'adapter di trasporto OkHttp è separato ma resta Android-only. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 44%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2, 3, 4, 5 e 6 parziali; fasi 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, policy firma SAPISID, header, autenticazione cookie e clock delle richieste InnerTube, configurazione HTTP comune e retry, parser, catalogo, stati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. L'adapter di trasporto OkHttp è separato ma resta Android-only. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 44%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 93%, gate 3 25%, gate 4 1%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 399/9 = 44,33%, arrotondata a **44%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 94%, gate 3 25%, gate 4 1%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 400/9 = 44,44%, arrotondata a **44%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
-2. Modelli, policy e logica comune — 93%.
+2. Modelli, policy e logica comune — 94%.
 3. Persistenza e repository multipiattaforma — 25%.
 4. Integrazioni di piattaforma e playback — 1%.
 5. Design system e componenti UI riusabili — 75%.
@@ -802,3 +802,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Test comuni verificano Content-Type, header YouTube, visitor data, User-Agent, `prettyPrint`, firma SAPISID, login disabilitato, client senza supporto login e cookie senza SAPISID.
 - Verifica: `:innertube:allTests`, `:innertube:testAndroidHostTest`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS sono saltati su Windows e restano da eseguire su macOS/Xcode.
 - Commit: `7a4db4219`. Gate 2 al 93%; totale 399/9 = 44,33%, arrotondato a 44%.
+
+## Avanzamento operativo — 11 dicembre 2026, firma cookie SAPISID comune
+
+- Aggiunta in `commonMain` una singola funzione che aggiunge cookie e `SAPISIDHASH`; gli endpoint Android di upload e cancellazione delegano la firma comune mantenendo header propri e timestamp lazy.
+- Test comune verifica che senza SAPISID il cookie resti presente ma non vengano calcolati timestamp, SHA-1 o header Authorization.
+- Verifica: `:innertube:allTests`, `:innertube:testAndroidHostTest`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime nativi Apple non disponibili su Windows.
+- Commit: `6f441c5cd`. Gate 2 al 94%; totale 400/9 = 44,44%, arrotondato a 44%.
