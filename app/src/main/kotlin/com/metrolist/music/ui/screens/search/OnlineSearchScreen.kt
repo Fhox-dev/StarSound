@@ -444,14 +444,15 @@ fun OnlineSearchScreen(
             }
 
             items(viewState.history.distinctSearchHistoryEntries(), key = { "history_${it.query}" }) { history ->
+                val itemId = history.itemId
                 val collectionTile = when {
-                    history.itemId == null -> Modifier to Modifier
+                    itemId == null -> Modifier to Modifier
                     history.itemType == "album" -> rememberCollectionExpansionTile(
-                        CollectionExpansionKind.Album, history.itemId,
+                        CollectionExpansionKind.Album, itemId,
                         artworkUrl = history.thumbnailUrl, title = history.title ?: history.query,
                     )
                     history.itemType == "playlist" -> rememberCollectionExpansionTile(
-                        CollectionExpansionKind.Playlist, history.itemId,
+                        CollectionExpansionKind.Playlist, itemId,
                         artworkUrl = history.thumbnailUrl, title = history.title ?: history.query,
                     )
                     else -> Modifier to Modifier
@@ -462,7 +463,7 @@ fun OnlineSearchScreen(
                     thumbnailUrl = history.thumbnailUrl,
                     isArtistThumbnail = history.itemType == "artist",
                     isCollectionThumbnail = history.itemType == "album",
-                    playlistId = history.itemId.takeIf { history.itemType == "playlist" },
+                    playlistId = itemId.takeIf { history.itemType == "playlist" },
                     leadingIcon = when (history.itemType) {
                         "artist" -> R.drawable.artist
                         "album" -> R.drawable.album
