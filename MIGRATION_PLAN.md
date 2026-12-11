@@ -746,4 +746,4 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Le API Android usate da `DailyChartRepository`, `SavedChartPlaylistRepository` e UI restano disponibili come adapter. SHA-256 del fingerprint, timestamp UI, database e scritture playlist restano Android.
 - Test comuni verificano confini UTC, soglia refresh, ID sicuri, date troppo vecchie/future e conservazione delle canzoni risolte incrementalmente.
 - Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Il test Android `ChartPlaylistIdentityTest` non ha raggiunto l'esecuzione per la cache di trasformazione Hilt/Gradle corrotta, già registrata sopra.
-- Gate 2 all'86%, gate 3 al 25%; totale 391/9 = 43,44%, arrotondato a 43%.
+- Commit: `8c76f3673`. Gate 2 all'86%, gate 3 al 25%; totale 391/9 = 43,44%, arrotondato a 43%.
