@@ -33,6 +33,7 @@ import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.db.entities.PodcastEntity
 import com.metrolist.music.db.currentLocalDateTime
+import com.metrolist.music.db.toKotlinxLocalDateTime
 import com.metrolist.music.db.entities.SetVideoIdEntity
 import com.metrolist.music.db.entities.SongEntity
 import com.metrolist.music.extensions.collectLatest
@@ -1684,6 +1685,7 @@ class SyncUtils @Inject constructor(
                     val playlistEntities = linkedMapOf<String, PlaylistEntity>()
                     storeLibraryBatches(remotePlaylists, initial) { (index, playlist) ->
                         val syncedAt = if (initial) initialLibraryDate(false, index) else LocalDateTime.now()
+                        val sharedSyncedAt = syncedAt.toKotlinxLocalDateTime()
                         val existing = localPlaylists
                             .firstOrNull { it.playlist.browseId == playlist.id }
                             ?.playlist
@@ -1692,9 +1694,9 @@ class SyncUtils @Inject constructor(
                             browseId = playlist.id,
                             thumbnailUrl = playlist.thumbnail,
                             isEditable = playlist.isEditable,
-                            createdAt = syncedAt,
-                            lastUpdateTime = syncedAt,
-                            bookmarkedAt = syncedAt,
+                            createdAt = sharedSyncedAt,
+                            lastUpdateTime = sharedSyncedAt,
+                            bookmarkedAt = sharedSyncedAt,
                             remoteSongCount = playlist.songCountText?.let {
                                 Regex("""\d+""").find(it)?.value?.toIntOrNull()
                             },
@@ -1706,7 +1708,7 @@ class SyncUtils @Inject constructor(
                             browseId = playlist.id,
                             thumbnailUrl = playlist.thumbnail ?: existing?.thumbnailUrl,
                             isEditable = playlist.isEditable,
-                            bookmarkedAt = existing?.bookmarkedAt ?: syncedAt,
+                            bookmarkedAt = existing?.bookmarkedAt ?: sharedSyncedAt,
                             remoteSongCount = playlist.songCountText?.let {
                                 Regex("""\d+""").find(it)?.value?.toIntOrNull()
                             } ?: existing?.remoteSongCount,

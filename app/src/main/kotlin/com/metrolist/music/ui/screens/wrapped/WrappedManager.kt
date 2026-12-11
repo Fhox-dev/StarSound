@@ -12,6 +12,7 @@ import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.AccountInfo
 import com.metrolist.music.constants.ArtistSongSortType
 import com.metrolist.music.db.DatabaseDao
+import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.Artist
 import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.db.entities.SongWithStats
@@ -29,7 +30,6 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
-import java.time.LocalDateTime
 import java.util.Calendar
 import java.util.UUID
 
@@ -76,7 +76,7 @@ class WrappedManager(
                         id = playlistId,
                         name = WrappedConstants.PLAYLIST_NAME,
                         thumbnailUrl = file.toURI().toString(),
-                        bookmarkedAt = LocalDateTime.now(),
+                        bookmarkedAt = currentLocalDateTime(),
                         isEditable = true
                     )
                     databaseDao.insert(newPlaylist)

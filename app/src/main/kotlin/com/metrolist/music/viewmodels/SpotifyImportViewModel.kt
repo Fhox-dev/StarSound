@@ -16,6 +16,7 @@ import coil3.toBitmap
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.music.db.MusicDatabase
+import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.models.toMediaMetadata
@@ -47,7 +48,6 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.InputStream
 import java.net.URI
-import java.time.LocalDateTime
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
@@ -347,7 +347,7 @@ class SpotifyImportViewModel @Inject constructor(
                     saved[card.id] = PlaylistEntity(
                         name = card.name,
                         isLocal = true,
-                        bookmarkedAt = LocalDateTime.now(),
+                        bookmarkedAt = currentLocalDateTime(),
                         thumbnailUrl = cachePlaylistArtwork(card),
                     )
                 }

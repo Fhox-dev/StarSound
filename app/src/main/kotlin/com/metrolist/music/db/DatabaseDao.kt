@@ -53,6 +53,7 @@ import com.metrolist.music.db.entities.Song
 import com.metrolist.music.db.entities.SongAlbumMap
 import com.metrolist.music.db.entities.SongArtistMap
 import com.metrolist.music.db.entities.SongEntity
+import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.SongWithStats
 import com.metrolist.music.extensions.reversed
 import com.metrolist.music.extensions.sortedByReleaseDate
@@ -1492,7 +1493,7 @@ interface DatabaseDao {
     @Query("UPDATE playlist SET lastUpdateTime = :now WHERE id = :playlistId")
     fun updatePlaylistLastUpdated(
         playlistId: String,
-        now: LocalDateTime = LocalDateTime.now(),
+        now: kotlinx.datetime.LocalDateTime = currentLocalDateTime(),
     )
 
     @Query("UPDATE playlist SET isAutoSync = 0 WHERE id = :playlistId")

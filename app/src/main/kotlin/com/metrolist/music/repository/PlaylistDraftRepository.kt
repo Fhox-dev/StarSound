@@ -11,6 +11,7 @@ import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.WatchEndpoint
 import com.metrolist.innertube.utils.completed
 import com.metrolist.music.db.MusicDatabase
+import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.db.entities.Song
@@ -236,7 +237,7 @@ class PlaylistDraftRepository @Inject constructor(
         val entity = PlaylistEntity(
             id = id,
             name = name,
-            bookmarkedAt = LocalDateTime.now(),
+            bookmarkedAt = currentLocalDateTime(),
             isLocal = !sync || hasLocalSongs,
         )
         database.withTransaction {

@@ -100,6 +100,7 @@ import kotlinx.serialization.json.Json
 import com.metrolist.music.ui.screens.HomeSection
 import com.metrolist.music.ui.screens.orderHomeSections
 import com.metrolist.music.db.MusicDatabase
+import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.AlbumEntity
 import com.metrolist.music.db.entities.toAlbumEntity
@@ -436,7 +437,7 @@ class HomeViewModel @Inject constructor(
 
                 val playlistId = PlaylistEntity.DISCOVER_WEEKLY_PLAYLIST_ID
                 val existingPlaylist = existingRow?.playlist
-                val now = java.time.LocalDateTime.now()
+                val now = currentLocalDateTime()
                 val playlistEntity = existingPlaylist?.copy(lastUpdateTime = now)
                     ?: PlaylistEntity(
                         id = playlistId,

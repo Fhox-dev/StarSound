@@ -23,3 +23,19 @@ class Converters {
     fun dateToTimestamp(date: LocalDateTime?): Long? =
         date?.atZone(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
 }
+
+fun java.time.LocalDateTime.toKotlinxLocalDateTime(): kotlinx.datetime.LocalDateTime =
+    kotlinx.datetime.LocalDateTime(year, monthValue, dayOfMonth, hour, minute, second, nano)
+
+fun kotlinx.datetime.LocalDateTime?.toJavaLocalDateTime(): LocalDateTime? =
+    this?.let {
+        LocalDateTime.of(
+            it.year,
+            it.month.ordinal + 1,
+            it.day,
+            it.hour,
+            it.minute,
+            it.second,
+            it.nanosecond,
+        )
+    }

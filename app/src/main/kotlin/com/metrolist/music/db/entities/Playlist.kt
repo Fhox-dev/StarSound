@@ -37,8 +37,7 @@ data class Playlist(
         get() = null
     val thumbnails: List<String>
         get() {
-            return if (playlist.thumbnailUrl != null)
-                listOf(playlist.thumbnailUrl)
-            else songThumbnails.filterNotNull()
+            val playlistThumbnail = playlist.thumbnailUrl
+            return if (playlistThumbnail != null) listOf(playlistThumbnail) else songThumbnails.filterNotNull()
         }
 }

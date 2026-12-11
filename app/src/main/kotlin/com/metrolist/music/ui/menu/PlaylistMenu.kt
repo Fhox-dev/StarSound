@@ -38,9 +38,11 @@ import com.metrolist.music.LocalDownloadUtil
 import com.metrolist.music.LocalListenTogetherManager
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
+import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.Playlist
 import com.metrolist.music.db.entities.PlaylistSong
 import com.metrolist.music.db.entities.Song
+import com.metrolist.music.db.entities.toggleLike
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.playback.queues.ListQueue
@@ -57,7 +59,6 @@ import com.metrolist.music.ui.theme.strokeHairline
 import com.metrolist.music.utils.PlaylistExporter
 import com.metrolist.music.utils.getExportFileUri
 import com.metrolist.music.utils.saveToPublicDocuments
-import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -141,7 +142,7 @@ fun PlaylistMenu(
                 onDismiss()
                 database.query {
                     update(
-                        playlist.playlist.copy(name = name, lastUpdateTime = LocalDateTime.now())
+                        playlist.playlist.copy(name = name, lastUpdateTime = currentLocalDateTime())
                     )
                 }
                 coroutineScope.launch(Dispatchers.IO) {

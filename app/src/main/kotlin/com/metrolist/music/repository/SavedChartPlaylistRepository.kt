@@ -7,6 +7,8 @@ import com.metrolist.music.data.remote.ChartMarket
 import com.metrolist.music.data.remote.ChartTrack
 import com.metrolist.music.data.remote.DailyChart
 import com.metrolist.music.db.MusicDatabase
+import com.metrolist.music.db.toJavaLocalDateTime
+import com.metrolist.music.db.toKotlinxLocalDateTime
 import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.models.toMediaMetadata
@@ -47,15 +49,15 @@ class SavedChartPlaylistRepository @Inject constructor(
             val fingerprint = chartRankingFingerprint(chart.date, chart.tracks.map { it.spotifyId })
             val entity = (previous ?: PlaylistEntity(id = id, name = title(market))).copy(
                 name = title(market), browseId = null, isLocal = true, isEditable = false,
-                isAutoSync = false, bookmarkedAt = LocalDateTime.now(),
-                lastUpdateTime = LocalDate.parse(chart.date).atStartOfDay(),
+                isAutoSync = false, bookmarkedAt = LocalDateTime.now().toKotlinxLocalDateTime(),
+                lastUpdateTime = LocalDate.parse(chart.date).atStartOfDay().toKotlinxLocalDateTime(),
                 remoteSongCount = chart.tracks.size, thumbnailUrl = null,
                 playEndpointParams = fingerprint,
             )
             database.withTransaction {
                 val latest = playlistBlocking(id)?.playlist
-                if (latest != null && !shouldUpdateSavedChart(chart.date, latest.lastUpdateTime?.toLocalDate(), LocalDate.now(ZoneOffset.UTC))) {
-                    update(latest.copy(bookmarkedAt = latest.bookmarkedAt ?: LocalDateTime.now()))
+                if (latest != null && !shouldUpdateSavedChart(chart.date, latest.lastUpdateTime.toJavaLocalDateTime()?.toLocalDate(), LocalDate.now(ZoneOffset.UTC))) {
+                    update(latest.copy(bookmarkedAt = latest.bookmarkedAt ?: LocalDateTime.now().toKotlinxLocalDateTime()))
                     return@withTransaction
                 }
                 val current = entity.copy(createdAt = latest?.createdAt ?: entity.createdAt,
@@ -63,7 +65,7 @@ class SavedChartPlaylistRepository @Inject constructor(
                 if (latest == null) insert(current) else update(current)
                 mergeResolvedSongs(entity.id, chart, songs,
                     clearPrevious = shouldReplaceSavedChart(latest?.playEndpointParams, fingerprint,
-                        latest?.lastUpdateTime?.toLocalDate(), LocalDate.parse(chart.date)))
+                        latest?.lastUpdateTime.toJavaLocalDateTime()?.toLocalDate(), LocalDate.parse(chart.date)))
             }
         }
     }
@@ -74,20 +76,20 @@ class SavedChartPlaylistRepository @Inject constructor(
             val market = ChartMarket(chart.marketCode)
             val previous = database.playlistBlocking(ChartPlaylistIdentity.id(market))?.playlist ?: return@withLock
             if (previous.bookmarkedAt == null || !supportsChartMarket(market.code) ||
-                !shouldUpdateSavedChart(chart.date, previous.lastUpdateTime?.toLocalDate(), LocalDate.now(ZoneOffset.UTC))) return@withLock
+                !shouldUpdateSavedChart(chart.date, previous.lastUpdateTime.toJavaLocalDateTime()?.toLocalDate(), LocalDate.now(ZoneOffset.UTC))) return@withLock
             val fingerprint = chartRankingFingerprint(chart.date, chart.tracks.map { it.spotifyId })
             database.withTransaction {
                 val latest = playlistBlocking(previous.id)?.playlist ?: return@withTransaction
                 if (latest.bookmarkedAt == null || !shouldUpdateSavedChart(chart.date,
-                    latest.lastUpdateTime?.toLocalDate(), LocalDate.now(ZoneOffset.UTC))) return@withTransaction
+                    latest.lastUpdateTime.toJavaLocalDateTime()?.toLocalDate(), LocalDate.now(ZoneOffset.UTC))) return@withTransaction
                 // Resolutions are saved separately; a minute-long foreground cache check needs no writes.
                 if (latest.playEndpointParams == fingerprint && latest.remoteSongCount == chart.tracks.size &&
                     latest.thumbnailUrl == null && latest.name == title(market)) return@withTransaction
                 update(latest.copy(name = title(market), remoteSongCount = chart.tracks.size, thumbnailUrl = null,
-                    lastUpdateTime = LocalDate.parse(chart.date).atStartOfDay(), playEndpointParams = fingerprint))
+                    lastUpdateTime = LocalDate.parse(chart.date).atStartOfDay().toKotlinxLocalDateTime(), playEndpointParams = fingerprint))
                 mergeResolvedSongs(previous.id, chart, songs,
                     clearPrevious = shouldReplaceSavedChart(latest.playEndpointParams, fingerprint,
-                        latest.lastUpdateTime?.toLocalDate(), LocalDate.parse(chart.date)))
+                        latest.lastUpdateTime.toJavaLocalDateTime()?.toLocalDate(), LocalDate.parse(chart.date)))
             }
         }
     }
@@ -99,10 +101,10 @@ class SavedChartPlaylistRepository @Inject constructor(
                 val currentTrack = chart.tracks.find { it.spotifyId == track.spotifyId } ?: return@forEach
                 val id = ChartPlaylistIdentity.id(ChartMarket(chart.marketCode))
                 val playlist = database.playlistBlocking(id)?.playlist ?: return@forEach
-                if (playlist.bookmarkedAt == null || playlist.lastUpdateTime?.toLocalDate() != LocalDate.parse(chart.date)) return@forEach
+                if (playlist.bookmarkedAt == null || playlist.lastUpdateTime.toJavaLocalDateTime()?.toLocalDate() != LocalDate.parse(chart.date)) return@forEach
                 database.withTransaction {
                     val latest = playlistBlocking(id)?.playlist ?: return@withTransaction
-                    if (latest.bookmarkedAt == null || latest.lastUpdateTime?.toLocalDate() != LocalDate.parse(chart.date)) return@withTransaction
+                    if (latest.bookmarkedAt == null || latest.lastUpdateTime.toJavaLocalDateTime()?.toLocalDate() != LocalDate.parse(chart.date)) return@withTransaction
                     insert(song.toMediaMetadata())
                     val existing = playlistSongMaps(song.id).firstOrNull { it.playlistId == id }
                     if (existing == null) insert(PlaylistSongMap(playlistId = id, songId = song.id, position = currentTrack.rank - 1))

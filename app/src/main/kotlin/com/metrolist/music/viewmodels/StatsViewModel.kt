@@ -14,6 +14,7 @@ import com.metrolist.music.constants.LastMonthlyMostPlaylistSyncKey
 import com.metrolist.music.constants.LastWeeklyMostPlaylistSyncKey
 import com.metrolist.music.constants.StatPeriod
 import com.metrolist.music.db.MusicDatabase
+import com.metrolist.music.db.toKotlinxLocalDateTime
 import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.utils.dataStore
@@ -229,18 +230,19 @@ constructor(
                 }.distinctBy { it.song.id }
 
         val existingPlaylist = database.playlist(playlistId).first()?.playlist
+        val sharedNow = now.toKotlinxLocalDateTime()
         val playlistEntity =
             existingPlaylist?.copy(
                 name = playlistName,
                 isEditable = true,
-                bookmarkedAt = existingPlaylist.bookmarkedAt ?: now,
-                lastUpdateTime = now,
+                bookmarkedAt = existingPlaylist.bookmarkedAt ?: sharedNow,
+                lastUpdateTime = sharedNow,
             ) ?: PlaylistEntity(
                 id = playlistId,
                 name = playlistName,
                 isEditable = true,
-                bookmarkedAt = now,
-                lastUpdateTime = now,
+                bookmarkedAt = sharedNow,
+                lastUpdateTime = sharedNow,
             )
 
         if (existingPlaylist == null) {

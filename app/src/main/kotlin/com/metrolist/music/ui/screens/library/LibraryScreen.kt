@@ -157,6 +157,9 @@ import com.metrolist.music.constants.SongSortTypeKey
 import com.metrolist.music.constants.StatPeriod
 import com.metrolist.music.constants.YtmSyncKey
 import com.metrolist.music.db.entities.Album
+import com.metrolist.music.db.currentLocalDateTime
+import com.metrolist.music.db.toJavaLocalDateTime
+import com.metrolist.music.db.toKotlinxLocalDateTime
 import com.metrolist.music.db.entities.isSingleRelease
 import com.metrolist.music.db.entities.Artist
 import com.metrolist.music.db.entities.Playlist
@@ -1145,7 +1148,11 @@ fun LibraryPlaylistsScreen(
             }
         }
         if (sortType != PlaylistSortType.CREATE_DATE) matching else {
-            matching.sortedBy { (it.playlist.bookmarkedAt ?: it.playlist.createdAt).libraryOrderDate(spotifyFirst) }
+            matching.sortedBy {
+                (it.playlist.bookmarkedAt ?: it.playlist.createdAt)
+                    .toJavaLocalDateTime()
+                    .libraryOrderDate(spotifyFirst)
+            }
                 .reversed(descending)
         }
     }
@@ -1858,8 +1865,8 @@ fun LibraryMixScreen(
             playlist = PlaylistEntity(
                 id = PlaylistEntity.LIKED_PLAYLIST_ID,
                 name = likedPlaylistName,
-                createdAt = lastLikedDate ?: if (!likedPlaylistLoaded) LocalDateTime.now() else null,
-                lastUpdateTime = lastLikedDate ?: if (!likedPlaylistLoaded) LocalDateTime.now() else null,
+                createdAt = lastLikedDate?.toKotlinxLocalDateTime() ?: if (!likedPlaylistLoaded) currentLocalDateTime() else null,
+                lastUpdateTime = lastLikedDate?.toKotlinxLocalDateTime() ?: if (!likedPlaylistLoaded) currentLocalDateTime() else null,
             ),
             songCount = likedSongCount ?: 0,
             songThumbnails = lastLikedThumbnails.orEmpty(),
@@ -1927,7 +1934,7 @@ fun LibraryMixScreen(
                 when (item) {
                     is Album -> item.album.bookmarkedAt
                     is Artist -> item.artist.bookmarkedAt
-                    is Playlist -> item.playlist.createdAt
+                    is Playlist -> item.playlist.createdAt.toJavaLocalDateTime()
                     is Song -> item.song.dateDownload ?: item.song.inLibrary ?: LocalDateTime.now()
                 }
             }
@@ -1949,7 +1956,7 @@ fun LibraryMixScreen(
                 when (item) {
                     is Album -> item.album.lastUpdateTime
                     is Artist -> item.artist.lastUpdateTime
-                    is Playlist -> item.playlist.lastUpdateTime
+                    is Playlist -> item.playlist.lastUpdateTime.toJavaLocalDateTime()
                     is Song -> item.song.dateDownload ?: item.song.inLibrary ?: LocalDateTime.now()
                 }
             }

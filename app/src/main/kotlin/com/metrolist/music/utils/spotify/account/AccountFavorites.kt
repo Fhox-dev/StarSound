@@ -15,6 +15,7 @@ import com.metrolist.music.constants.FavoriteSourcePriority
 import com.metrolist.music.constants.FavoriteSourcePriorityKey
 import com.metrolist.music.constants.InnerTubeCookieKey
 import com.metrolist.music.db.MusicDatabase
+import com.metrolist.music.db.toKotlinxLocalDateTime
 import com.metrolist.music.db.entities.AlbumEntity
 import com.metrolist.music.db.entities.AlbumArtistMap
 import com.metrolist.music.db.entities.ArtistEntity
@@ -480,13 +481,15 @@ class AccountFavorites @Inject constructor(
                         val id = spotifyPlaylistId(item.id)
                         val previous = existing[id]?.playlist
                         val addedAt = if (initial) initialLibraryDate(true, index) else LocalDateTime.now()
+                        val sharedAddedAt = addedAt.toKotlinxLocalDateTime()
                         val playlist = (previous ?: PlaylistEntity(
                             id = id, name = item.title, isEditable = false, isLocal = true,
-                            bookmarkedAt = addedAt, createdAt = addedAt,
+                            bookmarkedAt = sharedAddedAt,
+                            createdAt = sharedAddedAt,
                         )).copy(
                             name = item.title,
-                            createdAt = if (initial) addedAt else previous?.createdAt ?: addedAt,
-                            bookmarkedAt = if (initial) addedAt else previous?.bookmarkedAt ?: addedAt,
+                            createdAt = if (initial) sharedAddedAt else previous?.createdAt ?: sharedAddedAt,
+                            bookmarkedAt = if (initial) sharedAddedAt else previous?.bookmarkedAt ?: sharedAddedAt,
                             thumbnailUrl = item.artwork ?: previous?.thumbnailUrl,
                             remoteSongCount = item.songCount ?: previous?.remoteSongCount,
                         )

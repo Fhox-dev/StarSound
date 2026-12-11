@@ -93,6 +93,7 @@ import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
+import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.constants.AlbumTopGradientKey
 import com.metrolist.music.constants.PlayerBackgroundStyle
@@ -103,6 +104,7 @@ import com.metrolist.music.constants.PlaylistSongSortTypeKey
 import com.metrolist.music.constants.SwipeToRemoveSongKey
 import com.metrolist.music.db.entities.Playlist
 import com.metrolist.music.db.entities.PlaylistSong
+import com.metrolist.music.db.entities.toggleLike
 import com.metrolist.music.extensions.move
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.MediaMetadata
@@ -147,7 +149,6 @@ import com.metrolist.music.utils.makeTimeString
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.LocalPlaylistViewModel
-import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -834,7 +835,7 @@ fun LocalPlaylistScreen(
                                 isOffline = isOffline,
                                 onRename = { name ->
                                     val entity = playlist.playlist
-                                    database.query { update(entity.copy(name = name, lastUpdateTime = LocalDateTime.now())) }
+                                    database.query { update(entity.copy(name = name, lastUpdateTime = currentLocalDateTime())) }
                                     viewModel.viewModelScope.launch(Dispatchers.IO) {
                                         entity.browseId?.let { YouTube.renamePlaylist(it, name) }
                                     }
@@ -1205,9 +1206,10 @@ fun LocalPlaylistHeader(
         modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        val remoteSongCount = playlist.playlist.remoteSongCount
         val songCount =
-            if (playlist.songCount == 0 && playlist.playlist.remoteSongCount != null) {
-                playlist.playlist.remoteSongCount
+            if (playlist.songCount == 0 && remoteSongCount != null) {
+                remoteSongCount
             } else {
                 playlist.songCount
             }

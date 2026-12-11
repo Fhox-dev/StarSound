@@ -1498,6 +1498,7 @@ fun PlaylistListItem(
     },
     trailingContent: @Composable RowScope.() -> Unit = {},
 ) {
+    val remoteSongCount = playlist.playlist.remoteSongCount
     val (collectionTap, collectionCover) = rememberCollectionExpansionTile(
         CollectionExpansionKind.Playlist, playlist.id, playlist.playlist.browseId,
         artworkUrl = playlist.playlist.thumbnailUrl, title = playlist.playlist.name,
@@ -1522,12 +1523,12 @@ fun PlaylistListItem(
                 if (
                     (playlist.songCount == 0 ||
                         ChartPlaylistIdentity.market(playlist.id) != null) &&
-                        playlist.playlist.remoteSongCount != null
+                        remoteSongCount != null
                 ) {
                     pluralStringResource(
                         R.plurals.n_song,
-                        playlist.playlist.remoteSongCount,
-                        playlist.playlist.remoteSongCount,
+                        remoteSongCount,
+                        remoteSongCount,
                     )
                 } else {
                     pluralStringResource(
@@ -1620,6 +1621,7 @@ fun PlaylistGridItem(
     showMetadata: Boolean = true,
     showSubtitle: Boolean = true,
 ) {
+    val remoteSongCount = playlist.playlist.remoteSongCount
     val selectionBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
     val selectionProgress = rememberSelectionProgress(isActive && !isPlaying)
     val selectionInset = 4.dp * selectionProgress
@@ -1662,12 +1664,12 @@ fun PlaylistGridItem(
                     if (
                         (playlist.songCount == 0 ||
                             ChartPlaylistIdentity.market(playlist.id) != null) &&
-                            playlist.playlist.remoteSongCount != null
+                            remoteSongCount != null
                     ) {
                         pluralStringResource(
                             R.plurals.n_song,
-                            playlist.playlist.remoteSongCount,
-                            playlist.playlist.remoteSongCount,
+                            remoteSongCount,
+                            remoteSongCount,
                         )
                     } else {
                         pluralStringResource(
