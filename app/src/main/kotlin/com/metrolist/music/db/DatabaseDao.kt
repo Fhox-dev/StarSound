@@ -1812,38 +1812,6 @@ interface DatabaseDao {
     )
     fun searchDownloadedAlbums(query: String): Flow<List<Album>>
 
-    @Query("""
-        SELECT strftime('%Y-%m', e.timestamp / 1000, 'unixepoch') AS month,
-               COUNT(DISTINCT e.songId) AS tracks, SUM(e.playTime) AS milliseconds,
-               COUNT(DISTINCT strftime('%Y-%m-%d', e.timestamp / 1000, 'unixepoch')) AS days
-        FROM event e JOIN song s ON s.id = e.songId
-        WHERE e.playTime > 0 AND s.isEpisode = 0
-          AND (:hideVideo = 0 OR s.isVideo = 0) AND (:hideExplicit = 0 OR s.explicit = 0)
-        GROUP BY month ORDER BY month DESC
-    """)
-    fun reverieMonthActivity(hideVideo: Boolean, hideExplicit: Boolean): Flow<List<com.metrolist.music.models.ReverieMonthActivity>>
-
-    @Query("""
-        SELECT MIN(name) AS name, MAX(colorHex) AS colorHex,
-               COUNT(*) AS songCountListened, SUM(playTime) AS timeListened
-        FROM (
-            SELECT e.id, MIN(pc.name) AS name, MAX(pc.colorHex) AS colorHex, e.playTime
-            FROM event e
-            JOIN song s ON s.id = e.songId
-            JOIN playlist_category_song_map map ON map.songId = e.songId
-            JOIN playlist_category pc ON pc.id = map.categoryId
-            WHERE e.timestamp > :fromTimestamp AND e.timestamp <= :toTimestamp
-              AND e.playTime > 0 AND s.isEpisode = 0
-              AND (:hideVideo = 0 OR s.isVideo = 0)
-              AND (:hideExplicit = 0 OR s.explicit = 0)
-            GROUP BY e.id, LOWER(TRIM(pc.name))
-        )
-        GROUP BY LOWER(TRIM(name))
-        ORDER BY timeListened DESC, name
-        LIMIT 4
-    """)
-    fun reverieCategories(fromTimestamp: Long, toTimestamp: Long, hideVideo: Boolean, hideExplicit: Boolean): Flow<List<CategoryStats>>
-
     @Transaction
     @Query("SELECT * FROM recognition_history ORDER BY recognizedAt DESC")
     fun recognitionHistory(): Flow<List<RecognitionHistory>>

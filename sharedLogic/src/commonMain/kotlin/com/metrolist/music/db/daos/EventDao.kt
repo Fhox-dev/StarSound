@@ -9,10 +9,12 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
 import com.metrolist.music.db.entities.AlbumPlayEvent
+import com.metrolist.music.db.entities.CategoryStats
 import com.metrolist.music.db.entities.Event
 import com.metrolist.music.db.entities.EventWithSong
 import com.metrolist.music.db.entities.GlobalAlbumPlayEvent
 import com.metrolist.music.db.entities.RotationSongStats
+import com.metrolist.music.models.ReverieMonthActivity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -40,6 +42,19 @@ interface EventDao {
     @Query("SELECT MIN(timestamp) FROM event WHERE playTime > 0")
     fun firstListeningTimestamp(): Flow<Long?>
 
+    @Query(
+        """
+        SELECT strftime('%Y-%m', e.timestamp / 1000, 'unixepoch') AS month,
+               COUNT(DISTINCT e.songId) AS tracks, SUM(e.playTime) AS milliseconds,
+               COUNT(DISTINCT strftime('%Y-%m-%d', e.timestamp / 1000, 'unixepoch')) AS days
+        FROM event e JOIN song s ON s.id = e.songId
+        WHERE e.playTime > 0 AND s.isEpisode = 0
+          AND (:hideVideo = 0 OR s.isVideo = 0) AND (:hideExplicit = 0 OR s.explicit = 0)
+        GROUP BY month ORDER BY month DESC
+        """,
+    )
+    fun reverieMonthActivity(hideVideo: Boolean, hideExplicit: Boolean): Flow<List<ReverieMonthActivity>>
+
     @Transaction
     @Query("SELECT * FROM event WHERE timestamp > :fromTimestamp AND timestamp <= :toTimestamp AND playTime > 0 ORDER BY timestamp, id")
     fun reverieEvents(fromTimestamp: Long, toTimestamp: Long): Flow<List<EventWithSong>>
@@ -62,6 +77,29 @@ interface EventDao {
 
     @Query("SELECT COUNT(*) FROM event")
     fun eventCount(): Flow<Int>
+
+    @Query(
+        """
+        SELECT MIN(name) AS name, MAX(colorHex) AS colorHex,
+               COUNT(*) AS songCountListened, SUM(playTime) AS timeListened
+        FROM (
+            SELECT e.id, MIN(pc.name) AS name, MAX(pc.colorHex) AS colorHex, e.playTime
+            FROM event e
+            JOIN song s ON s.id = e.songId
+            JOIN playlist_category_song_map map ON map.songId = e.songId
+            JOIN playlist_category pc ON pc.id = map.categoryId
+            WHERE e.timestamp > :fromTimestamp AND e.timestamp <= :toTimestamp
+              AND e.playTime > 0 AND s.isEpisode = 0
+              AND (:hideVideo = 0 OR s.isVideo = 0)
+              AND (:hideExplicit = 0 OR s.explicit = 0)
+            GROUP BY e.id, LOWER(TRIM(pc.name))
+        )
+        GROUP BY LOWER(TRIM(name))
+        ORDER BY timeListened DESC, name
+        LIMIT 4
+        """,
+    )
+    fun reverieCategories(fromTimestamp: Long, toTimestamp: Long, hideVideo: Boolean, hideExplicit: Boolean): Flow<List<CategoryStats>>
 
     @Transaction
     @Query("DELETE FROM event")

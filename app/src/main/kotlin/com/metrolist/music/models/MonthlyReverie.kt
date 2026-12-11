@@ -4,17 +4,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
 
-const val REVERIE_MIN_TRACKS = 9
-const val REVERIE_MIN_MILLIS = 30 * 60_000L
-const val REVERIE_MIN_DAYS = 3
-
-fun hasEnoughReverieData(tracks: Int, milliseconds: Long, days: Int): Boolean =
-    tracks >= REVERIE_MIN_TRACKS && milliseconds >= REVERIE_MIN_MILLIS && days >= REVERIE_MIN_DAYS
-
-data class ReverieMonthActivity(val month: String, val tracks: Int, val milliseconds: Long, val days: Int) {
-    val eligible: Boolean get() = hasEnoughReverieData(tracks, milliseconds, days)
-}
-
 /** Listening timestamps are stored as local calendar values encoded with UTC (see Converters). */
 fun YearMonth.listeningBounds(): LongRange {
     val start = atDay(1).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
