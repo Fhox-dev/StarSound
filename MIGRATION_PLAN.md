@@ -738,4 +738,4 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Modello `ChartMarketCatalog` e parser/validatore del catalogo sono ora in `sharedLogic/commonMain`; HTML usa Ksoup, URL e controllo host/protocollo usano Ktor. L'adapter Android continua a fornire il set ISO da `Locale.getISOCountries()` e conserva API, nomi localizzati e fallback esistenti.
 - Test comuni coprono link relativi/assoluti, duplicati, paesi non validi, host lookalike, protocollo non HTTPS, indice non valido e snapshot catalogo corrotti.
 - Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Il test Android `ChartMarketCatalogTest` resta non eseguibile finché il cache transform Hilt/Gradle non viene riparato; la stessa logica è coperta dai test comuni.
-- Gate 2 all'84%, gate 3 al 25%; totale 389/9 = 43,22%, arrotondato a 43%.
+- Commit: `c9ce308c3`. Gate 2 all'84%, gate 3 al 25%; totale 389/9 = 43,22%, arrotondato a 43%.
