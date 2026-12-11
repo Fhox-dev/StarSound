@@ -14,15 +14,9 @@ import io.ktor.client.*
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.*
-import io.ktor.client.plugins.compression.*
-import io.ktor.client.plugins.contentnegotiation.*
-import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.*
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
-import io.ktor.serialization.kotlinx.json.*
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.json.Json
 import java.net.Proxy
 import java.io.IOException
 import kotlinx.coroutines.delay
@@ -32,6 +26,7 @@ import java.util.*
 import kotlin.io.encoding.Base64
 import timber.log.Timber
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlinx.serialization.json.Json
 
 /**
  * Provide access to InnerTube endpoints.
@@ -88,24 +83,10 @@ class InnerTube {
 
     var useLoginForBrowse: Boolean = false
 
-    @OptIn(ExperimentalSerializationApi::class)
     private fun createClient(): HttpClient {
         val clientDispatcher = dispatcher
         return HttpClient(OfflineAwareOkHttp) {
-            expectSuccess = true
-
-            install(ContentNegotiation) {
-                json(Json {
-                    ignoreUnknownKeys = true
-                    explicitNulls = false
-                    encodeDefaults = true
-                })
-            }
-
-            install(ContentEncoding) {
-                gzip(0.9F)
-                deflate(0.8F)
-            }
+            configureInnerTubeCommonClient()
 
             engine {
                 config {
@@ -131,18 +112,6 @@ class InnerTube {
                 }
             }
 
-            install(HttpTimeout) {
-                requestTimeoutMillis = 20000
-                connectTimeoutMillis = 10000
-                socketTimeoutMillis = 15000
-            }
-
-            defaultRequest {
-                url(YouTubeClient.API_URL_YOUTUBE_MUSIC)
-                header("Accept", "application/json")
-                header("Accept-Language", "en-US,en;q=0.9")
-                header("Cache-Control", "no-cache")
-            }
         }
     }
 
