@@ -8,7 +8,6 @@ import com.metrolist.innertube.models.YouTubeLocale
 import com.metrolist.innertube.models.body.*
 import com.metrolist.innertube.models.response.NextResponse
 import com.metrolist.innertube.utils.parseCookieString
-import com.metrolist.innertube.utils.sapisidAuthorizationHeader
 import com.metrolist.innertube.utils.sha1
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.*
@@ -641,13 +640,13 @@ class InnerTube {
                 append("X-Goog-Upload-Header-Content-Length", contentLength.toString())
                 append("X-Goog-AuthUser", authUser)
                 append("Origin", YouTubeClient.ORIGIN_YOUTUBE_MUSIC)
-                cookie?.let { cookie ->
-                    append("cookie", cookie)
-                    if ("SAPISID" !in cookieMap) return@let
-                    val currentTime = Clock.System.now().epochSeconds
-                    sapisidAuthorizationHeader(cookieMap, currentTime, YouTubeClient.ORIGIN_YOUTUBE_MUSIC, ::sha1)
-                        ?.let { append("Authorization", it) }
-                }
+                appendYouTubeCookieAndAuthorization(
+                    cookie = cookie,
+                    cookieValues = cookieMap,
+                    timestampSeconds = { Clock.System.now().epochSeconds },
+                    origin = YouTubeClient.ORIGIN_YOUTUBE_MUSIC,
+                    sha1 = ::sha1,
+                )
             }
             contentType(ContentType.Application.FormUrlEncoded)
             setBody("filename=$filename")
@@ -668,13 +667,13 @@ class InnerTube {
                 append("X-Goog-Upload-Offset", "0")
                 append("X-Goog-AuthUser", "0")
                 append("Origin", YouTubeClient.ORIGIN_YOUTUBE_MUSIC)
-                cookie?.let { cookie ->
-                    append("cookie", cookie)
-                    if ("SAPISID" !in cookieMap) return@let
-                    val currentTime = Clock.System.now().epochSeconds
-                    sapisidAuthorizationHeader(cookieMap, currentTime, YouTubeClient.ORIGIN_YOUTUBE_MUSIC, ::sha1)
-                        ?.let { append("Authorization", it) }
-                }
+                appendYouTubeCookieAndAuthorization(
+                    cookie = cookie,
+                    cookieValues = cookieMap,
+                    timestampSeconds = { Clock.System.now().epochSeconds },
+                    origin = YouTubeClient.ORIGIN_YOUTUBE_MUSIC,
+                    sha1 = ::sha1,
+                )
             }
             contentType(ContentType.Application.FormUrlEncoded)
             setBody(data)
@@ -697,13 +696,13 @@ class InnerTube {
             headers {
                 append("Referer", YouTubeClient.REFERER_YOUTUBE_MUSIC)
                 append("Origin", YouTubeClient.ORIGIN_YOUTUBE_MUSIC)
-                cookie?.let { cookie ->
-                    append("cookie", cookie)
-                    if ("SAPISID" !in cookieMap) return@let
-                    val currentTime = Clock.System.now().epochSeconds
-                    sapisidAuthorizationHeader(cookieMap, currentTime, YouTubeClient.ORIGIN_YOUTUBE_MUSIC, ::sha1)
-                        ?.let { append("Authorization", it) }
-                }
+                appendYouTubeCookieAndAuthorization(
+                    cookie = cookie,
+                    cookieValues = cookieMap,
+                    timestampSeconds = { Clock.System.now().epochSeconds },
+                    origin = YouTubeClient.ORIGIN_YOUTUBE_MUSIC,
+                    sha1 = ::sha1,
+                )
             }
             parameter("key", "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX3")
             parameter("prettyPrint", false)

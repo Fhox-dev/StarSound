@@ -79,4 +79,22 @@ class YouTubeRequestHeadersTest {
             cookieWithoutSapisidRequest.headers["cookie"],
         )
     }
+
+    @Test
+    fun doesNotReadTimestampWhenCookieHasNoSapisid() {
+        var timestampReads = 0
+        val request = HttpRequestBuilder()
+
+        request.headers.appendYouTubeCookieAndAuthorization(
+            cookie = "PREF=value",
+            cookieValues = mapOf("PREF" to "value"),
+            timestampSeconds = { timestampReads++; 1234L },
+            origin = YouTubeClient.ORIGIN_YOUTUBE_MUSIC,
+            sha1 = { error("SHA-1 must not run without SAPISID") },
+        )
+
+        assertEquals("PREF=value", request.headers["cookie"])
+        assertNull(request.headers["Authorization"])
+        assertEquals(0, timestampReads)
+    }
 }
