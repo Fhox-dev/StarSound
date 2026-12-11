@@ -8,14 +8,14 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 28%, gate 4 20%, gate 5 85%, gate 6 5%, gate 7/8 0%. Media = 438/9 = 48,67%, arrotondata a **49%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 85%, gate 6 5%, gate 7/8 0%. Media = 440/9 = 48,89%, arrotondata a **49%**.
 
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
-3. Persistenza e repository multipiattaforma - 28%.
+3. Persistenza e repository multipiattaforma - 30%.
 4. Integrazioni di piattaforma e playback - 20%.
 5. Design system e componenti UI riusabili - 85%.
 6. Migrazione delle schermate complete — 5%.
@@ -936,3 +936,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Il parser profilo usa Kotlin Serialization al posto di `org.json`; test comuni verificano fallback nome/avatar e riuso cache. `:kizzy:allTests`, `:sharedLogic:allTests`, compilazioni Android/JVM/iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano.
 - Test runtime iOS sono saltati su Windows; nessuna richiesta Discord live o prova su dispositivo Apple eseguita. Nessun confronto screenshot eseguito.
 - Commit: `0edb8aba0`. Gate 4 al 20%; totale 438/9 = 48,67%, arrotondato a 49%.
+
+## Avanzamento operativo - 11 dicembre 2026, modelli di lettura Room condivisi
+
+- Le viste `SortedSongArtistMap`, `SortedSongAlbumMap` e `PlaylistSongMapPreview` sono ora in `sharedLogic/commonMain`; la proiezione `CategoryStats` è in `sharedUi/commonMain` per mantenere `@Immutable` senza introdurre dipendenza Compose in `sharedLogic`.
+- SQL delle viste, nomi, colonne, tipi e valori predefiniti restano identici. Nessuna modifica allo schema o alle query.
+- Test comuni verificano campi e valori predefiniti. Verifica: `:sharedLogic:allTests`, `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS saltati su Windows.
+- Commit: `764146aac`. Gate 3 al 30%; gate 4 al 20%, gate 5 all'85%, gate 6 al 5%; totale 440/9 = 48,89%, arrotondato a 49%.
