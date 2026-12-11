@@ -10,7 +10,6 @@ import com.metrolist.innertube.models.response.NextResponse
 import com.metrolist.innertube.utils.parseCookieString
 import com.metrolist.innertube.utils.sapisidAuthorizationHeader
 import com.metrolist.innertube.utils.sha1
-import io.ktor.client.*
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.*
@@ -21,7 +20,6 @@ import java.net.Proxy
 import java.io.IOException
 import java.util.*
 import kotlin.io.encoding.Base64
-import timber.log.Timber
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.serialization.json.Json
 
@@ -31,29 +29,11 @@ import kotlinx.serialization.json.Json
  */
 @OptIn(ExperimentalEncodingApi::class)
 class InnerTube {
-    @Volatile
-    private var dispatcher = okhttp3.Dispatcher()
-    private val connectionPool = okhttp3.ConnectionPool(
-        5,
-        2,
-        java.util.concurrent.TimeUnit.MINUTES,
-    )
+    private val transport = InnerTubeAndroidTransport()
 
-    @Volatile
-    private var httpClient = createClient()
+    fun evictConnections() = transport.evictConnections()
 
-    fun evictConnections() {
-        connectionPool.evictAll()
-    }
-
-    fun resetConnections() {
-        // Reads can be replayed after a handover. Let account and playlist mutations finish.
-        val readPaths = setOf("browse", "search", "next", "player", "get_search_suggestions", "get_queue", "get_transcript", "timedtext", "sw.js_data")
-        for (call in dispatcher.queuedCalls() + dispatcher.runningCalls()) {
-            if (call.request().url.pathSegments.lastOrNull() in readPaths) call.cancel()
-        }
-        connectionPool.evictAll()
-    }
+    fun resetConnections() = transport.resetConnections()
 
     var locale = YouTubeLocale(
         gl = Locale.getDefault().country,
@@ -68,49 +48,18 @@ class InnerTube {
         }
     private var cookieMap = emptyMap<String, String>()
 
-    var proxy: Proxy? = null
+    var proxy: Proxy?
+        get() = transport.proxy
         set(value) {
-            field = value
-            val previousClient = httpClient
-            dispatcher = okhttp3.Dispatcher()
-            httpClient = createClient()
-            previousClient.close()
+            transport.proxy = value
         }
-    var proxyAuth: String? = null
+    var proxyAuth: String?
+        get() = transport.proxyAuth
+        set(value) {
+            transport.proxyAuth = value
+        }
 
     var useLoginForBrowse: Boolean = false
-
-    private fun createClient(): HttpClient {
-        val clientDispatcher = dispatcher
-        return HttpClient(OfflineAwareOkHttp) {
-            configureInnerTubeCommonClient()
-
-            engine {
-                config {
-                    dispatcher(clientDispatcher)
-                    connectionPool(this@InnerTube.connectionPool)
-
-                    connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
-                    readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
-                    writeTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
-                    protocols(listOf(okhttp3.Protocol.HTTP_2, okhttp3.Protocol.HTTP_1_1))
-                    retryOnConnectionFailure(true)
-
-                    this@InnerTube.proxy?.let { proxyConfig ->
-                        proxy(proxyConfig)
-                    }
-                    this@InnerTube.proxyAuth?.let { auth ->
-                        proxyAuthenticator { _, response ->
-                            response.request.newBuilder()
-                                .header("Proxy-Authorization", auth)
-                                .build()
-                        }
-                    }
-                }
-            }
-
-        }
-    }
 
     private fun HttpRequestBuilder.ytClient(client: YouTubeClient, setLogin: Boolean = false) {
         contentType(ContentType.Application.Json)
@@ -154,7 +103,7 @@ class InnerTube {
         initialDelayMillis = initialDelay,
         factor = factor,
         shouldRetry = { it is IOException },
-        onRetry = connectionPool::evictAll,
+        onRetry = transport::evictConnections,
         block = block,
     )
 
@@ -164,7 +113,7 @@ class InnerTube {
         params: String? = null,
         continuation: String? = null,
     ) = withRetry {
-        httpClient.post("search") {
+        transport.httpClient.post("search") {
             ytClient(client, setLogin = useLoginForBrowse)
             setBody(
                 SearchBody(
@@ -189,7 +138,7 @@ class InnerTube {
         signatureTimestamp: Int?,
         poToken: String? = null,
     ) = withRetry(maxAttempts = 3) {
-        httpClient.post("player") {
+        transport.httpClient.post("player") {
             ytClient(client, setLogin = true)
             setBody(
                 PlayerBody(
@@ -225,7 +174,7 @@ class InnerTube {
         playlistId: String?,
         client: YouTubeClient = YouTubeClient.WEB_REMIX,
     ) = withRetry {
-        httpClient.get(url) {
+        transport.httpClient.get(url) {
             ytClient(client, true)
             parameter("ver", "2")
             parameter("c", client.clientName)
@@ -245,7 +194,7 @@ class InnerTube {
         continuation: String? = null,
         setLogin: Boolean = false,
     ) = withRetry {
-        httpClient.post("browse") {
+        transport.httpClient.post("browse") {
             ytClient(client, setLogin = setLogin || useLoginForBrowse)
             setBody(
                 BrowseBody(
@@ -271,7 +220,7 @@ class InnerTube {
         params: String?,
         continuation: String? = null,
     ) = withRetry {
-        httpClient.post("next") {
+        transport.httpClient.post("next") {
             ytClient(client, setLogin = true)
             setBody(
                 NextBody(
@@ -291,7 +240,7 @@ class InnerTube {
         client: YouTubeClient,
         tokens: List<String>
     ) = withRetry {
-        httpClient.post("feedback") {
+        transport.httpClient.post("feedback") {
             ytClient(client, setLogin = true)
             setBody(
                 FeedbackBody(
@@ -306,7 +255,7 @@ class InnerTube {
         client: YouTubeClient,
         input: String,
     ) = withRetry {
-        httpClient.post("music/get_search_suggestions") {
+        transport.httpClient.post("music/get_search_suggestions") {
             ytClient(client)
             setBody(
                 GetSearchSuggestionsBody(
@@ -322,7 +271,7 @@ class InnerTube {
         videoIds: List<String>?,
         playlistId: String?,
     ) = withRetry {
-        httpClient.post("music/get_queue") {
+        transport.httpClient.post("music/get_queue") {
             ytClient(client)
             setBody(
                 GetQueueBody(
@@ -338,7 +287,7 @@ class InnerTube {
         client: YouTubeClient,
         videoId: String,
     ) = withRetry {
-        httpClient.post("https://music.youtube.com/youtubei/v1/get_transcript") {
+        transport.httpClient.post("https://music.youtube.com/youtubei/v1/get_transcript") {
             parameter("key", "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX3")
             headers {
                 append("Content-Type", "application/json")
@@ -355,7 +304,7 @@ class InnerTube {
     }
 
     suspend fun getTimedText(videoId: String, lang: String = "en") = withRetry {
-        httpClient.get("https://www.youtube.com/api/timedtext") {
+        transport.httpClient.get("https://www.youtube.com/api/timedtext") {
             parameter("v", videoId)
             parameter("lang", lang)
             parameter("fmt", "json3")
@@ -365,10 +314,10 @@ class InnerTube {
         }
     }
 
-    suspend fun getSwJsData() = withRetry { httpClient.get("https://music.youtube.com/sw.js_data") }
+    suspend fun getSwJsData() = withRetry { transport.httpClient.get("https://music.youtube.com/sw.js_data") }
 
     suspend fun accountMenu(client: YouTubeClient) = withRetry {
-        httpClient.post("account/account_menu") {
+        transport.httpClient.post("account/account_menu") {
             ytClient(client, setLogin = true)
             setBody(AccountMenuBody(client.toContext(locale, visitorData, dataSyncId)))
         }
@@ -378,7 +327,7 @@ class InnerTube {
         client: YouTubeClient,
         videoId: String,
     ) = withRetry {
-        httpClient.post("like/like") {
+        transport.httpClient.post("like/like") {
             ytClient(client, setLogin = true)
             setBody(
                 LikeBody(
@@ -393,7 +342,7 @@ class InnerTube {
         client: YouTubeClient,
         videoId: String,
     ) = withRetry {
-        httpClient.post("like/removelike") {
+        transport.httpClient.post("like/removelike") {
             ytClient(client, setLogin = true)
             setBody(
                 LikeBody(
@@ -409,7 +358,7 @@ class InnerTube {
         channelId: String,
         params: String? = null,
     ) = withRetry {
-        httpClient.post("subscription/subscribe") {
+        transport.httpClient.post("subscription/subscribe") {
             ytClient(client, setLogin = true)
             setBody(
                 SubscribeBody(
@@ -426,7 +375,7 @@ class InnerTube {
         channelId: String,
         params: String? = null,
     ) = withRetry {
-        httpClient.post("subscription/unsubscribe") {
+        transport.httpClient.post("subscription/unsubscribe") {
             ytClient(client, setLogin = true)
             setBody(
                 SubscribeBody(
@@ -442,7 +391,7 @@ class InnerTube {
         client: YouTubeClient,
         playlistId: String,
     ) = withRetry {
-        httpClient.post("like/like") {
+        transport.httpClient.post("like/like") {
             ytClient(client, setLogin = true)
             setBody(
                 LikeBody(
@@ -457,7 +406,7 @@ class InnerTube {
         client: YouTubeClient,
         playlistId: String,
     ) = withRetry {
-        httpClient.post("like/removelike") {
+        transport.httpClient.post("like/removelike") {
             ytClient(client, setLogin = true)
             setBody(
                 LikeBody(
@@ -479,7 +428,7 @@ class InnerTube {
         playlistId: String,
         videoIds: List<String>,
     ) = withRetry {
-        httpClient.post("browse/edit_playlist") {
+        transport.httpClient.post("browse/edit_playlist") {
             ytClient(client, setLogin = true)
             setBody(
                 EditPlaylistBody(
@@ -496,7 +445,7 @@ class InnerTube {
         playlistId: String,
         addPlaylistId: String,
     ) = withRetry {
-        httpClient.post("browse/edit_playlist") {
+        transport.httpClient.post("browse/edit_playlist") {
             ytClient(client, setLogin = true)
             setBody(
                 EditPlaylistBody(
@@ -516,7 +465,7 @@ class InnerTube {
         videoId: String,
         setVideoId: String,
     ) = withRetry {
-        httpClient.post("browse/edit_playlist") {
+        transport.httpClient.post("browse/edit_playlist") {
             ytClient(client, setLogin = true)
             setBody(
                 EditPlaylistBody(
@@ -539,7 +488,7 @@ class InnerTube {
         setVideoId: String,
         successorSetVideoId: String?,
     ) = withRetry {
-        httpClient.post("browse/edit_playlist") {
+        transport.httpClient.post("browse/edit_playlist") {
             ytClient(client, setLogin = true)
             setBody(
                 EditPlaylistBody(
@@ -561,7 +510,7 @@ class InnerTube {
         title: String,
         videoIds: List<String>? = null,
     ) = withRetry {
-        httpClient.post("playlist/create") {
+        transport.httpClient.post("playlist/create") {
             ytClient(client, true)
             setBody(
                 CreatePlaylistBody(
@@ -578,7 +527,7 @@ class InnerTube {
         playlistId: String,
         name: String,
     ) = withRetry {
-        httpClient.post("browse/edit_playlist") {
+        transport.httpClient.post("browse/edit_playlist") {
             ytClient(client, setLogin = true)
             setBody(
                 EditPlaylistBody(
@@ -597,7 +546,7 @@ class InnerTube {
         client: YouTubeClient,
         contentLength: Int
     ) = withRetry {
-        httpClient.post("https://music.youtube.com/playlist_image_upload/playlist_custom_thumbnail") {
+        transport.httpClient.post("https://music.youtube.com/playlist_image_upload/playlist_custom_thumbnail") {
             ytClient(client, setLogin = true)
             headers {
                 append("X-Goog-Upload-Command", "start")
@@ -612,7 +561,7 @@ class InnerTube {
         uploadId: String,
         image: ByteArray,
     ) = withRetry {
-        httpClient.post("https://music.youtube.com/playlist_image_upload/playlist_custom_thumbnail") {
+        transport.httpClient.post("https://music.youtube.com/playlist_image_upload/playlist_custom_thumbnail") {
             ytClient(client, setLogin = true)
             parameter("upload_id", uploadId)
             parameter("upload_protocol", "resumable")
@@ -629,7 +578,7 @@ class InnerTube {
         playlistId: String,
         blobId: String,
     ) = withRetry {
-        httpClient.post("browse/edit_playlist") {
+        transport.httpClient.post("browse/edit_playlist") {
             ytClient(client, setLogin = true)
             setBody(
                 EditPlaylistBody(
@@ -651,7 +600,7 @@ class InnerTube {
         client: YouTubeClient,
         playlistId: String
     ) = withRetry {
-        httpClient.post("browse/edit_playlist") {
+        transport.httpClient.post("browse/edit_playlist") {
             ytClient(client, setLogin = true)
             setBody(
                 EditPlaylistBody(
@@ -669,7 +618,7 @@ class InnerTube {
         client: YouTubeClient,
         playlistId: String,
     ) = withRetry {
-        httpClient.post("playlist/delete") {
+        transport.httpClient.post("playlist/delete") {
             ytClient(client, setLogin = true)
             setBody(
                 PlaylistDeleteBody(
@@ -681,7 +630,7 @@ class InnerTube {
     }
 
     private suspend fun returnYouTubeDislike(videoId: String) = withRetry {
-        httpClient.get("https://returnyoutubedislikeapi.com/Votes?videoId=$videoId") {
+        transport.httpClient.get("https://returnyoutubedislikeapi.com/Votes?videoId=$videoId") {
             contentType(ContentType.Application.Json)
         }
     }
@@ -696,7 +645,7 @@ class InnerTube {
         contentLength: Long
     ) = withRetry {
         val authUser = "0"
-        httpClient.post("https://upload.youtube.com/upload/usermusic/http?authuser=$authUser") {
+        transport.httpClient.post("https://upload.youtube.com/upload/usermusic/http?authuser=$authUser") {
             headers {
                 append("X-Goog-Upload-Command", "start")
                 append("X-Goog-Upload-Protocol", "resumable")
@@ -724,7 +673,7 @@ class InnerTube {
         data: ByteArray,
         onProgress: ((Float) -> Unit)? = null
     ) = withRetry {
-        httpClient.post(uploadUrl) {
+        transport.httpClient.post(uploadUrl) {
             headers {
                 append("X-Goog-Upload-Command", "upload, finalize")
                 append("X-Goog-Upload-Offset", "0")
@@ -754,7 +703,7 @@ class InnerTube {
     suspend fun deletePrivatelyOwnedEntity(entityId: String) = withRetry {
         val context = YouTubeClient.WEB_REMIX.toContext(locale, visitorData, null)
         val requestBody = """{"context":${Json.encodeToString(context)},"entityId":"$entityId"}"""
-        httpClient.post("https://music.youtube.com/youtubei/v1/music/delete_privately_owned_entity") {
+        transport.httpClient.post("https://music.youtube.com/youtubei/v1/music/delete_privately_owned_entity") {
             contentType(ContentType.Application.Json)
             headers {
                 append("Referer", YouTubeClient.REFERER_YOUTUBE_MUSIC)
@@ -849,7 +798,7 @@ class InnerTube {
         commentText: String,
         createCommentParams: String,
     ) = withRetry {
-        httpClient.post("comment/create_comment") {
+        transport.httpClient.post("comment/create_comment") {
             ytClient(client, setLogin = true)
             setBody(
                 CreateCommentBody(
