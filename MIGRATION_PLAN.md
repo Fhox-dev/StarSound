@@ -8,7 +8,7 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 90%, gate 6 10%, gate 7/8 0%. Media = 450/9 = 50,00%, arrotondata a **50%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 92%, gate 6 10%, gate 7/8 0%. Media = 452/9 = 50,22%, arrotondata a **50%**.
 
 ## Gate di completamento e pesi
 
@@ -17,7 +17,7 @@ Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%
 2. Modelli, policy e logica comune — 100%.
 3. Persistenza e repository multipiattaforma - 30%.
 4. Integrazioni di piattaforma e playback - 20%.
-5. Design system e componenti UI riusabili - 90%.
+5. Design system e componenti UI riusabili - 92%.
 6. Migrazione delle schermate complete — 10%.
 7. Entry point Android/iOS/desktop — 0%.
 8. Packaging, verifiche end-to-end e confronto visuale — 0%.
@@ -958,3 +958,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Il compositore Android continua a gestire lifecycle e reduced motion; il diagramma Account mantiene i tre loghi Android, che richiedono ancora adattamento delle risorse.
 - Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
 - Commit: `84abe4cc1`. Gate 5 al 90%, gate 6 al 10%; totale 450/9 = 50%.
+
+## Avanzamento operativo - 11 dicembre 2026, reveal di avvio condiviso
+
+- Stato `OnboardingLaunchReveal`, animazione, intercettazione input e Canvas di transizione Home ora sono in `sharedUi/commonMain`; overlay Android delega al renderer condiviso e mantiene `BackHandler`.
+- Tempi originali 460 ms apertura, 120 ms attesa e 430 ms dissolvenza sono invariati; origine del pulsante, corner radius e interpolazione bianco/nero restano identici.
+- Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit: `a483d625c`. Gate 5 al 92%; totale 452/9 = 50,22%, arrotondato a 50%.
