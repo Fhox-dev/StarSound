@@ -8,14 +8,14 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 31%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 470/9 = 52,22%, arrotondata a **52%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 32%, gate 4 20%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 471/9 = 52,33%, arrotondata a **52%**.
 
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
-3. Persistenza e repository multipiattaforma - 31%.
+3. Persistenza e repository multipiattaforma - 32%.
 4. Integrazioni di piattaforma e playback - 20%.
 5. Design system e componenti UI riusabili - 99%.
 6. Migrazione delle schermate complete — 20%.
@@ -1100,3 +1100,12 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Chiavi primarie, nomi/ordine colonne e valori default restano invariati; non è cambiato lo schema 51 né il file `song.db`. Rimossi solo l'annotazione Compose non necessaria al tipo DB e il duplicato Android.
 - Verifica: `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; KSP Android elabora il database esistente. Test runtime iOS non disponibili su Windows.
 - Commit codice: `62cea79f8`. Gate 3 al 31%, gate 6 al 20%; totale 470/9 = 52,22%, arrotondato a 52%.
+
+
+## Avanzamento operativo - 11 dicembre 2026, PodcastEntity e timestamp Room condivisi
+
+- `PodcastEntity` ora risiede in `sharedLogic/commonMain`; campi, tabella, chiave, default, bookmark e API restano uguali. Il tipo data comune usa Kotlinx Datetime e il converter mantiene la codifica epoch-millisecond UTC già usata dal database Android.
+- `InternalDatabase` Android e i DAO usano ancora la stessa tabella Room 51. Il JSON schema non è cambiato; nessuna migrazione distruttiva o variazione dei dati.
+- `LibraryPodcastsScreen` legge `author` in una variabile locale stabile per adeguarsi alla nuova proprietà esposta da un modulo comune; testo e comportamento restano invariati.
+- Test e compilazione: `:sharedLogic:allTests`, `:sharedLogic:compileKotlinIosArm64`, `:sharedLogic:compileKotlinIosSimulatorArm64` e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non sono eseguibili su Windows.
+- Commit codice: `5a76ff0ec`. Gate 3 al 32%, gate 6 al 20%; totale 471/9 = 52,33%, arrotondato a 52%.
