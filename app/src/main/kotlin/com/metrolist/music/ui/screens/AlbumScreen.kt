@@ -183,7 +183,6 @@ import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.AlbumViewModel
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.exp
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -197,16 +196,6 @@ import kotlinx.coroutines.launch
 import sv.lib.squircleshape.SquircleShape
 import com.metrolist.music.ui.component.IridePlaylistControlPanel
 
-// Turntable feel for the cover-peeking disc: how far it slides out from behind the cover, how much
-// the cover itself steps aside to make room, how fast it spins, and how much track time one full
-// revolution represents while scratching (see the drag handler below). The two speeds are one
-// setting in two units and must stay in step — 360 / DegreesPerSecond has to equal
-// MsPerRevolution / 1000, otherwise a free-spinning disc and a dragged disc disagree about how
-// much music a turn is worth, which is exactly what makes a scratch feel fake. Half real 33⅓ RPM:
-// a literal 1.8s/turn read as frantic on a phone-sized disc.
-internal const val AlbumDiscPeekFraction = 0.30f
-internal const val AlbumCoverShiftFraction = 0.12f
-internal const val AlbumDiscDegreesPerSecond = 100f
 private const val AlbumDiscMsPerRevolution = 3600L
 private const val AlbumDiscFrictionPerSecond = 3.2f
 private const val AlbumDiscCoastSettleEpsilon = 0.02
@@ -219,17 +208,6 @@ private const val AlbumDiscMaxScratchVelocity = 12.0
 // "held", not "still moving at the last speed I heard about" — without it the music kept running
 // under a stopped finger.
 private const val AlbumDiscHoldTimeoutMs = 70L
-// Slow, unhurried glide — the disc easing out from behind the cover is a small ceremony, not a
-// snap; EaseOutExpo's long soft landing reads as calm at this length where it'd read as sluggish
-// at the shared IrideMotion.Short/Medium durations used for on-screen movement elsewhere.
-internal const val AlbumDiscRevealMs = 900
-
-internal fun angleOfTouch(position: Offset, center: Offset): Float {
-    val dx = position.x - center.x
-    val dy = position.y - center.y
-    return Math.toDegrees(atan2(dy, dx).toDouble()).toFloat()
-}
-
 @OptIn(
     ExperimentalFoundationApi::class,
     ExperimentalMaterial3Api::class,
