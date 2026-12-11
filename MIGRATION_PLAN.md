@@ -752,4 +752,4 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 
 - `ChartState`, `ChartTrackStatus` e `ChartTrackState` sono ora in `sharedLogic/commonMain`; API e flag restano invariati. Il timestamp predefinito usa `kotlin.time.Clock.System` in epoch millisecond, come il precedente clock Android.
 - Verifica: test comuni del modulo, compilazioni sharedLogic iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime nativi Apple non eseguibili su Windows.
-- Gate 2 all'88%, gate 3 al 25%; totale 393/9 = 43,67%, arrotondato a 44%.
+- Commit: `8e2f934cc`. Gate 2 all'88%, gate 3 al 25%; totale 393/9 = 43,67%, arrotondato a 44%.
