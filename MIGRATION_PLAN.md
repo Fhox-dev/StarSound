@@ -4,16 +4,16 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 42%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, selezione HLS Apple, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 42%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 74%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 379/9 = 42,11%, arrotondata a **42%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 76%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 381/9 = 42,33%, arrotondata a **42%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
-2. Modelli, policy e logica comune — 74%.
+2. Modelli, policy e logica comune — 76%.
 3. Persistenza e repository multipiattaforma — 25%.
 4. Integrazioni di piattaforma e playback — 0%.
 5. Design system e componenti UI riusabili — 75%.
@@ -700,3 +700,11 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Il timestamp predefinito usa [`kotlin.time.Clock.System`](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-clock/-system/now.html) e resta epoch millisecond, come `System.currentTimeMillis()`. Room genera `SetVideoIdDao_Impl` per Android; blob dello schema v51 invariato.
 - Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic JVM/iOS ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e verifica su database installato non eseguiti su Windows.
 - Commit: `b980de4bf`. Gate 3 al 25%; totale 379/9 = 42,11%, arrotondato a 42%.
+
+## Avanzamento operativo — 11 dicembre 2026, selezione varianti HLS Apple condivisa
+
+- `AMHlsVariant`, `parseAMHlsVariants` e `pickAMRendition` ora sono in `sharedLogic/commonMain`; risoluzione URI, filtro H.264, larghezza target e scelta della banda minima restano identici.
+- `ArtistVideoFrameLoader` Android continua a gestire rete, cache e decodifica; ora consuma il parser comune senza cambiare il percorso dei media.
+- Aggiunti test comuni per URI relativi e root-relative, `AVERAGE-BANDWIDTH` e fallback `BANDWIDTH`, selezione H.264 e renditions.
+- Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic JVM/iOS ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime Apple non eseguibili su Windows.
+- Commit: `589b51e5e`. Gate 2 al 76%, gate 3 al 25%; totale 381/9 = 42,33%, arrotondato a 42%.
