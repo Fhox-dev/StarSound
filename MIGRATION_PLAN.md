@@ -1137,3 +1137,8 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Il tipo non contiene riferimenti Android; il database e lo schema 51 restano invariati. Test comune controlla che categoria e conteggio siano preservati.
 - Verifica: `:sharedLogic:allTests`, compilazioni iOS device ARM64 e Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
 - Commit codice: `675577949`. Gate 3 al 36%; totale 475/9 = 52,78%, arrotondato a 53%.
+## Avanzamento operativo - 11 dicembre 2026, policy artwork playlist condivisa
+
+- `isCustomPlaylistImage` ora risiede in `sharedLogic/commonMain`; riconosce le stesse URI `file:`, `content:` e le copertine legacy `studio_square_thumbnail`. Il composable Android continua a usare la medesima regola.
+- Test comuni coprono URI custom, copertina legacy, URL remoto predefinito e valore nullo. `:sharedLogic:allTests`, compilazioni iOS device ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano.
+- Non cambia rendering o flusso immagini Android; runtime iOS e confronto visuale restano da eseguire su dispositivi adatti. Commit codice: `8932d986d`. Gate e totale invariati: 53%.
