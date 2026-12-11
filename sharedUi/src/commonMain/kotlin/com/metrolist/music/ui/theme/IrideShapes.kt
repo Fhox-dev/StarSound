@@ -5,6 +5,7 @@ import com.metrolist.music.shared.ui.IrideDesignTokens
 
 object IrideShapes {
     val Controls = FolioShape(IrideDesignTokens.ControlsCornerRadius)
+    val CompactButton = FolioShape(IrideDesignTokens.FolioCompactChoiceCornerRadius)
     val Folio = Shapes(
         extraSmall = FolioShape(IrideDesignTokens.FolioExtraSmallCorner),
         small = FolioShape(IrideDesignTokens.FolioSmallCorner),

@@ -15,7 +15,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
@@ -47,14 +46,10 @@ import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.utils.pressScale
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.rememberReducedMotion
-import androidx.compose.foundation.layout.Arrangement
 import androidx.annotation.DrawableRes
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
 
 internal val LocalFolioButtonBackdrop = staticCompositionLocalOf<FrostBackdrop?> { null }
 
@@ -173,77 +168,6 @@ internal fun IrideFolioTertiaryButton(
     Text(label, modifier = Modifier.weight(1f, fill = false))
     if (icon != null) {
         Icon(painterResource(icon), contentDescription = null, modifier = Modifier.padding(start = 6.dp).size(16.dp))
-    }
-}
-
-/** A filter preserves the same touch target and uses a stronger fill when selected. */
-@Composable
-internal fun IrideFolioFilter(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    indicator: Color? = null,
-) {
-    IrideFolioChoiceButton(selected = selected, onClick = onClick, modifier = modifier) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (indicator != null) {
-                Box(
-                    Modifier.size(6.dp).background(indicator, CircleShape),
-                )
-            }
-            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-/** Choice controls share the same fills at both sizes. */
-@Composable
-fun IrideFolioChoiceButton(
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    compact: Boolean = false,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val fill = if (selected) colors.fillSelected else colors.fillSubtle
-    val shape = if (compact) IrideFolio.CompactButtonShape else IrideFolio.ButtonShape
-    val ink = LocalArtworkContentColor.current ?: colors.textPrimary
-    val interactions = remember { MutableInteractionSource() }
-    val opacity = if (enabled) 1f else IrideFolio.ButtonDisabledOpacity
-    Row(
-        modifier
-            .heightIn(min = if (compact) IrideFolio.CompactButtonMinHeight else IrideFolio.ButtonMinHeight)
-            .pressScale(interactions, pressedScale = IrideFolio.ButtonPressedScale)
-            .clip(shape)
-            .background(ink.copy(alpha = fill.alpha * opacity))
-            .selectable(
-                selected,
-                enabled = enabled,
-                role = Role.RadioButton,
-                interactionSource = interactions,
-                indication = null,
-                onClick = onClick,
-            )
-            .padding(horizontal = if (compact) IrideFolio.CompactButtonHorizontalPadding else IrideFolio.ButtonHorizontalPadding),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides ink.copy(alpha = opacity)) {
-            val typography = MaterialTheme.typography
-            ProvideTextStyle(
-                (if (compact) typography.labelSmall else typography.labelLarge).copy(
-                    fontFamily = IBMPlexMonoFontFamily,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                ),
-                content = { content() },
-            )
-        }
     }
 }
 

@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import com.metrolist.music.utils.GenreProvider
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -107,15 +106,4 @@ fun rememberGenreFilter(songs: List<GenreSongInfo>, cacheKey: String? = null): G
         onSelect = { genre -> selectedGenre = if (selectedGenre == genre) null else genre },
         displayOrder = displayOrder,
     )
-}
-
-@Composable
-fun GenrePillsRow(
-    state: GenreFilterState,
-    modifier: Modifier = Modifier,
-    showLoadingPlaceholder: Boolean = false,
-) {
-    SharedGenrePillsRow(state, modifier, showLoadingPlaceholder) { genre, selected, onClick ->
-        IrideFolioFilter(label = genre, selected = selected, onClick = onClick)
-    }
 }

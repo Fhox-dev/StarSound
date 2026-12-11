@@ -66,6 +66,13 @@ object IrideDesignTokens {
     const val FolioHomeShelfHeadingScaleX = 1.1f
     val PanelBorderWidth = 1.dp
     val ControlsCornerRadius = 18.dp
+    val FolioCompactChoiceCornerRadius = 10.dp
+    val FolioCompactChoiceMinHeight = 32.dp
+    val FolioCompactChoiceHorizontalPadding = 8.dp
+    val FolioChoiceMinHeight = 48.dp
+    val FolioChoiceHorizontalPadding = 12.dp
+    const val FolioChoiceDisabledOpacity = 0.4f
+    const val FolioChoicePressedScale = 0.92f
     val SettingsRowHorizontalPadding = 16.dp
     val SettingsRowVerticalPadding = 16.dp
     val SettingsTitleBottomSpacing = 8.dp

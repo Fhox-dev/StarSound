@@ -26,7 +26,6 @@ import androidx.navigation.NavBackStackEntry
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.rememberReducedMotion
 
-internal val LocalArtworkContentColor = staticCompositionLocalOf<Color?> { null }
 internal val LocalArtworkBackgroundColor = staticCompositionLocalOf<Color?> { null }
 // Navigation is a sibling of the page, so it cannot inherit the artwork's local theme.
 internal val LocalPageNavigationAppearance = staticCompositionLocalOf<PageNavigationAppearance?> { null }

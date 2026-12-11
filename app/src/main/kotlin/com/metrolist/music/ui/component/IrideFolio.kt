@@ -345,9 +345,9 @@ object IrideFolio {
     val PlayerTransportHeight = 48.dp
     val PlayerOverlayHeight = 80.dp
     val PlayerOverlayTopSpacing = 0.dp
-    val CompactButtonMinHeight = 32.dp
-    val CompactButtonShape = FolioShape(10.dp)
-    val CompactButtonHorizontalPadding = 8.dp
+    val CompactButtonMinHeight = IrideDesignTokens.FolioCompactChoiceMinHeight
+    val CompactButtonShape = IrideShapes.CompactButton
+    val CompactButtonHorizontalPadding = IrideDesignTokens.FolioCompactChoiceHorizontalPadding
     val PlayerActionSize = 40.dp
     val PlayerActionTouchTargetSize = 48.dp
     val PlayerActionIconSize = 20.dp
@@ -452,13 +452,13 @@ object IrideFolio {
     const val FlingVelocityScale = 0.6f
     // Button and popup presentation belongs to Folio; callers supply only content and behavior.
     val ButtonShape = ControlsShape
-    val ButtonMinHeight = 48.dp
-    val ButtonHorizontalPadding = 12.dp
+    val ButtonMinHeight = IrideDesignTokens.FolioChoiceMinHeight
+    val ButtonHorizontalPadding = IrideDesignTokens.FolioChoiceHorizontalPadding
     val ButtonVerticalPadding = 10.dp
     val ButtonBorderWidth = PanelBorderWidth
     const val ButtonBorderOpacity = 0.22f
-    const val ButtonDisabledOpacity = 0.4f
-    const val ButtonPressedScale = 0.92f
+    const val ButtonDisabledOpacity = IrideDesignTokens.FolioChoiceDisabledOpacity
+    const val ButtonPressedScale = IrideDesignTokens.FolioChoicePressedScale
     const val PrimaryActionFillOpacity = 0.12f
     val DialogShape = ControlsShape
     val DialogMaxWidth = 440.dp

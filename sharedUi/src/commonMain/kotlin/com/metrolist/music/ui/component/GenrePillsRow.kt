@@ -57,11 +57,10 @@ data class GenreFilterState(
 }
 
 @Composable
-fun SharedGenrePillsRow(
+fun GenrePillsRow(
     state: GenreFilterState,
     modifier: Modifier = Modifier,
     showLoadingPlaceholder: Boolean = false,
-    pill: @Composable (genre: String, selected: Boolean, onClick: () -> Unit) -> Unit,
 ) {
     val genres = state.sortedGenres
     val showPlaceholder = genres.size <= 1 && (state.isLoading || showLoadingPlaceholder)
@@ -79,7 +78,11 @@ fun SharedGenrePillsRow(
                 contentPadding = PaddingValues(horizontal = IrideDesignTokens.FolioHorizontalPadding),
             ) {
                 items(genres, key = { it }) { genre ->
-                    pill(genre, state.selectedGenre == genre) { state.onSelect(genre) }
+                    IrideFolioFilter(
+                        label = genre,
+                        selected = state.selectedGenre == genre,
+                        onClick = { state.onSelect(genre) },
+                    )
                 }
             }
         } else {
