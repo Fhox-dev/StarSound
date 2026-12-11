@@ -8,7 +8,7 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 99%, gate 6 15%, gate 7/8 0%. Media = 464/9 = 51,56%, arrotondata a **52%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 99%, gate 6 16%, gate 7/8 0%. Media = 465/9 = 51,67%, arrotondata a **52%**.
 
 ## Gate di completamento e pesi
 
@@ -18,7 +18,7 @@ Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%
 3. Persistenza e repository multipiattaforma - 30%.
 4. Integrazioni di piattaforma e playback - 20%.
 5. Design system e componenti UI riusabili - 99%.
-6. Migrazione delle schermate complete — 15%.
+6. Migrazione delle schermate complete — 16%.
 7. Entry point Android/iOS/desktop — 0%.
 8. Packaging, verifiche end-to-end e confronto visuale — 0%.
 
@@ -1042,3 +1042,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Android mantiene stato pager, ordine e routing delle pagine, blocco swipe, regola reduced motion, salvataggio preferenze e navigazione finale; layout e indicatore conservano misure e alpha precedenti.
 - Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
 - Commit: `1df1a55da`. Gate 5 al 99%, gate 6 al 15%; totale 464/9 = 51,56%, arrotondato a 52%.
+
+## Avanzamento operativo - 11 dicembre 2026, scelte account onboarding condivise
+
+- Composizione del pannello account ora usa `SharedExperiencePage` e `SharedOnboardingServiceButton` in `sharedUi/commonMain`, incluse spaziatura, animazione contenuto, messaggio errore e ordine delle azioni.
+- Android mantiene stato connessioni, callback sync/import, testi localizzati, illustrazione, pulsanti Folio e icona; comportamento e valori visuali restano invariati.
+- Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit: `66bb287d7`. Gate 5 al 99%, gate 6 al 16%; totale 465/9 = 51,67%, arrotondato a 52%.
