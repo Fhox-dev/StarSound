@@ -8,7 +8,7 @@ Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 96%, gate 6 11%, gate 7/8 0%. Media = 457/9 = 50,78%, arrotondata a **51%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 97%, gate 6 11%, gate 7/8 0%. Media = 458/9 = 50,89%, arrotondata a **51%**.
 
 ## Gate di completamento e pesi
 
@@ -993,3 +993,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Dimensioni 24x3 dp, spaziatura 8 dp, forma Folio, colori, padding, fade iniziale e semantica del range restano invariati.
 - Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
 - Commit: `2efd44ba8`. Gate 5 al 96%, gate 6 all'11%; totale 457/9 = 50,78%, arrotondato a 51%.
+
+## Avanzamento operativo - 11 dicembre 2026, campo account onboarding condiviso
+
+- Campo e-mail/codice Spotify ora risiede in `sharedUi/commonMain`; supporta `KeyboardType`, azione IME, stato disabilitato, semantica accessibile e callback di submit comuni.
+- Altezza minima 52 dp, padding orizzontale 16 dp, superficie, bordo, forma Controls, tipografia e colori sono gli stessi del campo Android. Android mantiene input filtering, validazione, traduzioni e flusso di autenticazione.
+- Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit: `eea255a2e`. Gate 5 al 97%, gate 6 all'11%; totale 458/9 = 50,89%, arrotondato a 51%.
