@@ -11,7 +11,7 @@ import android.graphics.BitmapFactory
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.AccountInfo
 import com.metrolist.music.constants.ArtistSongSortType
-import com.metrolist.music.db.DatabaseDao
+import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.Artist
 import com.metrolist.music.db.entities.PlaylistEntity
@@ -40,7 +40,7 @@ sealed class PlaylistCreationState {
 }
 
 class WrappedManager(
-    private val databaseDao: DatabaseDao,
+    private val database: MusicDatabase,
     private val context: Context
 ) {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -61,7 +61,7 @@ class WrappedManager(
                     val toTimestamp = Calendar.getInstance().apply {
                         set(WrappedConstants.YEAR, Calendar.DECEMBER, 31, 23, 59, 59)
                     }.timeInMillis
-                    val allSongs = databaseDao.mostPlayedSongsStats(fromTimestamp, toTimeStamp = toTimestamp, limit = -1).first()
+                    val allSongs = database.mostPlayedSongsStats(fromTimestamp, toTimeStamp = toTimestamp, limit = -1).first()
 
                     val playlistId = UUID.randomUUID().toString()
 
@@ -79,12 +79,12 @@ class WrappedManager(
                         bookmarkedAt = currentLocalDateTime(),
                         isEditable = true
                     )
-                    databaseDao.insert(newPlaylist)
+                    database.insert(newPlaylist)
 
-                    val createdPlaylist = databaseDao.playlist(playlistId).first()
+                    val createdPlaylist = database.playlist(playlistId).first()
                     if (createdPlaylist != null) {
                         val songIds = allSongs.map { it.id }
-                        databaseDao.addSongToPlaylist(createdPlaylist, songIds)
+                        database.addSongToPlaylist(createdPlaylist, songIds)
                     } else {
                         Timber.tag("WrappedManager")
                             .e("Failed to retrieve created playlist with id: $playlistId")
@@ -123,7 +123,7 @@ class WrappedManager(
 
             val topAlbum = _state.value.topAlbum
             val albumSong = topAlbum?.let { album ->
-                val albumSongs = databaseDao.albumSongs(album.id).first()
+                val albumSongs = database.albumSongs(album.id).first()
                 albumSongs.randomOrNull()?.id
             } ?: topSong.id
             playlistMap[WrappedScreenType.TotalAlbums] = albumSong
@@ -139,7 +139,7 @@ class WrappedManager(
             }.timeInMillis
 
             val artistSong = topArtist?.let { artist ->
-                val artistTopSongs = databaseDao.artistSongs(
+                val artistTopSongs = database.artistSongs(
                     artistId = artist.id,
                     sortType = ArtistSongSortType.PLAY_TIME,
                     descending = true,
@@ -185,13 +185,13 @@ class WrappedManager(
 
         withContext(Dispatchers.IO) {
             val accountInfoDeferred = async { YouTube.accountInfo().getOrNull() }
-            val topSongsDeferred = async { databaseDao.mostPlayedSongsStats(fromTimestamp, toTimeStamp = toTimestamp, limit = 30).first() }
-            val topArtistsDeferred = async { databaseDao.mostPlayedArtists(fromTimestamp, toTimeStamp = toTimestamp, limit = 5).first() }
-            val topAlbumsDeferred = async { databaseDao.mostPlayedAlbums(fromTimestamp, toTimeStamp = toTimestamp, limit = 5).first() }
-            val uniqueSongCountDeferred = async { databaseDao.getUniqueSongCountInRange(fromTimestamp, toTimestamp).first() }
-            val uniqueArtistCountDeferred = async { databaseDao.getUniqueArtistCountInRange(fromTimestamp, toTimestamp).first() }
-            val uniqueAlbumCountDeferred = async { databaseDao.getUniqueAlbumCountInRange(fromTimestamp, toTimestamp).first() }
-            val totalPlayTimeMsDeferred = async { databaseDao.getTotalPlayTimeInRange(fromTimestamp, toTimestamp).first() ?: 0L }
+            val topSongsDeferred = async { database.mostPlayedSongsStats(fromTimestamp, toTimeStamp = toTimestamp, limit = 30).first() }
+            val topArtistsDeferred = async { database.mostPlayedArtists(fromTimestamp, toTimeStamp = toTimestamp, limit = 5).first() }
+            val topAlbumsDeferred = async { database.mostPlayedAlbums(fromTimestamp, toTimeStamp = toTimestamp, limit = 5).first() }
+            val uniqueSongCountDeferred = async { database.getUniqueSongCountInRange(fromTimestamp, toTimestamp).first() }
+            val uniqueArtistCountDeferred = async { database.getUniqueArtistCountInRange(fromTimestamp, toTimestamp).first() }
+            val uniqueAlbumCountDeferred = async { database.getUniqueAlbumCountInRange(fromTimestamp, toTimestamp).first() }
+            val totalPlayTimeMsDeferred = async { database.getTotalPlayTimeInRange(fromTimestamp, toTimestamp).first() ?: 0L }
 
             val results = awaitAll(
                 accountInfoDeferred,

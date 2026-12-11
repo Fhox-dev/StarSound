@@ -78,6 +78,35 @@ interface EventDao {
     @Query("SELECT COUNT(*) FROM event")
     fun eventCount(): Flow<Int>
 
+    @Query("SELECT SUM(playTime) FROM event WHERE timestamp >= :fromTimeStamp AND timestamp <= :toTimeStamp")
+    fun getTotalPlayTimeInRange(fromTimeStamp: Long, toTimeStamp: Long): Flow<Long?>
+
+    @Query("SELECT COUNT(DISTINCT songId) FROM event WHERE timestamp >= :fromTimeStamp AND timestamp <= :toTimeStamp")
+    fun getUniqueSongCountInRange(fromTimeStamp: Long, toTimeStamp: Long): Flow<Int>
+
+    @Query(
+        """
+        SELECT COUNT(DISTINCT artistId)
+        FROM event
+        JOIN song_artist_map ON event.songId = song_artist_map.songId
+        WHERE timestamp >= :fromTimeStamp AND timestamp <= :toTimeStamp
+        """,
+    )
+    fun getUniqueArtistCountInRange(fromTimeStamp: Long, toTimeStamp: Long): Flow<Int>
+
+    @Query(
+        """
+        SELECT COUNT(DISTINCT albumId)
+        FROM event
+        JOIN song ON event.songId = song.id
+        WHERE timestamp >= :fromTimeStamp AND timestamp <= :toTimeStamp
+        """,
+    )
+    fun getUniqueAlbumCountInRange(fromTimeStamp: Long, toTimeStamp: Long): Flow<Int>
+
+    @Query("SELECT DISTINCT songId FROM event")
+    suspend fun allPlayedSongIds(): List<String>
+
     @Query(
         """
         SELECT MIN(name) AS name, MAX(colorHex) AS colorHex,

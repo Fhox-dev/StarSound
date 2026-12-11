@@ -7,7 +7,7 @@ package com.metrolist.music.ui.screens.wrapped
 
 import android.content.Context
 import androidx.compose.runtime.compositionLocalOf
-import com.metrolist.music.db.DatabaseDao
+import com.metrolist.music.db.MusicDatabase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -18,7 +18,7 @@ internal val LocalWrappedManager = compositionLocalOf<WrappedManager> { error("N
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 internal interface WrappedEntryPoint {
-    fun databaseDao(): DatabaseDao
+    fun database(): MusicDatabase
 }
 
 internal fun provideWrappedManager(context: Context): WrappedManager {
@@ -27,7 +27,7 @@ internal fun provideWrappedManager(context: Context): WrappedManager {
         WrappedEntryPoint::class.java
     )
     return WrappedManager(
-        databaseDao = entryPoint.databaseDao(),
+        database = entryPoint.database(),
         context = context.applicationContext
     )
 }

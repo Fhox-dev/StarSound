@@ -802,34 +802,8 @@ interface DatabaseDao {
         toTimeStamp: Long? = LocalDateTime.now().toInstant(ZoneOffset.UTC).toEpochMilli(),
     ): Flow<List<CategoryStats>>
 
-    @Query("SELECT SUM(playTime) FROM event WHERE timestamp >= :fromTimeStamp AND timestamp <= :toTimeStamp")
-    fun getTotalPlayTimeInRange(fromTimeStamp: Long, toTimeStamp: Long): Flow<Long?>
-
     @Query("SELECT SUM(playTime) FROM event WHERE songId = :songId")
     fun getTotalPlayTimeForSong(songId: String): Long?
-
-    @Query("SELECT COUNT(DISTINCT songId) FROM event WHERE timestamp >= :fromTimeStamp AND timestamp <= :toTimeStamp")
-    fun getUniqueSongCountInRange(fromTimeStamp: Long, toTimeStamp: Long): Flow<Int>
-
-    @Query(
-        """
-        SELECT COUNT(DISTINCT artistId)
-        FROM event
-        JOIN song_artist_map ON event.songId = song_artist_map.songId
-        WHERE timestamp >= :fromTimeStamp AND timestamp <= :toTimeStamp
-    """
-    )
-    fun getUniqueArtistCountInRange(fromTimeStamp: Long, toTimeStamp: Long): Flow<Int>
-
-    @Query(
-        """
-        SELECT COUNT(DISTINCT albumId)
-        FROM event
-        JOIN song ON event.songId = song.id
-        WHERE timestamp >= :fromTimeStamp AND timestamp <= :toTimeStamp
-    """
-    )
-    fun getUniqueAlbumCountInRange(fromTimeStamp: Long, toTimeStamp: Long): Flow<Int>
 
     @Transaction
     @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
@@ -1023,9 +997,6 @@ interface DatabaseDao {
     @Transaction
     @Query("SELECT * FROM song WHERE isLocal = 1")
     fun localSongs(): Flow<List<Song>>
-
-    @Query("SELECT DISTINCT songId FROM event")
-    suspend fun allPlayedSongIds(): List<String>
 
     @Transaction
     @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)

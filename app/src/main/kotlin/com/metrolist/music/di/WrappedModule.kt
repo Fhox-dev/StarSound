@@ -1,7 +1,7 @@
 package com.metrolist.music.di
 
 import android.content.Context
-import com.metrolist.music.db.DatabaseDao
+import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.ui.screens.wrapped.WrappedAudioService
 import com.metrolist.music.ui.screens.wrapped.WrappedManager
 import dagger.Module
@@ -17,9 +17,9 @@ object WrappedModule {
     @Provides
     @Singleton
     fun provideWrappedManager(
-        databaseDao: DatabaseDao,
+        database: MusicDatabase,
         @ApplicationContext context: Context,
-    ): WrappedManager = WrappedManager(databaseDao, context)
+    ): WrappedManager = WrappedManager(database, context)
 
     @Provides
     @Singleton
