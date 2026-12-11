@@ -2,8 +2,6 @@ package com.metrolist.music.data.remote
 
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_ATV
-import kotlinx.serialization.Serializable
-import org.jsoup.Jsoup
 import java.text.Normalizer
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -30,101 +28,26 @@ value class ChartMarket(val code: String) {
     }
 }
 
-@Serializable
-enum class ChartRankMovement { UP, DOWN, NEW }
-
-@Serializable
-data class ChartTrack(
-    val rank: Int,
-    val spotifyId: String,
-    val title: String,
-    val artists: List<String>,
-    val streams: Long,
-    val movement: ChartRankMovement? = null,
-)
-
-@Serializable
-data class DailyChart(
-    val marketCode: String,
-    val date: String,
-    val tracks: List<ChartTrack>,
-    val checkedAt: Long,
-    val sourceTrackCount: Int = DailyChartParser.TRACK_COUNT,
-)
-
-fun DailyChart.withRankMovements(previous: DailyChart?): DailyChart {
-    val comparablePrevious = previous?.takeIf { it.marketCode == marketCode && it.date <= date }
-    val previousRanks = comparablePrevious?.tracks?.associate { it.spotifyId to it.rank }
-    val previousMovements = comparablePrevious?.tracks?.associate { it.spotifyId to it.movement }
-    return copy(tracks = tracks.map { track ->
-        val previousRank = previousRanks?.get(track.spotifyId)
-        val movement = when {
-            previousRanks == null -> null
-            date == comparablePrevious.date && previousRank == track.rank -> previousMovements?.get(track.spotifyId)
-            previousRank == null -> ChartRankMovement.NEW
-            track.rank < previousRank -> ChartRankMovement.UP
-            track.rank > previousRank -> ChartRankMovement.DOWN
-            else -> null
-        }
-        track.copy(movement = movement)
-    })
-}
-
 fun DailyChart.isHistorical(today: LocalDate = LocalDate.now(java.time.ZoneOffset.UTC)): Boolean =
-    LocalDate.parse(date).isBefore(today.minusDays(7))
+    isHistoricalOn(today.toString())
 
-fun DailyChart.isUsableFor(market: ChartMarket): Boolean = runCatching {
-    marketCode == market.code && date == LocalDate.parse(date).toString() && checkedAt >= 0 &&
-        sourceTrackCount > 0 && tracks.map { it.rank } == (1..minOf(sourceTrackCount, DailyChartParser.TRACK_COUNT)).toList() &&
-        tracks.distinctBy { it.spotifyId }.size == tracks.size &&
-        tracks.all {
-            it.spotifyId.matches(Regex("[A-Za-z0-9]{22}")) && it.title.isNotBlank() &&
-                it.artists.isNotEmpty() && it.artists.all(String::isNotBlank) && it.streams >= 0
-        }
-}.getOrDefault(false)
+fun DailyChart.isUsableFor(market: ChartMarket): Boolean = isUsableFor(market.code)
 
 fun DailyChart.isCurrentFor(market: ChartMarket, today: LocalDate = LocalDate.now(java.time.ZoneOffset.UTC)): Boolean =
-    isUsableFor(market) && !isHistorical(today) && !LocalDate.parse(date).isAfter(today.plusDays(1))
+    isCurrentForCode(market.code, today.toString())
 
 object DailyChartParser {
-    const val TRACK_COUNT = 100
-    private val datePattern = Regex("Spotify Daily Chart - .+? - (\\d{4}/\\d{2}/\\d{2})")
-    private val trackIdPattern = Regex("(?:^|/)track/([A-Za-z0-9]{22})\\.html$")
+    const val TRACK_COUNT = DailyChartDocumentParser.TRACK_COUNT
+    private val dateFormatter = DateTimeFormatter.ofPattern("uuuu/MM/dd").withResolverStyle(ResolverStyle.STRICT)
 
     fun parse(html: String, market: ChartMarket, checkedAt: Long): DailyChart {
-        val document = Jsoup.parse(html, market.url)
-        val rawDate = datePattern.find(document.select(".pagetitle").text())?.groupValues?.get(1)
-            ?: error("Missing chart date")
-        val date = LocalDate.parse(rawDate, DateTimeFormatter.ofPattern("uuuu/MM/dd").withResolverStyle(ResolverStyle.STRICT))
-        val rows = document.select("table#spotifydaily tbody tr")
-        val ranks = rows.map { it.select("td").firstOrNull()?.text()?.toIntOrNull() }
-        require(ranks.isNotEmpty() && ranks == (1..rows.size).toList()) { "Incomplete chart" }
-        if (rows.size < TRACK_COUNT) {
-            require(market != ChartMarket.Global) { "Incomplete global chart" }
-            // Small markets can publish fewer songs. Require the complete document to
-            // distinguish those charts from a response cut off midway through the table.
-            require(html.trimEnd().endsWith("</html>", ignoreCase = true)) { "Incomplete chart document" }
+        try {
+            return DailyChartDocumentParser.parse(html, market.code, market.url, checkedAt)
+        } catch (error: InvalidChartDateException) {
+            // Preserve the Android-facing DateTimeParseException contract.
+            LocalDate.parse(error.value, dateFormatter)
+            throw error
         }
-        val tracks = rows.mapNotNull { row ->
-            val cells = row.select("td")
-            val rank = cells.firstOrNull()?.text()?.toIntOrNull() ?: return@mapNotNull null
-            if (rank !in 1..TRACK_COUNT) return@mapNotNull null
-            val cell = cells.getOrNull(2) ?: error("Missing track cell")
-            val titleLink = cell.select("a[href]").firstOrNull {
-                trackIdPattern.containsMatchIn(it.attr("href"))
-            } ?: error("Missing track link")
-            val id = trackIdPattern.find(titleLink.attr("href"))!!.groupValues[1]
-            val artists = cell.select("a[href*=/artist/]").map { it.text().trim() }
-            val title = titleLink.text().trim()
-            val streams = cells.getOrNull(6)?.text()?.replace(",", "")?.toLongOrNull()
-                ?: error("Missing stream count")
-            require(title.isNotBlank() && artists.isNotEmpty() && artists.all { it.isNotBlank() } && streams >= 0)
-            ChartTrack(rank, id, title, artists, streams)
-        }.sortedBy { it.rank }
-        // Never overwrite a good cached chart with a changed layout or a truncated response.
-        require(tracks.map { it.rank } == (1..minOf(rows.size, TRACK_COUNT)).toList()) { "Incomplete chart" }
-        require(tracks.distinctBy { it.spotifyId }.size == tracks.size) { "Duplicate chart tracks" }
-        return DailyChart(market.code, date.toString(), tracks, checkedAt, sourceTrackCount = rows.size)
     }
 }
 
