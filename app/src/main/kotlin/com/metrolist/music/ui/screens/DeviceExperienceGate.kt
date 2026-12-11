@@ -47,6 +47,8 @@ import com.metrolist.music.ui.component.rememberFolioDeviceProfile
 import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.ui.utils.rememberReducedMotion
+import com.metrolist.music.ui.screens.experience.SharedExperienceBody
+import com.metrolist.music.ui.screens.experience.SharedExperiencePage
 import com.metrolist.music.utils.*
 import kotlinx.coroutines.launch
 
@@ -267,52 +269,12 @@ internal fun ExperiencePage(
     details: @Composable ColumnScope.() -> Unit = {},
     actions: @Composable ColumnScope.() -> Unit,
 ) {
-    BoxWithConstraints(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .then(if (applyInsets) Modifier.safeDrawingPadding() else Modifier),
-    ) {
-        val compact = maxHeight < 640.dp ||
-            androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
-        val illustrationHeight = (maxHeight * 0.42f).coerceIn(270.dp, 350.dp)
-        Column(
-            Modifier.widthIn(max = 520.dp).fillMaxSize().align(Alignment.TopCenter)
-                .then(if (compact) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                .padding(horizontal = 28.dp, vertical = 24.dp),
-        ) {
-            Text(
-                title,
-                style = iridePageTitleTextStyle().copy(fontSize = 46.sp, lineHeight = 48.sp, letterSpacing = (-1.4).sp),
-                color = MaterialTheme.colorScheme.textPrimary,
-                modifier = Modifier.padding(top = 12.dp).semantics { heading() },
-            )
-            Box(
-                Modifier.fillMaxWidth().then(
-                    if (compact) Modifier.height(illustrationHeight).padding(vertical = 24.dp)
-                    else Modifier.weight(1f).padding(vertical = 28.dp),
-                ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(Modifier.fillMaxWidth().heightIn(max = 360.dp).fillMaxHeight()) { illustration() }
-            }
-            if (description != null) {
-                ExperienceBody(description)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                details()
-            }
-            Column(Modifier.fillMaxWidth().padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                actions()
-            }
-        }
-    }
+    SharedExperiencePage(title, description, illustration, applyInsets, details, actions)
 }
 
 @Composable
 private fun ExperienceBody(text: String) {
-    Text(
-        text, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp, letterSpacing = 0.sp),
-        color = MaterialTheme.colorScheme.textSecondary,
-    )
+    SharedExperienceBody(text)
 }
 
 @Composable

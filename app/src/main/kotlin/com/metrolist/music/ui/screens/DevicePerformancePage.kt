@@ -1,24 +1,18 @@
 package com.metrolist.music.ui.screens
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.R
 import com.metrolist.music.ui.component.FolioDeviceProfile
 import com.metrolist.music.ui.theme.textSecondary
-import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.rememberReducedMotion
-import com.metrolist.music.ui.screens.performance.SharedMemoryLoadCard
+import com.metrolist.music.ui.screens.performance.SharedDevicePerformancePage
+import com.metrolist.music.ui.screens.performance.performancePreviewLoadTarget
 
 @Composable
 internal fun DevicePerformancePage(
@@ -33,19 +27,12 @@ internal fun DevicePerformancePage(
 ) {
     val visible = LocalExperienceVisible.current
     val reducedMotion = rememberReducedMotion()
-    val target = when {
-        !fullMotion -> 0.28f
-        device.lowRam -> 0.94f
-        else -> 0.66f
-    }
-    val load = remember { Animatable(0f) }
-    LaunchedEffect(visible, target, reducedMotion) {
-        if (!visible) return@LaunchedEffect
-        if (reducedMotion) load.snapTo(target)
-        else load.animateTo(target, tween(650, easing = IrideMotion.EaseOutQuart))
-    }
-
-    ExperiencePage(
+    SharedDevicePerformancePage(
+        visible = visible,
+        reducedMotion = reducedMotion,
+        targetLoad = performancePreviewLoadTarget(fullMotion, device.lowRam),
+        fullMotion = fullMotion,
+        onFullMotionChange = onFullMotionChange,
         title = stringResource(R.string.onboarding_performance_title),
         description = stringResource(
             when {
@@ -54,20 +41,11 @@ internal fun DevicePerformancePage(
                 else -> R.string.onboarding_performance_system_body
             },
         ),
-        illustration = {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                SharedMemoryLoadCard(
-                    load = load.value,
-                    fullMotion = fullMotion,
-                    onFullMotionChange = onFullMotionChange,
-                    loadLabel = stringResource(
-                        if (detectedScrollJank) R.string.home_performance_graphics_load
-                        else R.string.onboarding_performance_load,
-                    ),
-                    fullMotionLabel = stringResource(R.string.onboarding_performance_full),
-                )
-            }
-        },
+        loadLabel = stringResource(
+            if (detectedScrollJank) R.string.home_performance_graphics_load
+            else R.string.onboarding_performance_load,
+        ),
+        fullMotionLabel = stringResource(R.string.onboarding_performance_full),
         applyInsets = applyInsets,
         details = {
             if (!detectedScrollJank && device.lowRam && !device.supportsFullMotion) {
