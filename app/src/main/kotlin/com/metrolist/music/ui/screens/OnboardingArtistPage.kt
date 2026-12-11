@@ -1,47 +1,32 @@
 package com.metrolist.music.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.ArtistItem
 import com.metrolist.music.R
 import com.metrolist.music.discovery.onboardingRelatedArtists
 import com.metrolist.music.ui.component.IrideFolioCollectionSearchBox
 import com.metrolist.music.ui.component.ItemThumbnail
-import com.metrolist.music.ui.component.iridePageTitleTextStyle
-import com.metrolist.music.ui.component.rubberBandOverscroll
-import com.metrolist.music.ui.theme.textPrimary
+import com.metrolist.music.ui.screens.onboarding.SharedOnboardingArtistPage
 import com.metrolist.music.viewmodels.HomeViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -68,6 +53,7 @@ internal fun OnboardingArtistPage(
     var suggestions by remember { mutableStateOf<List<ArtistItem>?>(null) }
     var results by remember { mutableStateOf(emptyList<ArtistItem>()) }
     val expanded = remember { mutableSetOf<String>() }
+    val resolvedArtists = remember { mutableStateMapOf<String, ArtistItem>() }
     val search = query.text.trim()
 
     LaunchedEffect(homeViewModel) {
@@ -105,14 +91,20 @@ internal fun OnboardingArtistPage(
         }
     }
 
-    Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 520.dp).fillMaxSize().padding(horizontal = 28.dp, vertical = 24.dp)) {
-            Text(
-                stringResource(R.string.onboarding_artists_title),
-                style = iridePageTitleTextStyle().copy(fontSize = 46.sp, lineHeight = 48.sp, letterSpacing = (-1.4).sp),
-                color = MaterialTheme.colorScheme.textPrimary,
-                modifier = Modifier.padding(top = 12.dp, bottom = 16.dp).semantics { heading() },
-            )
+    val visibleArtists = if (search.isEmpty()) {
+        (suggestions.orEmpty() + selected).distinctBy { it.id }
+    } else results
+    val selectedIds = remember(selected) { selected.mapTo(mutableSetOf()) { it.id } }
+
+    SharedOnboardingArtistPage(
+        title = stringResource(R.string.onboarding_artists_title),
+        artists = visibleArtists,
+        artistTitle = { artist -> resolvedArtists[artist.id]?.title ?: artist.title },
+        selectedArtistIds = selectedIds,
+        loading = search.isEmpty() && suggestions == null,
+        enabled = enabled,
+        gridState = grid,
+        searchBox = { searchModifier ->
             IrideFolioCollectionSearchBox(
                 query = query,
                 onQueryChange = { query = it },
@@ -121,76 +113,31 @@ internal fun OnboardingArtistPage(
                 onFocusChanged = {},
                 onSearch = { focusManager.clearFocus() },
                 onClear = { query = TextFieldValue() },
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = searchModifier,
             )
-            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-                val visibleArtists = if (search.isEmpty()) {
-                    (suggestions.orEmpty() + selected).distinctBy { it.id }
-                } else results
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(88.dp),
-                    modifier = Modifier.fillMaxSize().rubberBandOverscroll(Orientation.Vertical, grid),
-                    state = grid,
-                    overscrollEffect = null,
-                    contentPadding = PaddingValues(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(visibleArtists, key = { it.id }) { artist ->
-                        var resolved by remember(artist) { mutableStateOf(artist) }
-                        LaunchedEffect(artist) {
-                            if (artist.thumbnail.isNullOrBlank()) {
-                                resolved = homeViewModel.onboardingArtistPage(artist.id)?.artist ?: artist
-                            }
-                        }
-                        val checked = selected.any { it.id == artist.id }
-                        Column(
-                            Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Checkbox) {
-                                toggle(resolved)
-                            },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                ItemThumbnail(
-                                    thumbnailUrl = resolved.thumbnail,
-                                    isActive = false,
-                                    isPlaying = false,
-                                    modifier = Modifier.size(72.dp),
-                                    shape = CircleShape,
-                                )
-                                if (checked) {
-                                    Box(
-                                        Modifier.matchParentSize()
-                                            .background(Color.Black.copy(alpha = 0.32f), CircleShape)
-                                            .border(2.dp, Color.White, CircleShape),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(painterResource(R.drawable.check), null, Modifier.size(32.dp), tint = Color.White)
-                                    }
-                                }
-                            }
-                            Text(
-                                resolved.title,
-                                modifier = Modifier.padding(top = 6.dp),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.textPrimary,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-                }
-                if (search.isEmpty() && suggestions == null) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center).size(28.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.textPrimary,
-                    )
+        },
+        artwork = { artist, artworkModifier ->
+            var resolved by remember(artist) { mutableStateOf(artist) }
+            LaunchedEffect(artist) {
+                if (artist.thumbnail.isNullOrBlank()) {
+                    resolved = homeViewModel.onboardingArtistPage(artist.id)?.artist ?: artist
+                    resolvedArtists[artist.id] = resolved
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            ItemThumbnail(
+                thumbnailUrl = resolved.thumbnail,
+                isActive = false,
+                isPlaying = false,
+                modifier = artworkModifier,
+                shape = CircleShape,
+            )
+        },
+        selectedIndicator = { indicatorModifier ->
+            Icon(painterResource(R.drawable.check), null, indicatorModifier, tint = Color.White)
+        },
+        onArtistClick = { artist -> toggle(resolvedArtists[artist.id] ?: artist) },
+        actions = {
             ExperienceButton(stringResource(R.string.onboarding_artists_next), { onContinue(selected) }, enabled = enabled)
-        }
-    }
+        },
+    )
 }
