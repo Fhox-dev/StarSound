@@ -383,11 +383,11 @@ class HomeViewModel @Inject constructor(
                         name = artist.title,
                         thumbnailUrl = artist.thumbnail,
                         channelId = artist.channelId,
-                        bookmarkedAt = java.time.LocalDateTime.now(),
+                        bookmarkedAt = currentLocalDateTime(),
                     ))
                 } else if (existing.bookmarkedAt == null) {
                     update(existing.copy(
-                        bookmarkedAt = java.time.LocalDateTime.now(),
+                        bookmarkedAt = currentLocalDateTime(),
                         thumbnailUrl = existing.thumbnailUrl ?: artist.thumbnail,
                     ))
                 }

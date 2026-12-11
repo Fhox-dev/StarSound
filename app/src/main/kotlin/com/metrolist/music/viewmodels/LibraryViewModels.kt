@@ -49,6 +49,7 @@ import com.metrolist.music.constants.DismissedSuggestedFollowArtistsKey
 import com.metrolist.music.constants.RecentlySuggestedAlbumsKey
 import com.metrolist.music.constants.TopSize
 import com.metrolist.music.db.MusicDatabase
+import com.metrolist.music.db.toJavaLocalDateTime
 import com.metrolist.music.data.remote.AlbumReleaseDateRepository
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.isSingleRelease
@@ -278,7 +279,7 @@ constructor(
                     .map { it.artist }
                     .filter {
                         it.thumbnailUrl == null || Duration.between(
-                            it.lastUpdateTime,
+                            requireNotNull(it.lastUpdateTime.toJavaLocalDateTime()),
                             LocalDateTime.now()
                         ) > Duration.ofDays(10)
                     }.forEach { artist ->
@@ -986,7 +987,7 @@ constructor(
                     .filter {
                         it.thumbnailUrl == null ||
                                 Duration.between(
-                                    it.lastUpdateTime,
+                                    requireNotNull(it.lastUpdateTime.toJavaLocalDateTime()),
                                     LocalDateTime.now(),
                                 ) > Duration.ofDays(10)
                     }.forEach { artist ->

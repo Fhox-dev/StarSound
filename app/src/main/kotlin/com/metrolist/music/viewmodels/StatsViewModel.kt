@@ -14,6 +14,7 @@ import com.metrolist.music.constants.LastMonthlyMostPlaylistSyncKey
 import com.metrolist.music.constants.LastWeeklyMostPlaylistSyncKey
 import com.metrolist.music.constants.StatPeriod
 import com.metrolist.music.db.MusicDatabase
+import com.metrolist.music.db.toJavaLocalDateTime
 import com.metrolist.music.db.toKotlinxLocalDateTime
 import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.db.entities.PlaylistSongMap
@@ -271,7 +272,7 @@ constructor(
                     .map { it.artist }
                     .filter {
                         it.thumbnailUrl == null || Duration.between(
-                            it.lastUpdateTime,
+                            requireNotNull(it.lastUpdateTime.toJavaLocalDateTime()),
                             LocalDateTime.now()
                         ) > Duration.ofDays(10)
                     }.forEach { artist ->

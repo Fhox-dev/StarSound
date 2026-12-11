@@ -876,7 +876,7 @@ fun LibraryArtistsScreen(
         when {
             isOffline -> emptyList()
             sortType != ArtistSortType.CREATE_DATE -> filteredArtistsRaw
-            else -> filteredArtistsRaw.sortedBy { it.artist.bookmarkedAt.libraryOrderDate(spotifyFirst) }
+            else -> filteredArtistsRaw.sortedBy { it.artist.bookmarkedAt.toJavaLocalDateTime().libraryOrderDate(spotifyFirst) }
                 .reversed(descending)
         }
     }
@@ -1933,7 +1933,7 @@ fun LibraryMixScreen(
             base.sortedBy { item ->
                 when (item) {
                     is Album -> item.album.bookmarkedAt
-                    is Artist -> item.artist.bookmarkedAt
+                    is Artist -> item.artist.bookmarkedAt.toJavaLocalDateTime()
                     is Playlist -> item.playlist.createdAt.toJavaLocalDateTime()
                     is Song -> item.song.dateDownload ?: item.song.inLibrary ?: LocalDateTime.now()
                 }
@@ -1955,7 +1955,7 @@ fun LibraryMixScreen(
             base.sortedBy { item ->
                 when (item) {
                     is Album -> item.album.lastUpdateTime
-                    is Artist -> item.artist.lastUpdateTime
+                    is Artist -> item.artist.lastUpdateTime.toJavaLocalDateTime()
                     is Playlist -> item.playlist.lastUpdateTime.toJavaLocalDateTime()
                     is Song -> item.song.dateDownload ?: item.song.inLibrary ?: LocalDateTime.now()
                 }

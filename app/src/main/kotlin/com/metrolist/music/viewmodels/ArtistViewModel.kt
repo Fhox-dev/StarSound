@@ -33,6 +33,7 @@ import com.metrolist.music.data.remote.ArtistArtworkRepository
 import com.metrolist.music.data.remote.AppleMusicArtistEditorial
 import com.metrolist.music.data.remote.MusicBrainzRepository
 import com.metrolist.music.db.MusicDatabase
+import com.metrolist.music.db.toKotlinxLocalDateTime
 import com.metrolist.music.db.entities.ArtistEntity
 import com.metrolist.music.db.entities.toAlbumEntity
 import com.metrolist.music.extensions.filterExplicitAlbums
@@ -475,7 +476,7 @@ class ArtistViewModel @Inject constructor(
                 ArtistEntity(id = artistId, name = it.title, channelId = it.channelId, thumbnailUrl = it.thumbnail)
             } ?: return@launch
             val updated = artist.copy(
-                bookmarkedAt = if (shouldBeSubscribed) java.time.LocalDateTime.now() else null,
+                bookmarkedAt = if (shouldBeSubscribed) java.time.LocalDateTime.now().toKotlinxLocalDateTime() else null,
                 isPodcastChannel = artist.isPodcastChannel || isPodcastChannel,
             )
             if (existing == null) database.insert(updated) else database.update(updated)

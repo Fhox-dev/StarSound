@@ -39,6 +39,7 @@ import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.db.entities.PlaylistSongMapPreview
 import com.metrolist.music.db.entities.PodcastEntity
 import com.metrolist.music.db.entities.RecognitionHistory
+import com.metrolist.music.db.toJavaLocalDateTime
 import com.metrolist.music.db.entities.RelatedSongMap
 import com.metrolist.music.db.entities.SearchHistory
 import com.metrolist.music.db.entities.SetVideoIdEntity
@@ -408,8 +409,8 @@ val MIGRATION_1_2 =
                     contentValuesOf(
                         "id" to artist.id,
                         "name" to artist.name,
-                        "createDate" to converters.dateToTimestamp(artist.lastUpdateTime),
-                        "lastUpdateTime" to converters.dateToTimestamp(artist.lastUpdateTime),
+                        "createDate" to converters.dateToTimestamp(artist.lastUpdateTime.toJavaLocalDateTime()),
+                        "lastUpdateTime" to converters.dateToTimestamp(artist.lastUpdateTime.toJavaLocalDateTime()),
                     ),
                 )
             }

@@ -1336,17 +1336,18 @@ class SyncUtils @Inject constructor(
                     val initial = accountFavorites.isInitialYouTubeImport("artist")
                     storeLibraryBatches(remoteArtists, initial) { (index, artist) ->
                         val syncedAt = if (initial) initialLibraryDate(false, index) else LocalDateTime.now()
+                        val sharedSyncedAt = syncedAt.toKotlinxLocalDateTime()
                         val existing = getArtistById(artist.id)
                         val summary = (existing ?: ArtistEntity(
                             id = artist.id,
                             name = artist.title,
-                            bookmarkedAt = syncedAt,
+                            bookmarkedAt = sharedSyncedAt,
                         )).copy(
                             name = artist.title,
                             thumbnailUrl = artist.thumbnail ?: existing?.thumbnailUrl,
                             channelId = artist.channelId ?: existing?.channelId,
-                            bookmarkedAt = existing?.bookmarkedAt?.takeUnless { initial && it.year == 2000 } ?: syncedAt,
-                            lastUpdateTime = existing?.lastUpdateTime ?: syncedAt,
+                            bookmarkedAt = existing?.bookmarkedAt?.takeUnless { initial && it.year == 2000 } ?: sharedSyncedAt,
+                            lastUpdateTime = existing?.lastUpdateTime ?: sharedSyncedAt,
                         )
                         if (existing == null) insert(summary) else update(summary)
                     }

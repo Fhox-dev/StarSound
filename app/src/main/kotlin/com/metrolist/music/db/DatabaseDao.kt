@@ -2315,7 +2315,7 @@ interface DatabaseDao {
             artist.copy(
                 name = artistPage.artist.title,
                 thumbnailUrl = artistPage.artist.thumbnail?.resize(544, 544),
-                lastUpdateTime = LocalDateTime.now()
+                lastUpdateTime = currentLocalDateTime()
             )
         )
     }

@@ -655,7 +655,7 @@ class AccountFavorites @Inject constructor(
                         val artist = getArtistById(id)
                         val saved = (artist ?: ArtistEntity(id = id, name = item.youtubeTitle ?: item.title,
                             channelId = item.youtubeChannelId, thumbnailUrl = item.youtubeArtwork ?: item.artwork))
-                            .copy(bookmarkedAt = artist?.bookmarkedAt ?: addedAt)
+                            .copy(bookmarkedAt = artist?.bookmarkedAt ?: addedAt.toKotlinxLocalDateTime())
                         if (artist == null) insert(saved) else update(saved)
                     }
                 }
