@@ -5,16 +5,11 @@
 
 package com.metrolist.music.ui.component
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.metrolist.music.db.entities.PlaylistCategoryWithCount
-import androidx.compose.foundation.selection.selectableGroup
 
 /** Filter state for the persisted, user-created playlist category pills (see [CategoryPillsRow]). */
 data class CategoryFilterState(
@@ -37,20 +32,23 @@ fun CategoryPillsRow(
     state: CategoryFilterState,
     modifier: Modifier = Modifier,
 ) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = IrideFolio.HorizontalPadding),
-        modifier = modifier.selectableGroup(),
-    ) {
-        items(state.categories, key = { it.category.id }) { entry ->
-            IrideFolioFilter(
+    val items = remember(state.categories) {
+        state.categories.map { entry ->
+            SharedCategoryPill(
+                id = entry.category.id,
                 label = entry.category.name,
                 indicator = parseCategoryColor(entry.category.colorHex),
-                selected = state.selectedCategoryId == entry.category.id,
-                onClick = { state.onSelect(entry.category.id) },
-                modifier = Modifier.animateItem(),
             )
         }
+    }
+    SharedCategoryPillsRow(items, state.selectedCategoryId, state.onSelect, modifier) { item, selected, onClick, pillModifier ->
+        IrideFolioFilter(
+            label = item.label,
+            indicator = item.indicator,
+            selected = selected,
+            onClick = onClick,
+            modifier = pillModifier,
+        )
     }
 }
 
