@@ -19,7 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -98,28 +97,11 @@ private val PreviewTint = Color(0xFFC18428)
 
 @Composable
 internal fun OnboardingWelcomeBackdrop(visible: Boolean, reducedMotion: Boolean) {
-    var hasPresented by rememberSaveable { mutableStateOf(false) }
-    val opacity = remember { Animatable(if (reducedMotion && visible) 1f else 0f) }
-    LaunchedEffect(visible, reducedMotion) {
-        if (reducedMotion) {
-            opacity.snapTo(if (visible) 1f else 0f)
-            if (visible) hasPresented = true
-        } else if (visible) {
-            val duration = if (hasPresented) 440 else OnboardingWelcomeSceneMillis
-            hasPresented = true
-            opacity.animateTo(1f, tween(duration, easing = OnboardingWelcomeEaseInOut))
-        } else if (opacity.value > 0f) {
-            opacity.animateTo(0f, tween(440, easing = OnboardingWelcomeEaseInOut))
-        }
-    }
-    val showing by remember { derivedStateOf { opacity.value > 0f } }
-    if (!visible && !showing) return
-
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    SharedOnboardingWelcomeBackdrop(visible, reducedMotion) { modifier ->
         TopScreenGradientBackground(
             mediaMetadata = null,
             playerBackground = PlayerBackgroundStyle.GRADIENT,
-            modifier = Modifier.graphicsLayer { alpha = opacity.value },
+            modifier = modifier,
             artworkTint = PreviewTint.limitArtworkLuminance(0.16f),
             sharedBackground = true,
         )
