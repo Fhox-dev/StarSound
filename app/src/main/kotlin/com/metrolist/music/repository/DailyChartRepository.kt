@@ -43,21 +43,6 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
-data class ChartState(
-    val chart: DailyChart? = null,
-    val refreshing: Boolean = false,
-    val refreshFailed: Boolean = false,
-    val sourceMissing: Boolean = false,
-)
-
-enum class ChartTrackStatus { LOADING, READY, UNAVAILABLE, FAILED }
-
-data class ChartTrackState(
-    val status: ChartTrackStatus,
-    val song: SongItem? = null,
-    val checkedAt: Long = System.currentTimeMillis(),
-)
-
 @Serializable
 private data class CachedChartSong(val song: SongItem, val savedAt: Long)
 
