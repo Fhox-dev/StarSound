@@ -4,11 +4,11 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query/policy di ricerca e servizio Paxsenix, client Discord RPC Kizzy, policy player e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 51%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query/policy di ricerca e servizio Paxsenix, client Discord RPC Kizzy, policy player e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 52%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 99%, gate 6 14%, gate 7/8 0%. Media = 463/9 = 51,44%, arrotondata a **51%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%, gate 4 20%, gate 5 99%, gate 6 15%, gate 7/8 0%. Media = 464/9 = 51,56%, arrotondata a **52%**.
 
 ## Gate di completamento e pesi
 
@@ -18,7 +18,7 @@ Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 30%
 3. Persistenza e repository multipiattaforma - 30%.
 4. Integrazioni di piattaforma e playback - 20%.
 5. Design system e componenti UI riusabili - 99%.
-6. Migrazione delle schermate complete — 14%.
+6. Migrazione delle schermate complete — 15%.
 7. Entry point Android/iOS/desktop — 0%.
 8. Packaging, verifiche end-to-end e confronto visuale — 0%.
 
@@ -1035,3 +1035,10 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Durata iniziale 4000 ms, successiva 440 ms e curva cubic-bezier restano identiche; nessuna modifica al rendering o all'ingresso del gradiente Android.
 - Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
 - Commit: `7f184ff83`. Gate 5 al 99%, gate 6 al 14%; totale 463/9 = 51,44%, arrotondato a 51%.
+
+## Avanzamento operativo - 11 dicembre 2026, shell pager onboarding condivisa
+
+- `HorizontalPager`, safe area, area pagina e indicatore ora sono composti da `SharedOnboardingPagerContent` in `sharedUi/commonMain`.
+- Android mantiene stato pager, ordine e routing delle pagine, blocco swipe, regola reduced motion, salvataggio preferenze e navigazione finale; layout e indicatore conservano misure e alpha precedenti.
+- Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime iOS e confronto visuale non eseguiti su Windows.
+- Commit: `1df1a55da`. Gate 5 al 99%, gate 6 al 15%; totale 464/9 = 51,56%, arrotondato a 52%.
