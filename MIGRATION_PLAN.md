@@ -4,11 +4,11 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query e policy di ricerca Paxsenix, policy player e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 48%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query/policy di ricerca e servizio Paxsenix, policy player e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 48%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 28%, gate 4 12%, gate 5 85%, gate 6 5%, gate 7/8 0%. Media = 430/9 = 47,78%, arrotondata a **48%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 28%, gate 4 15%, gate 5 85%, gate 6 5%, gate 7/8 0%. Media = 433/9 = 48,11%, arrotondata a **48%**.
 
 ## Gate di completamento e pesi
 
@@ -16,7 +16,7 @@ Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 28%
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
 3. Persistenza e repository multipiattaforma - 28%.
-4. Integrazioni di piattaforma e playback - 12%.
+4. Integrazioni di piattaforma e playback - 15%.
 5. Design system e componenti UI riusabili - 85%.
 6. Migrazione delle schermate complete — 5%.
 7. Entry point Android/iOS/desktop — 0%.
@@ -920,3 +920,11 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - `GenreProviderPolicyTest` copre alias hip-hop, blacklist, ordinamento, limiti e deduplicazione. Verifica: `:sharedLogic:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS sono saltati su Windows; nessuna richiesta live o prova su dispositivo Apple eseguita.
 - `:app:testFossDebugUnitTest` non e stato rieseguito in questa fase; resta registrato il precedente blocco della cache Hilt (`invalid stored block lengths`), lasciata intatta secondo la skill `build`. Nessun confronto screenshot eseguito.
 - Commit: `9bdb1502c`. Gate 3 al 28%, gate 4 al 12%; totale 430/9 = 47,78%, arrotondato a 48%.
+
+## Avanzamento operativo - 11 dicembre 2026, servizio Paxsenix KMP
+
+- Il modulo `paxsenix` ora ha source set Android, JVM desktop, iOS ARM64 e iOS Simulator ARM64. Factory HTTP e facade `PaxsenixLyricsService` sono condivise e delegano al client gia presente in `sharedLogic/commonMain`.
+- Android mantiene `Paxsenix.init(Context)`, lettura della versione dal package, API pubblica e `OfflineAwareOkHttp`; User-Agent Android, timeout request/connect 15/10 secondi, JSON e `expectSuccess=false` restano invariati. JVM usa CIO con gli stessi timeout; Darwin usa timeout request 15 secondi e non espone connect timeout separato.
+- Test comune crea e chiude il client di piattaforma. Verifica: `:paxsenix:allTests`, compilazioni Android/JVM/iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. I test runtime iOS sono saltati su Windows; nessuna richiesta live o prova su dispositivo Apple eseguita.
+- Android continua a fornire la versione app dal package; il servizio comune accetta `appVersion` e usa `Unknown` come default per host Apple/desktop finche non saranno collegati i rispettivi entry point.
+- Nessun confronto screenshot eseguito. Commit: `1efedb04d`. Gate 4 al 15%; totale 433/9 = 48,11%, arrotondato a 48%.
