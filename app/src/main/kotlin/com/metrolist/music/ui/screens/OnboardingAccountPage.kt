@@ -10,27 +10,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.widthIn
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
 import com.metrolist.music.constants.InnerTubeCookieKey
 import com.metrolist.music.ui.component.IrideFolioSecondaryButton
 import com.metrolist.music.ui.component.IrideFolioTertiaryButton
-import com.metrolist.music.ui.component.iridePageTitleTextStyle
 import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.ui.screens.onboarding.SharedOnboardingServiceButton
 import com.metrolist.music.ui.screens.onboarding.SharedOnboardingSpotifySignInPage
-import com.metrolist.music.shared.ui.IrideDesignTokens
+import com.metrolist.music.ui.screens.onboarding.SharedOnboardingYouTubeSignInPage
 import com.metrolist.music.utils.rememberPreference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -123,31 +118,31 @@ internal fun OnboardingAccountPage(
         .then(modifier)
     if (panel == AccountPanel.YouTube) {
         Box(pageModifier, contentAlignment = Alignment.Center) {
-            Column(
-                Modifier.widthIn(max = 520.dp).fillMaxHeight()
-                    .imePadding().padding(horizontal = 24.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(stringResource(R.string.onboarding_sign_in_youtube_music), style = iridePageTitleTextStyle())
-                key(youtubeAttempt) {
-                    YouTubeLoginPanel(
-                        Modifier.fillMaxWidth().weight(1f),
-                        onSignedIn = {
-                            panel = AccountPanel.Choices
-                            sync.primeYouTubeLibrary()
-                        },
-                        onFailure = { loginFailed = true },
-                    )
-                }
-                if (loginFailed) {
-                    Text(stringResource(R.string.onboarding_youtube_sign_in_error), color = MaterialTheme.colorScheme.textSecondary)
-                    ExperienceButton(stringResource(R.string.onboarding_retry_youtube_music), {
-                        loginFailed = false
-                        youtubeAttempt++
-                    }, secondary = true)
-                }
-                IrideFolioTertiaryButton(stringResource(R.string.onboarding_accounts_cancel), ::cancel)
-            }
+            SharedOnboardingYouTubeSignInPage(
+                title = stringResource(R.string.onboarding_sign_in_youtube_music),
+                errorMessage = if (loginFailed) stringResource(R.string.onboarding_youtube_sign_in_error) else null,
+                loginPanel = {
+                    key(youtubeAttempt) {
+                        YouTubeLoginPanel(
+                            Modifier.fillMaxWidth().weight(1f),
+                            onSignedIn = {
+                                panel = AccountPanel.Choices
+                                sync.primeYouTubeLibrary()
+                            },
+                            onFailure = { loginFailed = true },
+                        )
+                    }
+                },
+                actions = {
+                    if (loginFailed) {
+                        ExperienceButton(stringResource(R.string.onboarding_retry_youtube_music), {
+                            loginFailed = false
+                            youtubeAttempt++
+                        }, secondary = true)
+                    }
+                    IrideFolioTertiaryButton(stringResource(R.string.onboarding_accounts_cancel), ::cancel)
+                },
+            )
         }
         return
     }
@@ -209,11 +204,11 @@ internal fun OnboardingAccountPage(
                 onSubmit = submit,
                 errorMessage = if (loginFailed) stringResource(R.string.onboarding_spotify_sign_in_error) else null,
                 actions = {
-                ExperienceButton(
-                    stringResource(if (needsCode) R.string.onboarding_spotify_verify_code else R.string.onboarding_spotify_send_code),
-                    submit, secondary = true, enabled = canSubmit,
-                )
-                IrideFolioTertiaryButton(stringResource(R.string.onboarding_accounts_cancel), ::cancel)
+                    ExperienceButton(
+                        stringResource(if (needsCode) R.string.onboarding_spotify_verify_code else R.string.onboarding_spotify_send_code),
+                        submit, secondary = true, enabled = canSubmit,
+                    )
+                    IrideFolioTertiaryButton(stringResource(R.string.onboarding_accounts_cancel), ::cancel)
                 },
             )
         }
