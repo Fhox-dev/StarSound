@@ -106,7 +106,7 @@ object DailyChartDocumentParser {
     }
 }
 
-private object ChartDatePolicy {
+internal object ChartDatePolicy {
     private val slashDatePattern = Regex("(\\d{4})/(\\d{2})/(\\d{2})")
     private val isoDatePattern = Regex("(\\d{4})-(\\d{2})-(\\d{2})")
 

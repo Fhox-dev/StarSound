@@ -4,16 +4,16 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, parser e catalogo mercati delle classifiche, parser HLS Apple, policy date album, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 43%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, parser, catalogo mercati e policy di aggiornamento classifiche, parser HLS Apple, policy date album, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 43%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 84%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 389/9 = 43,22%, arrotondata a **43%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 86%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 391/9 = 43,44%, arrotondata a **43%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
-2. Modelli, policy e logica comune — 84%.
+2. Modelli, policy e logica comune — 86%.
 3. Persistenza e repository multipiattaforma — 25%.
 4. Integrazioni di piattaforma e playback — 0%.
 5. Design system e componenti UI riusabili — 75%.
@@ -739,3 +739,11 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Test comuni coprono link relativi/assoluti, duplicati, paesi non validi, host lookalike, protocollo non HTTPS, indice non valido e snapshot catalogo corrotti.
 - Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Il test Android `ChartMarketCatalogTest` resta non eseguibile finché il cache transform Hilt/Gradle non viene riparato; la stessa logica è coperta dai test comuni.
 - Commit: `c9ce308c3`. Gate 2 all'84%, gate 3 al 25%; totale 389/9 = 43,22%, arrotondato a 43%.
+
+## Avanzamento operativo — 11 dicembre 2026, policy aggiornamento classifiche condivise
+
+- `ChartBackendPolicy` in `sharedLogic/commonMain` contiene i confini di giorno UTC e l'intervallo di quattro ore del refresh, gli ID e la risoluzione dei mercati nelle playlist, la finestra date per aggiornare i bookmark e la regola per sostituire la classifica salvata.
+- Le API Android usate da `DailyChartRepository`, `SavedChartPlaylistRepository` e UI restano disponibili come adapter. SHA-256 del fingerprint, timestamp UI, database e scritture playlist restano Android.
+- Test comuni verificano confini UTC, soglia refresh, ID sicuri, date troppo vecchie/future e conservazione delle canzoni risolte incrementalmente.
+- Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Il test Android `ChartPlaylistIdentityTest` non ha raggiunto l'esecuzione per la cache di trasformazione Hilt/Gradle corrotta, già registrata sopra.
+- Gate 2 all'86%, gate 3 al 25%; totale 391/9 = 43,44%, arrotondato a 43%.

@@ -8,6 +8,7 @@ import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.music.data.remote.ChartMarket
 import com.metrolist.music.data.remote.ChartTrack
+import com.metrolist.music.data.remote.ChartBackendPolicy
 import com.metrolist.music.data.remote.ChartTrackMatcher
 import com.metrolist.music.data.remote.DailyChart
 import com.metrolist.music.data.remote.DailyChartParser
@@ -38,8 +39,6 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import timber.log.Timber
 import java.io.File
-import java.time.Instant
-import java.time.ZoneOffset
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -261,9 +260,6 @@ class DailyChartRepository @Inject constructor(
     }
 
     companion object {
-        fun needsRefresh(checkedAt: Long, now: Long): Boolean {
-            fun day(time: Long) = Instant.ofEpochMilli(time).atOffset(ZoneOffset.UTC).toLocalDate()
-            return now < checkedAt || day(now) != day(checkedAt) || now - checkedAt >= 4 * 60 * 60 * 1000L
-        }
+        fun needsRefresh(checkedAt: Long, now: Long): Boolean = ChartBackendPolicy.needsRefresh(checkedAt, now)
     }
 }
