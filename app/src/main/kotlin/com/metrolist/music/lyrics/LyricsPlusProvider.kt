@@ -5,142 +5,15 @@
 
 package com.metrolist.music.lyrics
 
-import com.metrolist.innertube.OfflineAwareOkHttp
-
 import android.content.Context
 import com.metrolist.music.constants.EnableLyricsPlus
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.get
-import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.request.get
-import io.ktor.client.request.parameter
-import io.ktor.http.HttpStatusCode
-import io.ktor.serialization.kotlinx.json.json
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import timber.log.Timber
-import java.util.Locale
-
-@Serializable
-private data class LyricLineResponse(
-    val time: Long,
-    val duration: Long,
-    val text: String,
-)
-
-@Serializable
-private data class LyricsPlusResponse(
-    val type: String? = null,
-    val lyrics: List<LyricLineResponse>? = null,
-    val cached: String? = null,
-)
 
 object LyricsPlusProvider : LyricsProvider {
     override val name = "LyricsPlus"
 
-    private val baseUrls = listOf(
-        "https://lyricsplus.binimum.org",
-        "https://lyricsplus.atomix.one",
-        "https://lyricsplus-seven.vercel.app",
-    )
-
-    private val client by lazy {
-        HttpClient(OfflineAwareOkHttp) {
-            install(ContentNegotiation) {
-                json(
-                    Json {
-                        isLenient = true
-                        ignoreUnknownKeys = true
-                    },
-                )
-            }
-
-            install(HttpTimeout) {
-                requestTimeoutMillis = 6000
-                connectTimeoutMillis = 4000
-                socketTimeoutMillis = 6000
-            }
-
-            expectSuccess = false
-        }
-    }
-
     override fun isEnabled(context: Context): Boolean = context.dataStore[EnableLyricsPlus] ?: false
-
-    private suspend fun fetchFromUrl(
-        url: String,
-        title: String,
-        artist: String,
-        duration: Int,
-        album: String?,
-    ): LyricsPlusResponse? = runCatching {
-        val response = client.get("$url/v2/lyrics/get") {
-            parameter("title", title)
-            parameter("artist", artist)
-            parameter("duration", if (duration > 0) duration / 1000 else -1)
-            if (!album.isNullOrBlank()) {
-                parameter("album", album)
-            }
-            parameter("source", "apple,musixmatch-word")
-        }
-
-        if (response.status == HttpStatusCode.OK) {
-            response.body<LyricsPlusResponse>()
-        } else {
-            null
-        }
-    }.getOrNull()
-
-    private suspend fun fetchLyrics(
-        title: String,
-        artist: String,
-        duration: Int,
-        album: String?,
-    ): LyricsPlusResponse? = coroutineScope {
-        val jobs = baseUrls.map { url ->
-            async {
-                try {
-                    fetchFromUrl(url, title, artist, duration, album)
-                        ?.takeIf { !it.lyrics.isNullOrEmpty() }
-                } catch (e: Exception) {
-                    Timber.tag("LyricsPlus").d(e, "Failed to fetch from $url")
-                    null
-                }
-            }
-        }
-        var result: LyricsPlusResponse? = null
-        for (job in jobs) {
-            val res = job.await()
-            if (res != null) {
-                result = res
-                jobs.forEach { it.cancel() }
-                break
-            }
-        }
-        result
-    }
-
-    private fun convertToLrc(response: LyricsPlusResponse?): String? {
-        if (response?.lyrics == null || response.lyrics.isEmpty()) {
-            return null
-        }
-
-        return response.lyrics.mapNotNull { line ->
-            val minutes = line.time / 1000 / 60
-            val seconds = (line.time / 1000) % 60
-            val millis = line.time % 1000 / 10
-            if (line.text.isNotBlank()) {
-                String.format(Locale.US, "[%02d:%02d.%02d]%s", minutes, seconds, millis, line.text)
-            } else {
-                null
-            }
-        }.joinToString("\n")
-    }
 
     override suspend fun getLyrics(
         context: Context,
@@ -150,8 +23,7 @@ object LyricsPlusProvider : LyricsProvider {
         duration: Int,
         album: String?,
     ): Result<String> = runCatching {
-        val response = fetchLyrics(title, artist, duration, album)
-        val lrc = convertToLrc(response)
+        val lrc = LyricsPlusClient.getLyrics(title, artist, duration, album)
         if (lrc.isNullOrBlank()) {
             throw IllegalStateException("Lyrics unavailable")
         }
@@ -168,8 +40,6 @@ object LyricsPlusProvider : LyricsProvider {
         callback: (String) -> Unit,
     ) {
         getLyrics(context, id, title, artist, duration, album)
-            .onSuccess { lrcString ->
-                callback(lrcString)
-            }
+            .onSuccess { lrcString -> callback(lrcString) }
     }
 }
