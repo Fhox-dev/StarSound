@@ -37,8 +37,6 @@ import com.metrolist.music.db.entities.Event
 import com.metrolist.music.db.entities.EventWithSong
 import com.metrolist.music.db.entities.RotationSongStats
 import com.metrolist.music.db.entities.GlobalAlbumPlayEvent
-import com.metrolist.music.db.entities.FormatEntity
-import com.metrolist.music.db.entities.LyricsEntity
 import com.metrolist.music.db.entities.PlayCountEntity
 import com.metrolist.music.db.entities.Playlist
 import com.metrolist.music.db.entities.CategoryStats
@@ -1064,14 +1062,6 @@ interface DatabaseDao {
 
     @Query("SELECT * FROM set_video_id WHERE videoId = :videoId")
     suspend fun getSetVideoId(videoId: String): SetVideoIdEntity?
-
-    @Transaction
-    @Query("SELECT * FROM format WHERE id = :id")
-    fun format(id: String?): Flow<FormatEntity?>
-
-    @Transaction
-    @Query("SELECT * FROM lyrics WHERE id = :id")
-    fun lyrics(id: String?): Flow<LyricsEntity?>
 
     @Transaction
     @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
@@ -2420,12 +2410,6 @@ interface DatabaseDao {
     fun upsert(map: SongAlbumMap)
 
     @Upsert
-    fun upsert(lyrics: LyricsEntity)
-
-    @Upsert
-    fun upsert(format: FormatEntity)
-
-    @Upsert
     fun upsert(song: SongEntity)
 
     @Delete
@@ -2451,9 +2435,6 @@ interface DatabaseDao {
 
     @Query("DELETE FROM playlist WHERE browseId = :browseId")
     fun deletePlaylistById(browseId: String)
-
-    @Delete
-    fun delete(lyrics: LyricsEntity)
 
     @Delete
     fun delete(event: Event)

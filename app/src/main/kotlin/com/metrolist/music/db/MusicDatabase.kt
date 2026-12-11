@@ -21,8 +21,9 @@ import androidx.room.migration.AutoMigrationSpec
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
-import com.metrolist.music.db.daos.SpeedDialDao
+import com.metrolist.music.db.daos.MediaCacheDao
 import com.metrolist.music.db.daos.SearchHistoryDao
+import com.metrolist.music.db.daos.SpeedDialDao
 import com.metrolist.music.db.entities.AlbumArtistMap
 import com.metrolist.music.db.entities.AlbumEntity
 import com.metrolist.music.db.entities.ArtistEntity
@@ -58,6 +59,19 @@ class MusicDatabase(
     private val delegate: InternalDatabase,
 ) : DatabaseDao by delegate.dao {
     val searchHistoryRepository = SearchHistoryRepository(delegate.searchHistoryDao)
+
+    private val mediaCacheDao: MediaCacheDao
+        get() = delegate.mediaCacheDao
+
+    fun format(id: String?) = mediaCacheDao.format(id)
+
+    fun lyrics(id: String?) = mediaCacheDao.lyrics(id)
+
+    fun upsert(lyrics: LyricsEntity) = mediaCacheDao.upsert(lyrics)
+
+    fun upsert(format: FormatEntity) = mediaCacheDao.upsert(format)
+
+    fun delete(lyrics: LyricsEntity) = mediaCacheDao.delete(lyrics)
 
     val speedDialDao: SpeedDialDao
         get() = delegate.speedDialDao
@@ -179,6 +193,7 @@ abstract class InternalDatabase : RoomDatabase() {
     abstract val dao: DatabaseDao
     abstract val speedDialDao: SpeedDialDao
     abstract val searchHistoryDao: SearchHistoryDao
+    abstract val mediaCacheDao: MediaCacheDao
 
     companion object {
         const val DB_NAME = "song.db"
