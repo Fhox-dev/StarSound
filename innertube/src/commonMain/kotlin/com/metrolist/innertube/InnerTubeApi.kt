@@ -28,6 +28,8 @@ open class InnerTubeApi protected constructor(
     private val shouldRetryRequest: (Throwable) -> Boolean,
     private val onRetry: () -> Unit,
 ) {
+    fun close() = httpClient.close()
+
     var locale = defaultYouTubeLocale()
     var visitorData: String? = null
     var dataSyncId: String? = null

@@ -38,6 +38,14 @@ kotlin {
             implementation(libs.timber)
         }
 
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+        }
+
+        jvmMain.dependencies {
+            implementation(libs.ktor.client.cio)
+        }
+
         named("androidHostTest") {
             dependencies {
                 implementation(libs.junit)
