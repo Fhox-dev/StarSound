@@ -4,16 +4,16 @@ Aggiornato: 11 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, selezione HLS Apple, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 42%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; fasi 2, 3, 5 e 6 parziali; fasi 4, 7 e 8 non avviate. Sono condivisi policy/modelli selezionati, client API, selezione HLS Apple, policy date album, stato Home e di campionamento performance, policy navigazione e identificatori Folio, cinque entity Room, DAO Speed Dial/Search History/Media Cache/Set Video ID e repository Speed Dial/Search History, design system e componenti riusabili, più il corpo UI dei gruppi toggle performance. Restano da migrare la maggior parte di repository/persistenza, playback e integrazioni di piattaforma, schermate complete, entry point iOS/desktop e packaging. **Stima complessiva: 43%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 76%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 381/9 = 42,33%, arrotondata a **42%**.
+Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 78%, gate 3 25%, gate 4 0%, gate 5 75%, gate 6 5%, gate 7/8 0%. Media = 383/9 = 42,56%, arrotondata a **43%**.
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
-2. Modelli, policy e logica comune — 76%.
+2. Modelli, policy e logica comune — 78%.
 3. Persistenza e repository multipiattaforma — 25%.
 4. Integrazioni di piattaforma e playback — 0%.
 5. Design system e componenti UI riusabili — 75%.
@@ -708,3 +708,11 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Aggiunti test comuni per URI relativi e root-relative, `AVERAGE-BANDWIDTH` e fallback `BANDWIDTH`, selezione H.264 e renditions.
 - Verifica: `:sharedLogic:allTests`, compilazioni sharedLogic JVM/iOS ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Test runtime Apple non eseguibili su Windows.
 - Commit: `589b51e5e`. Gate 2 al 76%, gate 3 al 25%; totale 381/9 = 42,33%, arrotondato a 42%.
+
+## Avanzamento operativo — 11 dicembre 2026, policy date album condivisa
+
+- Validazione calendario (inclusi anni bisestili), decisione sulla necessità di una data precisa e protezione dalla sostituzione con l'edizione di un altro anno sono ora in `innertube/commonMain`.
+- L'adapter Android continua a esporre `java.time.LocalDate` e conserva le firme esistenti. I caller non cambiano; nessuna modifica al formato persistito.
+- Aggiunti test comuni; i test `androidHostTest` esistenti hanno rilevato e guidato la correzione di un caso nullable su data invalida/anno ignoto.
+- Verifica: `:innertube:allTests`, `:innertube:testAndroidHostTest` e `:app:compileDebugKotlin` passano; i sorgenti iOS ARM64/Simulator ARM64 compilano. Esecuzione nativa iOS resta limitata a macOS/Xcode.
+- Commit: `b11c54e08`. Gate 2 al 78%, gate 3 al 25%; totale 383/9 = 42,56%, arrotondato a 43%.
