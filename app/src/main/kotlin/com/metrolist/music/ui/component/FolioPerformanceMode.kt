@@ -30,22 +30,13 @@ import com.metrolist.music.utils.rememberPreference
 
 internal val FolioLowPerformanceSurfaceColor = IrideDesignTokens.FolioLowPerformanceSurface
 
-internal data class FolioDeviceProfile(val lowRam: Boolean, val sdk: Int) {
-    val defaultLightweightMode: Boolean get() = false
-    val supportsFullMotion: Boolean get() = sdk >= Build.VERSION_CODES.VANILLA_ICE_CREAM
-    val recommendedLowPowerMode: Boolean
-        get() = FolioPerformancePolicy.recommendsLightweightMode(lowRam, supportsFullMotion)
-    val needsIntroduction: Boolean get() = recommendedLowPowerMode
-    fun lightweight(preference: Boolean): Boolean = preference
-}
-
 @Composable
 internal fun rememberFolioDeviceProfile(): FolioDeviceProfile {
     val context = LocalContext.current
     return remember(context) {
         FolioDeviceProfile(
             lowRam = context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true,
-            sdk = Build.VERSION.SDK_INT,
+            supportsFullMotion = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM,
         )
     }
 }

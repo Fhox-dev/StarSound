@@ -28,7 +28,7 @@ import coil3.request.crossfade
 import coil3.toBitmap
 import com.metrolist.music.MainActivity
 import com.metrolist.music.R
-import com.metrolist.music.db.DatabaseDao
+import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.RecognitionHistory
 import com.metrolist.music.recognition.MusicRecognitionService
@@ -53,7 +53,7 @@ import timber.log.Timber
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface RecognizerWidgetEntryPoint {
-    fun databaseDao(): DatabaseDao
+    fun database(): MusicDatabase
 }
 
 /**
@@ -166,7 +166,7 @@ class MusicRecognizerWidgetService : Service() {
                             val dao = EntryPointAccessors.fromApplication(
                                 applicationContext,
                                 RecognizerWidgetEntryPoint::class.java
-                            ).databaseDao()
+                            ).database()
                             dao.insert(
                                 RecognitionHistory(
                                     trackId = result.result.trackId,

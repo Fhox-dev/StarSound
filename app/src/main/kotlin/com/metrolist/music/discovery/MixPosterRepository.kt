@@ -207,10 +207,11 @@ internal class MixPosterRepository(private val context: Context) {
                         } else bitmap.recycle()
                     } else bitmap?.recycle()
                 }
+                val oldPhotoUrl = old?.photoUrl
                 if (selected?.luminance?.let { it >= MixPosterPolicy.MIN_AVERAGE_LUMINANCE } != true &&
-                    revalidate && old != null && MixPosterPolicy.isArtistSource(old.photoSource, old.photoUrl, mix.thumbnail) &&
-                    !old.photoUrl.isNullOrBlank()) {
-                    when (val photo = loadPhoto(old.photoUrl)) {
+                    revalidate && old != null && MixPosterPolicy.isArtistSource(old.photoSource, oldPhotoUrl, mix.thumbnail) &&
+                    !oldPhotoUrl.isNullOrBlank()) {
+                    when (val photo = loadPhoto(oldPhotoUrl)) {
                         is PhotoLoadResult.Ready -> {
                             val candidate = LoadedPhoto(photo.bitmap, old.photoUrl, old.artistId, old.photoSource,
                                 fetchedAt = old.photoFetchedAt.takeIf { it > 0 } ?: old.generatedAt,

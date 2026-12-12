@@ -65,7 +65,7 @@ fun OnboardingScreen(navController: NavController, homeViewModel: HomeViewModel)
         scope.launch {
             try {
                 homeViewModel.saveOnboardingArtists(artists)
-                val acceptedBuild = if (device.sdk == Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                val acceptedBuild = if (Build.VERSION.SDK_INT == Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     deviceExperienceBuildIdentity(context)
                 } else null
                 context.dataStore.edit {

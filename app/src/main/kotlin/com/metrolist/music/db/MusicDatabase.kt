@@ -21,11 +21,31 @@ import androidx.room.migration.AutoMigrationSpec
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
+import com.metrolist.innertube.models.PlaylistItem
+import com.metrolist.innertube.pages.AlbumPage
+import com.metrolist.innertube.pages.ArtistPage
 import com.metrolist.music.db.daos.MediaCacheDao
+import com.metrolist.music.db.daos.AlbumCatalogDao
+import com.metrolist.music.db.daos.ArtistCatalogDao
+import com.metrolist.music.db.daos.CatalogSearchDao
+import com.metrolist.music.db.daos.CoreLibraryDao
+import com.metrolist.music.db.daos.PlayCountDao
+import com.metrolist.music.db.daos.PlaylistCatalogDao
+import com.metrolist.music.db.daos.PodcastDao
+import com.metrolist.music.db.daos.PlaylistCategoryDao
+import com.metrolist.music.db.daos.RecognitionHistoryDao
 import com.metrolist.music.db.daos.EventDao
 import com.metrolist.music.db.daos.SearchHistoryDao
 import com.metrolist.music.db.daos.SetVideoIdDao
+import com.metrolist.music.db.daos.SongLibraryDao
 import com.metrolist.music.db.daos.SpeedDialDao
+import com.metrolist.music.constants.SongSortType
+import com.metrolist.music.constants.AlbumSortType
+import com.metrolist.music.constants.ArtistSongSortType
+import com.metrolist.music.constants.ArtistSortType
+import com.metrolist.music.constants.PlaylistSortType
+import com.metrolist.music.db.entities.Album
+import com.metrolist.music.db.entities.Artist
 import com.metrolist.music.db.entities.AlbumArtistMap
 import com.metrolist.music.db.entities.AlbumEntity
 import com.metrolist.music.db.entities.ArtistEntity
@@ -35,32 +55,58 @@ import com.metrolist.music.db.entities.LyricsEntity
 import com.metrolist.music.db.entities.PlayCountEntity
 import com.metrolist.music.db.entities.PlaylistCategoryEntity
 import com.metrolist.music.db.entities.PlaylistCategorySongMap
+import com.metrolist.music.db.entities.Playlist
 import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.db.entities.PlaylistSongMapPreview
 import com.metrolist.music.db.entities.PodcastEntity
 import com.metrolist.music.db.entities.RecognitionHistory
 import com.metrolist.music.db.toJavaLocalDateTime
+import com.metrolist.music.db.toKotlinxLocalDateTime
 import com.metrolist.music.db.entities.RelatedSongMap
 import com.metrolist.music.db.entities.SearchHistory
+import com.metrolist.music.db.entities.Song
 import com.metrolist.music.db.entities.SetVideoIdEntity
 import com.metrolist.music.db.entities.SongAlbumMap
 import com.metrolist.music.db.entities.SongArtistMap
 import com.metrolist.music.db.entities.SongEntity
+import com.metrolist.music.db.entities.toggleLike
 import com.metrolist.music.db.entities.SortedSongAlbumMap
 import com.metrolist.music.db.entities.SortedSongArtistMap
 import com.metrolist.music.db.entities.SpeedDialItem
 import com.metrolist.music.shared.logic.SearchHistoryRepository
+import com.metrolist.music.models.MediaMetadata
+import com.metrolist.music.utils.TitleFeaturingParser
+import com.metrolist.music.extensions.reversed
+import com.metrolist.music.extensions.sortedByReleaseDate
 import com.metrolist.music.extensions.toSQLiteQuery
+import com.metrolist.music.ui.utils.resize
 import timber.log.Timber
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.text.Collator
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Date
+import java.util.Locale
 
 class MusicDatabase(
     private val delegate: InternalDatabase,
-) : DatabaseDao by delegate.dao, EventDao by delegate.eventDao {
+) :
+    DatabaseDao by delegate.dao,
+    CoreLibraryDao by delegate.coreLibraryDao,
+    AlbumCatalogDao by delegate.albumCatalogDao,
+    ArtistCatalogDao by delegate.artistCatalogDao,
+    PlayCountDao by delegate.playCountDao,
+    PlaylistCatalogDao by delegate.playlistCatalogDao,
+    CatalogSearchDao by delegate.catalogSearchDao,
+    EventDao by delegate.eventDao,
+    PlaylistCategoryDao by delegate.playlistCategoryDao,
+    PodcastDao by delegate.podcastDao,
+    RecognitionHistoryDao by delegate.recognitionHistoryDao,
+    SongLibraryDao by delegate.songLibraryDao {
     val searchHistoryRepository = SearchHistoryRepository(delegate.searchHistoryDao)
 
     private val mediaCacheDao: MediaCacheDao
@@ -68,6 +114,651 @@ class MusicDatabase(
 
     private val setVideoIdDao: SetVideoIdDao
         get() = delegate.setVideoIdDao
+
+    override fun lastLikedSongDate(): Flow<LocalDateTime?> =
+        delegate.coreLibraryDao.lastLikedSongDateShared().map { it.toJavaLocalDateTime() }
+
+    override fun updateDownloadedInfo(songId: String, downloaded: Boolean, date: LocalDateTime?) {
+        delegate.coreLibraryDao.updateDownloadedInfoShared(songId, downloaded, date?.toKotlinxLocalDateTime())
+    }
+
+    override fun inLibrary(songId: String, inLibrary: LocalDateTime?) {
+        delegate.coreLibraryDao.inLibraryShared(songId, inLibrary?.toKotlinxLocalDateTime())
+    }
+
+    fun artistSongs(
+        artistId: String,
+        sortType: ArtistSongSortType,
+        descending: Boolean,
+        fromTimeStamp: Long? = null,
+        toTimeStamp: Long? = null,
+        limit: Int = -1,
+    ): Flow<List<Song>> {
+        val songsFlow =
+            when (sortType) {
+                ArtistSongSortType.CREATE_DATE -> artistSongsByCreateDateAsc(artistId)
+                ArtistSongSortType.NAME ->
+                    artistSongsByNameAsc(artistId).map { artistSongs ->
+                        val collator = Collator.getInstance(Locale.getDefault())
+                        collator.strength = Collator.PRIMARY
+                        artistSongs.sortedWith(compareBy(collator) { it.song.title })
+                    }
+
+                ArtistSongSortType.PLAY_TIME ->
+                    if (fromTimeStamp != null && toTimeStamp != null) {
+                        mostPlayedSongsByArtist(artistId, fromTimeStamp, toTimeStamp)
+                    } else {
+                        artistSongsByPlayTimeAsc(artistId)
+                    }
+            }
+
+        return songsFlow.map { songs ->
+            val limitedSongs = if (limit > 0) songs.take(limit) else songs
+            limitedSongs.reversed(descending)
+        }
+    }
+
+    fun artistCreditedAlbumsPreview(artistId: String, previewSize: Int = 20): Flow<List<Album>> =
+        artistCreditedAlbums(artistId).map { it.sortedByReleaseDate(descending = true).take(previewSize) }
+
+    fun artists(sortType: ArtistSortType, descending: Boolean): Flow<List<Artist>> =
+        when (sortType) {
+            ArtistSortType.CREATE_DATE -> artistsByCreateDateAsc()
+            ArtistSortType.NAME -> artistsByNameAsc()
+            ArtistSortType.SONG_COUNT -> artistsBySongCountAsc()
+            ArtistSortType.PLAY_TIME -> artistsByPlayTimeAsc()
+        }.map { artists ->
+            artists
+                .filter { it.artist.isYouTubeArtist || it.artist.isLocal }
+                .reversed(descending)
+        }
+
+    fun artistsBookmarked(sortType: ArtistSortType, descending: Boolean): Flow<List<Artist>> =
+        when (sortType) {
+            ArtistSortType.CREATE_DATE -> artistsBookmarkedByCreateDateAsc()
+            ArtistSortType.NAME -> artistsBookmarkedByNameAsc()
+            ArtistSortType.SONG_COUNT -> artistsBookmarkedBySongCountAsc()
+            ArtistSortType.PLAY_TIME -> artistsBookmarkedByPlayTimeAsc()
+        }.map { artists ->
+            artists
+                .filter { it.artist.isYouTubeArtist || it.artist.isLocal }
+                .reversed(descending)
+        }
+
+    fun albums(sortType: AlbumSortType, descending: Boolean): Flow<List<Album>> =
+        when (sortType) {
+            AlbumSortType.CREATE_DATE -> albumsByCreateDateAsc()
+            AlbumSortType.NAME ->
+                albumsByNameAsc().map { albums ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    albums.sortedWith(compareBy(collator) { it.album.title })
+                }
+
+            AlbumSortType.ARTIST ->
+                albumsByCreateDateAsc().map { albums ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    albums.sortedWith(compareBy(collator) { album -> album.artists.joinToString("") { it.name } })
+                }
+
+            AlbumSortType.YEAR -> albumsByYearAsc()
+            AlbumSortType.SONG_COUNT -> albumsBySongCountAsc()
+            AlbumSortType.LENGTH -> albumsByLengthAsc()
+            AlbumSortType.PLAY_TIME -> albumsByPlayTimeAsc()
+        }.map { albums ->
+            if (sortType == AlbumSortType.YEAR) albums.sortedByReleaseDate(descending) else albums.reversed(descending)
+        }
+
+    fun albumsLiked(sortType: AlbumSortType, descending: Boolean): Flow<List<Album>> =
+        when (sortType) {
+            AlbumSortType.CREATE_DATE -> albumsLikedByCreateDateAsc()
+            AlbumSortType.NAME ->
+                albumsLikedByNameAsc().map { albums ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    albums.sortedWith(compareBy(collator) { it.album.title })
+                }
+
+            AlbumSortType.ARTIST ->
+                albumsLikedByCreateDateAsc().map { albums ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    albums.sortedWith(compareBy(collator) { album -> album.artists.joinToString("") { it.name } })
+                }
+
+            AlbumSortType.YEAR -> albumsLikedByYearAsc()
+            AlbumSortType.SONG_COUNT -> albumsLikedBySongCountAsc()
+            AlbumSortType.LENGTH -> albumsLikedByLengthAsc()
+            AlbumSortType.PLAY_TIME -> albumsLikedByPlayTimeAsc()
+        }.map { albums ->
+            if (sortType == AlbumSortType.YEAR) albums.sortedByReleaseDate(descending) else albums.reversed(descending)
+        }
+
+    fun albumsUploaded(sortType: AlbumSortType, descending: Boolean): Flow<List<Album>> =
+        when (sortType) {
+            AlbumSortType.CREATE_DATE -> albumsUploadedByCreateDateAsc()
+            AlbumSortType.NAME ->
+                albumsUploadedByNameAsc().map { albums ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    albums.sortedWith(compareBy(collator) { it.album.title })
+                }
+
+            AlbumSortType.ARTIST ->
+                albumsUploadedByCreateDateAsc().map { albums ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    albums.sortedWith(compareBy(collator) { album -> album.artists.joinToString("") { it.name } })
+                }
+
+            AlbumSortType.YEAR -> albumsUploadedByYearAsc()
+            AlbumSortType.SONG_COUNT -> albumsUploadedBySongCountAsc()
+            AlbumSortType.LENGTH -> albumsUploadedByLengthAsc()
+            AlbumSortType.PLAY_TIME -> albumsUploadedByPlayTimeAsc()
+        }.map { albums ->
+            if (sortType == AlbumSortType.YEAR) albums.sortedByReleaseDate(descending) else albums.reversed(descending)
+        }
+
+    fun downloadedSongs(sortType: SongSortType, descending: Boolean): Flow<List<Song>> =
+        when (sortType) {
+            SongSortType.CREATE_DATE -> downloadedSongsByCreateDateAsc()
+            SongSortType.NAME ->
+                downloadedSongsByNameAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs.sortedWith(compareBy(collator) { it.song.title })
+                }
+
+            SongSortType.ARTIST ->
+                downloadedSongsByNameAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs.sortedWith(compareBy(collator) { song -> song.orderedArtists.joinToString("") { it.name } })
+                }
+
+            SongSortType.PLAY_TIME -> downloadedSongsByPlayTimeAsc()
+        }.map { it.reversed(descending) }
+
+    fun albumsDownloaded(sortType: AlbumSortType, descending: Boolean): Flow<List<Album>> =
+        albumsDownloadedByDateDesc().map { albums ->
+            val collator = Collator.getInstance(Locale.getDefault()).apply { strength = Collator.PRIMARY }
+            val sorted =
+                when (sortType) {
+                    AlbumSortType.CREATE_DATE -> albums.asReversed()
+                    AlbumSortType.NAME -> albums.sortedWith(compareBy(collator) { it.album.title })
+                    AlbumSortType.ARTIST -> albums.sortedWith(compareBy(collator) { album -> album.artists.joinToString("") { it.name } })
+                    AlbumSortType.SONG_COUNT -> albums.sortedBy { it.album.songCount }
+                    AlbumSortType.LENGTH -> albums.sortedBy { it.album.duration }
+                    AlbumSortType.PLAY_TIME -> albums.sortedBy { it.timeListened ?: 0L }
+                    AlbumSortType.YEAR -> albums.sortedByReleaseDate(descending)
+                }
+            if (sortType == AlbumSortType.YEAR) sorted else sorted.reversed(descending)
+        }
+
+    fun uploadedSongs(sortType: SongSortType, descending: Boolean): Flow<List<Song>> =
+        when (sortType) {
+            SongSortType.CREATE_DATE -> uploadedSongsByCreateDateAsc()
+            SongSortType.NAME ->
+                uploadedSongsByNameAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs.sortedWith(compareBy(collator) { it.song.title })
+                }
+
+            SongSortType.ARTIST ->
+                uploadedSongsByRowIdAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs
+                        .sortedWith(compareBy(collator) { song -> song.orderedArtists.joinToString("") { it.name } })
+                        .groupBy { it.album?.title }
+                        .flatMap { (_, songsByAlbum) ->
+                            songsByAlbum.sortedBy { album -> album.orderedArtists.joinToString("") { it.name } }
+                        }
+                }
+
+            SongSortType.PLAY_TIME -> uploadedSongsByPlayTimeAsc()
+        }.map { it.reversed(descending) }
+
+    fun podcastEpisodes(sortType: SongSortType, descending: Boolean): Flow<List<Song>> =
+        when (sortType) {
+            SongSortType.CREATE_DATE -> podcastEpisodesByCreateDateAsc()
+            SongSortType.NAME ->
+                podcastEpisodesByNameAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs.sortedWith(compareBy(collator) { it.song.title })
+                }
+
+            SongSortType.ARTIST ->
+                podcastEpisodesByRowIdAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs
+                        .sortedWith(compareBy(collator) { song -> song.orderedArtists.joinToString("") { it.name } })
+                        .groupBy { it.album?.title }
+                        .flatMap { (_, songsByAlbum) ->
+                            songsByAlbum.sortedBy { album -> album.orderedArtists.joinToString("") { it.name } }
+                        }
+                }
+
+            SongSortType.PLAY_TIME -> podcastEpisodesByPlayTimeAsc()
+        }.map { it.reversed(descending) }
+
+    fun savedPodcastEpisodes(sortType: SongSortType, descending: Boolean): Flow<List<Song>> =
+        when (sortType) {
+            SongSortType.CREATE_DATE -> savedPodcastEpisodesByCreateDateAsc()
+            SongSortType.NAME ->
+                savedPodcastEpisodesByNameAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs.sortedWith(compareBy(collator) { it.song.title })
+                }
+
+            SongSortType.ARTIST ->
+                savedPodcastEpisodesByNameAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs.sortedWith(compareBy(collator) { song -> song.orderedArtists.joinToString("") { it.name } })
+                }
+
+            SongSortType.PLAY_TIME -> savedPodcastEpisodesByPlayTimeAsc()
+        }.map { it.reversed(descending) }
+
+    fun downloadedPodcastEpisodes(sortType: SongSortType, descending: Boolean): Flow<List<Song>> =
+        when (sortType) {
+            SongSortType.CREATE_DATE -> downloadedPodcastEpisodesByCreateDateAsc()
+            SongSortType.NAME ->
+                downloadedPodcastEpisodesByNameAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs.sortedWith(compareBy(collator) { it.song.title })
+                }
+
+            SongSortType.ARTIST ->
+                downloadedPodcastEpisodesByNameAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs.sortedWith(compareBy(collator) { song -> song.orderedArtists.joinToString("") { it.name } })
+                }
+
+            SongSortType.PLAY_TIME -> downloadedPodcastEpisodesByPlayTimeAsc()
+        }.map { it.reversed(descending) }
+
+    fun playlists(sortType: PlaylistSortType, descending: Boolean): Flow<List<Playlist>> =
+        when (sortType) {
+            PlaylistSortType.CREATE_DATE -> playlistsByCreateDateAsc()
+            PlaylistSortType.NAME ->
+                playlistsByNameAsc().map { playlists ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    playlists.sortedWith(compareBy(collator) { it.playlist.name })
+                }
+
+            PlaylistSortType.SONG_COUNT -> playlistsBySongCountAsc()
+            PlaylistSortType.LAST_UPDATED -> playlistsByUpdatedDateAsc()
+        }.map { it.reversed(descending) }
+
+    fun addSongToPlaylist(playlist: Playlist, songIds: List<String>) {
+        var position = playlist.songCount
+        songIds.forEach { id ->
+            val existingSong = getSongByIdBlocking(id)
+            if (existingSong != null) {
+                insert(
+                    PlaylistSongMap(
+                        songId = id,
+                        playlistId = playlist.id,
+                        position = position++,
+                    ),
+                )
+            }
+        }
+        updatePlaylistLastUpdated(playlist.id)
+    }
+
+    fun insert(mediaMetadata: MediaMetadata, block: (SongEntity) -> SongEntity = { it }) {
+        delegate.runInTransaction {
+            if (insert(mediaMetadata.toSongEntity().let(block)) == -1L) {
+                restoreMissingSongArtists(mediaMetadata)
+            } else {
+                insertSongArtists(mediaMetadata)
+            }
+        }
+    }
+
+    fun restoreMissingSongArtists(mediaMetadata: MediaMetadata) {
+        delegate.runInTransaction {
+            if (mediaMetadata.artists.none { it.name.isNotBlank() }) return@runInTransaction
+            val song = getSongByIdBlocking(mediaMetadata.id) ?: return@runInTransaction
+            if (song.artists.any { it.name.isNotBlank() }) return@runInTransaction
+
+            song.artistMaps.forEach(::delete)
+            insertSongArtists(mediaMetadata)
+        }
+    }
+
+    fun toggleSongLike(song: SongEntity, mediaMetadata: MediaMetadata): SongEntity {
+        var result: SongEntity? = null
+        delegate.runInTransaction {
+            val stored = getSongByIdBlocking(song.id)?.song
+            val updated = (stored ?: song).toggleLike(syncToYouTube = false)
+            if (stored == null) {
+                insert(mediaMetadata) { updated }
+            } else {
+                restoreMissingSongArtists(mediaMetadata)
+                update(updated)
+            }
+            result = updated
+        }
+        return checkNotNull(result)
+    }
+
+    private fun insertSongArtists(mediaMetadata: MediaMetadata) {
+        mediaMetadata.artists.filter { it.name.isNotBlank() }.forEachIndexed { index, artist ->
+            val artistId = artist.id ?: artistByName(artist.name)?.id ?: ArtistEntity.generateArtistId()
+            insert(ArtistEntity(id = artistId, name = artist.name, channelId = artist.id))
+            insert(SongArtistMap(songId = mediaMetadata.id, artistId = artistId, position = index))
+        }
+    }
+
+    fun update(song: Song, mediaMetadata: MediaMetadata) {
+        delegate.runInTransaction {
+            update(
+                song.song.copy(
+                    title = mediaMetadata.title,
+                    duration = mediaMetadata.duration,
+                    thumbnailUrl = mediaMetadata.thumbnailUrl,
+                    albumId = mediaMetadata.album?.id,
+                    albumName = mediaMetadata.album?.title,
+                    libraryAddToken = mediaMetadata.libraryAddToken,
+                    libraryRemoveToken = mediaMetadata.libraryRemoveToken,
+                ),
+            )
+            if (mediaMetadata.artists.any { it.name.isNotBlank() }) {
+                songArtistMap(song.id).forEach(::delete)
+                insertSongArtists(mediaMetadata)
+            }
+        }
+    }
+
+    fun update(artist: ArtistEntity, artistPage: ArtistPage) {
+        delegate.runInTransaction {
+            update(
+                artist.copy(
+                    name = artistPage.artist.title,
+                    thumbnailUrl = artistPage.artist.thumbnail?.resize(544, 544),
+                    lastUpdateTime = currentLocalDateTime(),
+                ),
+            )
+        }
+    }
+
+    fun update(playlistEntity: PlaylistEntity, playlistItem: PlaylistItem) {
+        update(
+            playlistEntity.copy(
+                name = playlistItem.title,
+                browseId = playlistItem.id,
+                thumbnailUrl = playlistItem.thumbnail,
+                isEditable = playlistItem.isEditable,
+                remoteSongCount = playlistItem.songCountText?.let { Regex("""\d+""").find(it)?.value?.toIntOrNull() },
+                playEndpointParams = playlistItem.playEndpoint?.params,
+                shuffleEndpointParams = playlistItem.shuffleEndpoint?.params,
+                radioEndpointParams = playlistItem.radioEndpoint?.params,
+            ),
+        )
+    }
+
+    fun insert(albumPage: AlbumPage) {
+        delegate.runInTransaction {
+        val incomingAlbum = AlbumEntity(
+            id = albumPage.album.browseId,
+            playlistId = albumPage.album.playlistId.takeIf(String::isNotBlank),
+            title = albumPage.album.title,
+            year = albumPage.album.year,
+            releaseDate = albumPage.releaseDate,
+            albumType = albumPage.album.albumType,
+            thumbnailUrl = albumPage.album.thumbnail,
+            songCount = albumPage.songs.size,
+            duration = albumPage.songs.sumOf { it.duration ?: 0 },
+            explicit = albumPage.album.explicit || albumPage.songs.any { it.explicit },
+        )
+        if (insert(incomingAlbum) == -1L) {
+            val existing = getAlbumEntity(incomingAlbum.id) ?: return@runInTransaction
+            if (getAlbumSongMapCount(incomingAlbum.id) > 0) {
+                incomingAlbum.albumType?.let { updateAlbumTypeIfMissing(incomingAlbum.id, it) }
+                return@runInTransaction
+            }
+            update(
+                incomingAlbum.copy(
+                    bookmarkedAt = existing.bookmarkedAt,
+                    likedDate = existing.likedDate,
+                    inLibrary = existing.inLibrary,
+                    isUploaded = existing.isUploaded,
+                    isLocal = existing.isLocal,
+                    themeColor = existing.themeColor,
+                    noteTitle = existing.noteTitle,
+                    noteRating = existing.noteRating,
+                    noteText = existing.noteText,
+                ),
+            )
+        }
+        albumPage.toSongMediaMetadata()
+            .onEach(::insert)
+            .onEach {
+                val existingSong = getSongByIdBlocking(it.id)
+                if (existingSong != null) update(existingSong, it)
+            }.mapIndexed { index, song ->
+                SongAlbumMap(songId = song.id, albumId = albumPage.album.browseId, index = index)
+            }.forEach(::upsert)
+        albumPage.album.artists
+            ?.map { artist ->
+                ArtistEntity(
+                    id = artist.id ?: artistByName(artist.name)?.id ?: ArtistEntity.generateArtistId(),
+                    name = artist.name,
+                )
+            }?.onEach(::insert)
+            ?.mapIndexed { index, artist ->
+                AlbumArtistMap(albumId = albumPage.album.browseId, artistId = artist.id, order = index)
+            }?.forEach(::insert)
+        }
+    }
+
+    fun update(album: AlbumEntity, albumPage: AlbumPage) {
+        delegate.runInTransaction {
+        update(
+            album.copy(
+                id = albumPage.album.browseId,
+                playlistId = albumPage.album.playlistId.takeIf(String::isNotBlank),
+                title = albumPage.album.title,
+                year = albumPage.album.year,
+                releaseDate = albumPage.releaseDate ?: album.releaseDate,
+                albumType = albumPage.album.albumType ?: album.albumType,
+                thumbnailUrl = albumPage.album.thumbnail,
+                songCount = albumPage.songs.size,
+                duration = albumPage.songs.sumOf { it.duration ?: 0 },
+                explicit = albumPage.album.explicit || albumPage.songs.any { it.explicit },
+            ),
+        )
+        if (albumPage.songs.isNotEmpty()) clearAlbumSongs(albumPage.album.browseId)
+        albumPage.toSongMediaMetadata()
+            .onEach(::insert)
+            .onEach {
+                val existingSong = getSongByIdBlocking(it.id)
+                if (existingSong != null) update(existingSong, it)
+            }.mapIndexed { index, song ->
+                SongAlbumMap(songId = song.id, albumId = albumPage.album.browseId, index = index)
+            }.forEach(::upsert)
+
+        albumPage.album.artists?.let { artists ->
+            albumArtistMaps(album.id).forEach(::delete)
+            artists
+                .map { artist ->
+                    ArtistEntity(
+                        id = artist.id ?: artistByName(artist.name)?.id ?: ArtistEntity.generateArtistId(),
+                        name = artist.name,
+                    )
+                }.onEach(::insert)
+                .mapIndexed { index, artist ->
+                    AlbumArtistMap(albumId = albumPage.album.browseId, artistId = artist.id, order = index)
+                }.forEach(::insert)
+        }
+        }
+    }
+
+    fun linkFeaturedArtist(song: Song, resolvedArtists: Map<String, ArtistEntity?>): Boolean {
+        var linked = false
+        delegate.runInTransaction {
+            val current = getSongByIdBlocking(song.id) ?: return@runInTransaction
+            if (current.title != song.title) return@runInTransaction
+            val extracted = TitleFeaturingParser.extract(current.title)
+            if (extracted != null && extracted.second.all { it in resolvedArtists }) {
+                update(current.song.copy(title = extracted.first))
+            }
+
+            val maps = songArtistMap(current.id).toMutableList()
+            var nextPosition = (maps.maxOfOrNull { it.position } ?: -1) + 1
+            for ((name, resolved) in resolvedArtists) {
+                if (resolved != null && (!resolved.isYouTubeArtist || resolved.isPrivatelyOwnedArtist)) continue
+                val placeholders = current.orderedArtists.drop(1).filter {
+                    !it.isYouTubeArtist && !it.isLocal && it.name.equals(name, ignoreCase = true)
+                }
+                val replacedMaps = maps.filter { map -> placeholders.any { it.id == map.artistId } }
+                replacedMaps.forEach { delete(it); maps.remove(it) }
+                if (resolved == null || maps.any { it.artistId == resolved.id }) continue
+                val existing = getArtistById(resolved.id)
+                if (existing == null) {
+                    insert(resolved)
+                } else if (existing.thumbnailUrl.isNullOrBlank() && !resolved.thumbnailUrl.isNullOrBlank()) {
+                    update(existing.copy(thumbnailUrl = resolved.thumbnailUrl, channelId = resolved.channelId ?: existing.channelId))
+                }
+                val position = replacedMaps.minOfOrNull { it.position } ?: nextPosition++
+                val map = SongArtistMap(songId = current.id, artistId = resolved.id, position = position)
+                insert(map)
+                maps.add(map)
+            }
+            linked = true
+        }
+        return linked
+    }
+
+    fun insert(playCountEntity: PlayCountEntity): Long = delegate.playCountDao.insertPlayCount(playCountEntity)
+
+    suspend fun incrementPlayCountSuspend(songId: String) {
+        val time = LocalDateTime.now().atOffset(ZoneOffset.UTC)
+        val oldCount = getPlayCountByMonth(songId, time.year, time.monthValue).first()
+        if (oldCount <= 0) insert(PlayCountEntity(songId, time.year, time.monthValue, 0))
+        incrementPlayCount(songId, time.year, time.monthValue)
+    }
+
+    fun incrementPlayCount(songId: String) {
+        val time = LocalDateTime.now().atOffset(ZoneOffset.UTC)
+        var oldCount: Int
+        kotlinx.coroutines.runBlocking {
+            oldCount = getPlayCountByMonth(songId, time.year, time.monthValue).first()
+        }
+        if (oldCount <= 0) insert(PlayCountEntity(songId, time.year, time.monthValue, 0))
+        incrementPlayCount(songId, time.year, time.monthValue)
+    }
+
+    fun songs(
+        sortType: SongSortType,
+        descending: Boolean,
+    ): Flow<List<Song>> =
+        when (sortType) {
+            SongSortType.CREATE_DATE -> savedLibraryTracksByCreateDateAsc()
+            SongSortType.NAME ->
+                savedLibraryTracksByNameAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs.sortedWith(compareBy(collator) { it.song.title })
+                }
+
+            SongSortType.ARTIST ->
+                savedLibraryTracksByRowIdAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs
+                        .sortedWith(
+                            compareBy(collator) { song ->
+                                song.orderedArtists.joinToString("") { it.name }
+                            },
+                        ).groupBy { it.album?.title }
+                        .flatMap { (_, songsByAlbum) ->
+                            songsByAlbum.sortedBy { album ->
+                                album.orderedArtists.joinToString("") { it.name }
+                            }
+                        }
+                }
+
+            SongSortType.PLAY_TIME -> savedLibraryTracksByPlayTimeAsc()
+        }.map { it.reversed(descending) }
+
+    fun likedSongs(
+        sortType: SongSortType,
+        descending: Boolean,
+    ): Flow<List<Song>> =
+        when (sortType) {
+            SongSortType.CREATE_DATE -> likedSongsByCreateDateAsc()
+            SongSortType.NAME ->
+                likedSongsByNameAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs.sortedWith(compareBy(collator) { it.song.title })
+                }
+
+            SongSortType.ARTIST ->
+                likedSongsByRowIdAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs
+                        .sortedWith(
+                            compareBy(collator) { song ->
+                                song.orderedArtists.joinToString("") { it.name }
+                            },
+                        ).groupBy { it.album?.title }
+                        .flatMap { (_, songsByAlbum) ->
+                            songsByAlbum.sortedBy { album ->
+                                album.orderedArtists.joinToString("") { it.name }
+                            }
+                        }
+                }
+
+            SongSortType.PLAY_TIME -> likedSongsByPlayTimeAsc()
+        }.map { it.reversed(descending) }
+
+    fun starredSongs(
+        sortType: SongSortType,
+        descending: Boolean,
+    ): Flow<List<Song>> =
+        when (sortType) {
+            SongSortType.CREATE_DATE -> starredSongsByCreateDateAsc()
+            SongSortType.NAME ->
+                starredSongsByNameAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs.sortedWith(compareBy(collator) { it.song.title })
+                }
+
+            SongSortType.ARTIST ->
+                starredSongsByRowIdAsc().map { songs ->
+                    val collator = Collator.getInstance(Locale.getDefault())
+                    collator.strength = Collator.PRIMARY
+                    songs
+                        .sortedWith(
+                            compareBy(collator) { song ->
+                                song.orderedArtists.joinToString("") { it.name }
+                            },
+                        ).groupBy { it.album?.title }
+                        .flatMap { (_, songsByAlbum) ->
+                            songsByAlbum.sortedBy { album ->
+                                album.orderedArtists.joinToString("") { it.name }
+                            }
+                        }
+                }
+
+            SongSortType.PLAY_TIME -> starredSongsByPlayTimeAsc()
+        }.map { it.reversed(descending) }
 
     fun format(id: String?) = mediaCacheDao.format(id)
 
@@ -207,7 +898,17 @@ class MusicDatabase(
 @TypeConverters(Converters::class, SharedDateTimeConverters::class)
 abstract class InternalDatabase : RoomDatabase() {
     abstract val dao: DatabaseDao
+    abstract val albumCatalogDao: AlbumCatalogDao
+    abstract val artistCatalogDao: ArtistCatalogDao
+    abstract val playCountDao: PlayCountDao
+    abstract val catalogSearchDao: CatalogSearchDao
+    abstract val coreLibraryDao: CoreLibraryDao
+    abstract val playlistCatalogDao: PlaylistCatalogDao
     abstract val eventDao: EventDao
+    abstract val playlistCategoryDao: PlaylistCategoryDao
+    abstract val podcastDao: PodcastDao
+    abstract val recognitionHistoryDao: RecognitionHistoryDao
+    abstract val songLibraryDao: SongLibraryDao
     abstract val speedDialDao: SpeedDialDao
     abstract val searchHistoryDao: SearchHistoryDao
     abstract val mediaCacheDao: MediaCacheDao

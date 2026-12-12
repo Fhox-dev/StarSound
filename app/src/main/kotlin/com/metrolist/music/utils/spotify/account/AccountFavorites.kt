@@ -738,7 +738,7 @@ class AccountFavorites @Inject constructor(
         return if (ids.size >= 4) "https://mosaic.scdn.co/640/${ids.take(4).joinToString("")}" else covers.firstOrNull()
     }
 
-    private fun com.metrolist.music.db.DatabaseDao.storeSpotifyPlaylist(
+    private fun MusicDatabase.storeSpotifyPlaylist(
         playlist: PlaylistEntity, prepared: PreparedPlaylist,
     ) {
         if (prepared.complete || prepared.rows.isNotEmpty() &&

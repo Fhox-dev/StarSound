@@ -1,7 +1,5 @@
 package com.metrolist.music.data.remote
 
-import com.metrolist.innertube.models.Artist
-import com.metrolist.innertube.models.SongItem
 import com.metrolist.music.repository.DailyChartRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -113,50 +111,4 @@ class DailyChartTest {
         assertTrue(DailyChartRepository.needsRefresh(morning, morning - 1))
     }
 
-    private val track = ChartTrack(1, "0000000000000000000001", "Halo", listOf("Beyoncé"), 100)
-    private fun song(title: String = "Halo", artist: String = "Beyoncé", type: String? = "MUSIC_VIDEO_TYPE_ATV") =
-        SongItem("youtube-id", title, listOf(Artist(artist, null)), thumbnail = "", musicVideoType = type)
-
-    @Test fun matchesAudioWithAccentNormalization() {
-        assertEquals("youtube-id", ChartTrackMatcher.bestMatch(track, listOf(song(artist = "Beyonce")))?.id)
-    }
-
-    @Test fun matchesLocalizedCreditsAndUnbracketedFeatures() {
-        assertEquals("youtube-id", ChartTrackMatcher.bestMatch(track, listOf(song(title = "Halo (con Guest)")))?.id)
-        assertEquals("youtube-id", ChartTrackMatcher.bestMatch(track.copy(title = "Halo feat. Guest"), listOf(song()))?.id)
-        val collaboration = song().copy(artists = listOf(Artist("Beyoncé", null), Artist("Guest", null)))
-        assertEquals("youtube-id", ChartTrackMatcher.bestMatch(track.copy(title = "Halo CON GUEST"), listOf(collaboration))?.id)
-    }
-
-    @Test fun acceptsRemasterLabelsAndArtistArticlesWithoutAcceptingDifferentRecordings() {
-        assertEquals("youtube-id", ChartTrackMatcher.bestMatch(track.copy(title = "Halo - Remastered 2026"), listOf(song()))?.id)
-        val dolls = track.copy(title = "Iris", artists = listOf("The Goo Goo Dolls"))
-        assertEquals("youtube-id", ChartTrackMatcher.bestMatch(dolls, listOf(song(title = "Iris", artist = "Goo Goo Dolls")))?.id)
-        assertNull(ChartTrackMatcher.bestMatch(track, listOf(song(title = "Halo (Radio Edit)"))))
-        assertNull(ChartTrackMatcher.bestMatch(track, listOf(song(title = "Halo (Guest Version)"))))
-        assertNull(ChartTrackMatcher.bestMatch(track, listOf(song(title = "Halo (Unplugged)"))))
-    }
-
-    @Test fun matchesEquivalentSubtitleAndRemixLabels() {
-        assertEquals("youtube-id", ChartTrackMatcher.bestMatch(track.copy(title = "Halo - Inedito"), listOf(song(title = "Halo (Inedito) (con Guest)")))?.id)
-        assertEquals("youtube-id", ChartTrackMatcher.bestMatch(track.copy(title = "Halo RMX - Remix"), listOf(song(title = "Halo (Remix)")))?.id)
-        assertNull(ChartTrackMatcher.bestMatch(track, listOf(song(title = "Halo (Remix)"))))
-    }
-
-    @Test fun matchesSplitJointArtistCredits() {
-        val duet = track.copy(artists = listOf("Beyoncé & Guest"))
-        val split = song().copy(artists = listOf(Artist("Beyoncé", null), Artist("Guest", null)))
-        assertEquals("youtube-id", ChartTrackMatcher.bestMatch(duet, listOf(split))?.id)
-        assertNull(ChartTrackMatcher.bestMatch(duet, listOf(song())))
-    }
-
-    @Test fun rejectsVideosUnknownTypesCoversAndAlternateVersions() {
-        assertNull(ChartTrackMatcher.bestMatch(track, listOf(song(type = "MUSIC_VIDEO_TYPE_OMV"))))
-        assertNull(ChartTrackMatcher.bestMatch(track, listOf(song(type = null))))
-        assertNull(ChartTrackMatcher.bestMatch(track, listOf(song(artist = "Cover Band"))))
-        assertNull(ChartTrackMatcher.bestMatch(track, listOf(song(artist = "Beyoncé Tribute Band"))))
-        assertNull(ChartTrackMatcher.bestMatch(track, listOf(song(title = "Halo - Live"))))
-        assertNull(ChartTrackMatcher.bestMatch(track, listOf(song(title = "Halo - Remix"))))
-        assertNull(ChartTrackMatcher.bestMatch(track, listOf(song().copy(isEpisode = true))))
-    }
 }

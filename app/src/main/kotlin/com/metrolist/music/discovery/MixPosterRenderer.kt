@@ -28,7 +28,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.ensureActive
 
 internal object MixPosterRenderer {
-    const val VERSION = 9
+    const val VERSION = MIX_POSTER_RENDERER_VERSION
 
     suspend fun render(
         context: Context,

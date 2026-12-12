@@ -61,155 +61,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Connection state for the Listen Together feature
- */
-enum class ConnectionState {
-    DISCONNECTED,
-    CONNECTING,
-    CONNECTED,
-    RECONNECTING,
-    ERROR,
-}
-
-/**
- * Room role for the current user
- */
-enum class RoomRole {
-    HOST,
-    GUEST,
-    NONE,
-}
-
-/**
- * Log entry for debugging
- */
-data class LogEntry(
-    val timestamp: String,
-    val level: LogLevel,
-    val message: String,
-    val details: String? = null,
-)
-
-enum class LogLevel {
-    INFO,
-    WARNING,
-    ERROR,
-    DEBUG,
-}
-
-/**
- * Pending action to execute when connected
- */
-sealed class PendingAction {
-    data class CreateRoom(
-        val username: String,
-    ) : PendingAction()
-
-    data class JoinRoom(
-        val roomCode: String,
-        val username: String,
-    ) : PendingAction()
-}
-
-/**
- * Event types for the Listen Together client
- */
-sealed class ListenTogetherEvent {
-    data class Connected(
-        val userId: String,
-    ) : ListenTogetherEvent()
-
-    data object Disconnected : ListenTogetherEvent()
-
-    data class ConnectionError(
-        val error: String,
-    ) : ListenTogetherEvent()
-
-    data class Reconnecting(
-        val attempt: Int,
-        val maxAttempts: Int,
-    ) : ListenTogetherEvent()
-
-    data class RoomCreated(
-        val roomCode: String,
-        val userId: String,
-    ) : ListenTogetherEvent()
-
-    data class JoinRequestReceived(
-        val userId: String,
-        val username: String,
-    ) : ListenTogetherEvent()
-
-    data class JoinApproved(
-        val roomCode: String,
-        val userId: String,
-        val state: RoomState,
-    ) : ListenTogetherEvent()
-
-    data class JoinRejected(
-        val reason: String,
-    ) : ListenTogetherEvent()
-
-    data class UserJoined(
-        val userId: String,
-        val username: String,
-    ) : ListenTogetherEvent()
-
-    data class UserLeft(
-        val userId: String,
-        val username: String,
-    ) : ListenTogetherEvent()
-
-    data class HostChanged(
-        val newHostId: String,
-        val newHostName: String,
-    ) : ListenTogetherEvent()
-
-    data class Kicked(
-        val reason: String,
-    ) : ListenTogetherEvent()
-
-    data class Reconnected(
-        val roomCode: String,
-        val userId: String,
-        val state: RoomState,
-        val isHost: Boolean,
-    ) : ListenTogetherEvent()
-
-    data class UserReconnected(
-        val userId: String,
-        val username: String,
-    ) : ListenTogetherEvent()
-
-    data class UserDisconnected(
-        val userId: String,
-        val username: String,
-    ) : ListenTogetherEvent()
-
-    data class PlaybackSync(
-        val action: PlaybackActionPayload,
-    ) : ListenTogetherEvent()
-
-    data class BufferWait(
-        val trackId: String,
-        val waitingFor: List<String>,
-    ) : ListenTogetherEvent()
-
-    data class BufferComplete(
-        val trackId: String,
-    ) : ListenTogetherEvent()
-
-    data class SyncStateReceived(
-        val state: SyncStatePayload,
-    ) : ListenTogetherEvent()
-
-    data class ServerError(
-        val code: String,
-        val message: String,
-    ) : ListenTogetherEvent()
-}
-
-/**
  * WebSocket client for Listen Together feature
  */
 @Singleton
@@ -221,12 +72,9 @@ class ListenTogetherClient
         companion object {
             private const val TAG = "ListenTogether"
             private val DEFAULT_SERVER_URL = ListenTogetherServers.defaultServerUrl
-            private const val MAX_RECONNECT_ATTEMPTS = 15
-            private const val INITIAL_RECONNECT_DELAY_MS = 1000L
-            private const val MAX_RECONNECT_DELAY_MS = 120000L
-            private const val PING_INTERVAL_MS = 25000L
-            private const val MAX_LOG_ENTRIES = 500
-            private const val SESSION_GRACE_PERIOD_MS = 10 * 60 * 1000L
+            private const val MAX_RECONNECT_ATTEMPTS = ListenTogetherSessionPolicy.MAX_RECONNECT_ATTEMPTS
+            private const val PING_INTERVAL_MS = ListenTogetherSessionPolicy.PING_INTERVAL_MS
+            private const val MAX_LOG_ENTRIES = ListenTogetherSessionPolicy.MAX_LOG_ENTRIES
 
             private const val NOTIFICATION_CHANNEL_ID = "listen_together_channel"
             const val ACTION_APPROVE_JOIN = "com.metrolist.music.LISTEN_TOGETHER_APPROVE_JOIN"
@@ -343,9 +191,7 @@ class ListenTogetherClient
                 val isHost = context.dataStore.get(ListenTogetherIsHostKey, false)
                 val timestamp = context.dataStore.get(ListenTogetherSessionTimestampKey, 0L)
 
-                if (token.isNotEmpty() && roomCode.isNotEmpty() &&
-                    (System.currentTimeMillis() - timestamp < SESSION_GRACE_PERIOD_MS)
-                ) {
+                if (ListenTogetherSessionPolicy.hasValidPersistedSession(token, roomCode, timestamp, System.currentTimeMillis())) {
                     sessionToken = token
                     storedRoomCode = roomCode
                     _userId.value = userId.ifEmpty { null }
@@ -499,12 +345,8 @@ class ListenTogetherClient
         /**
          * Calculate exponential backoff delay with jitter
          */
-        private fun calculateBackoffDelay(attempt: Int): Long {
-            val exponentialDelay = INITIAL_RECONNECT_DELAY_MS * (2 shl (minOf(attempt - 1, 4)))
-            val cappedDelay = minOf(exponentialDelay, MAX_RECONNECT_DELAY_MS)
-            val jitter = (cappedDelay * 0.2 * Math.random()).toLong()
-            return cappedDelay + jitter
-        }
+        private fun calculateBackoffDelay(attempt: Int): Long =
+            ListenTogetherSessionPolicy.calculateBackoffDelayMs(attempt, Math.random())
 
         private fun log(
             level: LogLevel,
@@ -1549,16 +1391,11 @@ class ListenTogetherClient
          * Block a user permanently (internal list). Prevents their join requests and suggestions from appearing.
          */
         fun blockUser(username: String) {
-            val updated = _blockedUsernames.value.toMutableSet()
-            updated.add(username)
+            val updated = ListenTogetherModerationPolicy.block(_blockedUsernames.value, username)
             _blockedUsernames.value = updated
 
-            _pendingJoinRequests.value =
-                _pendingJoinRequests.value
-                    .filter { it.username !in _blockedUsernames.value }
-            _pendingSuggestions.value =
-                _pendingSuggestions.value
-                    .filter { it.fromUsername !in _blockedUsernames.value }
+            _pendingJoinRequests.value = ListenTogetherModerationPolicy.visibleJoinRequests(_pendingJoinRequests.value, updated)
+            _pendingSuggestions.value = ListenTogetherModerationPolicy.visibleSuggestions(_pendingSuggestions.value, updated)
 
             scope.launch {
                 saveBlockedUsernames()
@@ -1571,8 +1408,7 @@ class ListenTogetherClient
          * Unblock a previously blocked user
          */
         fun unblockUser(username: String) {
-            val updated = _blockedUsernames.value.toMutableSet()
-            updated.remove(username)
+            val updated = ListenTogetherModerationPolicy.unblock(_blockedUsernames.value, username)
             _blockedUsernames.value = updated
 
             scope.launch {
@@ -1585,7 +1421,7 @@ class ListenTogetherClient
         /**
          * Check if a user is blocked
          */
-        fun isUserBlocked(username: String): Boolean = username in _blockedUsernames.value
+        fun isUserBlocked(username: String): Boolean = ListenTogetherModerationPolicy.isBlocked(_blockedUsernames.value, username)
 
         /**
          * Check if currently in a room

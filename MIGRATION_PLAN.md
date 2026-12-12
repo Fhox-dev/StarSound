@@ -1,24 +1,24 @@
 # Roadmap migrazione Kotlin Multiplatform
 
-Aggiornato: 11 dicembre 2026
+Aggiornato: 12 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query/policy di ricerca e servizio Paxsenix, client Discord RPC Kizzy, policy player, dissolvenze/crossfade e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback di piattaforma, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 55%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query/policy di ricerca e servizio Paxsenix, client Discord RPC Kizzy, policy player, dissolvenze/crossfade e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback di piattaforma, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 60%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
-Checkpoint aggiornato (11 dicembre 2026): gate 0/1 100%, gate 2 100%, gate 3 48%, gate 4 24%, gate 5 99%, gate 6 20%, gate 7/8 0%. Media = 491/9 = 54,56%, arrotondata a **55%**.
+Checkpoint aggiornato (12 dicembre 2026): gate 0/1/2 100%, gate 3 57%, gate 4 29%, gate 5 100%, gate 6 54%, gate 7/8 0%. Media = 540/9 = **60%**.
 
 ## Gate di completamento e pesi
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
-3. Persistenza e repository multipiattaforma - 48%.
-4. Integrazioni di piattaforma e playback - 24%.
-5. Design system e componenti UI riusabili - 99%.
-6. Migrazione delle schermate complete — 20%.
+3. Persistenza e repository multipiattaforma - 57%.
+4. Integrazioni di piattaforma e playback - 29%.
+5. Design system e componenti UI riusabili - 100%.
+6. Migrazione delle schermate complete — 54%.
 7. Entry point Android/iOS/desktop — 0%.
 8. Packaging, verifiche end-to-end e confronto visuale — 0%.
 
@@ -1254,3 +1254,62 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Totale aggregato: 912 test; 900 passati e 12 falliti. Test runtime iOS saltati su Windows; nessun confronto visivo o APK eseguito.
 - Gate 4 sale al 24% per il porting delle policy playback delle edizioni; gate 3 al 48%, gate 5 al 99% e gate 6 al 20%. Totale: 491/9 = 54,56%, arrotondato a 55%.
 - Da questo checkpoint: massimo 5 esecuzioni aggregate di test fino al completamento, su richiesta dell'utente; aggiornamenti richiesti a 60%, poi ogni 10%.
+
+## Pausa e consegna intermedia — 12 dicembre 2026
+
+- Avanzamento verificato resta al 55% (491/9); ripresa prevista dal 60%, con massimo cinque esecuzioni aggregate ai checkpoint 60/70/80/90/100.
+- Dopo l'ultimo checkpoint ho iniziato a spostare i modelli `ListenTogether` da `app` a `sharedLogic/commonMain`. Questo passaggio resta non verificato e senza commit; non incide sul 55%.
+- Nessun test eseguito dopo il checkpoint 55%. La verifica aggregata precedente: 900/912 passati, 12 fallimenti noti nella suite app; test runtime iOS e confronto visuale restano aperti.
+- Consegnato separatamente l'APK Foss Performance Android `0.1.0-alpha37`; la sua build verifica quell'APK Android, non l'app KMP completa.
+## Ripresa — lotto Listen Together in corso — 12 dicembre 2026
+
+- Portati in `sharedLogic/commonMain` DTO e nomi dei messaggi, stati/eventi client, catalogo server, nomi stabili delle preferenze e policy di retry/sessione/moderazione.
+- Il client Android conserva OkHttp/WebSocket, DataStore, notifiche, wake lock e codec Protobuf; ora delega le decisioni pure al codice comune. Le stringhe DataStore restano identiche.
+- Aggiunti test comuni per payload, valori persistiti, filtro utenti e timing; non ancora eseguiti. Nessun test dopo il checkpoint 55% e nessun commit per questo lotto non verificato.
+- Avanzamento confermato resta 55%; compilazione e suite aggregate rinviate al checkpoint 60% concordato.
+
+## Lotto Listen Together e DAO condivisi — in corso — 12 dicembre 2026
+
+- Portata in `commonMain` anche la policy pura di sincronizzazione playback; il manager Android conserva Media3 e delega calcolo drift, soglie, seek e debounce. Rimossi i duplicati delle costanti dai callsite quando non servono.
+- Spostati in `sharedLogic/commonMain` i DAO Room di categorie playlist, podcast, cronologia riconoscimenti e query libreria brani, mantenendo query, annotazioni e database Android schema 51. `MusicDatabase` continua a delegare agli stessi DAO; non cambiano schema, dati o nomi delle query. Gli ordinamenti con `Collator` restano nell'adapter Android con formule invariate.
+- Spostati in `commonMain` il DAO di ricerca catalogo e le query di libreria relative a brani presenti in album e playlist salvati. Le firme restano disponibili da `MusicDatabase` tramite delega.
+- Query catalogo artista/brani/album ora risiedono nel nuovo `ArtistCatalogDao` comune; ordinamento per `Collator` e anteprima data-release restano nell'adapter Android e usano le stesse regole.
+- Query catalogo per brani scaricati/caricati e puntate podcast, più i cinque ordinamenti Android corrispondenti, sono separate in `SongLibraryDao` condiviso e adapter. Query per album scaricati ora sono nel nuovo `AlbumCatalogDao`; l'ordinamento `Collator` resta Android.
+- Conversioni/aggiornamenti da `AlbumPage` InnerTube ora restano nell'adapter `MusicDatabase`; le operazioni mantengono transazioni Room esplicite e usano i DAO comuni per mappe e dati album.
+- CRUD e collegamenti Room di album (entity, mappe, pulizia brani, completamento tipo) sono ora in `AlbumCatalogDao`; nessuna modifica a entity o schema.
+- Il collegamento dei featuring da metadati InnerTube è uscito dall'interfaccia Room Android: `MusicDatabase` mantiene parser, filtri e transazione, mentre la ricerca dell'artista usa il DAO comune.
+- Anche ricerca per ID, mappe artisti, conteggi, miniature e catalogo brani locali/offline sono ora query di `SongLibraryDao` condiviso.
+- Ricerca play position, token library e relazioni di brani sono state spostate in `SongLibraryDao`; riordino/vuoto playlist usano ora `PlaylistCatalogDao`. L'adapter Spotify continua a operare tramite `MusicDatabase`.
+- Completato il trasferimento in `AlbumCatalogDao` delle query album salvati, apprezzati, caricati e relativi dettagli; `ArtistCatalogDao` ora contiene selezioni, statistiche e album/brani artista. Filtri di prodotto, `Collator` e rilascio data restano nell'adapter Android.
+- Query/aggiornamenti catalogo playlist ora sono in `PlaylistCatalogDao` comune; `MusicDatabase` conserva l'ordinamento locale con `Collator` e la composizione della playlist mantiene gli stessi controlli su brani esistenti e posizione.
+- Estesi i test comuni per controllare tutte le chiavi DataStore Listen Together preesistenti. Test ancora non eseguiti in attesa del checkpoint 60%.
+- Portati in `commonMain` il filtro delle code AutoMix, la policy e il modello serializzabile cache dei poster Mix; i test policy/cache sono stati spostati in `commonTest`. `MixPosterRenderer.VERSION` continua a esporre lo stesso valore, ora definito nella logica comune.
+- Portata in `commonMain` la regola che esclude dai consigli radio i brani e le edizioni già presenti nell'album; il callsite Android converte `MediaMetadata` nel piccolo DTO comune.
+- Portati in `commonMain` anche soglia e stato del comportamento “Continua ad ascoltare”; mantenuti intervallo di cinque minuti, conteggio e soglia di due visite.
+- Condiviso il profilo Folio di capacità/dispositivo. Android conserva il rilevamento RAM e API; il codice comune riceve il risultato di supporto alle animazioni e applica le stesse raccomandazioni, senza cambiare la scelta manuale.
+- Portato in `commonMain` il nucleo DSP `BiquadFilter`; l'adapter Media3 continua a usare lo stesso filtro, coefficienti, stato stereo e aggiornamento progressivo. Aggiunti test comuni, ancora non eseguiti.
+- Spostata in `commonMain` la logica di trasferimento conteggi e durata ascolto nel `PlayCountDao`; Android mantiene gli stessi metodi esposti da `MusicDatabase`, con schema Room 51 invariato.
+- Query per conteggi cumulativi/mensili, inserimento e incremento del play count sono ora nel DAO comune; il wrapper Android conserva l'ora UTC e le stesse API esistenti.
+- Spostati in `commonMain` blur box e metriche pure di qualità artwork artista; loader Android conserva Bitmap, Canvas e rilevamento nativo, mentre i test algoritmici passano a `commonTest`.
+- Portato in `commonMain` il calcolo dei periodi statistiche con `kotlinx-datetime`; il piccolo adapter Android continua a mappare l'enum UI `OptionStats`. La lettura dell'ora locale e la codifica UTC dei timestamp seguono la convenzione esistente.
+- Aggiunti test comuni per AutoMix, cache poster, confini calendario statistiche e algoritmi artwork; ancora non eseguiti.
+- Query CRUD condivise per brani, artisti, album, playlist, eventi e mapping ora risiedono in `CoreLibraryDao`. `DatabaseDao` Android mantiene soltanto `RawQuery`/checkpoint; le query timestamp usano `kotlinx.datetime`, mentre `MusicDatabase` conserva le firme `java.time` esistenti e converte i valori con la stessa semantica UTC.
+- L'adapter Android conserva le conversioni InnerTube, i limiti `Collator` e le transazioni Room esplicite; schema 51 e API usate dai callsite non cambiano. La nuova delega DAO è ancora da verificare insieme al lotto.
+- L'algoritmo di matching classifiche/YouTube è passato a `commonMain`; i casi di accenti, crediti featuring, remaster, remix, split artisti e rifiuto di video/cover hanno test `commonTest` al posto dei soli test JVM Android. La ricerca e la rete restano nell'adapter Android.
+- Ordine manuale della coda MP3, inserimento della cronologia e filtri mood AutoMix sono ora logica playback comune; i relativi test Android si sono spostati in `commonTest`, conservando ordine, requeue e priorità correnti.
+- Scheduler dei chunk vocali e budget CPU/download in background sono ora comuni. `VocalTimeline` mantiene la pubblicazione atomica Android, ma riusa la stessa costante di campionamento; i test dei seek, della finestra di look-ahead e dell'interruzione in foreground sono stati trasferiti a `commonTest`.
+- Le schermate Wrapped per conteggi totali, minuti, brano top, artista top e Top 5 brani/artisti ora compongono in `sharedUi/commonMain`, insieme alle animazioni Canvas/ornamentali. L'adapter Android passa le stesse stringhe e resta proprietario del loader Coil; layout, misure, animazioni, forme, font e colori sono trasferiti senza ridisegno.
+- Primo aggregato al checkpoint candidato 60% fermato su iOS Simulator durante la compilazione di quattro DAO: `@SuppressWarnings` Java non è disponibile in `commonMain`. Nessun task di test è stato raggiunto. Le annotazioni sono state convertite in `@Suppress(RoomWarnings.QUERY_MISMATCH)` comune; l'aggregato corretto è ancora da eseguire.
+- Secondo aggregato: il codice iOS di `sharedLogic` compila; la compilazione di `commonTest` segnala che un test artwork invocava policy UI di `sharedUi` dal modulo sottostante. Test spostato in `sharedUi/commonTest`; gli avvisi di deprecazione `monthNumber` restano preesistenti e non bloccanti.
+- Terzo aggregato: `sharedLogic` e i relativi sorgenti/test iOS compilano; `sharedUi` ha rilevato due callback con `Long` al posto degli `Int` usati dalla formattazione originale. Corrette le firme; test non ancora avviati.
+- Quarto aggregato: la suite JVM `sharedLogic` ha eseguito 323 test, 322 passati e 1 aspettativa errata nel nuovo test AutoMix (`POP` pretendeva corrispondenza parziale, ma il codice Android confronta i generi esattamente). Corretto il test per caratterizzare il comportamento originale e distinguere il filtro `JAZZ` esatto.
+- Prima dell'aggregato correttivo, questo lotto era senza commit e il 60% restava una stima candidata.
+
+## Checkpoint verificato — 60% — 12 dicembre 2026
+
+- L'aggregato ha completato la compilazione Android Debug/FossDebug, `sharedLogic` e `sharedUi` su Android/JVM/iOS device ARM64/iOS Simulator ARM64.
+- `:sharedLogic:allTests`: 323/323 superati. `:sharedUi:allTests`: 233/233 superati. Test runtime iOS saltati: richiedono macOS/Xcode.
+- `:app:testFossDebugUnitTest`: 364 test, 352 passati e 12 falliti. Sono gli stessi 12 fallimenti già censiti nelle aree NewReleases, SearchDiscovery, AlbumReleaseDate, VideoEdition e SearchSuggestionRanking; non sono stati introdotti nuovi gruppi di errori.
+- Aggregato: 920 test JVM, 908 passati, 12 falliti già noti. La build aggregata termina con errore per quei 12 test app; compilazioni e suite condivise passano.
+- Completata la migrazione di ulteriori DAO Room e policy di playback in `sharedLogic`; sette pagine Wrapped e i relativi elementi animati sono in `sharedUi`. Room schema 51, API Android, stringhe locali e rendering delle schermate trasferite restano invariati.
+- Checkpoint sui nove gate: 540/9 = 60%. Il lavoro successivo parte da questo stato; runtime iOS, confronto visuale e packaging desktop restano aperti.

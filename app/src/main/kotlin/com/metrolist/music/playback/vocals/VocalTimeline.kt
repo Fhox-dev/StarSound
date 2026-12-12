@@ -38,7 +38,7 @@ internal class VocalTimeline {
     }
 
     companion object {
-        const val SAMPLE_RATE = 44100
+        const val SAMPLE_RATE = VocalWindowScheduler.SAMPLE_RATE
         const val FADE_FRAMES = SAMPLE_RATE / 50
         const val MAX_CHUNKS = 6
 

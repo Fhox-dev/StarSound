@@ -51,11 +51,8 @@ class ListenTogetherManager
         companion object {
             private const val TAG = "ListenTogetherManager"
 
-            private const val SYNC_DEBOUNCE_THRESHOLD_MS = 1000L
-
-            private const val POSITION_TOLERANCE_MS = 2000L
-
-            private const val PLAYBACK_POSITION_TOLERANCE_MS = 3000L
+            private const val POSITION_TOLERANCE_MS = ListenTogetherPlaybackPolicy.POSITION_TOLERANCE_MS
+            private const val PLAYBACK_POSITION_TOLERANCE_MS = ListenTogetherPlaybackPolicy.PLAYBACK_POSITION_TOLERANCE_MS
         }
 
         private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -746,12 +743,12 @@ class ListenTogetherManager
             isSyncing = true
 
             val targetPos = pending.position
-            val posDiff = kotlin.math.abs(player.currentPosition - targetPos)
+            val posDiff = ListenTogetherPlaybackPolicy.positionDifferenceMs(player.currentPosition, targetPos)
             val willPlay = pending.isPlaying
 
             val tolerance = if (willPlay && player.playWhenReady) PLAYBACK_POSITION_TOLERANCE_MS else POSITION_TOLERANCE_MS
 
-            if (posDiff > tolerance) {
+            if (ListenTogetherPlaybackPolicy.shouldSeek(posDiff, tolerance)) {
                 Timber
                     .tag(
                         TAG,
@@ -796,10 +793,7 @@ class ListenTogetherManager
                     PlaybackActions.PLAY -> {
                         val basePos = action.position ?: 0L
                         val now = System.currentTimeMillis()
-                        val adjustedPos =
-                            action.serverTime?.let { serverTime ->
-                                basePos + kotlin.math.max(0L, now - serverTime)
-                            } ?: basePos
+                        val adjustedPos = ListenTogetherPlaybackPolicy.adjustedPlaybackPosition(basePos, action.serverTime, now)
 
                         Timber.tag(TAG).d("Guest: PLAY at position $adjustedPos, currently playing=${player.playWhenReady}")
 
@@ -821,16 +815,22 @@ class ListenTogetherManager
                             return
                         }
 
-                        val posDiff = kotlin.math.abs(player.currentPosition - adjustedPos)
+                        val posDiff = ListenTogetherPlaybackPolicy.positionDifferenceMs(player.currentPosition, adjustedPos)
                         val alreadyPlaying = player.playWhenReady
 
-                        if (alreadyPlaying && posDiff < POSITION_TOLERANCE_MS && (now - lastSyncActionTime) < SYNC_DEBOUNCE_THRESHOLD_MS) {
+                        if (ListenTogetherPlaybackPolicy.shouldDebouncePlaybackCommand(
+                                alreadyInRequestedState = alreadyPlaying,
+                                positionDifferenceMs = posDiff,
+                                timeSinceLastSyncMs = now - lastSyncActionTime,
+                                positionToleranceMs = POSITION_TOLERANCE_MS,
+                            )
+                        ) {
                             Timber.tag(TAG).d("Guest: PLAY debounced - already playing and in sync (diff ${posDiff}ms)")
                             return
                         }
 
                         if (alreadyPlaying) {
-                            if (posDiff > PLAYBACK_POSITION_TOLERANCE_MS) {
+                            if (ListenTogetherPlaybackPolicy.shouldSeek(posDiff, PLAYBACK_POSITION_TOLERANCE_MS)) {
                                 Timber
                                     .tag(
                                         TAG,
@@ -845,7 +845,7 @@ class ListenTogetherManager
                                     )
                             }
                         } else {
-                            if (posDiff > POSITION_TOLERANCE_MS) {
+                            if (ListenTogetherPlaybackPolicy.shouldSeek(posDiff, POSITION_TOLERANCE_MS)) {
                                 Timber
                                     .tag(
                                         TAG,
@@ -882,10 +882,16 @@ class ListenTogetherManager
                             return
                         }
 
-                        val posDiff = kotlin.math.abs(player.currentPosition - pos)
+                        val posDiff = ListenTogetherPlaybackPolicy.positionDifferenceMs(player.currentPosition, pos)
                         val alreadyPaused = !player.playWhenReady
 
-                        if (alreadyPaused && posDiff < POSITION_TOLERANCE_MS && (now - lastSyncActionTime) < SYNC_DEBOUNCE_THRESHOLD_MS) {
+                        if (ListenTogetherPlaybackPolicy.shouldDebouncePlaybackCommand(
+                                alreadyInRequestedState = alreadyPaused,
+                                positionDifferenceMs = posDiff,
+                                timeSinceLastSyncMs = now - lastSyncActionTime,
+                                positionToleranceMs = POSITION_TOLERANCE_MS,
+                            )
+                        ) {
                             Timber.tag(TAG).d("Guest: PAUSE debounced - already paused and in sync (diff ${posDiff}ms)")
                             return
                         }
@@ -895,7 +901,7 @@ class ListenTogetherManager
                             connection.pause()
                         }
 
-                        if (posDiff > POSITION_TOLERANCE_MS) {
+                        if (ListenTogetherPlaybackPolicy.shouldSeek(posDiff, POSITION_TOLERANCE_MS)) {
                             Timber.tag(TAG).d("Guest: PAUSE seeking ${player.currentPosition} -> $pos (diff ${posDiff}ms)")
                             connection.seekTo(pos)
                         } else {
@@ -908,12 +914,16 @@ class ListenTogetherManager
                         val pos = action.position ?: 0L
                         val now = System.currentTimeMillis()
 
-                        if (now - lastSyncActionTime < SYNC_DEBOUNCE_THRESHOLD_MS) {
+                        if (ListenTogetherPlaybackPolicy.isSyncDebounceWindowActive(now - lastSyncActionTime)) {
                             Timber.tag(TAG).d("Guest: SEEK debounced (only ${now - lastSyncActionTime}ms since last sync)")
                             return
                         }
 
-                        if (kotlin.math.abs(player.currentPosition - pos) > POSITION_TOLERANCE_MS) {
+                        if (ListenTogetherPlaybackPolicy.shouldSeek(
+                                ListenTogetherPlaybackPolicy.positionDifferenceMs(player.currentPosition, pos),
+                                POSITION_TOLERANCE_MS,
+                            )
+                        ) {
                             Timber.tag(TAG).d("Guest: SEEK to $pos from ${player.currentPosition} (diff > ${POSITION_TOLERANCE_MS}ms)")
                             connection.seekTo(pos)
                             lastSyncActionTime = now
@@ -928,13 +938,14 @@ class ListenTogetherManager
 
                             lastSyncActionTime = 0L
 
-                            if (action.queue != null && action.queue.isNotEmpty()) {
+                            val actionQueue = action.queue
+                            if (!actionQueue.isNullOrEmpty()) {
                                 val queueTitle = action.queueTitle
                                 applyPlaybackState(
                                     currentTrack = track,
                                     isPlaying = false,
                                     position = 0,
-                                    queue = action.queue,
+                                    queue = actionQueue,
                                     queueTitle = queueTitle,
                                 )
                             } else {
@@ -1581,16 +1592,18 @@ class ListenTogetherManager
             queueObserverJob = null
         }
 
-        private fun TrackInfo.toMediaMetadata(): MediaMetadata =
-            MediaMetadata(
+        private fun TrackInfo.toMediaMetadata(): MediaMetadata {
+            val albumId = album
+            return MediaMetadata(
                 id = id,
                 title = title,
                 artists = listOf(Artist(id = "", name = artist)),
-                album = if (album != null) Album(id = "", title = album) else null,
+                album = albumId?.let { Album(id = "", title = it) },
                 duration = (duration / 1000).toInt(),
                 thumbnailUrl = thumbnail,
                 suggestedBy = suggestedBy,
             )
+        }
 
         /**
          * Request sync state from server (for guests to re-sync)
