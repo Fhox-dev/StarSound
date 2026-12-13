@@ -82,6 +82,7 @@ import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.DateAgo
 import com.metrolist.music.viewmodels.HistoryViewModel
+import com.metrolist.music.search.filterMusicTextSearch
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -162,15 +163,14 @@ fun HistoryScreen(
             } else {
                 events
                     .mapValues { (_, songs) ->
-                        songs.filter { event ->
-                            event.song.song.title.contains(query.text, ignoreCase = true) ||
-                                event.song.artists.any {
-                                    it.name.contains(
-                                        query.text,
-                                        ignoreCase = true,
-                                    )
-                                }
-                        }
+                        filterMusicTextSearch(
+                            items = songs,
+                            query = query.text,
+                            title = { it.song.song.title },
+                            artistMatches = { event, text ->
+                                event.song.artists.any { it.name.contains(text, ignoreCase = true) }
+                            },
+                        )
                     }
                     .filterValues { it.isNotEmpty() }
             }
@@ -185,13 +185,14 @@ fun HistoryScreen(
                     ?.sections
                     ?.map { section ->
                         section.copy(
-                            songs =
-                                section.songs.filter { song ->
-                                    song.title.contains(query.text, ignoreCase = true) ||
-                                        song.artists.any {
-                                            it.name.contains(query.text, ignoreCase = true)
-                                        }
-                                }
+                            songs = filterMusicTextSearch(
+                                items = section.songs,
+                                query = query.text,
+                                title = { it.title },
+                                artistMatches = { song, text ->
+                                    song.artists.any { it.name.contains(text, ignoreCase = true) }
+                                },
+                            )
                         )
                     }
                     ?.filter { it.songs.isNotEmpty() }

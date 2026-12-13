@@ -1,9 +1,5 @@
 package com.metrolist.music.ui.component
 
-import androidx.compose.foundation.shape.CircleShape
-
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +20,6 @@ import com.metrolist.music.ui.theme.FolioShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,13 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import com.metrolist.music.models.reverieEdition
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,48 +39,31 @@ import com.metrolist.music.R
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
+import com.metrolist.music.models.ReverieAvailabilityStatus
+import com.metrolist.music.models.ReverieMonth
+import com.metrolist.music.models.reverieAvailability
+import com.metrolist.music.ui.screens.wrapped.SharedReverieAvailabilityCard
+import com.metrolist.music.ui.screens.wrapped.SharedReverieHomeCard
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val ReverieInk = Color(0xFF24242A)
-private val ReverieTitleFont = FontFamily(Font(R.font.anton))
-
 @Composable
 fun ReverieHomeCard(month: YearMonth, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val edition = remember(month) { reverieEdition(month) }
-    val palette = remember(month) { com.metrolist.music.models.reverieMonthPalette(month) }
-    Surface(
+    val locale = Locale.getDefault()
+    SharedReverieHomeCard(
+        month = month.toReverieMonth(),
+        editionLabel = stringResource(R.string.reverie_edition, month.format(DateTimeFormatter.ofPattern("MM.yyyy"))),
+        title = stringResource(R.string.reverie_name).uppercase(Locale.ROOT),
+        monthLabel = month.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale)),
+        actionLabel = stringResource(R.string.reverie_home_action),
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = FolioShape(6.dp),
-        color = Color(palette.background),
-        contentColor = ReverieInk,
-    ) {
-        Column(Modifier.irideSurfaceGrain(.18f)) {
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp)) {
-                Text(stringResource(R.string.reverie_edition, month.format(DateTimeFormatter.ofPattern("MM.yyyy"))),
-                    fontFamily = IBMPlexMonoFontFamily, fontSize = 10.sp, letterSpacing = 1.sp)
-                Text(stringResource(R.string.reverie_name).uppercase(Locale.ROOT),
-                    fontFamily = ReverieTitleFont, fontSize = 44.sp, lineHeight = 52.sp,
-                    modifier = Modifier.padding(top = 8.dp))
-            }
-            Canvas(Modifier.fillMaxWidth().height(152.dp).clipToBounds()) {
-                drawReveriePrintFigure(edition.primary, edition.figureVariant)
-            }
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
-                    fontFamily = IBMPlexMonoFontFamily, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.reverie_home_action), fontFamily = IBMPlexMonoFontFamily, fontSize = 11.sp)
-                    Box(Modifier.size(36.dp).background(Color(palette.accent), CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.play), null, tint = Color(0xFFF2F0EB), modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-        }
-    }
+        surfaceDecoration = Modifier.irideSurfaceGrain(.18f),
+        playIcon = { iconModifier ->
+            Icon(painterResource(R.drawable.play), null, tint = Color(0xFFF2F0EB), modifier = iconModifier)
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -208,20 +182,29 @@ fun ReverieArchiveDialog(
 @Composable
 fun ReverieAvailabilityCard(month: YearMonth, firstFullMonth: YearMonth?, modifier: Modifier = Modifier) {
     val current = YearMonth.now()
-    val partial = firstFullMonth != null && month < firstFullMonth
-    val upcoming = month >= current
-    val first = if (partial) requireNotNull(firstFullMonth) else firstFullMonth?.coerceAtLeast(current) ?: current
-    val formatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
-    Surface(modifier.fillMaxWidth(), shape = FolioShape(6.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.irideSurfaceGrain(.12f).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.reverie_name), fontFamily = ReverieTitleFont, fontSize = 26.sp)
-            Text(stringResource(when {
-                partial -> R.string.reverie_partial_month
-                upcoming -> R.string.reverie_coming_month
-                else -> R.string.reverie_insufficient_month
-            }, first.format(formatter), first.plusMonths(1).atDay(1).format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault()))),
-                fontFamily = IBMPlexMonoFontFamily, fontSize = 12.sp, lineHeight = 19.sp,
-                color = MaterialTheme.colorScheme.textSecondary)
-        }
+    val availability = reverieAvailability(
+        month = month.toReverieMonth(),
+        firstCoveredMonth = firstFullMonth?.toReverieMonth(),
+        currentMonth = current.toReverieMonth(),
+    )
+    val locale = Locale.getDefault()
+    val first = YearMonth.of(availability.firstFullMonth.year, availability.firstFullMonth.month)
+    val following = YearMonth.of(availability.followingMonth.year, availability.followingMonth.month)
+    val descriptionResource = when (availability.status) {
+        ReverieAvailabilityStatus.PARTIAL -> R.string.reverie_partial_month
+        ReverieAvailabilityStatus.UPCOMING -> R.string.reverie_coming_month
+        ReverieAvailabilityStatus.INSUFFICIENT -> R.string.reverie_insufficient_month
     }
+    SharedReverieAvailabilityCard(
+        title = stringResource(R.string.reverie_name),
+        description = stringResource(
+            descriptionResource,
+            first.format(DateTimeFormatter.ofPattern("MMMM yyyy", locale)),
+            following.atDay(1).format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)),
+        ),
+        surfaceDecoration = Modifier.irideSurfaceGrain(.12f),
+        modifier = modifier,
+    )
 }
+
+private fun YearMonth.toReverieMonth() = ReverieMonth(year, monthValue)

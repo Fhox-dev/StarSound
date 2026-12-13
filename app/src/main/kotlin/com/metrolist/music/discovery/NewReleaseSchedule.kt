@@ -6,13 +6,10 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.time.temporal.TemporalAdjusters
 
 internal object NewReleaseSchedule {
-    private const val HOUR = 3_600_000L
-
     fun weekStart(today: LocalDate): LocalDate =
-        today.with(TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY))
+        LocalDate.parse(NewReleaseSchedulePolicy.weekStart(today.toString()))
 
     fun needsRefresh(
         checkedAt: Long,
@@ -23,8 +20,14 @@ internal object NewReleaseSchedule {
         if (checkedAt <= 0 || now < checkedAt) return true
         val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         val checkedDate = Instant.ofEpochMilli(checkedAt).atZone(zone).toLocalDate()
-        val interval = if (today.dayOfWeek == DayOfWeek.FRIDAY) minOf(ttl, HOUR) else ttl
-        return checkedDate < weekStart(today) || now - checkedAt >= interval
+        return NewReleaseSchedulePolicy.needsRefresh(
+            checkedAt = checkedAt,
+            ttl = ttl,
+            now = now,
+            today = today.toString(),
+            checkedDate = checkedDate.toString(),
+            isFriday = today.dayOfWeek == DayOfWeek.FRIDAY,
+        )
     }
 
     fun nextCheckDelayMillis(now: ZonedDateTime = ZonedDateTime.now()): Long =

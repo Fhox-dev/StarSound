@@ -332,8 +332,6 @@ class PlaylistDraftRepository @Inject constructor(
     }
 }
 
-data class CreatedPlaylist(val id: String, val savedLocally: Boolean)
-
 internal fun playlistDraftRecommendations(
     candidates: List<MediaMetadata>,
     selected: List<MediaMetadata>,
@@ -341,17 +339,18 @@ internal fun playlistDraftRecommendations(
     page: Int,
 ): List<MediaMetadata> {
     val selectedIds = selected.map { it.id }.toSet()
-    val artists = selected.flatMap { it.artists }.map { it.name.lowercase() }.toSet()
-    val words = title.lowercase().split(Regex("\\W+")).filter { it.length >= 3 }
-    val ranked = candidates.asSequence()
-        .filterNot { it.id in selectedIds || it.isEpisode }
-        .distinctBy { it.id }
-        .sortedByDescending { song ->
-            val artistMatch = song.artists.count { it.name.lowercase() in artists }
-            val text = "${song.title} ${song.artists.joinToString { it.name }}".lowercase()
-            artistMatch * 2 + words.count { it in text }
-        }.toList()
-    if (ranked.isEmpty()) return emptyList()
-    val start = ((page.toLong() * 8) % ranked.size).toInt()
-    return (ranked.drop(start) + ranked.take(start)).take(12)
+    val sourceById = candidates.asSequence()
+        .filterNot { it.isEpisode || it.id in selectedIds }
+        .distinctBy(MediaMetadata::id)
+        .associateBy(MediaMetadata::id)
+    return PlaylistDraftRecommendationPolicy.recommendations(
+        candidates = candidates.map { song ->
+            PlaylistDraftSong(song.id, song.title, song.artists.map { it.name }, song.isEpisode)
+        },
+        selected = selected.map { song ->
+            PlaylistDraftSong(song.id, song.title, song.artists.map { it.name }, song.isEpisode)
+        },
+        title = title,
+        page = page,
+    ).mapNotNull { sourceById[it.id] }
 }

@@ -29,7 +29,6 @@ import com.metrolist.innertube.models.EpisodeItem
 import com.metrolist.innertube.models.PlaylistItem
 import com.metrolist.innertube.models.PodcastItem
 import com.metrolist.innertube.models.SongItem
-import com.metrolist.innertube.models.isMixtape
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.constants.GridItemSize
@@ -73,24 +72,7 @@ fun YouTubeBrowseScreen(
     val coroutineScope = rememberCoroutineScope()
     val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
 
-    val sortedSections =
-        remember(browseResult) {
-            val raw = browseResult?.items ?: return@remember emptyList()
-            val seenIds = mutableSetOf<String>()
-
-            val mixtapeSections = raw.filter { s -> s.items.any { it.isMixtape } }
-            val songArtistSections = raw.filter { s ->
-                !s.items.any { it.isMixtape } && s.items.any { it is SongItem || it is ArtistItem }
-            }
-            val restSections = raw.filter { s ->
-                !s.items.any { it.isMixtape } && !s.items.any { it is SongItem || it is ArtistItem }
-            }
-
-            (mixtapeSections + songArtistSections + restSections).mapNotNull { section ->
-                val uniqueItems = section.items.filter { seenIds.add(it.id) }
-                if (uniqueItems.isEmpty()) null else section.copy(items = uniqueItems)
-            }
-        }
+    val sortedSections = remember(browseResult) { browseResult?.presentationSections().orEmpty() }
 
     val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
     val playerBackgroundStyle by

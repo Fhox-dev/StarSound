@@ -3,6 +3,8 @@
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
+@file:JvmName("AppStatPeriod")
+
 package com.metrolist.music.constants
 
 import com.metrolist.music.ui.screens.OptionStats

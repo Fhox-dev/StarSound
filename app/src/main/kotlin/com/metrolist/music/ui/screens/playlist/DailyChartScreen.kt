@@ -49,6 +49,7 @@ import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.ListThumbnailSize
 import com.metrolist.music.constants.ThumbnailCornerRadius
 import com.metrolist.music.data.remote.ChartMarket
+import com.metrolist.music.data.remote.DailyChartSearchPolicy
 import com.metrolist.music.db.entities.ArtistEntity
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.models.toMediaMetadata
@@ -163,9 +164,7 @@ fun DailyChartScreen(navController: NavController, viewModel: DailyChartViewMode
     var query by remember { mutableStateOf(TextFieldValue()) }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
-    val visibleTracks = chart?.tracks.orEmpty().filter { track ->
-        query.text.isBlank() || track.title.contains(query.text, true) || track.artists.any { it.contains(query.text, true) }
-    }
+    val visibleTracks = DailyChartSearchPolicy.filter(chart?.tracks.orEmpty(), query.text)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle, viewModel) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {

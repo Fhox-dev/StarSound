@@ -22,6 +22,8 @@ import com.metrolist.music.constants.Android14AcknowledgedBuildKey
 import com.metrolist.music.constants.OnboardingCompletedKey
 import com.metrolist.music.constants.ReducedFolioModeKey
 import com.metrolist.music.ui.component.rememberFolioDeviceProfile
+import com.metrolist.music.ui.screens.onboarding.OnboardingPage
+import com.metrolist.music.ui.screens.onboarding.OnboardingPageFlowPolicy
 import com.metrolist.music.ui.screens.onboarding.SharedOnboardingPagerContent
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.utils.dataStore
@@ -36,10 +38,13 @@ fun OnboardingScreen(navController: NavController, homeViewModel: HomeViewModel)
     val scope = rememberCoroutineScope()
     val navigationMode = LocalSystemNavigationMode.current
     val device = rememberFolioDeviceProfile()
-    val gesturePage = if (device.needsIntroduction) 2 else 1
-    val accountPage = gesturePage + 1
-    val artistsPage = accountPage + 1
-    val pagerState = rememberPagerState { artistsPage + 1 }
+    val pages = remember(device.needsIntroduction) {
+        OnboardingPageFlowPolicy.pages(includeDevicePerformance = device.needsIntroduction)
+    }
+    val gesturePage = pages.indexOf(OnboardingPage.GestureNavigation)
+    val accountPage = pages.indexOf(OnboardingPage.Account)
+    val artistsPage = pages.indexOf(OnboardingPage.Artists)
+    val pagerState = rememberPagerState { pages.size }
     val reducedMotion = rememberReducedMotion()
     val welcomeEntrance = rememberWelcomeEntrance(reducedMotion, pagerState.currentPage == 0)
     val onWelcome = pagerState.targetPage == 0
@@ -97,26 +102,14 @@ fun OnboardingScreen(navController: NavController, homeViewModel: HomeViewModel)
             } else 1f,
         ) { page ->
             CompositionLocalProvider(LocalExperienceVisible provides (pagerState.settledPage == page)) {
-                when (page) {
-                    0 -> OnboardingWelcomePage(welcomeEntrance, welcomePlayer, leaving = !onWelcome, onNext = { goTo(1) })
-                    gesturePage -> GestureNavigationFlow(
-                        mode = navigationMode,
-                        applyInsets = false,
-                        onComplete = { goTo(accountPage) },
+                when (pages[page]) {
+                    OnboardingPage.Welcome -> OnboardingWelcomePage(
+                        welcomeEntrance,
+                        welcomePlayer,
+                        leaving = !onWelcome,
+                        onNext = { goTo(pages.indexOf(OnboardingPage.Welcome) + 1) },
                     )
-                    accountPage -> OnboardingAccountPage(
-                        onContinue = { connected ->
-                            if (connected) finish() else goTo(artistsPage)
-                        },
-                        enabled = !finishing,
-                        saveFailed = saveFailed,
-                    )
-                    artistsPage -> OnboardingArtistPage(
-                        homeViewModel = homeViewModel,
-                        enabled = !finishing,
-                        onContinue = ::finish,
-                    )
-                    else -> DevicePerformancePage(
+                    OnboardingPage.DevicePerformance -> DevicePerformancePage(
                         device = device,
                         fullMotion = fullMotion,
                         onFullMotionChange = {
@@ -125,6 +118,23 @@ fun OnboardingScreen(navController: NavController, homeViewModel: HomeViewModel)
                         },
                         onNext = { goTo(gesturePage) },
                         applyInsets = false,
+                    )
+                    OnboardingPage.GestureNavigation -> GestureNavigationFlow(
+                        mode = navigationMode,
+                        applyInsets = false,
+                        onComplete = { goTo(accountPage) },
+                    )
+                    OnboardingPage.Account -> OnboardingAccountPage(
+                        onContinue = { connected ->
+                            if (connected) finish() else goTo(artistsPage)
+                        },
+                        enabled = !finishing,
+                        saveFailed = saveFailed,
+                    )
+                    OnboardingPage.Artists -> OnboardingArtistPage(
+                        homeViewModel = homeViewModel,
+                        enabled = !finishing,
+                        onContinue = ::finish,
                     )
                 }
             }

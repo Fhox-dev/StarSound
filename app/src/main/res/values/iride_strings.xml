@@ -1040,6 +1040,7 @@
     <string name="credits_license_desc">Free, open-source software. You may use, study, share, and improve it</string>
     <string name="credits_donations">Donations</string>
     <string name="credits_donations_desc">Support the project on Ko-fi</string>
+    <string name="settings_open_ko_fi_in_browser">Open Ko-fi in browser</string>
     <string name="credits_discord">Discord server</string>
     <string name="credits_telegram">Telegram channel</string>
     <string name="credits_website">Website</string>

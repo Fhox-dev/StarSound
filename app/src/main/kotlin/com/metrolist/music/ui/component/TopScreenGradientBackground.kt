@@ -67,6 +67,17 @@ fun TopScreenGradientBackground(
     // Screens may still declare a gradient when used alone. Inside the app the root owns it.
     if (LocalSharedTopGradient.current && !sharedBackground) return
 
+    val topColor = rememberTopScreenGradientColor(mediaMetadata, artworkTint)
+    val currentOnTopColorChanged by rememberUpdatedState(onTopColorChanged)
+    LaunchedEffect(topColor) { currentOnTopColorChanged(topColor) }
+    SharedTopScreenGradient(topColor, modifier)
+}
+
+@Composable
+internal fun rememberTopScreenGradientColor(
+    mediaMetadata: MediaMetadata?,
+    artworkTint: Color? = null,
+): Color {
     val context = LocalContext.current
     val fallback = Color(0xFF30323B)
     var pigment by remember { mutableStateOf(TopGradientPigments.last) }
@@ -105,12 +116,15 @@ fun TopScreenGradientBackground(
         // Retain the last resolved pigment through missing artwork or temporary network errors.
     }
     val tint by animateColorAsState(artworkTint ?: pigment, tween(700), label = "sharedTopPigment")
-    val topColor = tint.copy(alpha = 0.55f).compositeOver(Color.Black)
-    val currentOnTopColorChanged by rememberUpdatedState(onTopColorChanged)
-    LaunchedEffect(topColor) { currentOnTopColorChanged(topColor) }
+    return tint.copy(alpha = 0.55f).compositeOver(Color.Black)
+}
+
+@Composable
+internal fun SharedTopScreenGradient(topColor: Color, modifier: Modifier = Modifier) {
+    val currentTopColor = rememberUpdatedState(topColor)
     Box(
         modifier.fillMaxWidth().height(380.dp)
-            .invalidateFrostOnChanges { tint }
+            .invalidateFrostOnChanges { currentTopColor.value }
             .background(
                 Brush.verticalGradient(
                     0f to topColor,

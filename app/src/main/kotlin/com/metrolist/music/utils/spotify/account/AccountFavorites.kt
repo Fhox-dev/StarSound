@@ -16,6 +16,7 @@ import com.metrolist.music.constants.FavoriteSourcePriorityKey
 import com.metrolist.music.constants.InnerTubeCookieKey
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.toKotlinxLocalDateTime
+import com.metrolist.music.db.toJavaLocalDateTime
 import com.metrolist.music.db.entities.AlbumEntity
 import com.metrolist.music.db.entities.AlbumArtistMap
 import com.metrolist.music.db.entities.ArtistEntity
@@ -27,8 +28,10 @@ import com.metrolist.music.db.entities.SongEntity
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.spotify.SpotifyExportTrack
-import com.metrolist.music.utils.spotify.account.SpotifyFavoritesApi.PlaylistContents
-import com.metrolist.music.utils.spotify.SpotifyTrackMatcher
+import com.metrolist.music.utils.spotify.account.SpotifyPlaylistContents
+import com.metrolist.music.utils.spotify.SpotifyTrackCandidateScoring
+import com.metrolist.music.utils.spotify.account.SpotifyArtistMatchPolicy
+import com.metrolist.music.utils.spotify.account.SpotifyArtistNameCandidate
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.util.UUID
@@ -66,92 +69,16 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import timber.log.Timber
 
 private val Context.favoriteStore by preferencesDataStore("account_favorites")
 private val favoritesKey = stringPreferencesKey("snapshot")
 
-@Serializable
-private data class FavoriteSnapshot(
-    val spotifyOwner: String? = null,
-    val spotifyTracks: Map<String, SpotifyLike> = emptyMap(),
-    val spotifyTrackBaseline: Long? = null,
-    val spotifyTrackInfo: Map<String, SpotifyTrackInfo> = emptyMap(),
-    val spotifyLibrary: List<SpotifyLibraryItem> = emptyList(),
-    val spotifyAlbumMatches: Map<String, String> = emptyMap(),
-    val seededSpotifyAlbums: Set<String> = emptySet(),
-    val spotifyImportedKinds: Set<String> = emptySet(),
-    val youtubeArtists: Set<String> = emptySet(),
-    val youtubeArtistOwner: String? = null,
-    val hasYouTubeArtistSnapshot: Boolean = false,
-    val youtubePlaylistOwner: String? = null,
-    val pendingSpotifyAlbums: Map<String, PendingLike> = emptyMap(),
-    val spotifyMatches: Map<String, String> = emptyMap(),
-    val pendingSpotify: Map<String, PendingLike> = emptyMap(),
-    val youtubeOwner: String? = null,
-    val hasYouTubeSnapshot: Boolean = false,
-    val youtubeOrder: List<String> = emptyList(),
-    val youtubeTrackAddedAt: Map<String, Long> = emptyMap(),
-    val youtubeAlbumOwner: String? = null,
-    val hasYouTubeAlbumSnapshot: Boolean = false,
-    val youtubeAlbumOrder: List<String> = emptyList(),
-    val youtubeAlbumAddedAt: Map<String, Long> = emptyMap(),
-    val pendingYouTube: Map<String, PendingLike> = emptyMap(),
-    val localLikes: Map<String, LocalLike> = emptyMap(),
-)
-
-@Serializable
-private data class SpotifyLike(val addedAt: Long?)
-
-@Serializable
-private data class SpotifyTrackInfo(val title: String, val artist: String, val artwork: String? = null)
-
-@Serializable
-private data class LocalLike(
-    val liked: Boolean,
-    val at: Long,
-    val localFile: Boolean = false,
-    val youtubeOwner: String? = null,
-)
-
-@Serializable
-private data class PendingLike(val liked: Boolean, val at: Long)
-
-private fun mergeFavoriteOrders(
-    youtube: List<String>,
-    spotify: List<String>,
-    priority: FavoriteSourcePriority,
-): List<String> = when (priority) {
-    FavoriteSourcePriority.SPOTIFY -> spotify + youtube
-    FavoriteSourcePriority.AUTOMATIC,
-    FavoriteSourcePriority.YOUTUBE_MUSIC -> youtube + spotify
-}.distinct()
-
-// Reserve two date ranges for the initial import, leaving actual user activity above both.
 internal fun initialLibraryDate(spotify: Boolean, index: Int): LocalDateTime =
-    LocalDateTime.of(2000, if (spotify) 2 else 1, 25, 0, 0).minusSeconds(index.toLong())
+    checkNotNull(FavoriteOrderPolicy.initialLibraryDate(spotify, index).toJavaLocalDateTime())
 
 internal fun LocalDateTime?.libraryOrderDate(spotifyFirst: Boolean): LocalDateTime? =
-    if (!spotifyFirst && this?.year == 2000) {
-        when (monthValue) {
-            1 -> plusMonths(1)
-            2 -> minusMonths(1)
-            else -> this
-        }
-    } else this
-
-data class UnmatchedSpotifyLike(val uri: String, val title: String?, val artist: String?)
-
-data class SpotifySyncState(
-    val connected: Boolean = false,
-    val syncing: Boolean = false,
-    val synced: Boolean = false,
-    val unmatched: Int = 0,
-    val failed: Boolean = false,
-    val writeFailed: Boolean = false,
-)
+    FavoriteOrderPolicy.libraryOrderDate(this?.toKotlinxLocalDateTime(), spotifyFirst).toJavaLocalDateTime()
 
 @Singleton
 class AccountFavorites @Inject constructor(
@@ -174,7 +101,7 @@ class AccountFavorites @Inject constructor(
     private val mutableStatus = MutableStateFlow(SpotifySyncState())
     val status = mutableStatus.asStateFlow()
 
-    private val snapshots = context.favoriteStore.data.map { decode(it[favoritesKey]) }
+    private val snapshots = context.favoriteStore.data.map { FavoriteSnapshotCodec.decode(it[favoritesKey]) }
     private val youtubeOwners = context.dataStore.data.map { preferences ->
         preferences[InnerTubeCookieKey]?.takeIf(String::isNotBlank)?.let {
             preferences[AccountChannelHandleKey]?.takeIf(String::isNotBlank)
@@ -227,7 +154,7 @@ class AccountFavorites @Inject constructor(
         Favorites(
             dates = dates,
             youtubeOrder = youtubeOrder,
-            mergedOrder = mergeFavoriteOrders(youtubeOrder, spotifyOrder, priority),
+            mergedOrder = FavoriteOrderPolicy.mergeOrders(youtubeOrder, spotifyOrder, priority),
             priority = priority,
             allowLegacyLikes = youtubeOwner == null && snapshot.youtubeOwner == null,
         )
@@ -686,7 +613,7 @@ class AccountFavorites @Inject constructor(
         val rows: List<PlaylistSongMap>, val artwork: String?, val total: Int, val complete: Boolean,
     )
 
-    private suspend fun readSpotifyPlaylist(api: SpotifyFavoritesApi, playlist: PlaylistEntity): PlaylistContents {
+    private suspend fun readSpotifyPlaylist(api: SpotifyFavoritesApi, playlist: PlaylistEntity): SpotifyPlaylistContents {
         val spotifyId = playlist.id.removePrefix(SPOTIFY_PLAYLIST_PREFIX)
         return try {
             api.playlistContents(spotifyId)
@@ -697,7 +624,7 @@ class AccountFavorites @Inject constructor(
     }
 
     private suspend fun prepareSpotifyPlaylist(
-        owner: String, api: SpotifyFavoritesApi, playlist: PlaylistEntity, contents: PlaylistContents,
+        owner: String, api: SpotifyFavoritesApi, playlist: PlaylistEntity, contents: SpotifyPlaylistContents,
     ): PreparedPlaylist? {
         val matches = snapshots.first().spotifyMatches.toMutableMap()
         val covers = linkedSetOf<String>()
@@ -750,7 +677,7 @@ class AccountFavorites @Inject constructor(
     }
 
     private suspend fun hydrateSpotifyPlaylist(
-        owner: String, api: SpotifyFavoritesApi, playlist: PlaylistEntity, contents: PlaylistContents? = null,
+        owner: String, api: SpotifyFavoritesApi, playlist: PlaylistEntity, contents: SpotifyPlaylistContents? = null,
     ): Boolean {
         val id = playlist.id
         if (!playlistLoads.add(id)) return true
@@ -1135,7 +1062,14 @@ class AccountFavorites @Inject constructor(
         val artist = track.artists.firstOrNull() ?: return null
         val source = track.asExportTrack()
         fun best(songs: List<SongItem>) = songs.asSequence().filterNot { it.isEpisode }.mapNotNull { song ->
-            matchScore(source, track.album, song.title, song.artists.map { it.name }, song.duration, song.album?.name)
+            SpotifyTrackCandidateScoring.score(
+                source = source,
+                sourceAlbum = track.album,
+                title = song.title,
+                artists = song.artists.map { it.name },
+                durationSeconds = song.duration,
+                album = song.album?.name,
+            )
                 ?.let { song to (it - if (song.isVideoSong) 0.05 else 0.0) }
         }.maxByOrNull { it.second }?.first
         val query = "${track.title} $artist"
@@ -1150,81 +1084,28 @@ class AccountFavorites @Inject constructor(
         val artist = names.firstOrNull() ?: return null
         val source = SpotifyExportTrack(song.song.title, names, song.song.duration.takeIf { it > 0 }, "")
         return api.search("${song.song.title} $artist").mapNotNull { track ->
-            matchScore(source, song.song.albumName, track.title, track.artists, track.durationSeconds, track.album)
+            SpotifyTrackCandidateScoring.score(
+                source = source,
+                sourceAlbum = song.song.albumName,
+                title = track.title,
+                artists = track.artists,
+                durationSeconds = track.durationSeconds,
+                album = track.album,
+            )
                 ?.let { track.uri to it }
         }.maxByOrNull { it.second }?.first
     }
 
-    private fun SpotifyFavoriteTrack.asExportTrack() = SpotifyExportTrack(title, artists, durationSeconds, uri)
-
-    private fun matchScore(
-        source: SpotifyExportTrack, sourceAlbum: String?, title: String, artists: List<String>,
-        duration: Int?, album: String?,
-    ): Double? {
-        val score = SpotifyTrackMatcher.score(source, title, artists, duration) ?: return null
-        if (versions(source.title, sourceAlbum) != versions(title, album)) return null
-        if (score < 0.91) return null
-        return score + if (sourceAlbum != null && sourceAlbum.equals(album, ignoreCase = true)) 0.08 else 0.0
-    }
-
-    private fun versions(title: String, album: String?) = Regex("\\b(remaster(?:ed)?|deluxe|anniversary)\\b", RegexOption.IGNORE_CASE)
-        .findAll("$title ${album.orEmpty()}").map { it.value.lowercase().removeSuffix("ed") }.toSet()
-
     private fun matchYouTubeArtist(title: String, candidates: List<ArtistItem>): ArtistItem? {
-        val normalized = normalizeLibraryTitle(title)
-        if (normalized.length < 2) return null
-
-        val uniqueCandidates = candidates.distinctBy(ArtistItem::id)
-        val exactMatches = uniqueCandidates.filter { normalizeLibraryTitle(it.title) == normalized }
-        if (exactMatches.size == 1) return exactMatches.single()
-        if (exactMatches.size > 1) return null
-
-        // Allow small spelling variants while avoiding broad prefix/token matches that can
-        // silently link a different artist with a similar name.
-        val maxDistance = when {
-            normalized.length < 7 -> 0
-            normalized.length < 13 -> 1
-            else -> 2
-        }
-        if (maxDistance == 0) return null
-
-        val ranked = uniqueCandidates.mapNotNull { candidate ->
-            val candidateName = normalizeLibraryTitle(candidate.title)
-            if (candidateName.length < 2) return@mapNotNull null
-            val distance = artistNameEditDistance(normalized, candidateName, maxDistance)
-            if (distance > maxDistance) null else candidate to distance
-        }.sortedBy { it.second }
-
-        val best = ranked.firstOrNull() ?: return null
-        val hasAmbiguousRunnerUp = ranked.drop(1).firstOrNull()?.second?.let { it <= best.second } == true
-        return best.first.takeUnless { hasAmbiguousRunnerUp }
-    }
-
-    private fun artistNameEditDistance(first: String, second: String, cutoff: Int): Int {
-        if (kotlin.math.abs(first.length - second.length) > cutoff) return cutoff + 1
-        var previous = IntArray(second.length + 1) { it }
-        for (i in first.indices) {
-            val current = IntArray(second.length + 1)
-            current[0] = i + 1
-            var rowMinimum = current[0]
-            for (j in second.indices) {
-                current[j + 1] = minOf(
-                    current[j] + 1,
-                    previous[j + 1] + 1,
-                    previous[j] + if (first[i] == second[j]) 0 else 1,
-                )
-                rowMinimum = minOf(rowMinimum, current[j + 1])
-            }
-            if (rowMinimum > cutoff) return cutoff + 1
-            previous = current
-        }
-        return previous[second.length]
+        val selected = SpotifyArtistMatchPolicy.select(
+            title,
+            candidates.map { SpotifyArtistNameCandidate(it.id, it.title) },
+        ) ?: return null
+        return candidates.firstOrNull { it.id == selected.id }
     }
 
     private fun normalizeLibraryTitle(title: String): String =
-        java.text.Normalizer.normalize(title.lowercase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}+"), "")
-            .filter(Char::isLetterOrDigit)
+        SpotifyArtistMatchPolicy.normalizeLibraryTitle(title)
 
     private suspend fun selectSpotifyAccount(username: String) {
         update { old ->
@@ -1241,9 +1122,9 @@ class AccountFavorites @Inject constructor(
 
     private suspend fun update(block: (FavoriteSnapshot) -> FavoriteSnapshot) {
         context.favoriteStore.edit { data ->
-            val previous = decode(data[favoritesKey])
+            val previous = FavoriteSnapshotCodec.decode(data[favoritesKey])
             val updated = block(previous)
-            if (previous != updated) data[favoritesKey] = Json.encodeToString(updated)
+            if (previous != updated) data[favoritesKey] = FavoriteSnapshotCodec.encode(updated)
         }
     }
 
@@ -1252,8 +1133,5 @@ class AccountFavorites @Inject constructor(
         fun spotifyPlaylistId(id: String) = "$SPOTIFY_PLAYLIST_PREFIX$id"
     }
 
-    private fun decode(raw: String?): FavoriteSnapshot = raw?.let {
-        runCatching { Json.decodeFromString<FavoriteSnapshot>(it) }.getOrNull()
-    } ?: FavoriteSnapshot()
 }
 

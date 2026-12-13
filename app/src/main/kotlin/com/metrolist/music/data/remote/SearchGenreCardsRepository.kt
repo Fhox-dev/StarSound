@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.util.AtomicFile
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -21,30 +20,32 @@ import coil3.toBitmap
 import com.metrolist.innertube.OfflineNetwork
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.AlbumItem
-import com.metrolist.innertube.models.ArtistItem
-import com.metrolist.innertube.models.PlaylistItem
 import com.metrolist.music.ui.screens.search.SearchGenre
+import com.metrolist.music.ui.screens.search.SearchGenreArtistSide
+import com.metrolist.music.ui.screens.search.SearchGenreCardArtwork
+import com.metrolist.music.ui.screens.search.SearchGenreCoverSide
 import com.metrolist.music.ui.screens.search.SearchGenrePersonalization
-import com.metrolist.music.ui.screens.search.isLayeredSearchGenreCard
 import com.metrolist.music.ui.utils.resize
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
+import timber.log.Timber
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
@@ -55,32 +56,69 @@ import java.time.ZonedDateTime
 import java.time.temporal.TemporalAdjusters.previousOrSame
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.coroutines.coroutineContext
+import kotlin.math.sqrt
 
 private const val WEEK_DAYS = 7L
 private const val RETRY_INTERVAL_MS = 60 * 60_000L
+private const val MISSING_ARTWORK_RETRY_MS = 5 * 60_000L
 private const val CARD_TIMEOUT_MS = 24_000L
+private const val EXTRA_COVER_TIMEOUT_MS = 2_500L
+private const val COLORFUL_COVER_SCORE = 0.20f
 
-internal const val SearchGenreCoverSide = 384
-internal const val SearchGenreArtistSide = 216
-internal const val SearchGenreAccentSide = SearchGenreCoverSide - SearchGenreArtistSide
-private const val TRACK_ARTWORK_SIDE = SearchGenreCoverSide / 2
-private const val ARTWORK_FORMAT = 0x47454E32
+private const val PREVIOUS_ARTWORK_FORMAT = 0x47454E33
+private const val ARTWORK_FORMAT = 0x47454E34
+private const val ARTWORK_HEIGHT = SearchGenreCoverSide + SearchGenreArtistSide
 
-internal class SearchGenreCardArtwork(
-    internal val bitmap: Bitmap,
-    val palette: List<Int>,
-    val hasArtist: Boolean,
-    val albumCount: Int,
+private val genreArtistIds = mapOf(
+    "Pop" to "UCzVb0SIXp9q9PeKCcFjsBtA", // Dua Lipa
+    "Rap" to "UCjiGsk3ePl9fajUfgNVFGBA", // NF
+    "Rock" to "UCwDw2KaS8jRUxAPScL2U8og", // Foo Fighters
+    "R&B" to "UCvaP3izVIy3fieneHVV6Drw", // Alicia Keys
+    "Latin" to "UCo6JijJGA3IvIiPsawDK3Ww", // Shakira
+    "Electronic" to "UCRr1xG_2WIDs18a6cIiCxeA", // Daft Punk
+    "K-Pop" to "UC9vrvNSL3xcWGSkV86REBSg", // BTS
+    "Reggaeton" to "UCXRloA7YFgCfd6sU2_Y12cA", // Daddy Yankee
+    "Country" to "UCXJscayh5BT8m2ZVFQSdeVw", // Dolly Parton
+    "Dance" to "UCSyCovCbUAnejYPJhvaP7sg", // Kylie Minogue
+    "Indie" to "UC8N13xhRG78YQK7Ppc4Ytrg", // The Strokes
+    "Metal" to "UCGexNm_Kw4rdQjLxmpb2EKw", // Metallica
+    "Jazz" to "UCIev2PktTH5mI-QlGmbUkiw", // Miles Davis
+    "Classical" to "UCF0SxufTSkDZJzT12XfldvQ", // Yo-Yo Ma
+    "Afrobeats" to "UCr61sufuLt7_eB7ak1bXHIg", // Burna Boy
+    "House" to "UCMqoUCDT2rtlvBS93GXGqDA", // Disclosure
+    "Soul" to "UCW02f_MjH8n1uMZhSds4mQQ", // Aretha Franklin
+    "EDM" to "UCuACQmW04T3v9Mz_1_suFYw", // Avicii
+    "Techno" to "UCY9mik-ITM1YZS6CA4_aUkg", // Jeff Mills
+    "Reggae" to "UCBfv87kvVXyNi88URZ1zvCA", // Bob Marley
+    "Folk" to "UCvlAqrv-_NlUzyFFhhep7PQ", // Joni Mitchell
+    "Punk" to "UCXYTNaRC13Mc0muUaYDrT9g", // Ramones
+    "Blues" to "UCqKrqzF3eX7R17m_MIMte4w", // B.B. King
+    "Gospel" to "UCpUGMpTEADS3dSY8DVQ6jgg", // Kirk Franklin
+    "Trap" to "UC1_liDR4fRFJgH4HoJeV8cw", // Future
+    "Drill" to "UCf5wLsx8Np4XczHy0Rg9JMQ", // AXL BEATS
+    "Dance-Pop" to "UCGKXb1syicud01CJOOFRykg", // Lady Gaga
+    "Phonk" to "UCmx_sxfylJtJWdxpIlhZLRg", // DVRST
+)
+
+private class CachedSearchGenreCardArtwork(
+    val bitmap: Bitmap,
+    val accent: Int?,
 ) {
-    val image: ImageBitmap = bitmap.asImageBitmap()
+    val presentation = SearchGenreCardArtwork(bitmap.asImageBitmap(), accent)
 }
 
 @Singleton
 internal class SearchGenreCardsRepository @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    private data class Cached(val week: LocalDate, val slot: Int, val artwork: SearchGenreCardArtwork)
+    private data class Cached(
+        val week: LocalDate,
+        val slot: Int,
+        val artwork: CachedSearchGenreCardArtwork,
+        val needsRefresh: Boolean = false,
+    )
+
+    private data class AlbumCover(val bitmap: Bitmap, val accent: Int?, val score: Float)
 
     private val directory = context.cacheDir.resolve("search_genre_cards_v1")
     private val genres = SearchGenrePersonalization.featured
@@ -92,7 +130,7 @@ internal class SearchGenreCardsRepository @Inject constructor(
         val saved = genres.associateWith { genre -> (0..1).mapNotNull { read(genre, it) } }.toMutableMap()
         fun publish(week: LocalDate) {
             cards.value = saved.mapNotNull { (genre, entries) ->
-                entries.visibleOn(week)?.let { genre.name to it.artwork }
+                entries.visibleOn(week)?.let { genre.name to it.artwork.presentation }
             }.toMap()
         }
 
@@ -111,51 +149,51 @@ internal class SearchGenreCardsRepository @Inject constructor(
                     publish(week)
 
                     if (online) {
-                        val pending = genres.mapIndexedNotNull { index, genre ->
+                        val pending = genres.mapNotNull { genre ->
                             val entries = saved.getValue(genre)
-                            val target = if (preparingNextWeek && entries.visibleOn(week) != null) nextWeek else week
-                            val layered = isLayeredSearchGenreCard(index)
-                            val ready = entries.any {
-                                it.week == target && (!layered || it.artwork.hasArtist && it.artwork.albumCount == 2)
-                            }
-                            if (ready) null else Triple(genre, target, layered)
+                            val visible = entries.visibleOn(week)
+                            val target = if (preparingNextWeek && visible?.needsRefresh == false) nextWeek else week
+                            if (entries.any { it.week == target && !it.needsRefresh }) null else genre to target
                         }
-                        for (batch in pending.chunked(2)) {
-                            val prepared = coroutineScope {
-                                batch.map { (genre, target, layered) ->
-                                    async {
+                        channelFlow {
+                            val requests = Semaphore(2)
+                            for ((genre, target) in pending) {
+                                launch {
+                                    requests.withPermit {
                                         val image = withTimeoutOrNull(CARD_TIMEOUT_MS) {
-                                            prepare(genre, layered, target)
+                                            prepare(genre, target)
                                         }
-                                        Triple(genre, target, image)
+                                        if (image != null) {
+                                            send(Triple(genre, target, image))
+                                        } else {
+                                            Timber.d("Search genre artwork unavailable for %s", genre.name)
+                                        }
                                     }
-                                }.awaitAll()
+                                }
                             }
-                            for ((genre, target, image) in prepared) {
-                                if (image == null) continue
+                        }
+                            .takeWhile { LocalDate.now().with(previousOrSame(DayOfWeek.MONDAY)) == week }
+                            .collect { (genre, target, image) ->
                                 val history = saved.getValue(genre)
                                 val visible = history.visibleOn(week)
-                                val existing = history.firstOrNull { it.week == target }
-                                val previous = existing ?: visible
-                                if (previous != null && image.hasFewerLayersThan(previous.artwork)) continue
-                                if (existing != null && !existing.artwork.hasFewerLayersThan(image)) continue
                                 // Keep the visible copy intact until the replacement is ready.
-                                val slot = existing?.slot ?: (1 - (visible?.slot ?: 1))
+                                val slot = history.firstOrNull { it.week == target }?.slot ?: (1 - (visible?.slot ?: 1))
                                 val replacement = Cached(target, slot, image)
-                                saved[genre] = if (write(genre, replacement)) {
-                                    history.filterNot { it.slot == slot } + replacement
-                                } else history
+                                if (write(genre, replacement)) {
+                                    saved[genre] = history.filterNot { it.slot == slot } + replacement
+                                    publish(week)
+                                }
                             }
-                            publish(week)
-                            if (LocalDate.now().with(previousOrSame(DayOfWeek.MONDAY)) != week) break
-                        }
                     }
 
                     val boundary = if (preparingNextWeek) nextWeek else preparationDay
                     val untilBoundary = Duration.between(
                         ZonedDateTime.now(), boundary.atStartOfDay(now.zone),
                     ).toMillis()
-                    delay(untilBoundary.coerceIn(1L, RETRY_INTERVAL_MS))
+                    val retry = if (online && saved.values.any { it.visibleOn(week)?.needsRefresh != false }) {
+                        MISSING_ARTWORK_RETRY_MS
+                    } else RETRY_INTERVAL_MS
+                    delay(untilBoundary.coerceIn(1L, retry))
                 }
             }
     }
@@ -163,121 +201,100 @@ internal class SearchGenreCardsRepository @Inject constructor(
     private fun List<Cached>.visibleOn(week: LocalDate): Cached? =
         filter { it.week <= week }.maxByOrNull { it.week }
 
-    private fun SearchGenreCardArtwork.hasFewerLayersThan(previous: SearchGenreCardArtwork): Boolean =
-        albumCount < previous.albumCount || (previous.hasArtist && !hasArtist)
-
-    private suspend fun prepare(genre: SearchGenre, layered: Boolean, week: LocalDate): SearchGenreCardArtwork? = try {
-        findArtwork(genre, layered, week)
+    private suspend fun prepare(genre: SearchGenre, week: LocalDate): CachedSearchGenreCardArtwork? = try {
+        findArtwork(genre, week)
     } catch (cancelled: CancellationException) {
         throw cancelled
-    } catch (_: Exception) {
+    } catch (error: Exception) {
+        Timber.d(error, "Unable to prepare search genre artwork for %s", genre.name)
         null
     }
 
-    private suspend fun findArtwork(genre: SearchGenre, layered: Boolean, week: LocalDate): SearchGenreCardArtwork? {
-        val items = YouTube.searchSummary(genre.name).getOrThrow().summaries.flatMap { it.items }
-        fun List<PlaylistItem>.ranked() = filterNot { it.isPodcast }.sortedWith(
-            compareByDescending<PlaylistItem> { GenreArtworkParser.matchesTitle(genre.name, it.title) }
-                .thenBy { !it.thumbnail.isNullOrBlank() },
-        )
-        val summaryPlaylists = items.filterIsInstance<PlaylistItem>().ranked()
-        val playlists = if (summaryPlaylists.take(2).any { it.thumbnail.isNullOrBlank() }) {
-            summaryPlaylists
-        } else {
-            val community = YouTube.search(genre.name, YouTube.SearchFilter.FILTER_COMMUNITY_PLAYLIST)
-                .getOrNull()?.items.orEmpty().filterIsInstance<PlaylistItem>()
-            coroutineContext.ensureActive()
-            (community + summaryPlaylists).distinctBy { it.id }.ranked()
-        }
-
-        for (playlist in playlists.take(2)) {
-            val songs = YouTube.playlist(playlist.id).getOrNull()?.songs.orEmpty()
-                .filterNot { it.explicit || it.isEpisode }
-            coroutineContext.ensureActive()
-            var artist: Bitmap? = null
-            var albums = emptyList<Bitmap>()
-            if (layered) {
-                val credits = songs.flatMap { it.artists }.mapNotNull { it.id }
-                val matchingArtist = items.filterIsInstance<ArtistItem>()
-                    .firstOrNull { !it.isProfile && it.id in credits && it.thumbnail != null }
-                val representativeId = matchingArtist?.id ?: credits.groupingBy { it }.eachCount()
-                    .maxByOrNull { it.value }?.key
-                val artistPage = representativeId?.let { YouTube.artist(it).getOrNull() }
-                coroutineContext.ensureActive()
-                artist = loadTile(artistPage?.artist?.thumbnail ?: matchingArtist?.thumbnail, SearchGenreArtistSide)
-                val artistAlbums = artistPage?.sections.orEmpty().flatMap { it.items }.filterIsInstance<AlbumItem>()
-                val searchAlbums = items.filterIsInstance<AlbumItem>()
-                    .filter { it.artists.orEmpty().any { credit -> credit.id in credits } }
-                val trackCovers = songs.filter { it.album != null && !it.isVideoSong }.map { it.thumbnail }
-                val albumUrls = (searchAlbums + artistAlbums).filterNot { it.explicit }
-                    .sortedByDescending { it.year ?: 0 }.map { it.thumbnail } + trackCovers
-                albums = buildList {
-                    for (url in albumUrls.distinctBy { it.substringBefore('=') }.take(4)) {
-                        val side = if (isEmpty()) SearchGenreCoverSide else SearchGenreAccentSide
-                        loadTile(url, side)?.let(::add)
-                        if (size == 2) break
-                    }
-                }
+    private suspend fun findArtwork(genre: SearchGenre, week: LocalDate): CachedSearchGenreCardArtwork? {
+        val artistId = genreArtistIds[genre.name] ?: return null
+        val artistPage = YouTube.artist(artistId).getOrThrow()
+        val portraitUrl = artistPage.artist.thumbnail?.takeIf { it.isNotBlank() } ?: return null
+        val releaseSections = artistPage.sections.filter { section -> section.items.any { it is AlbumItem } }
+        val albumSection = releaseSections.firstOrNull { it.title.contains("album", ignoreCase = true) }
+            ?: releaseSections.firstOrNull()
+            ?: return null
+        val portrait = loadTile(portraitUrl, SearchGenreArtistSide) ?: return null
+        val cover = loadCover(albumSection.items.filterIsInstance<AlbumItem>(), portraitUrl, week)
+            ?: albumSection.moreEndpoint?.let { endpoint ->
+                val discography = YouTube.artistItems(endpoint).getOrThrow()
+                loadCover(discography.items.filterIsInstance<AlbumItem>(), portraitUrl, week)
             }
-            val sheet = Bitmap.createBitmap(
-                SearchGenreCoverSide,
-                SearchGenreCoverSide + if (artist != null || albums.size == 2) SearchGenreArtistSide else 0,
-                Bitmap.Config.ARGB_8888,
+            ?: return null
+
+        val sheet = Bitmap.createBitmap(SearchGenreCoverSide, ARTWORK_HEIGHT, Bitmap.Config.ARGB_8888)
+        Canvas(sheet).apply {
+            drawSquare(cover.bitmap, 0, 0, SearchGenreCoverSide)
+            drawSquare(portrait, 0, SearchGenreCoverSide, SearchGenreArtistSide)
+        }
+        return CachedSearchGenreCardArtwork(sheet, cover.accent ?: artworkPalette(portrait).accent())
+    }
+
+    private suspend fun loadCover(albums: List<AlbumItem>, portraitUrl: String, week: LocalDate): AlbumCover? {
+        val portraitIdentity = portraitUrl.substringBefore('=')
+        val urls = albums.filterNot { it.explicit }.map { it.thumbnail }
+            .filter { it.isNotBlank() && it.substringBefore('=') != portraitIdentity }
+            .distinctBy { it.substringBefore('=') }
+            .take(8)
+        if (urls.isEmpty()) return null
+        val seed = week.toEpochDay() / WEEK_DAYS + portraitIdentity.hashCode()
+        val offset = Math.floorMod(seed, urls.size.toLong()).toInt()
+        var best: AlbumCover? = null
+        for (url in (urls.drop(offset) + urls.take(offset)).take(4)) {
+            val bitmap = if (best == null) {
+                loadTile(url, SearchGenreCoverSide)
+            } else {
+                withTimeoutOrNull(EXTRA_COVER_TIMEOUT_MS) { loadTile(url, SearchGenreCoverSide) }
+            } ?: continue
+            val palette = artworkPalette(bitmap)
+            val pixels = palette.swatches.sumOf { it.population }.coerceAtLeast(1)
+            val score = palette.swatches.sumOf { chroma(it.rgb).toDouble() * it.population }.toFloat() / pixels
+            val candidate = AlbumCover(bitmap, palette.accent(), score)
+            if (score >= COLORFUL_COVER_SCORE) return candidate
+            if (score > (best?.score ?: -1f)) best = candidate
+        }
+        return best
+    }
+
+    private suspend fun loadTile(url: String, side: Int): Bitmap? {
+        return listOf(url.resize(side, side), url).distinct().firstNotNullOfOrNull { candidate ->
+            val result = context.imageLoader.execute(
+                ImageRequest.Builder(context).data(candidate)
+                    .size(side).allowHardware(false)
+                    .memoryCachePolicy(CachePolicy.DISABLED).build(),
             )
-            val canvas = Canvas(sheet)
-            val leadAlbum = albums.firstOrNull()
-            if (leadAlbum != null) {
-                canvas.drawSquare(leadAlbum, 0, 0, SearchGenreCoverSide)
-            } else if (!drawMosaic(canvas, songs.map { it.thumbnail }, week)) {
-                sheet.recycle()
-                continue
-            }
-            val palette = coverPalette(sheet)
-            artist?.let { canvas.drawSquare(it, 0, SearchGenreCoverSide, SearchGenreArtistSide) }
-            albums.getOrNull(1)?.let {
-                canvas.drawSquare(it, SearchGenreArtistSide, SearchGenreCoverSide, SearchGenreAccentSide)
-            }
-            return SearchGenreCardArtwork(sheet, palette, artist != null, albums.size)
+            (result as? SuccessResult)?.image?.toBitmap()
         }
-        return null
     }
 
-    private suspend fun loadTile(url: String?, side: Int): Bitmap? {
-        if (url.isNullOrBlank()) return null
-        val result = context.imageLoader.execute(
-            ImageRequest.Builder(context).data(url.resize(side, side))
-                .size(side).allowHardware(false)
-                .memoryCachePolicy(CachePolicy.DISABLED).build(),
-        )
-        return (result as? SuccessResult)?.image?.toBitmap()
-    }
-
-    private suspend fun drawMosaic(canvas: Canvas, urls: List<String>, week: LocalDate): Boolean {
-        val thumbnails = urls.distinctBy { it.substringBefore('=') }.take(16)
-        if (thumbnails.size < 4) return false
-        val weekNumber = week.toEpochDay() / WEEK_DAYS
-        val offset = Math.floorMod(weekNumber * 4, thumbnails.size.toLong()).toInt()
-        val candidates = (thumbnails.drop(offset) + thumbnails.take(offset)).take(6)
-        var index = 0
-        for (url in candidates) {
-            val bitmap = loadTile(url, TRACK_ARTWORK_SIDE) ?: continue
-            val side = TRACK_ARTWORK_SIDE
-            canvas.drawSquare(bitmap, (index % 2) * side, (index / 2) * side, side)
-            index++
-            if (index == 4) return true
-        }
-        return false
-    }
-
-    private fun coverPalette(sheet: Bitmap): List<Int> {
-        val palette = Palette.from(sheet)
-            .setRegion(0, 0, SearchGenreCoverSide, SearchGenreCoverSide)
-            .resizeBitmapArea(96 * 96)
-            .maximumColorCount(12)
+    private fun artworkPalette(bitmap: Bitmap): Palette {
+        val side = minOf(bitmap.width, bitmap.height)
+        val left = (bitmap.width - side) / 2
+        val top = (bitmap.height - side) / 2
+        return Palette.from(bitmap)
+            .setRegion(left, top, left + side, top + side)
+            .resizeBitmapArea(64 * 64)
+            .maximumColorCount(16)
             .clearFilters()
             .generate()
-        return (listOfNotNull(palette.dominantSwatch, palette.vibrantSwatch, palette.mutedSwatch) +
-            palette.swatches.sortedByDescending { it.population }).map { it.rgb }.distinct().take(3)
+    }
+
+    private fun Palette.accent(): Int? {
+        val minimumPopulation = swatches.sumOf { it.population } * 0.03f
+        return swatches.filter { it.population >= minimumPopulation && chroma(it.rgb) >= 0.16f }
+            .maxByOrNull { chroma(it.rgb) * sqrt(it.population.toFloat()) }
+            ?.rgb
+    }
+
+    private fun chroma(color: Int): Float {
+        val red = (color ushr 16) and 255
+        val green = (color ushr 8) and 255
+        val blue = color and 255
+        return (maxOf(red, green, blue) - minOf(red, green, blue)) / 255f
     }
 
     private fun Canvas.drawSquare(bitmap: Bitmap, x: Int, y: Int, outputSide: Int) {
@@ -294,17 +311,15 @@ internal class SearchGenreCardsRepository @Inject constructor(
 
     private fun read(genre: SearchGenre, slot: Int): Cached? = try {
         DataInputStream(file(genre, slot).openRead()).use { input ->
-            if (input.readInt() != ARTWORK_FORMAT) return null
+            val format = input.readInt()
+            if (format != ARTWORK_FORMAT && format != PREVIOUS_ARTWORK_FORMAT) return null
             val week = LocalDate.ofEpochDay(input.readLong())
-            val hasArtist = input.readBoolean()
-            val albums = input.readUnsignedByte()
             val paletteSize = input.readUnsignedByte()
-            if (albums > 2 || paletteSize > 3) return null
-            val palette = List(paletteSize) { input.readInt() }
+            if (paletteSize > 3) return null
+            val accent = List(paletteSize) { input.readInt() }.firstOrNull { chroma(it) >= 0.16f }
             val bitmap = BitmapFactory.decodeStream(input) ?: return null
-            val height = SearchGenreCoverSide + if (hasArtist || albums == 2) SearchGenreArtistSide else 0
-            if (bitmap.width != SearchGenreCoverSide || bitmap.height != height) return null
-            Cached(week, slot, SearchGenreCardArtwork(bitmap, palette, hasArtist, albums))
+            if (bitmap.width != SearchGenreCoverSide || bitmap.height != ARTWORK_HEIGHT) return null
+            Cached(week, slot, CachedSearchGenreCardArtwork(bitmap, accent), needsRefresh = format != ARTWORK_FORMAT)
         }
     } catch (_: IOException) {
         null
@@ -323,10 +338,9 @@ internal class SearchGenreCardsRepository @Inject constructor(
             val output = DataOutputStream(stream)
             output.writeInt(ARTWORK_FORMAT)
             output.writeLong(entry.week.toEpochDay())
-            output.writeBoolean(entry.artwork.hasArtist)
-            output.writeByte(entry.artwork.albumCount)
-            output.writeByte(entry.artwork.palette.size)
-            entry.artwork.palette.forEach(output::writeInt)
+            val accent = entry.artwork.accent
+            output.writeByte(if (accent == null) 0 else 1)
+            accent?.let(output::writeInt)
             if (!entry.artwork.bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
                 throw IOException("Could not encode search genre artwork")
             }

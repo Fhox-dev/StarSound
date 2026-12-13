@@ -76,6 +76,9 @@ import com.metrolist.music.ui.screens.settings.NotesScreen
 import com.metrolist.music.ui.screens.settings.PrivacySettings
 import com.metrolist.music.ui.screens.settings.RomanizationSettings
 import com.metrolist.music.ui.screens.settings.SettingsScreen
+import com.metrolist.music.ui.screens.settings.SettingsNavigationPanel
+import com.metrolist.music.ui.screens.settings.isSettingsRoute
+import com.metrolist.music.ui.screens.settings.ProfilePhotoScreen
 import com.metrolist.music.ui.screens.settings.StorageSettings
 import com.metrolist.music.ui.screens.settings.UpdaterScreen
 import com.metrolist.music.ui.screens.SpotifyImportScreen
@@ -381,6 +384,10 @@ fun NavGraphBuilder.NavigationBuilder(
         SettingsScreen(navController)
     }
 
+    portraitComposable("settings/profile_photo") {
+        ProfilePhotoScreen(navController)
+    }
+
     portraitComposable("settings/my_account") {
         MyAccountScreen(navController)
     }
@@ -540,7 +547,13 @@ private fun NavGraphBuilder.portraitComposable(
 ) {
     composable(route = route, arguments = arguments) { entry ->
         CompositionLocalProvider(LocalAnimatedVisibilityScope provides this, LocalCollectionSourceEntry provides entry.id) {
-            CollectionExpansionPage(entry) { content(entry) }
+            CollectionExpansionPage(entry) {
+                if (entry.destination.route.isSettingsRoute()) {
+                    SettingsNavigationPanel { content(entry) }
+                } else {
+                    content(entry)
+                }
+            }
         }
     }
 }

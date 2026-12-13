@@ -426,6 +426,7 @@ val AccountNameKey = stringPreferencesKey("accountName")
 val AccountEmailKey = stringPreferencesKey("accountEmail")
 val AccountChannelHandleKey = stringPreferencesKey("accountChannelHandle")
 val AccountPhotoUrlKey = stringPreferencesKey("accountPhotoUrl")
+val AccountCustomPhotoPathKey = stringPreferencesKey("accountCustomPhotoPath")
 val UseLoginForBrowse = booleanPreferencesKey("useLoginForBrowse")
 
 val BetterLibraryBetaKey = booleanPreferencesKey("better_library_beta")

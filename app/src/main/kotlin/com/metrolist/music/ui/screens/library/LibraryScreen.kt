@@ -41,6 +41,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -87,6 +89,9 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -98,12 +103,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -115,6 +122,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.navigation.NavController
 import androidx.navigation.NavBackStackEntry
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import coil3.compose.AsyncImage
 import com.metrolist.innertube.utils.completed
 import com.metrolist.innertube.utils.parseCookieString
 import com.metrolist.innertube.YouTube
@@ -187,6 +195,7 @@ import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.EmptyPlaceholder
 import com.metrolist.music.ui.component.HideOnScrollFAB
 import com.metrolist.music.ui.component.IrideAdaptiveTopBar
+import com.metrolist.music.ui.component.IrideCategoryArrow
 import com.metrolist.music.ui.component.IridePageLayout
 import com.metrolist.music.ui.component.IrideGeneratedPlaylistHeader
 import com.metrolist.music.ui.component.IrideFolioSection
@@ -230,6 +239,9 @@ import com.metrolist.music.ui.menu.SelectionSongMenu
 import com.metrolist.music.ui.menu.SongMenu
 import com.metrolist.music.ui.screens.Screens
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
+import com.metrolist.music.ui.theme.fillSubtle
+import com.metrolist.music.ui.theme.textPrimary
+import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.ui.theme.strokeHairline
 import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
@@ -1913,6 +1925,38 @@ fun LibraryMixScreen(
     val uploadedSongs by viewModel.uploadedSongs.collectAsState()
     val downloadedAlbums by viewModel.downloadedAlbums.collectAsState()
     val localSongs by viewModel.localSongs.collectAsState()
+    val libraryPlaylists = playlist.value.filterNot { item ->
+        item.id == PlaylistEntity.LIKED_PLAYLIST_ID ||
+            item.id == PlaylistEntity.WEEKLY_MOST_PLAYLIST_ID ||
+            item.id == PlaylistEntity.MONTHLY_MOST_PLAYLIST_ID
+    }
+    val downloadedPlaylists = libraryPlaylists.filter { it.id in downloadedPlaylistIds }
+    val libraryTrackItems = (songs.value + localSongs).distinctBy { it.id }
+    val offlineTrackItems = (downloadedSongs + cachedSongs + localSongs).distinctBy { it.id }
+    val categoryArtworks = mapOf(
+        "library_playlists" to (
+            libraryPlaylists.mapNotNull { it.thumbnails.firstOrNull() }
+            ).distinct().take(2),
+        "library_playlists_offline" to downloadedPlaylists.mapNotNull { it.thumbnails.firstOrNull() }.distinct().take(2),
+        "library_albums" to albums.value.map { it.album.thumbnailUrl }.distinct().take(2),
+        "library_artists" to artist.value.map { it.artist.thumbnailUrl }.distinct().take(2),
+        "library_songs" to libraryTrackItems.map { it.song.thumbnailUrl }.distinct().take(2),
+        "library_songs_local" to localSongs.map { it.song.thumbnailUrl }.distinct().take(2),
+        "library_albums_offline" to downloadedAlbums.map { it.album.thumbnailUrl }.distinct().take(2),
+        "library_songs_offline" to offlineTrackItems.map { it.song.thumbnailUrl }.distinct().take(2),
+        "auto_playlist/uploaded" to uploadedSongs.map { it.song.thumbnailUrl }.distinct().take(2),
+    )
+    val categoryCounts = mapOf(
+        "library_playlists" to libraryPlaylists.size,
+        "library_playlists_offline" to downloadedPlaylists.size,
+        "library_albums" to albums.value.size,
+        "library_artists" to artist.value.size,
+        "library_songs" to maxOf(libraryTrackItems.size, likedSongCount ?: 0),
+        "library_songs_local" to localSongs.size,
+        "library_albums_offline" to downloadedAlbums.size,
+        "library_songs_offline" to offlineTrackItems.size,
+        "auto_playlist/uploaded" to uploadedSongs.size,
+    )
     val locale = LocalLocale.current.platformLocale
     val collator = remember(locale) {
         Collator.getInstance(locale).apply {
@@ -2123,20 +2167,21 @@ fun LibraryMixScreen(
                         item(key = "categories") {
                             CategoriesContent(
                                 navController = navController,
-                                showLibraryPlaylists = playlist.value.isNotEmpty() || lastLikedDate != null ||
-                                    (likedSongCount ?: 0) > 0 || showUploadedPlaylists,
+                                showLibraryPlaylists = libraryPlaylists.isNotEmpty(),
                                 showLibraryAlbums = albums.value.isNotEmpty(),
                                 showLibraryArtists = artist.value.isNotEmpty(),
                                 showLibrarySongs = songs.value.isNotEmpty() || localSongs.isNotEmpty() || (likedSongCount ?: 0) > 0,
                                 showUploads = !offlineMode && uploadedSongs.isNotEmpty(),
                                 showLocalSongs = localSongs.isNotEmpty(),
-                                showDownloadedPlaylists = downloadedPlaylistIds.isNotEmpty(),
+                                showDownloadedPlaylists = downloadedPlaylists.isNotEmpty(),
                                 showDownloadedAlbums = downloadedAlbums.isNotEmpty(),
                                 showDownloadedSongs = downloadedSongs.isNotEmpty() ||
                                     localSongs.isNotEmpty() || cachedSongs.isNotEmpty(),
                                 isOffline = !isLibraryFilter,
                                 onSelectCategory = onSelectCategory,
                                 useIrideStyle = true,
+                                artworkByRoute = categoryArtworks,
+                                countByRoute = categoryCounts,
                             )
                         }
                         if (normalizedQuery.isBlank() && hasRecentItems) {
@@ -2283,20 +2328,21 @@ fun LibraryMixScreen(
                     item(key = "categories", span = { GridItemSpan(maxLineSpan) }) {
                         CategoriesContent(
                             navController = navController,
-                            showLibraryPlaylists = playlist.value.isNotEmpty() || lastLikedDate != null ||
-                                (likedSongCount ?: 0) > 0 || showUploadedPlaylists,
+                            showLibraryPlaylists = libraryPlaylists.isNotEmpty(),
                             showLibraryAlbums = albums.value.isNotEmpty(),
                             showLibraryArtists = artist.value.isNotEmpty(),
                             showLibrarySongs = songs.value.isNotEmpty() || localSongs.isNotEmpty() || (likedSongCount ?: 0) > 0,
                             showUploads = !offlineMode && uploadedSongs.isNotEmpty(),
                             showLocalSongs = localSongs.isNotEmpty(),
-                            showDownloadedPlaylists = downloadedPlaylistIds.isNotEmpty(),
+                            showDownloadedPlaylists = downloadedPlaylists.isNotEmpty(),
                             showDownloadedAlbums = downloadedAlbums.isNotEmpty(),
                                 showDownloadedSongs = downloadedSongs.isNotEmpty() ||
                                     localSongs.isNotEmpty() || cachedSongs.isNotEmpty(),
                             isOffline = !isLibraryFilter,
                             onSelectCategory = onSelectCategory,
                             useIrideStyle = true,
+                            artworkByRoute = categoryArtworks,
+                            countByRoute = categoryCounts,
                             modifier = Modifier.then(
                                         if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
                                         else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
@@ -2681,6 +2727,9 @@ private data class CategoryItem(
     val label: String,
     val icon: Int,
     val route: String,
+    val count: Int,
+    val artworkUrls: List<String?>,
+    val roundCovers: Boolean = false,
 )
 
 @Composable
@@ -2698,6 +2747,8 @@ private fun CategoriesContent(
     isOffline: Boolean,
     onSelectCategory: ((LibraryCategory, Boolean) -> Unit)? = null,
     useIrideStyle: Boolean = false,
+    artworkByRoute: Map<String, List<String?>> = emptyMap(),
+    countByRoute: Map<String, Int> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
     val albumsStr = stringResource(R.string.albums)
@@ -2707,76 +2758,186 @@ private fun CategoriesContent(
     val localSongsStr = stringResource(R.string.local_songs)
     val uploadedStr = stringResource(R.string.filter_uploaded)
 
-    val items = remember(isOffline, showLibraryPlaylists, showLibraryAlbums, showLibraryArtists, showLibrarySongs, showUploads, showLocalSongs, showDownloadedPlaylists, showDownloadedAlbums, showDownloadedSongs, albumsStr, artistsStr, playlistsStr, allTracksStr, localSongsStr, uploadedStr) {
+    val categoryItem: (String, Int, String) -> CategoryItem = { label, icon, route ->
+        CategoryItem(
+            label = label,
+            icon = icon,
+            route = route,
+            count = countByRoute[route] ?: 0,
+            artworkUrls = artworkByRoute[route].orEmpty(),
+            roundCovers = route == "library_artists",
+        )
+    }
+    val items = remember(isOffline, showLibraryPlaylists, showLibraryAlbums, showLibraryArtists, showLibrarySongs, showUploads, showLocalSongs, showDownloadedPlaylists, showDownloadedAlbums, showDownloadedSongs, albumsStr, artistsStr, playlistsStr, allTracksStr, localSongsStr, uploadedStr, artworkByRoute, countByRoute) {
         buildList {
-            if (if (isOffline) showDownloadedPlaylists else showLibraryPlaylists) add(CategoryItem(playlistsStr, R.drawable.playlist_play, if (isOffline) "library_playlists_offline" else "library_playlists"))
-            if (if (isOffline) showDownloadedAlbums else showLibraryAlbums) add(CategoryItem(albumsStr, R.drawable.album, if (isOffline) "library_albums_offline" else "library_albums"))
-            if (!isOffline && showLibraryArtists) add(CategoryItem(artistsStr, R.drawable.artist, "library_artists"))
-            if (if (isOffline) showDownloadedSongs || showLocalSongs else showLibrarySongs) add(CategoryItem(allTracksStr, if (isOffline) R.drawable.track_downloaded else R.drawable.music_note, if (isOffline) "library_songs_offline" else "library_songs"))
-            if (!isOffline && showLocalSongs) add(CategoryItem(localSongsStr, R.drawable.library_music_outlined, "library_songs_local"))
-            if (isOffline && showUploads) add(CategoryItem(uploadedStr, R.drawable.upload, "auto_playlist/uploaded"))
+            val playlistsRoute = if (isOffline) "library_playlists_offline" else "library_playlists"
+            val albumsRoute = if (isOffline) "library_albums_offline" else "library_albums"
+            val songsRoute = if (isOffline) "library_songs_offline" else "library_songs"
+            if (if (isOffline) showDownloadedPlaylists else showLibraryPlaylists) {
+                add(categoryItem(playlistsStr, R.drawable.playlist_play, playlistsRoute))
+            }
+            if (if (isOffline) showDownloadedAlbums else showLibraryAlbums) {
+                add(categoryItem(albumsStr, R.drawable.album, albumsRoute))
+            }
+            if (!isOffline && showLibraryArtists) {
+                add(categoryItem(artistsStr, R.drawable.artist, "library_artists"))
+            }
+            if (if (isOffline) showDownloadedSongs || showLocalSongs else showLibrarySongs) {
+                add(categoryItem(allTracksStr, if (isOffline) R.drawable.track_downloaded else R.drawable.music_note, songsRoute))
+            }
+            if (!isOffline && showLocalSongs) {
+                add(categoryItem(localSongsStr, R.drawable.library_music_outlined, "library_songs_local"))
+            }
+            if (isOffline && showUploads) {
+                add(categoryItem(uploadedStr, R.drawable.upload, "auto_playlist/uploaded"))
+            }
         }
     }
 
-    Column(modifier = modifier) {
-        items.forEach { item ->
+    fun openCategory(item: CategoryItem) {
+        val destination = when (item.route) {
+            "library_playlists", "library_playlists_offline" -> LibraryCategory.PLAYLISTS
+            "library_albums", "library_albums_offline" -> LibraryCategory.ALBUMS
+            "library_artists", "library_artists_offline" -> LibraryCategory.ARTISTS
+            "library_songs", "library_songs_offline" -> LibraryCategory.SONGS
+            "library_songs_local" -> LibraryCategory.LOCAL_SONGS
+            "cache_playlist/cached" -> LibraryCategory.CACHE
+            else -> null
+        }
+        if (destination != null && onSelectCategory != null) {
+            onSelectCategory(destination, isOffline && destination != LibraryCategory.LOCAL_SONGS)
+        } else {
+            navController.navigate(item.route)
+        }
+    }
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.chunked(2).forEach { rowItems ->
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clickable {
-                        val destination = when (item.route) {
-                            "library_playlists", "library_playlists_offline" -> LibraryCategory.PLAYLISTS
-                            "library_albums", "library_albums_offline" -> LibraryCategory.ALBUMS
-                            "library_artists", "library_artists_offline" -> LibraryCategory.ARTISTS
-                            "library_songs", "library_songs_offline" -> LibraryCategory.SONGS
-                            "library_songs_local" -> LibraryCategory.LOCAL_SONGS
-                            "cache_playlist/cached" -> LibraryCategory.CACHE
-                            else -> null
-                        }
-                        if (destination != null && onSelectCategory != null) {
-                            onSelectCategory(destination, isOffline && destination != LibraryCategory.LOCAL_SONGS)
-                        } else {
-                            navController.navigate(item.route)
-                        }
-                    },
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(
-                    painter = painterResource(item.icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(if (useIrideStyle) 20.dp else 24.dp),
-                    tint = if (useIrideStyle) MaterialTheme.colorScheme.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = item.label,
-                    style = if (useIrideStyle) {
-                        MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = IBMPlexMonoFontFamily,
-                            fontSize = 14.sp,
-                            letterSpacing = 0.2.sp,
-                        )
-                    } else {
-                        MaterialTheme.typography.bodyLarge
-                    },
-                    fontWeight = if (useIrideStyle) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (useIrideStyle) MaterialTheme.colorScheme.textPrimary else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    painter = painterResource(R.drawable.navigate_next),
-                    contentDescription = null,
-                    modifier = Modifier.size(if (useIrideStyle) 16.dp else 18.dp),
-                    tint = if (useIrideStyle) MaterialTheme.colorScheme.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                rowItems.forEach { item ->
+                    LibraryCategoryCard(
+                        item = item,
+                        useIrideStyle = useIrideStyle,
+                        modifier = Modifier.weight(1f),
+                        onClick = { openCategory(item) },
+                    )
+                }
+                if (rowItems.size == 1) Spacer(Modifier.weight(1f))
             }
-            HorizontalDivider(
-                color = if (useIrideStyle) {
-                    MaterialTheme.colorScheme.strokeHairline
+        }
+    }
+}
+
+@Composable
+private fun LibraryCategoryCard(
+    item: CategoryItem,
+    useIrideStyle: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Box(
+        modifier = modifier
+            .height(92.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.fillSubtle)
+            .clickable(onClick = onClick),
+    ) {
+        LibraryCategoryCoverStack(
+            covers = item.artworkUrls,
+            icon = item.icon,
+            round = item.roundCovers,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = 8.dp, y = 8.dp),
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .fillMaxWidth(0.66f)
+                .padding(start = 12.dp, top = 9.dp, end = 8.dp),
+        ) {
+            Text(
+                text = item.label,
+                style = if (useIrideStyle) {
+                    MaterialTheme.typography.labelLarge.copy(
+                        fontFamily = IBMPlexMonoFontFamily,
+                        fontSize = 16.sp,
+                        letterSpacing = 0.2.sp,
+                    )
                 } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    MaterialTheme.typography.bodyLarge
                 },
+                fontWeight = if (useIrideStyle) FontWeight.SemiBold else FontWeight.Normal,
+                color = MaterialTheme.colorScheme.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = item.count.toString(),
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontFamily = if (useIrideStyle) IBMPlexMonoFontFamily else MaterialTheme.typography.headlineMedium.fontFamily,
+                    fontSize = 37.sp,
+                    lineHeight = 39.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-1.2).sp,
+                ),
+                color = MaterialTheme.colorScheme.textTertiary,
+                maxLines = 1,
+                overflow = TextOverflow.Clip,
+            )
+        }
+        IrideCategoryArrow(Modifier.align(Alignment.TopEnd).padding(8.dp))
+    }
+}
+
+@Composable
+private fun LibraryCategoryCoverStack(
+    covers: List<String?>,
+    icon: Int,
+    round: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val shown = remember(covers) { covers.filterNotNull().distinct().take(2) }
+    val tile = 54.dp
+    val coverShape = if (round) CircleShape else RoundedCornerShape(11.dp)
+
+    Box(modifier = modifier.size(width = tile * 1.55f, height = tile)) {
+        val back = shown.getOrNull(1)
+        if (back != null) {
+            AsyncImage(
+                model = back,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .size(tile)
+                    .clip(coverShape)
+                    .then(if (round) Modifier else Modifier.rotate(-9f))
+                    .alpha(0.56f),
+            )
+        }
+        val front = shown.firstOrNull()
+        if (front != null) {
+            AsyncImage(
+                model = front,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .size(tile)
+                    .clip(coverShape)
+                    .then(if (round) Modifier else Modifier.rotate(7f)),
+            )
+        } else {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.textPrimary.copy(alpha = 0.16f),
+                modifier = Modifier.align(Alignment.CenterEnd).size(44.dp),
             )
         }
     }

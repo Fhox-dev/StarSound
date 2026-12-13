@@ -165,6 +165,8 @@ import com.metrolist.music.ui.menu.SelectionSongMenu
 import com.metrolist.music.ui.menu.SongMenu
 import com.metrolist.music.ui.menu.YouTubeAlbumMenu
 import com.metrolist.music.utils.AlbumDeluxeGroupingEnabled
+import com.metrolist.music.utils.AmazonStorefrontPolicy
+import com.metrolist.music.ui.screens.album.SharedAlbumArtistSupport
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.strokeCard
 import com.metrolist.music.ui.theme.textPrimary
@@ -1423,69 +1425,29 @@ fun AlbumScreen(
 @Composable
 private fun AlbumArtistSupport(title: String, artist: String?) {
     val context = LocalContext.current
-    val colorScheme = MaterialTheme.colorScheme
-
-    Column(
-        modifier = Modifier.fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .padding(top = 56.dp, bottom = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = stringResource(R.string.album_support_artist),
-            modifier = Modifier.widthIn(max = 176.dp),
-            color = colorScheme.textSecondary,
-            style = MaterialTheme.typography.labelSmall.copy(lineBreak = LineBreak.Heading),
-            textAlign = TextAlign.Center,
-        )
-        Box(
-            modifier = Modifier
-                .size(width = 96.dp, height = 48.dp)
-                .clickable(role = Role.Button) {
-                    val locale = Locale.getDefault()
-                    val country = locale.country.ifEmpty { if (locale.language == "it") "IT" else "" }
-                    val domain = when (country) {
-                        "AU" -> "amazon.com.au"
-                        "BE" -> "amazon.com.be"
-                        "BR" -> "amazon.com.br"
-                        "CA" -> "amazon.ca"
-                        "GB" -> "amazon.co.uk"
-                        "JP" -> "amazon.co.jp"
-                        "MX" -> "amazon.com.mx"
-                        "ZA" -> "amazon.co.za"
-                        "AE", "DE", "EG", "ES", "FR", "IE", "IN", "IT", "NL", "PL", "SA", "SE", "SG", "TR" ->
-                            "amazon.${country.lowercase(Locale.ROOT)}"
-                        else -> "amazon.com"
-                    }
-                    val query = listOfNotNull(artist, title).joinToString(" ")
-                    val url = "https://www.$domain/s".toUri().buildUpon()
-                        .appendQueryParameter("k", query)
-                        .build()
-                    val intent = Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE)
-                    try {
-                        context.startActivity(Intent(intent).setPackage("com.amazon.mShop.android.shopping"))
-                    } catch (_: ActivityNotFoundException) {
-                        try {
-                            context.startActivity(intent)
-                        } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(context, R.string.album_amazon_unavailable, Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painter = painterResource(R.drawable.amazon_wordmark),
-                contentDescription = stringResource(R.string.album_find_on_amazon),
-                modifier = Modifier.size(width = 64.dp, height = 22.dp),
-                colorFilter = if (colorScheme.surface.luminance() < 0.3f) {
-                    ColorFilter.tint(colorScheme.textSecondary)
-                } else {
-                    null
-                },
-            )
-        }
-    }
+    SharedAlbumArtistSupport(
+        label = stringResource(R.string.album_support_artist),
+        wordmark = painterResource(R.drawable.amazon_wordmark),
+        wordmarkDescription = stringResource(R.string.album_find_on_amazon),
+        onClick = {
+            val locale = Locale.getDefault()
+            val domain = AmazonStorefrontPolicy.domain(locale.country, locale.language)
+            val query = listOfNotNull(artist, title).joinToString(" ")
+            val url = "https://www.$domain/s".toUri().buildUpon()
+                .appendQueryParameter("k", query)
+                .build()
+            val intent = Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE)
+            try {
+                context.startActivity(Intent(intent).setPackage("com.amazon.mShop.android.shopping"))
+            } catch (_: ActivityNotFoundException) {
+                try {
+                    context.startActivity(intent)
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, R.string.album_amazon_unavailable, Toast.LENGTH_SHORT).show()
+                }
+            }
+        },
+    )
 }
 
 private fun Song.matchesCurrentTrack(current: MediaMetadata?): Boolean {

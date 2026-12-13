@@ -405,8 +405,8 @@ inline fun ListItem(
     modifier: Modifier = Modifier,
     title: String,
     noinline subtitle: (@Composable RowScope.() -> Unit)? = null,
-    thumbnailContent: @Composable () -> Unit,
-    trailingContent: @Composable RowScope.() -> Unit = {},
+    noinline thumbnailContent: @Composable () -> Unit,
+    noinline trailingContent: @Composable RowScope.() -> Unit = {},
     isSelected: Boolean? = false,
     isActive: Boolean = false,
     isPlaying: Boolean = false,
@@ -422,125 +422,43 @@ inline fun ListItem(
     titleTextStyle: TextStyle? = null,
 ) {
     val applyHPad = LocalItemHorizontalPadding.current
-    val highlightShape = FolioShape(ThumbnailCornerRadius)
-    val hPad = if (applyHPad) IrideFolio.SongRowHorizontalPadding else 0.dp
-    val thumbnailStartPadding =
-        if (trackLiked != null && !applyHPad) IrideFolio.CompactTrackArtworkInset
-        else IrideFolio.ListRowThumbnailPadding
-    val pausedTrackProgress by
-        animateFloatAsState(
-            targetValue = if (trackLiked != null && isActive && !isPlaying && isSelected != true) 1f else 0f,
-            animationSpec = tween(IrideMotion.Medium, easing = IrideMotion.EaseOutQuart),
-            label = "pausedTrackCompactness",
-        )
-
-    Box(modifier = modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier.animateContentSize(
-                    animationSpec = tween(IrideMotion.Medium, easing = IrideMotion.EaseOutQuart),
-                ).graphicsLayer {
-                    val compactScale = 1f - 0.04f * pausedTrackProgress
-                    scaleX = compactScale
-                    scaleY = compactScale
-                }.then(when {
-                    isActive -> {
-                        Modifier.padding(horizontal = hPad)
-                            .heightIn(min = rowMinHeight - 8.dp * pausedTrackProgress)
-                    }
-                    isSelected == true -> {
-                        Modifier.padding(horizontal = hPad, vertical = 2.dp)
-                            .clip(highlightShape)
-                            .background(
-                                selectedBackgroundColor
-                                    ?: MaterialTheme.colorScheme.inversePrimary.copy(alpha = 0.22f)
-                            )
-                            .heightIn(min = rowMinHeight)
-                    }
-                    else -> {
-                        Modifier.padding(horizontal = hPad, vertical = 0.dp)
-                            .heightIn(min = rowMinHeight - 8.dp * pausedTrackProgress)
-                    }
-                }),
-        ) {
-            Box(
-                modifier = Modifier.padding(
-                    start = thumbnailStartPadding,
-                    top = IrideFolio.ListRowThumbnailPadding,
-                    end = IrideFolio.ListRowThumbnailPadding,
-                    bottom = IrideFolio.ListRowThumbnailPadding,
-                ),
-                contentAlignment = Alignment.Center,
-            ) {
-                thumbnailContent()
-                if (!isAvailable) {
-                    Box(
-                        modifier =
-                            Modifier.size(thumbnailSize)
-                                .align(Alignment.Center)
-                                .background(
-                                    Color.Black.copy(alpha = 0.25f),
-                                    FolioShape(ThumbnailCornerRadius),
-                                )
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.offline),
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier =
-                                    Modifier.size(thumbnailSize / 2)
-                                    .align(Alignment.Center)
-                                    .graphicsLayer { alpha = 1f },
-                        )
-                    }
-                }
-            }
-            leadingContent()
-            Column(modifier = Modifier.weight(1f).padding(horizontal = 6.dp)) {
-                Text(
-                    text = title,
-                    style = titleTextStyle ?: MaterialTheme.typography.bodyMedium,
-                    fontWeight = titleFontWeight,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                if (subtitle != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        subtitle()
-                    }
-                }
-            }
-
-            trailingContent()
-        }
-
-        if (trackLiked == true) {
-            Box(
-                modifier = Modifier.align(Alignment.CenterStart).width(hPad + thumbnailStartPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.favorite),
-                    contentDescription = stringResource(R.string.starred),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(11.dp),
-                )
-            }
-        }
-
-        if (showDivider) {
-            androidx.compose.material3.HorizontalDivider(
-                modifier =
-                    Modifier.align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .padding(start = hPad + thumbnailStartPadding + thumbnailSize + 6.dp, end = hPad),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+    SharedMediaListItemLayout(
+        modifier = modifier,
+        title = title,
+        titleFontWeight = titleFontWeight,
+        titleTextStyle = titleTextStyle,
+        subtitle = subtitle,
+        thumbnailContent = thumbnailContent,
+        trailingContent = trailingContent,
+        leadingContent = leadingContent,
+        unavailableIndicatorContent = {
+            Icon(
+                painter = painterResource(R.drawable.offline),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(thumbnailSize / 2).align(Alignment.Center).graphicsLayer { alpha = 1f },
             )
-        }
-    }
+        },
+        trackLikedIndicatorContent = {
+            Icon(
+                painter = painterResource(R.drawable.favorite),
+                contentDescription = stringResource(R.string.starred),
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(11.dp),
+            )
+        },
+        isSelected = isSelected,
+        isActive = isActive,
+        isPlaying = isPlaying,
+        activeBackgroundColor = activeBackgroundColor,
+        selectedBackgroundColor = selectedBackgroundColor,
+        isAvailable = isAvailable,
+        showDivider = showDivider,
+        trackLiked = trackLiked,
+        horizontalItemPadding = applyHPad,
+        thumbnailSize = thumbnailSize,
+        rowMinHeight = rowMinHeight,
+    )
 }
 
 @Composable
@@ -672,48 +590,20 @@ fun GridItem(
     showSubtitle: Boolean = true,
 ) {
     val applyHPad = LocalItemHorizontalPadding.current
-    val hPad = if (applyHPad) 4.dp else 0.dp
-    Column(
-        modifier =
-            if (fillMaxWidth) {
-                modifier.padding(horizontal = hPad, vertical = if (showMetadata && showSubtitle) 4.dp else 0.dp).fillMaxWidth()
-            } else {
-                modifier.padding(horizontal = hPad, vertical = if (showMetadata && showSubtitle) 4.dp else 0.dp).width(size * thumbnailRatio)
-            }
-    ) {
-        BoxWithConstraints(
-            contentAlignment = Alignment.Center,
-            modifier =
-                if (fillMaxWidth) {
-                        Modifier.fillMaxWidth()
-                    } else {
-                        Modifier.height(size)
-                    }
-                    .aspectRatio(thumbnailRatio),
-        ) {
-            thumbnailContent()
-        }
-
-        AnimatedVisibility(
-            visible = showMetadata,
-            enter = expandVertically(tween(180)) + fadeIn(tween(180)),
-            exit = shrinkVertically(tween(140)) + fadeOut(tween(120)),
-        ) {
-            Column {
-                Spacer(modifier = Modifier.height(if (showSubtitle) 6.dp else 3.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { title() }
-                    titleBadges()
-                }
-                if (showSubtitle) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        badges()
-                        subtitle()
-                    }
-                }
-            }
-        }
-    }
+    SharedGridItemLayout(
+        modifier = modifier,
+        title = title,
+        subtitle = subtitle,
+        badges = badges,
+        titleBadges = titleBadges,
+        thumbnailContent = thumbnailContent,
+        thumbnailRatio = thumbnailRatio,
+        fillMaxWidth = fillMaxWidth,
+        size = size,
+        showMetadata = showMetadata,
+        showSubtitle = showSubtitle,
+        horizontalInset = if (applyHPad) IrideDesignTokens.GridCardHorizontalInset else 0.dp,
+    )
 }
 
 @Composable

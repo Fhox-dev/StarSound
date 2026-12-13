@@ -35,6 +35,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.ui.theme.FolioShape
@@ -146,15 +147,21 @@ internal data class ArtistReturnPhotoShape(val roundness: Float) : Shape {
 }
 
 @Composable
+internal fun rememberIrideExpansionCornerRadius(): Dp {
+    val corners = rememberDeviceCornerInfo()
+    val radius = maxOf(corners.bottomLeftRadiusPx, corners.bottomRightRadiusPx)
+    return if (radius > 0f) with(LocalDensity.current) { radius.toDp() } else 24.dp
+}
+
+@Composable
 internal fun irideExpansionPanelModifier(
     motion: IrideExpansionContentMotion,
     sourceRoundness: Float,
     continuousCorners: Boolean = true,
     tileBorder: Color? = null,
 ): Modifier {
-    val corners = rememberDeviceCornerInfo()
-    val fallback = with(LocalDensity.current) { 24.dp.toPx() }
-    val deviceRadius = maxOf(corners.bottomLeftRadiusPx, corners.bottomRightRadiusPx).takeIf { it > 0f } ?: fallback
+    val cornerRadius = rememberIrideExpansionCornerRadius()
+    val deviceRadius = with(LocalDensity.current) { cornerRadius.toPx() }
     val layer = Modifier.graphicsLayer {
         val frame = motion.frame
         if (frame.width <= 0f || frame.height <= 0f) {

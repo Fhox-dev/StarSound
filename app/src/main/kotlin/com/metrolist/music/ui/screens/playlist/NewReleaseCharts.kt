@@ -2,23 +2,12 @@ package com.metrolist.music.ui.screens.playlist
 
 import java.text.Collator
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,13 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -63,11 +48,14 @@ import com.metrolist.music.ui.component.collectDeferredHomeState
 import com.metrolist.music.ui.component.SharedYouTubePlaylistRow
 import com.metrolist.music.ui.component.chartCountryName
 import com.metrolist.music.ui.component.supportsChartMarket
+import com.metrolist.music.ui.screens.charts.SharedChartMarketCard
+import com.metrolist.music.ui.screens.charts.SharedChartMarketGridPolicy
+import com.metrolist.music.ui.screens.charts.SharedChartSearchEmpty
+import com.metrolist.music.ui.screens.charts.sharedChartMarketGrid
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.ChartDirectoryViewModel
 import java.util.Locale
 import kotlinx.coroutines.delay
-import com.metrolist.music.ui.theme.CollectionArtworkShape
 
 internal fun isCurrentChart(chart: DailyChart): Boolean = runCatching {
     chart.isCurrentFor(ChartMarket(chart.marketCode))
@@ -153,7 +141,7 @@ fun AllChartsScreen(navController: NavController, viewModel: ChartDirectoryViewM
     val available = candidates.filter { market ->
         charts[market.code]?.let { !it.sourceMissing && it.chart?.let(::isCurrentChart) == true } == true
     }
-    val rows = available.chunked(2)
+    val rows = SharedChartMarketGridPolicy.rows(available)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle, viewModel, candidates, discovered) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -186,15 +174,12 @@ fun AllChartsScreen(navController: NavController, viewModel: ChartDirectoryViewM
                 onFocusChanged = {}, onSearch = { focusManager.clearFocus() }, onClear = { query = TextFieldValue() },
                 modifier = Modifier.padding(horizontal = IrideFolio.HorizontalPadding, vertical = 8.dp))
         }
-        items(rows, key = { "charts_${it.first().code}" }) { pair ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = IrideFolio.HorizontalPadding, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                pair.forEach { market ->
-                    ChartCard(market,
-                        onClick = { navController.navigate("new_releases_chart/${market.code}") }, modifier = Modifier.weight(1f))
-                }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
+        sharedChartMarketGrid(rows) { market ->
+            ChartCard(
+                market,
+                onClick = { navController.navigate("new_releases_chart/${market.code}") },
+                modifier = Modifier.weight(1f),
+            )
         }
         if (candidates.any { it.code !in discovered }) {
             item(key = "chart_discovery") {
@@ -206,8 +191,7 @@ fun AllChartsScreen(navController: NavController, viewModel: ChartDirectoryViewM
         }
         if (available.isEmpty() && candidates.all { it.code in discovered } && checking.isEmpty() && query.text.isNotBlank()) {
             item(key = "chart_search_empty") {
-                Text(stringResource(R.string.new_charts_no_results), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(IrideFolio.HorizontalPadding))
+                SharedChartSearchEmpty(stringResource(R.string.new_charts_no_results))
             }
         }
     }
@@ -228,15 +212,17 @@ private fun ChartCard(market: ChartMarket, onClick: () -> Unit, modifier: Modifi
     val (tap, cover) = rememberCollectionExpansionTile(
         CollectionExpansionKind.Playlist, market.code, title = title,
     )
-    Column(tap.then(modifier)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).then(cover).clip(CollectionArtworkShape)
-            .semantics { contentDescription = title }.clickable(role = Role.Button, onClick = onClick)) {
-            PlaylistArtwork(
-                title = title,
-                playlistId = ChartPlaylistIdentity.id(market),
-                modifier = Modifier.fillMaxSize(),
-                showBadge = false,
-            )
-        }
+    SharedChartMarketCard(
+        title = title,
+        onClick = onClick,
+        modifier = tap.then(modifier),
+        coverModifier = cover,
+    ) { artworkModifier ->
+        PlaylistArtwork(
+            title = title,
+            playlistId = ChartPlaylistIdentity.id(market),
+            modifier = artworkModifier,
+            showBadge = false,
+        )
     }
 }

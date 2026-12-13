@@ -33,6 +33,17 @@
     <string name="discovery_weekly_creating">Creating your mix…</string>
     <string name="account">Account</string>
     <string name="account_content">My YouTube Library</string>
+    <string name="account_profile_photo">Profile photo</string>
+    <string name="account_profile_photo_add">Add profile photo</string>
+    <string name="account_profile_photo_edit">Edit profile photo</string>
+    <string name="account_profile_photo_choose">Choose photo</string>
+    <string name="account_profile_photo_adjust">Adjust profile photo</string>
+    <string name="account_profile_photo_select_another">Select another photo</string>
+    <string name="account_profile_photo_done">Use this photo</string>
+    <string name="account_profile_photo_remove">Remove photo</string>
+    <string name="account_profile_photo_description">Choose a photo to use on your account icon and account page.</string>
+    <string name="account_profile_photo_saving">Saving photo…</string>
+    <string name="account_profile_photo_error">Could not save this photo. Try another image.</string>
     <string name="quick_picks">Picked for you</string>
     <string name="quick_picks_empty">Listen to songs to start getting picks made for you</string>
     <string name="forgotten_favorites">Forgotten favorites</string>

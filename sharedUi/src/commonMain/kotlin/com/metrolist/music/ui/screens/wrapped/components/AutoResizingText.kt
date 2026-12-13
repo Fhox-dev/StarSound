@@ -19,7 +19,7 @@ import androidx.compose.ui.text.TextStyle
 fun AutoResizingText(
     text: String,
     modifier: Modifier = Modifier,
-    style: TextStyle
+    style: TextStyle,
 ) {
     var scaledTextStyle by remember { mutableStateOf(style) }
     var readyToDraw by remember { mutableStateOf(false) }
@@ -30,17 +30,14 @@ fun AutoResizingText(
         maxLines = 1,
         softWrap = false,
         modifier = modifier.drawWithContent {
-            if (readyToDraw) {
-                drawContent()
-            }
+            if (readyToDraw) drawContent()
         },
         onTextLayout = { textLayoutResult ->
             if (textLayoutResult.didOverflowWidth) {
-                scaledTextStyle =
-                    scaledTextStyle.copy(fontSize = scaledTextStyle.fontSize * 0.9)
+                scaledTextStyle = scaledTextStyle.copy(fontSize = scaledTextStyle.fontSize * 0.9)
             } else {
                 readyToDraw = true
             }
-        }
+        },
     )
 }

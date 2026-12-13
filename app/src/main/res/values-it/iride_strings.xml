@@ -928,6 +928,7 @@ Se non riscontri problemi, ti consigliamo di lasciare l’opzione disattivata.</
     <string name="credits_license_desc">Software gratuito e open source. Puoi usarlo, studiarlo, condividerlo e migliorarlo</string>
     <string name="credits_donations">Donazioni</string>
     <string name="credits_donations_desc">Sostieni il progetto su Ko-fi</string>
+    <string name="settings_open_ko_fi_in_browser">Apri Ko-fi nel browser</string>
     <string name="credits_discord">Server Discord</string>
     <string name="credits_telegram">Canale Telegram</string>
     <string name="credits_website">Sito Web</string>

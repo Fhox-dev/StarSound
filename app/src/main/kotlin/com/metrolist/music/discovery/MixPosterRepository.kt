@@ -354,9 +354,12 @@ internal class MixPosterRepository(private val context: Context) {
 
     private fun read(id: String): Entry? = try {
         val file = AtomicFile(metadata(id))
-        json.decodeFromString<Entry>(file.openRead().bufferedReader().use { it.readText() })
-            .takeIf { it.mixId == id && File(it.imageName).name == it.imageName &&
-                (it.sourceImageName == null || File(it.sourceImageName).name == it.sourceImageName) }
+        val entry = json.decodeFromString<Entry>(file.openRead().bufferedReader().use { it.readText() })
+        entry.takeIf {
+            val sourceImageName = it.sourceImageName
+            it.mixId == id && File(it.imageName).name == it.imageName &&
+                (sourceImageName == null || File(sourceImageName).name == sourceImageName)
+        }
     } catch (_: IOException) {
         null
     } catch (_: IllegalArgumentException) {

@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.music.shared.ui.IrideDesignTokens
+import com.metrolist.music.ui.screens.releases.ReleaseSpotlightMetrics
 import com.metrolist.music.R
 import com.metrolist.music.ui.theme.strokeCard
 import com.metrolist.music.ui.utils.rememberReducedMotion
@@ -363,36 +364,36 @@ object IrideFolio {
     val ShelfItemSpacing = IrideDesignTokens.FolioShelfItemSpacing
     val ShelfSelectorIconSize = 18.dp
     val ShelfSelectorMaxWidth = 150.dp
-    val SongRowHorizontalPadding = 12.dp
-    val ListRowThumbnailPadding = 4.dp
+    val SongRowHorizontalPadding = IrideDesignTokens.SongRowHorizontalPadding
+    val ListRowThumbnailPadding = IrideDesignTokens.ListThumbnailPadding
     val TrackArtworkInset = SongRowHorizontalPadding + ListRowThumbnailPadding
-    val CompactTrackArtworkInset = 14.dp
-    val ReleaseSpotlightHeight = 176.dp
-    val ReleaseSpotlightCoverSize = 72.dp
-    val ReleaseSpotlightPadding = 14.dp
-    val ReleaseSpotlightCornerRadius = 12.dp
-    val ReleaseSpotlightTitleSize = 14.sp
-    val ReleaseSpotlightTitleLineHeight = 17.sp
-    val ReleaseSpotlightArtistSize = 11.sp
-    val ReleaseSpotlightMetadataSize = 9.sp
-    val ChartRankMinimumGutter = HorizontalPadding
-    val ChartRankGap = 6.dp
-    val ChartRankFontSize = 10.sp
-    val ChartRankLineHeight = 14.sp
-    val ChartRankIndicatorSize = 14.dp
-    val ChartRankNewEntryDotSize = 5.dp
-    const val ChartRankHighlightedCount = 25
-    val ChartRankUpColor = Color(0xFF4CAF50)
-    val ChartRankMutedColor = Color(0xFF808080).copy(alpha = 0.45f)
-    val GeneratedPlaylistArtworkSize = 240.dp
+    val CompactTrackArtworkInset = IrideDesignTokens.CompactTrackArtworkInset
+    val ReleaseSpotlightHeight = ReleaseSpotlightMetrics.Height
+    val ReleaseSpotlightCoverSize = ReleaseSpotlightMetrics.CoverSize
+    val ReleaseSpotlightPadding = ReleaseSpotlightMetrics.Padding
+    val ReleaseSpotlightCornerRadius = ReleaseSpotlightMetrics.CornerRadius
+    val ReleaseSpotlightTitleSize = ReleaseSpotlightMetrics.TitleSize
+    val ReleaseSpotlightTitleLineHeight = ReleaseSpotlightMetrics.TitleLineHeight
+    val ReleaseSpotlightArtistSize = ReleaseSpotlightMetrics.ArtistSize
+    val ReleaseSpotlightMetadataSize = ReleaseSpotlightMetrics.MetadataSize
+    val ChartRankMinimumGutter = IrideDesignTokens.ChartRankMinimumGutter
+    val ChartRankGap = IrideDesignTokens.ChartRankGap
+    val ChartRankFontSize = IrideDesignTokens.ChartRankFontSize
+    val ChartRankLineHeight = IrideDesignTokens.ChartRankLineHeight
+    val ChartRankIndicatorSize = IrideDesignTokens.ChartRankIndicatorSize
+    val ChartRankNewEntryDotSize = IrideDesignTokens.ChartRankNewEntryDotSize
+    const val ChartRankHighlightedCount = IrideDesignTokens.ChartRankHighlightedCount
+    val ChartRankUpColor = IrideDesignTokens.ChartRankUpColor
+    val ChartRankMutedColor = IrideDesignTokens.ChartRankMutedColor
+    val GeneratedPlaylistArtworkSize = IrideDesignTokens.GeneratedPlaylistArtworkSize
     val GeneratedPlaylistArtworkRadius = 12.dp
     const val GeneratedPlaylistArtworkSmoothing = 0.45f
-    val GeneratedPlaylistArtworkShadow = 24.dp
-    val GeneratedPlaylistTopPadding = 12.dp
-    val GeneratedPlaylistBottomPadding = 20.dp
-    val GeneratedPlaylistTitleGap = 20.dp
-    val GeneratedPlaylistMetadataGap = 8.dp
-    val GeneratedPlaylistMetadataFontSize = 13.sp
+    val GeneratedPlaylistArtworkShadow = IrideDesignTokens.GeneratedPlaylistArtworkShadow
+    val GeneratedPlaylistTopPadding = IrideDesignTokens.GeneratedPlaylistTopPadding
+    val GeneratedPlaylistBottomPadding = IrideDesignTokens.GeneratedPlaylistBottomPadding
+    val GeneratedPlaylistTitleGap = IrideDesignTokens.GeneratedPlaylistTitleGap
+    val GeneratedPlaylistMetadataGap = IrideDesignTokens.GeneratedPlaylistMetadataGap
+    val GeneratedPlaylistMetadataFontSize = IrideDesignTokens.GeneratedPlaylistMetadataFontSize
     val CollectionTitleFontSize = IrideDesignTokens.CollectionTitleFontSize
     val CollectionTitleLetterSpacing = IrideDesignTokens.CollectionTitleLetterSpacing
     const val CollectionTitleMaxLines = IrideDesignTokens.CollectionTitleMaxLines
@@ -482,8 +483,8 @@ object IrideFolio {
     val PlaylistPickerMaxHeight = 560.dp
     // Collection transport controls share one renderer across artists, albums and playlists.
     val CollectionButtonShape = CircleShape
-    val CollectionPanelVerticalPadding = 8.dp
-    val CollectionPanelButtonSpacing = 10.dp
+    val CollectionPanelVerticalPadding = IrideDesignTokens.CollectionPanelVerticalPadding
+    val CollectionPanelButtonSpacing = IrideDesignTokens.CollectionPanelButtonSpacing
     val CollectionActionTouchTargetSize = 48.dp
     val CollectionActionSize = 44.dp
     val CollectionActionIconSize = 22.dp

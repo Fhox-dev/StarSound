@@ -123,6 +123,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import java.io.File
 import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
@@ -146,6 +147,7 @@ import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.BuildConfig
 import com.metrolist.music.R
 import com.metrolist.music.constants.AccountNameKey
+import com.metrolist.music.constants.AccountCustomPhotoPathKey
 import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.HideVideoSongsKey
 import com.metrolist.music.constants.HideYoutubeShortsKey
@@ -171,9 +173,11 @@ import com.metrolist.music.playback.queues.YouTubeQueue
 import com.metrolist.music.ui.component.HomeFollowedReleases
 import com.metrolist.music.ui.component.PreloadHomeFollowedReleases
 import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.EditableAccountAvatar
 import com.metrolist.music.ui.component.SHOW_FOLIO_TOP_END_EXTRAS
 import com.metrolist.music.ui.component.IrideFolioDisplayHeadings
 import com.metrolist.music.ui.component.IrideFolioMediaShelf
+import com.metrolist.music.ui.component.revealHomeMediaTile
 import com.metrolist.music.ui.component.IrideFolioSection
 import com.metrolist.music.ui.component.LocalFolioSectionFastReveal
 import com.metrolist.music.ui.component.LocalFolioSectionEffect
@@ -583,6 +587,11 @@ private fun HomeScreenContent(
 
     val accountNameFlow by viewModel.accountName.collectAsStateWithLifecycle()
     val accountImageUrl by viewModel.accountImageUrl.collectAsStateWithLifecycle()
+    val customAccountPhotoPath by rememberPreference(AccountCustomPhotoPathKey, "")
+    val accountAvatarModel: Any? = remember(customAccountPhotoPath, accountImageUrl) {
+        File(customAccountPhotoPath).takeIf { customAccountPhotoPath.isNotBlank() && it.isFile }
+            ?: accountImageUrl?.takeIf { it.isNotBlank() }
+    }
     val syncState by viewModel.syncState.collectAsStateWithLifecycle()
     val syncBannerLaunchCount by viewModel.syncBannerLaunchCount.collectAsStateWithLifecycle()
     val innerTubeCookie by rememberPreference(InnerTubeCookieKey, "")
@@ -1364,14 +1373,22 @@ private fun HomeScreenContent(
                             }
                         Column(modifier = Modifier.width(forYouBoxSize)) {
                             Column(verticalArrangement = Arrangement.spacedBy(forYouCellGap)) {
-                                cells.chunked(2).forEach { rowCells ->
+                                cells.chunked(2).forEachIndexed { rowIndex, rowCells ->
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(forYouCellGap)
                                     ) {
-                                        rowCells.forEach { cell ->
-                                            when (cell) {
-                                                is Artist -> forYouMiniTile(cell)
-                                                is ForYouShelfTile -> forYouRecommendedTile(cell)
+                                        rowCells.forEachIndexed { columnIndex, cell ->
+                                            val tileIndex = rowIndex * 2 + columnIndex
+                                            Box(
+                                                Modifier.revealHomeMediaTile(
+                                                    key = "for_you/${shelf.artist.id}/$tileIndex",
+                                                    index = tileIndex,
+                                                )
+                                            ) {
+                                                when (cell) {
+                                                    is Artist -> forYouMiniTile(cell)
+                                                    is ForYouShelfTile -> forYouRecommendedTile(cell)
+                                                }
                                             }
                                         }
                                     }
@@ -1538,21 +1555,12 @@ private fun HomeScreenContent(
                         reducedMotion = homeReducedMotion,
                         showTopBar = true,
                         actions = {
-                            IconButton(onClick = { navController.navigate(Screens.Account.route) }) {
-                                if (!accountImageUrl.isNullOrBlank()) {
-                                    AsyncImage(
-                                        model = accountImageUrl,
-                                        contentDescription = stringResource(Screens.Account.titleId),
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.size(32.dp).clip(CircleShape),
-                                    )
-                                } else {
-                                    Icon(
-                                        painter = painterResource(Screens.Account.iconIdInactive),
-                                        contentDescription = stringResource(Screens.Account.titleId),
-                                    )
-                                }
-                            }
+                            EditableAccountAvatar(
+                                imageModel = accountAvatarModel,
+                                size = 32.dp,
+                                onClick = { navController.navigate(Screens.Account.route) },
+                                modifier = Modifier.padding(4.dp),
+                            )
                         },
                         bottomPadding =
                             LocalPlayerAwareWindowInsets.current
@@ -2054,6 +2062,7 @@ private fun HomeScreenContent(
                                                         else item
                                                     }
                                                 else displayItems,
+                                            sectionKey = "home_section_$index",
                                             songContent = ytSongItem,
                                             tileContent = ytGridItem,
                                         )
@@ -2627,6 +2636,7 @@ private fun HomeScreenContent(
 
                                         IrideFolioMediaShelf(
                                             items = similarItems,
+                                            sectionKey = "similar_to_${recommendationTitle.id}",
                                             songContent = ytSongItem,
                                             tileContent = ytGridItem,
                                         )

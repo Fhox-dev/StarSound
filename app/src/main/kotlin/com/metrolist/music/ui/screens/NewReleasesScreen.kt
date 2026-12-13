@@ -2,15 +2,10 @@ package com.metrolist.music.ui.screens
 
 import android.text.format.DateFormat
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.foundation.background
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
@@ -26,7 +21,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -50,6 +44,8 @@ import com.metrolist.music.R
 import com.metrolist.music.discovery.NewRelease
 import com.metrolist.music.discovery.NewReleaseKind
 import com.metrolist.music.discovery.NewReleaseSection
+import com.metrolist.music.discovery.NewReleaseSectionLabelKind
+import com.metrolist.music.discovery.NewReleaseSectionLabelPolicy
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.queues.YouTubeQueue
 import com.metrolist.music.ui.component.IrideFolio
@@ -61,6 +57,9 @@ import com.metrolist.music.ui.component.LocalLibraryTextColor
 import com.metrolist.music.ui.component.SharedHomeSectionTitle
 import com.metrolist.music.ui.component.SharedYouTubePlaylistRow
 import com.metrolist.music.ui.component.YouTubeGridItem
+import com.metrolist.music.ui.screens.releases.SharedReleaseFeedHeading
+import com.metrolist.music.ui.screens.releases.SharedReleaseFeedPlan
+import com.metrolist.music.ui.screens.releases.sharedReleaseFeed
 import com.metrolist.music.ui.menu.YouTubeAlbumMenu
 import com.metrolist.music.ui.menu.YouTubeArtistMenu
 import com.metrolist.music.ui.menu.YouTubePlaylistMenu
@@ -75,7 +74,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import sv.lib.squircleshape.SquircleShape
 
 @Composable
 fun NewReleasesScreen(navController: NavController, viewModel: NewReleasesViewModel = hiltViewModel()) {
@@ -179,58 +177,41 @@ private fun NewReleasesContent(navController: NavController, viewModel: NewRelea
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPadding))
         },
     ) {
-        if (page.hero.isNotEmpty()) {
-            item(key = "release_spotlight") {
+        sharedReleaseFeed(
+            rows = SharedReleaseFeedPlan.rows(page, loading),
+            heading = { kind, section ->
+                when (kind) {
+                    SharedReleaseFeedHeading.FOLLOWED_ALBUMS -> stringResource(R.string.new_releases_followed_albums)
+                    SharedReleaseFeedHeading.FOLLOWED_SINGLES -> stringResource(R.string.new_releases_followed_singles)
+                    SharedReleaseFeedHeading.FOR_YOU -> stringResource(R.string.new_releases_for_you)
+                    SharedReleaseFeedHeading.YOUTUBE_ALBUMS -> stringResource(R.string.new_releases_youtube_albums)
+                    SharedReleaseFeedHeading.PLAYLISTS -> stringResource(R.string.new_releases_playlists)
+                    SharedReleaseFeedHeading.MAKING_WAVES -> stringResource(R.string.new_releases_making_waves)
+                    SharedReleaseFeedHeading.ARTISTS -> stringResource(R.string.new_releases_artists)
+                    SharedReleaseFeedHeading.CHARTS -> stringResource(R.string.new_charts_title)
+                    SharedReleaseFeedHeading.SECTION -> releaseSectionTitle(checkNotNull(section))
+                }
+            },
+            spotlight = { releases ->
                 IrideFolioReleaseSpotlight(
-                    releases = page.hero,
+                    releases = releases,
                     resolvingId = resolvingId,
                     artworkEpoch = page.checkedAt / (12 * 60 * 60_000L),
                     artwork = viewModel::heroArtwork,
                     details = { releaseDetails(it) },
                     onClick = openRelease,
                 )
-            }
-        } else if (loading) {
-            item(key = "release_hero_placeholder") {
-                Box(Modifier.fillMaxWidth().padding(IrideFolio.HorizontalPadding)
-                    .height(IrideFolio.ReleaseSpotlightHeight)
-                    .clip(SquircleShape(IrideFolio.ReleaseSpotlightCornerRadius))
-                    .background(MaterialTheme.colorScheme.surfaceContainer))
-            }
-        }
-        releaseShelf("followed_albums", R.string.new_releases_followed_albums,
-            page.followedAlbums, resolvingId, openRelease, openMenu, resolvedSongIds)
-        releaseShelf("followed_songs", R.string.new_releases_followed_singles,
-            page.followedSingles, resolvingId, openRelease, openMenu, resolvedSongIds)
-        releaseShelf("release_albums", R.string.new_releases_for_you,
-            page.albums, resolvingId, openRelease, openMenu, resolvedSongIds)
-        if (page.newAlbums.isNotEmpty()) {
-            item(key = "release_youtube_albums") {
-                ReleaseHeading(stringResource(R.string.new_releases_youtube_albums))
-                ReleaseDiscoveryShelf(page.newAlbums, navController)
-            }
-        }
-        if (page.playlists.isNotEmpty()) {
-            item(key = "release_playlists") {
-                ReleaseHeading(stringResource(R.string.new_releases_playlists))
-                ReleaseDiscoveryShelf(page.playlists, navController)
-            }
-        }
-        releaseShelf("release_songs", R.string.new_releases_making_waves,
-            page.songs, resolvingId, openRelease, openMenu, resolvedSongIds)
-        if (page.artists.isNotEmpty()) {
-            item(key = "release_artists") {
-                ReleaseHeading(stringResource(R.string.new_releases_artists))
-                ReleaseDiscoveryShelf(page.artists, navController)
-            }
-        }
-        item(key = "release_charts") { NewReleaseChartsShelf(navController) }
-        page.sections.take(8).filter { it.releases.isNotEmpty() }.forEach { section ->
-            item(key = "release_section_${section.id}") {
-                ReleaseHeading(releaseSectionTitle(section))
-                IrideFolioReleaseShelf(section.releases, resolvingId, openRelease, openMenu, resolvedSongIds)
-            }
-        }
+            },
+            releaseShelf = { title, releases ->
+                ReleaseHeading(title)
+                IrideFolioReleaseShelf(releases, resolvingId, openRelease, openMenu, resolvedSongIds)
+            },
+            discoveryShelf = { title, items ->
+                ReleaseHeading(title)
+                ReleaseDiscoveryShelf(items, navController)
+            },
+            charts = { NewReleaseChartsShelf(navController) },
+        )
     }
 }
 
@@ -266,50 +247,39 @@ private fun ReleaseDiscoveryShelf(items: List<YTItem>, navController: NavControl
     }
 }
 
-private fun LazyListScope.releaseShelf(
-    key: String,
-    title: Int,
-    releases: List<NewRelease>,
-    resolvingId: String?,
-    onClick: (NewRelease) -> Unit,
-    onMenuClick: (NewRelease) -> Unit,
-    resolvedSongIds: Map<String, String>,
-) {
-    if (releases.isEmpty()) return
-    item(key = key) {
-        ReleaseHeading(stringResource(title))
-        IrideFolioReleaseShelf(releases, resolvingId, onClick, onMenuClick, resolvedSongIds)
-    }
-}
-
 @Composable
 internal fun ReleaseHeading(title: String, onClick: (() -> Unit)? = null) {
     SharedHomeSectionTitle(title, onClick = onClick, showNavigationArrow = onClick != null, titleMaxLines = 2)
 }
 
 @Composable
-private fun releaseSectionTitle(section: NewReleaseSection): String = when (section.id) {
-    "local" -> stringResource(R.string.new_releases_country, section.subject)
-    "world" -> stringResource(R.string.new_releases_world)
-    "eps" -> stringResource(R.string.new_releases_latest_eps)
-    "discovery" -> stringResource(R.string.new_releases_next_discovery)
-    else -> {
-        val genreResource = when (section.id.substringAfter('_')) {
-            "rap" -> R.string.new_releases_genre_rap
-            "soul" -> R.string.new_releases_genre_soul
-            "electronic" -> R.string.new_releases_genre_electronic
-            "rock" -> R.string.new_releases_genre_rock
-            "ambient" -> R.string.new_releases_genre_ambient
-            "classical" -> R.string.new_releases_genre_classical
-            "folk" -> R.string.new_releases_genre_folk
-            "pop" -> R.string.new_releases_genre_pop
-            "jazz" -> R.string.new_releases_genre_jazz
-            "latin" -> R.string.new_releases_genre_latin
-            else -> 0
+private fun releaseSectionTitle(section: NewReleaseSection): String {
+    val label = NewReleaseSectionLabelPolicy.label(section)
+    return when (label.kind) {
+        NewReleaseSectionLabelKind.COUNTRY -> stringResource(R.string.new_releases_country, label.subject)
+        NewReleaseSectionLabelKind.WORLD -> stringResource(R.string.new_releases_world)
+        NewReleaseSectionLabelKind.LATEST_EPS -> stringResource(R.string.new_releases_latest_eps)
+        NewReleaseSectionLabelKind.NEXT_DISCOVERY -> stringResource(R.string.new_releases_next_discovery)
+        NewReleaseSectionLabelKind.GENRE_ALBUMS, NewReleaseSectionLabelKind.GENRE_TRACKS -> {
+            val genreResource = when (label.genreFamily) {
+                "rap" -> R.string.new_releases_genre_rap
+                "soul" -> R.string.new_releases_genre_soul
+                "electronic" -> R.string.new_releases_genre_electronic
+                "rock" -> R.string.new_releases_genre_rock
+                "ambient" -> R.string.new_releases_genre_ambient
+                "classical" -> R.string.new_releases_genre_classical
+                "folk" -> R.string.new_releases_genre_folk
+                "pop" -> R.string.new_releases_genre_pop
+                "jazz" -> R.string.new_releases_genre_jazz
+                "latin" -> R.string.new_releases_genre_latin
+                else -> 0
+            }
+            val genre = if (genreResource == 0) label.subject else stringResource(genreResource)
+            val titleResource = if (label.kind == NewReleaseSectionLabelKind.GENRE_TRACKS) {
+                R.string.new_releases_genre_tracks
+            } else R.string.new_releases_genre_albums
+            stringResource(titleResource, genre)
         }
-        val genre = if (genreResource == 0) section.subject else stringResource(genreResource)
-        stringResource(if (section.id.startsWith("songs_")) R.string.new_releases_genre_tracks
-            else R.string.new_releases_genre_albums, genre)
     }
 }
 

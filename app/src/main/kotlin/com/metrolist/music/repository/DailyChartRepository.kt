@@ -1,20 +1,15 @@
 package com.metrolist.music.repository
 
-import com.metrolist.innertube.OfflineAwareOkHttp
-
 import android.content.Context
 import android.util.AtomicFile
+import com.metrolist.innertube.OfflineAwareOkHttp
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
+import com.metrolist.music.data.remote.ChartBackendPolicy
 import com.metrolist.music.data.remote.ChartMarket
 import com.metrolist.music.data.remote.ChartTrack
-import com.metrolist.music.data.remote.ChartBackendPolicy
 import com.metrolist.music.data.remote.ChartTrackMatcher
 import com.metrolist.music.data.remote.DailyChart
-import com.metrolist.music.data.remote.DailyChartParser
-import com.metrolist.music.data.remote.isCurrentFor
-import com.metrolist.music.data.remote.isUsableFor
-import com.metrolist.music.data.remote.withRankMovements
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
@@ -39,7 +34,6 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import timber.log.Timber
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -61,80 +55,49 @@ class DailyChartRepository @Inject constructor(
             socketTimeoutMillis = 12_000
         }
     }
-    private val chartLocks = ConcurrentHashMap<String, Mutex>()
+    private val chartEngine = DailyChartEngine(
+        cache = object : DailyChartCache {
+            override suspend fun readAll(): List<CachedDailyChart> = directory.listFiles().orEmpty()
+                .filter { it.name.matches(Regex("(?:global|[a-z]{2})\\.json")) }
+                .mapNotNull { file ->
+                    this@DailyChartRepository.read<DailyChart>(file)?.let {
+                        CachedDailyChart(file.nameWithoutExtension, it)
+                    }
+                }
+
+            override suspend fun read(market: ChartMarket): DailyChart? =
+                this@DailyChartRepository.read(File(directory, "${market.code}.json"))
+
+            override suspend fun write(chart: DailyChart) {
+                this@DailyChartRepository.write(File(directory, "${chart.marketCode}.json"), chart)
+            }
+        },
+        fetchChart = { market ->
+            val response = client.get(market.url)
+            com.metrolist.music.repository.ChartFetchResponse(
+                statusCode = response.status.value,
+                body = if (response.status.value == 200) response.bodyAsText() else null,
+            )
+        },
+        now = System::currentTimeMillis,
+        synchronizeSaved = ::synchronizeSaved,
+        onCacheWriteFailure = { error, _ -> Timber.w(error, "Could not cache daily chart") },
+        onRefreshFailure = { error, market -> Timber.w(error, "Daily chart refresh failed: %s", market.code) },
+        onSavedSyncFailure = { error, _ -> Timber.w(error, "Could not update saved chart playlist") },
+    )
     private val trackLocks = Array(64) { Mutex() }
     private fun trackLock(id: String): Mutex = trackLocks[(id.hashCode() and Int.MAX_VALUE) % trackLocks.size]
     private val requests = Semaphore(3)
-    private val chartRequests = Semaphore(3)
-    private val mutableCharts = MutableStateFlow<Map<String, ChartState>>(emptyMap())
-    val charts: StateFlow<Map<String, ChartState>> = mutableCharts.asStateFlow()
     private val mutableTracks = MutableStateFlow<Map<String, ChartTrackState>>(emptyMap())
+    val charts: StateFlow<Map<String, ChartState>> get() = chartEngine.charts
     val tracks: StateFlow<Map<String, ChartTrackState>> = mutableTracks.asStateFlow()
-    private val nextChartAttempt = ConcurrentHashMap<String, Long>()
-    private val cacheLoadLock = Mutex()
-    private var loadedCache = false
 
-    suspend fun loadCachedCharts(): Unit = withContext(Dispatchers.IO) {
-        cacheLoadLock.withLock {
-            if (loadedCache) return@withLock
-            directory.listFiles().orEmpty().filter { it.name.matches(Regex("(?:global|[a-z]{2})\\.json")) }.forEach { file ->
-                val market = ChartMarket(file.nameWithoutExtension)
-                chartLocks.computeIfAbsent(market.code) { Mutex() }.withLock {
-                    val cached = read<DailyChart>(file)?.takeIf { it.isUsableFor(market) }
-                    if (cached != null) {
-                        mutableCharts.update { states ->
-                            if (states[market.code]?.chart != null) states else states + (market.code to ChartState(cached))
-                        }
-                    }
-                }
-            }
-            loadedCache = true
-        }
+    suspend fun loadCachedCharts() = withContext(Dispatchers.IO) {
+        chartEngine.loadCachedCharts()
     }
 
     suspend fun refresh(market: ChartMarket, force: Boolean = false) = withContext(Dispatchers.IO) {
-        loadCachedCharts()
-        chartLocks.computeIfAbsent(market.code) { Mutex() }.withLock {
-            val file = File(directory, "${market.code}.json")
-            val oldState = mutableCharts.value[market.code]
-            val cached = (oldState?.chart ?: read<DailyChart>(file))?.takeIf { it.isUsableFor(market) }
-            val now = System.currentTimeMillis()
-            val nextAttempt = nextChartAttempt[market.code] ?: 0L
-            if (!force && cached != null && !needsRefresh(cached.checkedAt, now)) {
-                mutableCharts.update { it + (market.code to ChartState(cached)) }
-                synchronizeSaved(cached)
-                return@withLock
-            }
-            if (!force && now < nextAttempt) return@withLock
-            mutableCharts.update { it + (market.code to ChartState(cached, refreshing = true)) }
-            try {
-                val response = chartRequests.withPermit { client.get(market.url) }
-                if (response.status.value == 404) {
-                    nextChartAttempt[market.code] = now + 86_400_000
-                    mutableCharts.update { it + (market.code to ChartState(cached, refreshFailed = true, sourceMissing = true)) }
-                    return@withLock
-                }
-                check(response.status.value == 200) { "Chart HTTP ${response.status.value}" }
-                val fresh = DailyChartParser.parse(response.bodyAsText(), market, now).withRankMovements(cached)
-                require(fresh.isCurrentFor(market)) { "Chart has no current valid output" }
-                require(cached == null || fresh.date >= cached.date) { "Chart date moved backwards" }
-                try {
-                    write(file, fresh)
-                } catch (error: Exception) {
-                    Timber.w(error, "Could not cache daily chart")
-                }
-                mutableCharts.update { it + (market.code to ChartState(fresh)) }
-                synchronizeSaved(fresh)
-                nextChartAttempt.remove(market.code)
-            } catch (error: CancellationException) {
-                mutableCharts.update { it + (market.code to ChartState(cached)) }
-                throw error
-            } catch (error: Exception) {
-                Timber.w(error, "Daily chart refresh failed: %s", market.code)
-                nextChartAttempt[market.code] = now + 5 * 60_000
-                mutableCharts.update { it + (market.code to ChartState(cached, refreshFailed = true)) }
-            }
-        }
+        chartEngine.refresh(market, force)
     }
 
     suspend fun resolve(track: ChartTrack, retry: Boolean = false): SongItem? = withContext(Dispatchers.IO) {
@@ -208,18 +171,15 @@ class DailyChartRepository @Inject constructor(
     }
 
     private suspend fun synchronizeSaved(chart: DailyChart) {
-        try {
-            savedPlaylists.synchronize(chart, mutableTracks.value.mapNotNull { (id, state) -> state.song?.let { id to it } }.toMap())
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Timber.w(error, "Could not update saved chart playlist")
-        }
+        savedPlaylists.synchronize(
+            chart,
+            mutableTracks.value.mapNotNull { (id, state) -> state.song?.let { id to it } }.toMap(),
+        )
     }
 
     private suspend fun saveResolved(track: ChartTrack, song: SongItem) {
         try {
-            savedPlaylists.resolved(track, song, mutableCharts.value.values.mapNotNull { it.chart })
+            savedPlaylists.resolved(track, song, chartEngine.charts.value.values.mapNotNull { it.chart })
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

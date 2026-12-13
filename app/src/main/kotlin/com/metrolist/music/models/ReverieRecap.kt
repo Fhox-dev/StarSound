@@ -2,7 +2,14 @@ package com.metrolist.music.models
 
 import com.metrolist.music.db.entities.CategoryStats
 import com.metrolist.music.db.entities.EventWithSong
-import com.metrolist.music.db.toJavaLocalDateTime
+import com.metrolist.music.models.aggregateReverieRecap
+import com.metrolist.music.models.ReverieMonth
+import com.metrolist.music.models.ReverieRecapArtistInput
+import com.metrolist.music.models.ReverieRecapAlbumInput
+import com.metrolist.music.models.ReverieRecapCategoryInput
+import com.metrolist.music.models.ReverieRecapEventInput
+import com.metrolist.music.models.ReverieRecapSongInput
+import com.metrolist.music.models.ReverieRankSummary
 import java.time.YearMonth
 import java.util.Locale
 
@@ -111,40 +118,54 @@ fun createReverieRecap(
     hideVideoSongs: Boolean = false,
     hideExplicit: Boolean = false,
 ): ReverieRecap {
-    val listening = events.filter {
-        YearMonth.from(requireNotNull(it.event.timestamp.toJavaLocalDateTime())) == month && it.event.playTime > 0 &&
-            !it.song.song.isEpisode && (!hideVideoSongs || !it.song.song.isVideo) &&
-            (!hideExplicit || !it.song.song.explicit)
+    val sharedEvents = events.map { row ->
+        val song = row.song
+        ReverieRecapEventInput(
+            timestamp = row.event.timestamp,
+            playTime = row.event.playTime,
+            song = ReverieRecapSongInput(
+                id = song.id,
+                title = song.title,
+                artwork = song.thumbnailUrl,
+                explicit = song.song.explicit,
+                video = song.song.isVideo,
+                episode = song.song.isEpisode,
+                artists = song.orderedArtists.map { artist ->
+                    ReverieRecapArtistInput(artist.id, artist.name, artist.thumbnailUrl)
+                },
+                album = song.album?.let { album ->
+                    ReverieRecapAlbumInput(album.id, album.title, album.thumbnailUrl)
+                },
+            ),
+        )
     }
-    val ranking = compareByDescending<ReverieRank> { it.milliseconds }
-        .thenByDescending { it.plays }.thenBy { it.id }
-    fun rank(id: String, title: String, subtitle: String, artwork: String?, rows: List<EventWithSong>): ReverieRank {
-        val representative = rows.groupBy { it.song.id }.values
-            .sortedWith(compareByDescending<List<EventWithSong>> { group -> group.sumOf { it.event.playTime } }
-                .thenBy { it.first().song.id }).first().first().song
-        return ReverieRank(id, title, subtitle, artwork, rows.sumOf { it.event.playTime }, rows.size, representative.toMediaMetadata())
+    val aggregated = aggregateReverieRecap(
+        month = ReverieMonth(month.year, month.monthValue),
+        events = sharedEvents,
+        categories = categories.map { ReverieRecapCategoryInput(it.name, it.timeListened) },
+        hideVideoSongs = hideVideoSongs,
+        hideExplicit = hideExplicit,
+    )
+    fun ReverieRankSummary.toAppRank(): ReverieRank {
+        val representative = events.first { it.song.id == representativeSongId }.song
+        return ReverieRank(
+            id = id,
+            title = title,
+            subtitle = subtitle,
+            artwork = artwork,
+            milliseconds = milliseconds,
+            plays = plays,
+            soundtrack = representative.toMediaMetadata(),
+        )
     }
-    val songs = listening.groupBy { it.song.id }.map { (id, rows) ->
-        val song = rows.first().song
-        rank(id, song.title, song.orderedArtists.joinToString { it.name }, song.thumbnailUrl, rows)
-    }.sortedWith(ranking)
-    val artists = listening.flatMap { row -> row.song.orderedArtists.distinctBy { it.id }.map { it to row } }
-        .groupBy { it.first.id }.map { (id, pairs) ->
-            val artist = pairs.first().first
-            rank(id, artist.name, "", artist.thumbnailUrl, pairs.map { it.second })
-        }.sortedWith(ranking)
-    val albums = listening.filter { it.song.album != null }.groupBy { it.song.album!!.id }.map { (id, rows) ->
-        val song = rows.first().song
-        val album = song.album!!
-        val artwork = album.thumbnailUrl?.takeIf(String::isNotBlank)
-            ?: rows.firstNotNullOfOrNull { it.song.thumbnailUrl?.takeIf(String::isNotBlank) }
-        rank(id, album.title, song.orderedArtists.joinToString { it.name }, artwork, rows)
-    }.sortedWith(ranking)
-    val days = LongArray(month.lengthOfMonth())
-    listening.forEach { days[it.event.timestamp.day - 1] += it.event.playTime }
     return ReverieRecap(
-        month, listening.sumOf { it.event.playTime }, listening.size, songs, artists, albums,
-        // Category membership comes from YouTube Music playlists; it is not an inferred audio mood.
-        categories.filter { (it.timeListened ?: 0) > 0 }.sortedByDescending { it.timeListened }, days.toList(),
+        month = month,
+        milliseconds = aggregated.milliseconds,
+        plays = aggregated.plays,
+        songs = aggregated.songs.map { it.toAppRank() },
+        artists = aggregated.artists.map { it.toAppRank() },
+        albums = aggregated.albums.map { it.toAppRank() },
+        categories = aggregated.categoryIndexes.map(categories::get),
+        dailyMilliseconds = aggregated.dailyMilliseconds,
     )
 }

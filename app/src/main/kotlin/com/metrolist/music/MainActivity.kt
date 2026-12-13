@@ -47,6 +47,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -200,8 +202,6 @@ import com.metrolist.music.constants.PauseListenHistoryKey
 import com.metrolist.music.constants.PreferredLyricsProvider
 import com.metrolist.music.constants.PreferredLyricsProviderKey
 import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.constants.PureBlackKey
 import com.metrolist.music.constants.ReducedFolioModeKey
 import com.metrolist.music.constants.SYSTEM_DEFAULT
@@ -224,7 +224,8 @@ import com.metrolist.music.playback.queues.YouTubeQueue
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.AppNavigationRail
 import com.metrolist.music.ui.component.TopNavigationBar
-import com.metrolist.music.ui.component.TopScreenGradientBackground
+import com.metrolist.music.ui.component.SharedTopScreenGradient
+import com.metrolist.music.ui.component.rememberTopScreenGradientColor
 import com.metrolist.music.ui.component.LocalIrideFolioScrimColor
 import com.metrolist.music.ui.component.IrideFolio
 import com.metrolist.music.ui.component.LocalPageNavigationAppearance
@@ -273,6 +274,9 @@ import com.metrolist.music.ui.screens.rememberHomeScrollPerformance
 import com.metrolist.music.ui.screens.settings.DarkMode
 import com.metrolist.music.ui.screens.settings.INTERFACE_SETTINGS_ROUTE
 import com.metrolist.music.ui.screens.settings.NavigationTab
+import com.metrolist.music.ui.screens.settings.isSettingsRoute
+import com.metrolist.music.ui.screens.settings.settingsPageEnter
+import com.metrolist.music.ui.screens.settings.settingsPageExit
 import com.metrolist.music.ui.theme.ColorSaver
 import com.metrolist.music.ui.theme.DefaultThemeColor
 import com.metrolist.music.ui.theme.ForceDarkTheme
@@ -721,10 +725,6 @@ class MainActivity : ComponentActivity() {
             }
 
         val mainTopGradientEnabled by rememberPreference(MainTopGradientKey, defaultValue = true)
-        val playerBackgroundStyle by rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
         val topGradientMediaMetadata by remember(playerConnection) {
             playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
         }.collectAsStateWithLifecycle()
@@ -1286,9 +1286,7 @@ class MainActivity : ComponentActivity() {
                 var artistTransitionTouchLocked by remember { mutableStateOf(false) }
                 var artistTransitionBackLocked by remember { mutableStateOf(false) }
 
-                var topGradientScrimColor by remember {
-                    mutableStateOf(Color.Black)
-                }
+                val topGradientScrimColor = rememberTopScreenGradientColor(topGradientMediaMetadata)
                 CompositionLocalProvider(
                     com.metrolist.music.ui.screens.LocalSystemNavigationMode provides systemNavigationMode,
                     LocalFolioLowPowerMode provides lowPowerMode,
@@ -1455,11 +1453,8 @@ class MainActivity : ComponentActivity() {
                                                 .invalidateFrostOnChanges { navBackStackEntry?.id }
                                                 .recordFrostBackdrop(pageBackgroundBackdrop),
                                         ) {
-                                            TopScreenGradientBackground(
-                                                sharedBackground = true,
-                                                mediaMetadata = topGradientMediaMetadata,
-                                                playerBackground = playerBackgroundStyle,
-                                                onTopColorChanged = { topGradientScrimColor = it },
+                                            SharedTopScreenGradient(
+                                                topColor = topGradientScrimColor,
                                                 modifier = Modifier
                                                     .align(Alignment.TopStart)
                                                     .graphicsLayer { alpha = topGradientAlpha },
@@ -1481,9 +1476,12 @@ class MainActivity : ComponentActivity() {
                                         ) {
                                             val portraitNavigation = LocalArtistPortraitNavigation.current
                                             val collectionNavigation = LocalCollectionExpansionNavigation.current
+                                            fun AnimatedContentTransitionScope<NavBackStackEntry>.hasCollectionTransition(): Boolean =
+                                                collectionNavigation?.isPair(initialState, targetState) == true
+
                                             fun AnimatedContentTransitionScope<NavBackStackEntry>.hasArtworkTransition(): Boolean =
                                                 portraitNavigation?.isPair(initialState, targetState) == true ||
-                                                    collectionNavigation?.isPair(initialState, targetState) == true
+                                                    hasCollectionTransition()
 
                                             fun AnimatedContentTransitionScope<NavBackStackEntry>.isDetailTransition(): Boolean =
                                                 navAnimationsEnabled &&
@@ -1497,10 +1495,24 @@ class MainActivity : ComponentActivity() {
                                                     targetState.destination.route != "onboarding" &&
                                                     (initialState.isIrideLibrarySectionPage() || targetState.isIrideLibrarySectionPage())
 
+                                            fun AnimatedContentTransitionScope<NavBackStackEntry>.isSettingsTransition(): Boolean =
+                                                initialState.destination.route.isSettingsRoute() ||
+                                                    targetState.destination.route.isSettingsRoute()
+
                                             fun AnimatedContentTransitionScope<NavBackStackEntry>.pageEnter(pop: Boolean): EnterTransition {
                                                 val outgoing = initialState
                                                 val incoming = targetState
-                                                if (hasArtworkTransition()) return EnterTransition.None
+                                                if (isSettingsTransition()) {
+                                                    return if (navAnimationsEnabled) settingsPageEnter() else EnterTransition.None
+                                                }
+                                                if (hasArtworkTransition()) {
+                                                    if (hasCollectionTransition() && pop) {
+                                                        val spec = IrideExpansionMotion.flightSpec<Float>(opening = false)
+                                                        return scaleIn(animationSpec = spec, initialScale = 0.92f) +
+                                                            fadeIn(animationSpec = spec, initialAlpha = 0.45f)
+                                                    }
+                                                    return EnterTransition.None
+                                                }
 
                                                 val currentRouteIndex = topLevelIndex(incoming.destination.route)
                                                 val previousRouteIndex = topLevelIndex(outgoing.destination.route)
@@ -1554,7 +1566,17 @@ class MainActivity : ComponentActivity() {
                                             fun AnimatedContentTransitionScope<NavBackStackEntry>.pageExit(pop: Boolean): ExitTransition {
                                                 val outgoing = initialState
                                                 val incoming = targetState
-                                                if (hasArtworkTransition()) return ExitTransition.None
+                                                if (isSettingsTransition()) {
+                                                    return if (navAnimationsEnabled) settingsPageExit() else ExitTransition.None
+                                                }
+                                                if (hasArtworkTransition()) {
+                                                    if (hasCollectionTransition() && !pop) {
+                                                        val spec = IrideExpansionMotion.flightSpec<Float>(opening = true)
+                                                        return scaleOut(animationSpec = spec, targetScale = 0.92f) +
+                                                            fadeOut(animationSpec = spec, targetAlpha = 0.45f)
+                                                    }
+                                                    return ExitTransition.None
+                                                }
 
                                                 val currentRouteIndex = topLevelIndex(outgoing.destination.route)
                                                 val targetRouteIndex = topLevelIndex(incoming.destination.route)

@@ -6,7 +6,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -53,36 +52,6 @@ import com.metrolist.music.ui.screens.wrapped.pages.WrappedTotalArtistsScreen
 import com.metrolist.music.ui.screens.wrapped.pages.WrappedTotalSongsScreen
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-
-sealed class WrappedScreenType {
-    object Welcome : WrappedScreenType()
-
-    object MinutesTease : WrappedScreenType()
-
-    object MinutesReveal : WrappedScreenType()
-
-    object TotalSongs : WrappedScreenType()
-
-    object TopSongReveal : WrappedScreenType()
-
-    object Top5Songs : WrappedScreenType()
-
-    object TotalAlbums : WrappedScreenType()
-
-    object TopAlbumReveal : WrappedScreenType()
-
-    object Top5Albums : WrappedScreenType()
-
-    object TotalArtists : WrappedScreenType()
-
-    object TopArtistReveal : WrappedScreenType()
-
-    object Top5Artists : WrappedScreenType()
-
-    object Playlist : WrappedScreenType()
-
-    object Conclusion : WrappedScreenType()
-}
 
 @Composable
 fun WrappedScreen(navController: NavController) {
@@ -147,24 +116,7 @@ fun WrappedScreenContent(navController: NavController) {
         }
     }
 
-    val screens = remember {
-        listOf(
-            WrappedScreenType.Welcome,
-            WrappedScreenType.MinutesTease,
-            WrappedScreenType.MinutesReveal,
-            WrappedScreenType.TotalSongs,
-            WrappedScreenType.TopSongReveal,
-            WrappedScreenType.Top5Songs,
-            WrappedScreenType.TotalAlbums,
-            WrappedScreenType.TopAlbumReveal,
-            WrappedScreenType.Top5Albums,
-            WrappedScreenType.TotalArtists,
-            WrappedScreenType.TopArtistReveal,
-            WrappedScreenType.Top5Artists,
-            WrappedScreenType.Playlist,
-            WrappedScreenType.Conclusion,
-        )
-    }
+    val screens = remember { WrappedScreenSequence.pages }
     val pagerState = rememberPagerState(pageCount = { screens.size })
     val state by manager.state.collectAsState()
     val isMuted by audioService.isMuted.collectAsState()
@@ -215,11 +167,12 @@ fun WrappedScreenContent(navController: NavController) {
         },
         modifier = Modifier.fillMaxSize().background(Color.Black),
     ) {
-        VerticalPager(
+        SharedWrappedStoryPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
-        ) { page ->
-            when (screens[page]) {
+            pages = screens,
+        ) { page, screen ->
+            when (screen) {
                 is WrappedScreenType.Welcome -> {
                     WrappedIntro { scope.launch { pagerState.animateScrollToPage(page = 1) } }
                 }

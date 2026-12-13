@@ -3,11 +3,8 @@ package com.metrolist.music.ui.screens.search
 import com.metrolist.music.ui.component.isExplicitTrackBlocked
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -28,11 +25,11 @@ import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageLayout
 import com.metrolist.music.ui.component.SharedHomeSectionTitle
-import com.metrolist.music.ui.component.SharedQuickPicksCarousel
-import com.metrolist.music.ui.component.SharedYouTubePlaylistRow
 import com.metrolist.music.ui.component.YouTubeGridItem
 import com.metrolist.music.ui.component.YouTubeListItem
-import com.metrolist.music.ui.theme.textSecondary
+import com.metrolist.music.ui.screens.search.SharedRockModuleContent
+import com.metrolist.music.ui.screens.search.SharedRockModuleText
+import com.metrolist.music.ui.screens.search.sharedRockModuleFeed
 import com.metrolist.music.viewmodels.RockModuleViewModel
 
 @Composable
@@ -53,25 +50,39 @@ fun RockModuleScreen(
             LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() + 20.dp,
         navigationIcon = if (gestureNavigationEnabled()) null else ({ IridePageBackButton(navController) }),
     ) {
-        item(key = "rock_trending_title") {
-            SharedHomeSectionTitle(
-                title = stringResource(R.string.rock_trending_songs),
-                onRefreshClick = viewModel::refresh,
-                isRefreshing = state.songsLoading,
-            )
-        }
-        item(key = "rock_trending_songs") {
-            SharedQuickPicksCarousel(
-                items = state.songs.take(20),
-                key = { "rock_song_${it.id}" },
-                loading = state.songsLoading,
-                contentPadding = 16.dp,
-                modifier = Modifier.fillMaxWidth(),
-            ) { song, itemWidth ->
+        sharedRockModuleFeed(
+            content = SharedRockModuleContent(
+                songs = state.songs,
+                playlists = state.playlists,
+                songsLoading = state.songsLoading,
+                songsFailed = state.songsFailed,
+                playlistsLoading = state.playlistsLoading,
+                playlistsFailed = state.playlistsFailed,
+            ),
+            label = { text ->
+                stringResource(
+                    when (text) {
+                        SharedRockModuleText.TRENDING_SONGS -> R.string.rock_trending_songs
+                        SharedRockModuleText.COMMUNITY_PLAYLISTS -> R.string.rock_community_playlists
+                        SharedRockModuleText.LOAD_ERROR -> R.string.rock_module_load_error
+                        SharedRockModuleText.EMPTY_SONGS -> R.string.rock_module_empty_songs
+                        SharedRockModuleText.LOADING_PLAYLISTS -> R.string.rock_module_loading
+                        SharedRockModuleText.EMPTY_PLAYLISTS -> R.string.rock_module_empty_playlists
+                    },
+                )
+            },
+            isPlaying = isPlaying,
+            activeSongId = mediaMetadata?.id,
+            onRefreshSongs = viewModel::refresh,
+            onRefreshPlaylists = viewModel::refresh,
+            header = { title, isRefreshing, onRefresh ->
+                SharedHomeSectionTitle(title, onRefreshClick = onRefresh, isRefreshing = isRefreshing)
+            },
+            songItem = { song, isActive, playing, itemWidth ->
                 RockSongItem(
                     song = song,
-                    isActive = song.id == mediaMetadata?.id,
-                    isPlaying = isPlaying,
+                    isActive = isActive,
+                    isPlaying = playing,
                     modifier =
                         Modifier.padding(end = 4.dp).clickable(enabled = !isExplicitTrackBlocked(song.explicit)) {
                             if (song.id == mediaMetadata?.id) {
@@ -87,54 +98,13 @@ fun RockModuleScreen(
                         },
                     itemWidth = itemWidth,
                 )
-            }
-        }
-        if (!state.songsLoading && state.songs.isEmpty()) {
-            item(key = "rock_songs_empty") {
-                RockSectionMessage(
-                    text =
-                        stringResource(
-                            if (state.songsFailed) R.string.rock_module_load_error
-                            else R.string.rock_module_empty_songs
-                        )
-                )
-            }
-        }
-
-        item(key = "rock_community_title") {
-            SharedHomeSectionTitle(
-                title = stringResource(R.string.rock_community_playlists),
-                onRefreshClick = viewModel::refresh,
-                isRefreshing = state.playlistsLoading,
-            )
-        }
-        if (state.playlistsLoading) {
-            item(key = "rock_community_loading") {
-                RockSectionMessage(text = stringResource(R.string.rock_module_loading))
-            }
-        } else if (state.playlists.isEmpty()) {
-            item(key = "rock_community_empty") {
-                RockSectionMessage(
-                    text =
-                        stringResource(
-                            if (state.playlistsFailed) R.string.rock_module_load_error
-                            else R.string.rock_module_empty_playlists
-                        )
-                )
-            }
-        } else {
-            item(key = "rock_community_row") {
-                SharedYouTubePlaylistRow(
-                    items = state.playlists,
-                    key = { "rock_playlist_${it.id}" },
-                    contentPadding = 20.dp,
-                ) { playlist ->
-                    RockPlaylistItem(playlist = playlist) {
-                        navController.navigate("online_playlist/${playlist.id.removePrefix("VL")}")
-                    }
+            },
+            playlistItem = { playlist ->
+                RockPlaylistItem(playlist = playlist) {
+                    navController.navigate("online_playlist/${playlist.id.removePrefix("VL")}")
                 }
-            }
-        }
+            },
+        )
     }
 }
 
@@ -164,15 +134,5 @@ private fun RockPlaylistItem(
         item = playlist,
         modifier = Modifier.clickable(onClick = onClick),
         coroutineScope = null,
-    )
-}
-
-@Composable
-private fun RockSectionMessage(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.textSecondary,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
     )
 }

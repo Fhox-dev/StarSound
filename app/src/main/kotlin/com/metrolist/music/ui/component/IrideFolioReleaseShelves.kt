@@ -1,45 +1,26 @@
 package com.metrolist.music.ui.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import com.metrolist.music.ui.theme.FolioShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -55,7 +36,9 @@ import com.metrolist.music.discovery.NewRelease
 import com.metrolist.music.discovery.NewReleaseKind
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
+import com.metrolist.music.ui.screens.releases.ReleaseSpotlightMetrics
+import com.metrolist.music.ui.screens.releases.SharedReleaseAlbumCard
+import com.metrolist.music.ui.screens.releases.SharedReleaseSpotlight
 import com.metrolist.music.ui.theme.textSecondary
 import sv.lib.squircleshape.SquircleShape
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -164,41 +147,34 @@ private fun IrideFolioReleaseAlbumShelf(
 ) {
     SharedYouTubePlaylistRow(releases, key = { it.id }, contentPadding = IrideFolio.HorizontalPadding) { release ->
         CompositionLocalProvider(LocalItemHorizontalPadding provides false) {
-            Column(Modifier.width(156.dp)) {
-                GridItem(
-                    title = release.title,
-                    subtitle = release.artistName,
-                    badges = { if (release.explicit) com.metrolist.music.ui.component.Icon.Explicit() },
-                    size = 156.dp,
-                    thumbnailContent = {
-                        ItemThumbnail(
-                            thumbnailUrl = release.artworkUrl,
-                            isActive = false,
-                            isPlaying = false,
-                            shape = FolioShape(7.dp),
-                            hairlineBorder = true,
-                        )
-                        if (resolvingId == release.id) {
-                            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .35f)),
-                                contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)
-                            }
+            SharedReleaseAlbumCard(
+                title = release.title,
+                artist = release.artistName,
+                kindLabel = stringResource(
+                    if (release.kind == NewReleaseKind.EP) R.string.new_releases_ep else R.string.new_releases_album,
+                ),
+                subtitleColor = LocalLibraryTextColor.current ?: MaterialTheme.colorScheme.secondary,
+                badges = { if (release.explicit) com.metrolist.music.ui.component.Icon.Explicit() },
+                thumbnailContent = {
+                    ItemThumbnail(
+                        thumbnailUrl = release.artworkUrl,
+                        isActive = false,
+                        isPlaying = false,
+                        shape = FolioShape(ReleaseSpotlightMetrics.AlbumTileCornerRadius),
+                        hairlineBorder = true,
+                    )
+                    if (resolvingId == release.id) {
+                        Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .35f)),
+                            contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)
                         }
-                    },
-                    modifier = Modifier.irideFolioCombinedClickable(
-                        onClick = { onClick(release) },
-                        onLongClick = {
-                            onMenuClick(release)
-                        },
-                    ),
-                )
-                Text(
-                    stringResource(if (release.kind == NewReleaseKind.EP) R.string.new_releases_ep else R.string.new_releases_album),
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = IBMPlexMonoFontFamily),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
+                    }
+                },
+                modifier = Modifier.irideFolioCombinedClickable(
+                    onClick = { onClick(release) },
+                    onLongClick = { onMenuClick(release) },
+                ),
+            )
         }
     }
 }
@@ -212,119 +188,33 @@ fun IrideFolioReleaseSpotlight(
     details: @Composable (NewRelease) -> String,
     onClick: (NewRelease) -> Unit,
 ) {
-    val pager = rememberPagerState(pageCount = { releases.size })
-    val pagerPull = rememberRubberBandPull()
-    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val coverSize = IrideFolio.ReleaseSpotlightCoverSize * fontScale
-    Column {
-        SharedHomeSectionTitle(stringResource(R.string.new_releases_spotlight))
-        HorizontalPager(
-            state = pager,
-            contentPadding = PaddingValues(horizontal = IrideFolio.HorizontalPadding),
-            pageSpacing = 12.dp,
-            key = { releases[it].id },
-            overscrollEffect = null,
-            modifier =
-                Modifier.fillMaxWidth()
-                    .rubberBandOverscroll(Orientation.Horizontal, pager, pagerPull),
-        ) { index ->
-            val release = releases[index]
-            val photo by produceState<String?>(null, release.id, release.artistName, artworkEpoch) {
-                value = artwork(release)
-            }
-            var photoFailed by remember(photo) { mutableStateOf(false) }
+    SharedReleaseSpotlight(
+        releases = releases,
+        resolvingId = resolvingId,
+        artworkEpoch = artworkEpoch,
+        artwork = artwork,
+        details = details,
+        onClick = onClick,
+        sectionHeader = { SharedHomeSectionTitle(stringResource(R.string.new_releases_spotlight)) },
+        justReleasedLabel = stringResource(R.string.new_releases_just_released),
+        artworkImage = { url, modifier, contentScale, withCrossfade, onError ->
             val context = LocalContext.current
-            val imageUrl = if (photoFailed) release.artworkUrl else photo ?: release.artworkUrl
-            val request = remember(context, imageUrl) {
-                ImageRequest.Builder(context).data(imageUrl).crossfade(true).build()
-            }
-            Box(
-                modifier = Modifier.fillMaxWidth()
-                    .height(maxOf(IrideFolio.ReleaseSpotlightHeight, 108.dp * fontScale + IrideFolio.ReleaseSpotlightPadding * 2))
-                    .clip(SquircleShape(IrideFolio.ReleaseSpotlightCornerRadius, cornerSmoothing = .48f))
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .clickable { onClick(release) },
-            ) {
+            if (onError == null && !withCrossfade) {
+                AsyncImage(model = url, contentDescription = null, contentScale = contentScale, modifier = modifier)
+            } else {
+                val request = remember(context, url, withCrossfade) {
+                    ImageRequest.Builder(context).data(url).apply {
+                        if (withCrossfade) crossfade(true)
+                    }.build()
+                }
                 AsyncImage(
                     model = request,
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    onError = { photoFailed = true },
-                    modifier = Modifier.matchParentSize(),
+                    contentScale = contentScale,
+                    onError = { onError?.invoke() },
+                    modifier = modifier,
                 )
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = .12f),
-                    .35f to Color.Black.copy(alpha = .16f),
-                    1f to Color.Black.copy(alpha = .94f),
-                )))
-                Row(
-                    modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                        .padding(IrideFolio.ReleaseSpotlightPadding),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(coverSize).clip(FolioShape(6.dp))) {
-                        AsyncImage(
-                            model = release.artworkUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        if (resolvingId == release.id) {
-                            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .4f)),
-                                contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
-                            }
-                        }
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                        Text(
-                            stringResource(R.string.new_releases_just_released),
-                            fontFamily = IBMPlexMonoFontFamily,
-                            fontSize = IrideFolio.ReleaseSpotlightMetadataSize,
-                            lineHeight = IrideFolio.ReleaseSpotlightMetadataSize * 1.25f,
-                            color = Color.White.copy(alpha = .75f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            release.title,
-                            fontFamily = IBMPlexMonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = IrideFolio.ReleaseSpotlightTitleSize,
-                            lineHeight = IrideFolio.ReleaseSpotlightTitleLineHeight,
-                            color = Color.White,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            release.artistName,
-                            fontFamily = IBMPlexMonoFontFamily,
-                            fontSize = IrideFolio.ReleaseSpotlightArtistSize,
-                            lineHeight = IrideFolio.ReleaseSpotlightArtistSize * 1.25f,
-                            color = Color.White.copy(alpha = .85f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            details(release),
-                            fontFamily = IBMPlexMonoFontFamily,
-                            fontSize = IrideFolio.ReleaseSpotlightMetadataSize,
-                            lineHeight = IrideFolio.ReleaseSpotlightMetadataSize * 1.25f,
-                            color = Color.White.copy(alpha = .7f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
             }
-        }
-        CarouselPageIndicator(
-            releases.size,
-            pager.currentPage,
-            overscrollOffset = pagerPull.offset,
-        )
-    }
+        },
+    )
 }

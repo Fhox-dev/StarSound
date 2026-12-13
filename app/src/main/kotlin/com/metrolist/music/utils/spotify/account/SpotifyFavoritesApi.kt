@@ -1,7 +1,6 @@
 // Adapted from Melo (aarush-io/melo, commit 8bc9c96), licensed under GPL-3.0.
 package com.metrolist.music.utils.spotify.account
 
-import kotlinx.serialization.Serializable
 import java.util.Locale
 import java.util.UUID
 import org.json.JSONObject
@@ -10,43 +9,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-
-internal data class SpotifyFavoriteTrack(
-    val uri: String,
-    val title: String,
-    val artists: List<String>,
-    val durationSeconds: Int?,
-    val album: String?,
-    val artwork: String? = null,
-)
-
-@Serializable
-data class SpotifyMatchedArtist(val id: String, val name: String, val position: Int)
-
-@Serializable
-data class SpotifyLibraryItem(
-    val uri: String,
-    val title: String,
-    val subtitle: String? = null,
-    val artwork: String? = null,
-    val songCount: Int? = null,
-    val youtubeId: String? = null,
-    val youtubeTitle: String? = null,
-    val youtubeSubtitle: String? = null,
-    val youtubeArtwork: String? = null,
-    val savedAt: Long? = null,
-    val youtubePlaylistId: String? = null,
-    val youtubeChannelId: String? = null,
-    val youtubeArtists: List<SpotifyMatchedArtist> = emptyList(),
-    val youtubeAlbumType: String? = null,
-    val youtubeAlbumYear: Int? = null,
-    val youtubeAlbumReleaseDate: String? = null,
-    val youtubeAlbumExplicit: Boolean = false,
-) {
-    val kind: String get() = uri.split(':')[1]
-    val id: String get() = uri.substringAfterLast(':')
-    val link: String get() = "https://open.spotify.com/$kind/$id"
-}
 
 internal class SpotifyFavoritesApi(
     private val transport: SpotifyTransport,
@@ -110,16 +72,7 @@ internal class SpotifyFavoritesApi(
         return results.values.toList()
     }
 
-    data class PlaylistContents(
-        val tracks: List<String>,
-        val artwork: String?,
-        val total: Int,
-        val embedded: Map<String, SpotifyFavoriteTrack> = emptyMap(),
-        val complete: Boolean = true,
-        val title: String? = null,
-    )
-
-    suspend fun playlistContents(id: String): PlaylistContents {
+    suspend fun playlistContents(id: String): SpotifyPlaylistContents {
         val url = base.newBuilder().addPathSegments("playlist/v2/playlist").addPathSegment(id).build()
         val tracks = mutableListOf<String>()
         var artwork: String? = null
@@ -132,11 +85,11 @@ internal class SpotifyFavoritesApi(
             total = page.number(2) ?: total + contents.messages(3).size
             tracks += contents.messages(3).mapNotNull { it.text(1)?.takeIf(::isTrack) }
         }
-        return PlaylistContents(tracks, artwork, total, title = title)
+        return SpotifyPlaylistContents(tracks, artwork, total, title = title)
     }
 
     // Melo uses Spotify's public embed for first-page metadata if Playlist4 refuses the read.
-    suspend fun publicPlaylistContents(id: String, expectedCount: Int?): PlaylistContents {
+    suspend fun publicPlaylistContents(id: String, expectedCount: Int?): SpotifyPlaylistContents {
         require(playlistUri.matches("spotify:playlist:$id"))
         val request = Request.Builder().url("https://open.spotify.com/embed/playlist/$id")
             .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36")
@@ -162,7 +115,7 @@ internal class SpotifyFavoritesApi(
                 row.optInt("duration").takeIf { it > 0 }?.div(1000), null)
         }
         val total = maxOf(items.length(), expectedCount ?: 0)
-        return PlaylistContents(tracks.map { it.uri }, artwork, total, tracks.associateBy { it.uri },
+        return SpotifyPlaylistContents(tracks.map { it.uri }, artwork, total, tracks.associateBy { it.uri },
             complete = expectedCount != null && items.length() >= expectedCount,
             title = entity.optString("name").ifBlank { entity.optString("title") }.takeIf(String::isNotBlank))
     }

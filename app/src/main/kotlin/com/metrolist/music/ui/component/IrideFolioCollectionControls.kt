@@ -82,17 +82,15 @@ fun IrideFolioCollectionControlPanel(
     playEnabled: Boolean = true,
     pressedScale: Float = IrideFolio.CollectionPressedScale,
 ) {
-    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Row(
-            modifier = Modifier.padding(vertical = IrideFolio.CollectionPanelVerticalPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(IrideFolio.CollectionPanelButtonSpacing),
-        ) {
-            IrideFolioCollectionActionButton(leadingAction, pressedScale)
-            IrideFolioCollectionPlayButton(onPlayClick, isPlaying, playEnabled, pressedScale)
-            trailingAction?.let { IrideFolioCollectionActionButton(it, pressedScale) }
-        }
+    val trailingButton: (@Composable () -> Unit)? = trailingAction?.let { action ->
+        { IrideFolioCollectionActionButton(action, pressedScale) }
     }
+    SharedFolioCollectionControlPanel(
+        leadingAction = { IrideFolioCollectionActionButton(leadingAction, pressedScale) },
+        playAction = { IrideFolioCollectionPlayButton(onPlayClick, isPlaying, playEnabled, pressedScale) },
+        trailingAction = trailingButton,
+        modifier = modifier,
+    )
 }
 
 @Composable

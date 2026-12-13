@@ -1,9 +1,7 @@
 package com.metrolist.music.discovery
 
 import android.graphics.Path
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
+import com.metrolist.music.discovery.writeMoodRosettePoints
 
 internal fun moodPhotoColorFilter(pigment: Int): android.graphics.ColorMatrixColorFilter {
     val red = .94f + .06f * android.graphics.Color.red(pigment) / 255f
@@ -23,15 +21,11 @@ internal fun moodRosettePath(
     morphPetals: Int = petals, morph: Float = 0f, result: Path = Path(),
 ): Path {
     result.rewind()
-    val sharp = sharpness > .6f && morph == 0f
-    val samples = if (sharp) petals * 2 else 240
+    val points = FloatArray(480)
+    val samples = writeMoodRosettePoints(x, y, radius, petals, sharpness, rotation, points, morphPetals, morph)
     repeat(samples) { i ->
-        val angle = i * 2 * PI / samples
-        val wave = cos(angle * petals) * (1 - morph) + cos(angle * morphPetals) * morph
-        val r = if (sharp) radius * if (i % 2 == 0) 1f else .42f
-            else radius * (.82f + .18f * wave.toFloat())
-        val px = x + r * cos(angle + rotation).toFloat()
-        val py = y + r * sin(angle + rotation).toFloat()
+        val px = points[i * 2]
+        val py = points[i * 2 + 1]
         if (i == 0) result.moveTo(px, py) else result.lineTo(px, py)
     }
     result.close()
