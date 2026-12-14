@@ -3776,8 +3776,10 @@ class MusicService :
 
             val pinnedLength = ContentMetadata.getContentLength(playerCache.getContentMetadata(mediaId))
                 .takeIf { it > 0 && playerCache.getCachedSpans(mediaId).isNotEmpty() }
-            val knownAccount = InnerTubeXResolver.needsAccount(mediaId) && InnerTubeXResolver.signedIn
-            var asAccount = knownAccount
+            val signedIn = InnerTubeXResolver.signedIn
+            val prefersAccount = MeloPlayback.prefersAccount(mediaId, audioQuality)
+            var asAccount = prefersAccount
+            var triedOtherSession = false
             var playbackData: YTPlayerUtils.PlaybackData? = null
             var openedLength: Long? = null
 
@@ -3791,16 +3793,16 @@ class MusicService :
                         MeloPlayback.resolve(mediaId, audioQuality, connectivityManager.isActiveNetworkMetered, asAccount)
                     }
                 } else cached.prefetched
-                if (cached == null && candidate == null) {
-                    if (asAccount && attempt + 1 < MeloPlayback.maxAttempts) {
-                        asAccount = false
+                val stream = cached?.stream ?: candidate?.asSongStream()
+                // Cache spans and seeks must keep the same encoded file.
+                if (stream == null || (stream.meloProfile != null && pinnedLength != null && pinnedLength != stream.length)) {
+                    if (signedIn && !triedOtherSession) {
+                        asAccount = !asAccount
+                        triedOtherSession = true
                         continue
                     }
                     break
                 }
-                val stream = cached?.stream ?: checkNotNull(candidate).asSongStream()
-                // Cache spans and seeks must keep the same encoded file.
-                if (stream.meloProfile != null && pinnedLength != null && pinnedLength != stream.length) break
                 try {
                     val length = source.open(dataSpec.withSongStream(stream))
                     openedLength = length
@@ -3809,16 +3811,21 @@ class MusicService :
                         scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
                         return length
                     }
-                    if (asAccount && !knownAccount) InnerTubeXResolver.rememberNeedsAccount(mediaId)
+                    if (asAccount && !prefersAccount && cached == null) {
+                        InnerTubeXResolver.rememberNeedsAccount(mediaId)
+                    }
                     break
                 } catch (failure: Exception) {
                     if (stream.meloProfile == null || MeloPlayback.refusalCode(failure) == null) throw failure
                     source.close()
-                    songUrlCache.remove(mediaId)
+                    if (cached != null) songUrlCache.remove(mediaId, cached)
                     InnerTubeXResolver.onRefused(stream.url)
-                        ?: InnerTubeXResolver.exclude(mediaId, stream.meloProfile)
+                        ?: InnerTubeXResolver.exclude(mediaId, stream.meloProfile, asAccount)
                     if (dataSpec.position > 0) throw failure
-                    if (attempt == 0 && !asAccount && InnerTubeXResolver.signedIn) asAccount = true
+                    if (signedIn && !triedOtherSession) {
+                        asAccount = !asAccount
+                        triedOtherSession = true
+                    }
                 }
             }
 
@@ -4950,7 +4957,8 @@ class MusicService :
             if (songUrlCache[mediaId]?.expiresAt?.let { it > System.currentTimeMillis() } == true) return@launch
             try {
                 withContext(Dispatchers.IO) {
-                    MeloPlayback.resolve(mediaId, audioQuality, connectivityManager.isActiveNetworkMetered, InnerTubeXResolver.needsAccount(mediaId))?.let { playbackData ->
+                    val asAccount = MeloPlayback.prefersAccount(mediaId, audioQuality)
+                    MeloPlayback.resolve(mediaId, audioQuality, connectivityManager.isActiveNetworkMetered, asAccount)?.let { playbackData ->
                         playbackData.cacheStream(mediaId, prefetch = true)
                     }
                 }
@@ -4970,7 +4978,8 @@ class MusicService :
             if (songUrlCache[mediaId]?.expiresAt?.let { it > System.currentTimeMillis() } == true) return@forEach
             scope.launch(Dispatchers.IO) {
                 try {
-                    MeloPlayback.resolve(mediaId, audioQuality, connectivityManager.isActiveNetworkMetered, InnerTubeXResolver.needsAccount(mediaId))?.let { playbackData ->
+                    val asAccount = MeloPlayback.prefersAccount(mediaId, audioQuality)
+                    MeloPlayback.resolve(mediaId, audioQuality, connectivityManager.isActiveNetworkMetered, asAccount)?.let { playbackData ->
                         playbackData.cacheStream(mediaId, prefetch = true)
                     }
                 } catch (e: Exception) {

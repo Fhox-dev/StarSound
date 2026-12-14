@@ -96,7 +96,7 @@ fun NavigationTitle(
             modifier =
                 Modifier.fillMaxWidth()
                     .then(
-                        if (onLongClick != null) {
+                        if (onLongClick != null || (onClick != null && LocalHomeEntrance.current != null)) {
                             Modifier.irideFolioCombinedClickable(
                                 onClick = { onClick?.invoke() },
                                 onLongClick = onLongClick,

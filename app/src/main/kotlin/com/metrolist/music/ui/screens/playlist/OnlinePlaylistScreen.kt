@@ -100,7 +100,6 @@ import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.db.entities.toggleLike
 import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.playback.queues.ListQueue
@@ -124,7 +123,6 @@ import com.metrolist.music.ui.component.IrideFolioCollectionSearchBox
 import com.metrolist.music.ui.component.SongMenuIconButton
 import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.YouTubeListItem
 import com.metrolist.music.ui.component.rememberGenreFilter
 import com.metrolist.music.ui.menu.YouTubePlaylistMenu
@@ -437,19 +435,6 @@ fun OnlinePlaylistScreen(
         )
     }
 
-    val playlistGradientMediaMetadata =
-        remember(playlist?.id, playlist?.thumbnail) {
-            playlist?.let {
-                MediaMetadata(
-                    id = it.id,
-                    title = it.title,
-                    artists = emptyList(),
-                    duration = 0,
-                    thumbnailUrl = it.thumbnail,
-                )
-            }
-        }
-
     Box(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().graphicsLayer {
             alpha = if (collectionExpansion != null) 1f else screenProgress
@@ -539,7 +524,7 @@ fun OnlinePlaylistScreen(
                 }
             }
             IrideCollectionPageLayout(
-                mediaMetadata = playlistGradientMediaMetadata,
+                artworkUrl = playlist?.thumbnail,
                 playerBackground = playerBackgroundStyle,
                 gradientEnabled = albumTopGradientEnabled,
                 title = playlist?.title.orEmpty(),

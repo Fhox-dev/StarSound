@@ -79,9 +79,6 @@ import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.ListenTogetherInTopBarKey
 import com.metrolist.music.constants.ListenTogetherUsernameKey
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.listentogether.ConnectionState
 import com.metrolist.music.listentogether.JoinRequestPayload
 import com.metrolist.music.listentogether.ListenTogetherEvent
@@ -95,9 +92,7 @@ import com.metrolist.music.ui.component.IridePageLayout
 import com.metrolist.music.ui.component.IrideOutlineIconButton
 import com.metrolist.music.ui.component.SHOW_FOLIO_TOP_END_EXTRAS
 import com.metrolist.music.ui.component.NowPlayingStaticHeader
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.rememberFrostBackdrop
-import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -242,26 +237,10 @@ fun ListenTogetherScreen(
                 playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
             }
             .collectAsStateWithLifecycle()
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
     val frostBackdrop = rememberFrostBackdrop()
 
     Box(modifier = Modifier.fillMaxSize()) {
         IridePageLayout(
-            background = {
-                if (mainTopGradient) {
-                    TopScreenGradientBackground(
-                        mediaMetadata = mediaMetadata,
-                        playerBackground = playerBackgroundStyle,
-                    )
-                } else {
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                }
-            },
             state = lazyListState,
             title = stringResource(R.string.together),
             showTopBar = shouldShowTopBar,

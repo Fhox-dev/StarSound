@@ -16,6 +16,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 @Stable
 class IrideBottomDockMotion internal constructor(
@@ -67,4 +68,25 @@ fun Modifier.irideBottomDockMotion(): Modifier = composed {
             translationY = offset.y * 6.dp.toPx()
         }
     }
+}
+
+// Positive means next. Distances are measured from the initial touch in reading order.
+fun dockTrackStep(
+    distanceDp: Float,
+    sensitivity: Float,
+    hasPrevious: Boolean,
+    hasNext: Boolean,
+): Int {
+    val threshold = 76f - 38f * sensitivity.coerceIn(0f, 1f)
+    return when {
+        distanceDp <= -threshold && hasNext -> 1
+        distanceDp >= threshold && hasPrevious -> -1
+        else -> 0
+    }
+}
+
+// Small hysteresis around the midpoint prevents repeated ticks when the finger rests there.
+fun dockTabAt(position: Float, previous: Int, last: Int): Int = when {
+    abs(position - previous) < 0.54f -> previous
+    else -> (position + 0.5f).toInt().coerceIn(0, last)
 }

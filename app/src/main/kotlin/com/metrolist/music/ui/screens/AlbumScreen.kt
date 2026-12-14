@@ -24,6 +24,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import com.metrolist.music.ui.component.awaitSettled
 import com.metrolist.music.ui.component.gestureNavigationEnabled
+import com.metrolist.music.ui.component.irideFolioArtworkBorder
+import com.metrolist.music.ui.component.iridePageStatusBarTopPadding
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -145,7 +147,6 @@ import com.metrolist.music.ui.component.IridePressEffect
 import com.metrolist.music.ui.component.SongMenuIconButton
 import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.LocalIrideFolioScrimColor
 import com.metrolist.music.ui.component.IrideFolio
 import com.metrolist.music.ui.utils.headerEnterState
 import com.metrolist.music.ui.utils.rememberEnterProgressState
@@ -155,7 +156,6 @@ import com.metrolist.music.ui.component.IrideFolioAlbumShelf
 import com.metrolist.music.ui.component.SelectionIndicator
 import com.metrolist.music.ui.component.SongListItem
 import com.metrolist.music.ui.component.formatAlbumTrackArtistCredits
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.IrideArtworkSurface
 import com.metrolist.music.ui.component.VinylPeekDisc
 import com.metrolist.music.ui.component.AlbumSleeve
@@ -173,7 +173,6 @@ import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.ui.utils.irideArtworkOverlayBorder
 import com.metrolist.music.ui.utils.irideEnter
 import com.metrolist.music.ui.utils.irideEnterScale
 import com.metrolist.music.ui.utils.rememberSectionEnterState
@@ -457,30 +456,6 @@ fun AlbumScreen(
             .collect { downloadState = it }
     }
 
-    /*
-    var albumThumbnailBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var gradientReady by remember { mutableStateOf(false) }
-    val gradientAlpha by animateFloatAsState(
-        targetValue = if (gradientReady) 1f else 0f,
-        animationSpec = tween(durationMillis = 800),
-        label = "gradientAlpha"
-    )
-
-    LaunchedEffect(albumWithSongs?.album?.thumbnailUrl) {
-        gradientReady = false
-        albumThumbnailBitmap = null
-        val url = albumWithSongs?.album?.thumbnailUrl ?: return@LaunchedEffect
-        val request = ImageRequest.Builder(context)
-            .data(url)
-            .size(100, 100)
-            .allowHardware(false)
-            .build()
-        val result = context.imageLoader.execute(request)
-        albumThumbnailBitmap = result.image?.toBitmap()
-        gradientReady = true
-    }
-    */
-
     if (showRemoveDownloadDialog) {
         DefaultDialog(
             onDismiss = { showRemoveDownloadDialog = false },
@@ -518,25 +493,10 @@ fun AlbumScreen(
         )
     }
 
-    val albumGradientMediaMetadata =
-        remember(albumWithSongs?.album?.id, albumWithSongs?.album?.thumbnailUrl) {
-            albumWithSongs?.album?.let {
-                MediaMetadata(
-                    id = it.id,
-                    title = it.title,
-                    artists = emptyList(),
-                    duration = 0,
-                    thumbnailUrl = it.thumbnailUrl,
-                )
-            }
-        }
-
-    val defaultScrimColor = LocalIrideFolioScrimColor.current
+    val coverSize = 240.dp
+    val coverInset = 12.dp
+    val coverCenter = iridePageStatusBarTopPadding() + IrideFolio.TitleAfterControls + coverInset + coverSize / 2
     val reducedMotion = rememberReducedMotion()
-    var albumScrimColor by remember(albumGradientMediaMetadata?.thumbnailUrl, playerBackgroundStyle) {
-        mutableStateOf(defaultScrimColor)
-    }
-    val albumBackdropColor = albumScrimColor
     // Top-bar actions remain safe before the album has loaded.
     val onTopBarLikeClick: () -> Unit = {
         albumWithSongs?.let { current ->
@@ -610,7 +570,8 @@ fun AlbumScreen(
             }
         }
         IrideCollectionPageLayout(
-            mediaMetadata = albumGradientMediaMetadata,
+            artworkUrl = albumArtworkUrl,
+            albumCoverCenter = coverCenter,
             playerBackground = playerBackgroundStyle,
             gradientEnabled = albumTopGradientEnabled,
             backgroundFrostUsesStableBlur = true,
@@ -619,8 +580,6 @@ fun AlbumScreen(
             showTopBar = true,
             showPageTitle = false,
             menuSections = if (inSelectMode) emptyList() else albumMenuSections,
-            topScrimColor = if (albumTopGradientEnabled) albumBackdropColor else defaultScrimColor,
-            animateTopScrimColor = !albumTopGradientEnabled,
             bottomPadding =
                 LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
             navigationIcon = if (gestureNavigationEnabled() && !inSelectMode) null else ({
@@ -671,7 +630,7 @@ fun AlbumScreen(
                 item(key = "album_artwork") {
                     val albumId = viewModel.albumId
                     Box(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = coverInset),
                         contentAlignment = Alignment.Center,
                     ) {
                         // A memory-cache hit (revisiting an album already seen this session)
@@ -746,12 +705,12 @@ fun AlbumScreen(
 
                         VinylPeekDisc(
                             thumbnailUrl = albumArtworkUrl,
-                            size = 240.dp,
+                            size = coverSize,
                             rotationDegrees = discRotation,
                             modifier =
                                 Modifier.graphicsLayer {
                                         val reveal = discRevealProgress.value
-                                        translationX = 240.dp.toPx() * AlbumDiscPeekFraction * reveal
+                                        translationX = coverSize.toPx() * AlbumDiscPeekFraction * reveal
                                         alpha = reveal
                                     }
                                     .pointerInput(albumId) {
@@ -892,14 +851,14 @@ fun AlbumScreen(
                                     },
                         )
 
-                        val coverShiftPx = with(LocalDensity.current) { 240.dp.toPx() } * AlbumCoverShiftFraction
+                        val coverShiftPx = with(LocalDensity.current) { coverSize.toPx() } * AlbumCoverShiftFraction
                         AlbumSleeve(
                             albumId = albumId,
                             title = albumTitle ?: sourceAlbum?.title.orEmpty(),
                             trackTitles = albumWithSongs?.songs.orEmpty().map { it.song.title },
                             canFlip = albumWithSongs != null,
                             thumbnailUrl = albumArtworkUrl,
-                            accentColor = albumBackdropColor,
+                            accentColor = sourceAlbum?.palette?.tint ?: Color.Black,
                             isPlaying = isThisAlbumPlaying,
                             onArtworkState = { state ->
                                 if (state is AsyncImagePainter.State.Success) {
@@ -910,7 +869,7 @@ fun AlbumScreen(
                                 }
                             },
                             modifier =
-                                Modifier.size(240.dp)
+                                Modifier.size(coverSize)
                                     .graphicsLayer {
                                         val cp = coverProgress.value
                                         alpha = cp
@@ -1050,7 +1009,7 @@ fun AlbumScreen(
                                     model = albumWithSongs.album.thumbnailUrl,
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(18.dp).clip(CircleShape),
+                                    modifier = Modifier.size(18.dp).clip(CircleShape).irideFolioArtworkBorder(CircleShape),
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                             }
@@ -1107,7 +1066,7 @@ fun AlbumScreen(
                         Text(
                             text = metadataLine,
                             style = TextStyle(fontFamily = IBMPlexMonoFontFamily, fontSize = 13.sp),
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f),
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().revealMask(metadataProgress),
                         )

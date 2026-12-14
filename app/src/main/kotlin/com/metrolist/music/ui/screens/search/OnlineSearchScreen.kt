@@ -94,7 +94,6 @@ import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.ListThumbnailSize
-import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.constants.PauseSearchHistoryKey
 import com.metrolist.music.constants.SuggestionItemHeight
 import com.metrolist.music.models.toMediaMetadata
@@ -166,7 +165,6 @@ fun OnlineSearchScreen(
     val viewState = suggestionModel?.viewState?.collectAsState()?.value
         ?: remember { com.metrolist.music.viewmodels.SearchSuggestionViewState() }
 
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
 
     LaunchedEffect(lazyListState) {
@@ -799,7 +797,6 @@ fun OnlineSearchScreen(
                 when {
                         header != null && LocalArtworkBackgroundColor.current != null -> Color.Transparent
                         pureBlack -> Color.Black
-                        mainTopGradient -> Color.Transparent
                         else -> MaterialTheme.colorScheme.background
                 }
             )

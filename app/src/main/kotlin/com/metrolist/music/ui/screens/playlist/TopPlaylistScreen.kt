@@ -70,10 +70,7 @@ import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.constants.LibraryViewType
-import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.constants.MyTopFilter
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.ExoDownloadService
@@ -94,15 +91,12 @@ import com.metrolist.music.ui.component.SongMenuIconButton
 import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.rememberGenreFilter
 import com.metrolist.music.ui.menu.SelectionSongMenu
 import com.metrolist.music.ui.menu.SongMenu
 import com.metrolist.music.ui.menu.TopPlaylistMenu
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.utils.makeTimeString
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.TopPlaylistViewModel
 import com.metrolist.music.ui.theme.CollectionArtworkShape
 
@@ -307,19 +301,10 @@ fun TopPlaylistScreen(
 
     val state = rememberLazyListState()
 
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
-
     Box(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             IrideCollectionPageLayout(
-                mediaMetadata = mediaMetadata,
-                playerBackground = playerBackgroundStyle,
-                gradientEnabled = mainTopGradient,
+                gradientEnabled = false,
                 title = name,
                 state = state,
                 showTopBar = true,

@@ -1,5 +1,6 @@
 package com.metrolist.music.ui.component
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
@@ -58,8 +59,15 @@ fun <T> SharedQuickPicksCarousel(
         gridState = gridState,
         usePager = usePager,
         minimumRows = minimumRows,
-        itemContent = itemContent,
-    )
+    ) { item, width ->
+        if (LocalHomeEntrance.current == null) {
+            itemContent(item, width)
+        } else {
+            // Only the leading column needs a stagger. Never walk the full recommendation list.
+            val row = items.subList(0, minOf(4, items.size)).indexOf(item).coerceAtLeast(0)
+            Box(Modifier.homeMediaEntrance(row, song = true)) { itemContent(item, width) }
+        }
+    }
 }
 
 /** Android Coil prefetch adapter around the shared lazy-row geometry and lookahead policy. */

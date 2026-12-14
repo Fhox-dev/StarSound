@@ -549,7 +549,7 @@ private fun NavGraphBuilder.portraitComposable(
         CompositionLocalProvider(LocalAnimatedVisibilityScope provides this, LocalCollectionSourceEntry provides entry.id) {
             CollectionExpansionPage(entry) {
                 if (entry.destination.route.isSettingsRoute()) {
-                    SettingsNavigationPanel { content(entry) }
+                    SettingsNavigationPanel(route) { content(entry) }
                 } else {
                     content(entry)
                 }

@@ -67,7 +67,6 @@ import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.R
 import com.metrolist.music.ui.component.gestureNavigationEnabled
-import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.constants.PauseSearchHistoryKey
 import com.metrolist.music.constants.SearchSource
 import com.metrolist.music.playback.queues.YouTubeQueue
@@ -150,7 +149,6 @@ fun SearchScreen(
         }
     }
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
 
     LaunchedEffect(initialQuery) {
         if (!isFocused) setQuery(TextFieldValue(submittedQuery))
@@ -379,10 +377,7 @@ fun SearchScreen(
         if (submit) handleSearch(suggested)
     }
 
-    val landingColor = when {
-        mainTopGradient -> Color.Transparent
-        else -> MaterialTheme.colorScheme.background
-    }
+    val landingColor = MaterialTheme.colorScheme.background
     val landingInk = MaterialTheme.colorScheme.textPrimary
     val landingSecondary = MaterialTheme.colorScheme.textSecondary
         val searchBack: (@Composable () -> Unit)? = if (submittedQuery.isBlank() || gestureNavigationEnabled()) null else ({

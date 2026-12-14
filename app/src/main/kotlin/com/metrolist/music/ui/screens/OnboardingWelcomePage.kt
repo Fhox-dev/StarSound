@@ -50,7 +50,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.metrolist.music.R
 import com.metrolist.music.constants.ListThumbnailSize
-import com.metrolist.music.constants.PlayerBackgroundStyle
 import com.metrolist.music.db.entities.LYRICS_OFFSET_BIAS_MS
 import com.metrolist.music.lyrics.LyricsEntry
 import com.metrolist.music.lyrics.BetterLyricsSillabaProvider
@@ -68,6 +67,7 @@ import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.VinylPeekDisc
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.irideDimmed
 import com.metrolist.music.ui.component.limitArtworkLuminance
 import com.metrolist.music.ui.component.lyricsStaggeredScrollSpec
 import com.metrolist.music.ui.component.FolioEffect
@@ -100,11 +100,8 @@ private val PreviewTint = Color(0xFFC18428)
 internal fun OnboardingWelcomeBackdrop(visible: Boolean, reducedMotion: Boolean) {
     SharedOnboardingWelcomeBackdrop(visible, reducedMotion) { modifier ->
         TopScreenGradientBackground(
-            mediaMetadata = null,
-            playerBackground = PlayerBackgroundStyle.GRADIENT,
+            topColor = PreviewTint.limitArtworkLuminance(0.16f).irideDimmed(0.55f),
             modifier = modifier,
-            artworkTint = PreviewTint.limitArtworkLuminance(0.16f),
-            sharedBackground = true,
         )
     }
 }

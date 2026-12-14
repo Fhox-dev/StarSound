@@ -107,7 +107,6 @@ import com.metrolist.music.db.entities.PlaylistSong
 import com.metrolist.music.db.entities.toggleLike
 import com.metrolist.music.extensions.move
 import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.playback.queues.ListQueue
 import com.metrolist.music.ui.component.CategoryFilterState
@@ -219,18 +218,6 @@ fun LocalPlaylistScreen(
             PlayerBackgroundStyleKey,
             defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
         )
-    val playlistGradientMediaMetadata =
-        remember(playlist?.playlist?.id, playlist?.thumbnails?.firstOrNull()) {
-            playlist?.let {
-                MediaMetadata(
-                    id = it.playlist.id,
-                    title = it.playlist.name,
-                    artists = emptyList(),
-                    duration = 0,
-                    thumbnailUrl = it.thumbnails.firstOrNull(),
-                )
-            }
-        }
 
     val syncUtils = LocalSyncUtils.current
     val loadingSpotifyPlaylists by syncUtils.accountFavorites.loadingPlaylists.collectAsState()
@@ -735,7 +722,7 @@ fun LocalPlaylistScreen(
                 }
             }
             IrideCollectionPageLayout(
-                mediaMetadata = playlistGradientMediaMetadata,
+                artworkUrl = playlist?.thumbnails?.firstOrNull(),
                 playerBackground = playerBackgroundStyle,
                 gradientEnabled = albumTopGradientEnabled,
                 title = playlistTitle ?: playlist?.playlist?.name.orEmpty(),

@@ -6,7 +6,6 @@ import com.metrolist.music.ui.component.IrideFolioSecondaryButton
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import com.metrolist.music.ui.component.irideFolioCombinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,9 +65,6 @@ import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.constants.IrideBaseBorderWidth
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.queues.ListQueue
@@ -78,7 +74,6 @@ import com.metrolist.music.ui.component.IridePageLayout
 import com.metrolist.music.ui.component.SongMenuIconButton
 import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.YouTubeListItem
 import com.metrolist.music.ui.component.recordFrostBackdrop
 import com.metrolist.music.ui.component.rememberFrostBackdrop
@@ -86,8 +81,6 @@ import com.metrolist.music.ui.menu.YouTubeSongMenu
 import com.metrolist.music.ui.theme.strokeCard
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.ui.utils.irideArtworkOverlayBorder
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.OnlinePodcastViewModel
 import timber.log.Timber
 
@@ -117,12 +110,6 @@ fun OnlinePodcastScreen(
 
     val lazyListState = rememberLazyListState()
 
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
     val headerScrolled by remember {
         derivedStateOf {
             lazyListState.firstVisibleItemIndex > 0 ||
@@ -158,16 +145,6 @@ fun OnlinePodcastScreen(
     Box(Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().recordFrostBackdrop(frostBackdrop)) {
             IridePageLayout(
-                background = {
-                    if (mainTopGradient) {
-                        TopScreenGradientBackground(
-                            mediaMetadata = mediaMetadata,
-                            playerBackground = playerBackgroundStyle,
-                        )
-                    } else {
-                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                    }
-                },
                 title = podcast?.title.orEmpty(),
                 state = lazyListState,
                 showTopBar = true,

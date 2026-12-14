@@ -90,6 +90,28 @@ object YTPlayerUtils {
         connectivityManager: ConnectivityManager,
         skipValidation: Boolean = false,
         validationClient: OkHttpClient? = null,
+    ): Result<PlaybackData> = resolveWithPlaybackSession(playlistId) { useLogin ->
+        resolvePlayback(videoId, playlistId, audioQuality, connectivityManager, skipValidation, validationClient, useLogin)
+    }
+
+    private suspend fun resolveWithPlaybackSession(
+        playlistId: String?,
+        resolve: suspend (useLogin: Boolean) -> Result<PlaybackData>,
+    ): Result<PlaybackData> {
+        val signedIn = !YouTube.cookie.isNullOrBlank()
+        val accountOnly = signedIn && playlistId?.contains("MLPT") == true
+        val result = resolve(accountOnly)
+        return if (result.isFailure && signedIn && !accountOnly) resolve(true) else result
+    }
+
+    private suspend fun resolvePlayback(
+        videoId: String,
+        playlistId: String?,
+        audioQuality: AudioQuality,
+        connectivityManager: ConnectivityManager,
+        skipValidation: Boolean,
+        validationClient: OkHttpClient?,
+        useLogin: Boolean,
     ): Result<PlaybackData> = runCatching {
         Timber.tag(TAG).d("=== PLAYER RESPONSE FOR PLAYBACK ===")
         Timber.tag(TAG).d("videoId: $videoId")
@@ -100,14 +122,14 @@ object YTPlayerUtils {
         Timber.tag(TAG).d("Content type detection (preliminary):")
         Timber.tag(TAG).d("  isUploadedTrack (from playlistId): $isUploadedTrack")
 
-        val isLoggedIn = YouTube.cookie != null
+        val isLoggedIn = useLogin
         Timber.tag(TAG).d("Authentication status: ${if (isLoggedIn) "LOGGED_IN" else "ANONYMOUS"}")
 
         val signatureTimestamp = getSignatureTimestampOrNull(videoId)
         Timber.tag(logTag).d("Signature timestamp: ${signatureTimestamp.timestamp}")
 
         var poToken: PoTokenResult? = null
-        val sessionId = if (isLoggedIn) YouTube.dataSyncId else YouTube.visitorData
+        val sessionId = (if (isLoggedIn) YouTube.dataSyncId else YouTube.visitorData)?.takeIf(String::isNotBlank)
         if (MAIN_CLIENT.useWebPoTokens && sessionId != null) {
             Timber.tag(logTag).d("Generating PoToken for WEB_REMIX with sessionId")
             try {
@@ -115,18 +137,23 @@ object YTPlayerUtils {
                 if (poToken != null) {
                     Timber.tag(logTag).d("PoToken generated successfully")
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Timber.tag(logTag).e(e, "PoToken generation failed: ${e.message}")
             }
         }
 
         Timber.tag(logTag).d("Attempting to get player response using MAIN_CLIENT: ${MAIN_CLIENT.clientName}")
-        var mainPlayerResponse = YouTube.player(videoId, playlistId, MAIN_CLIENT, signatureTimestamp.timestamp, poToken?.playerRequestPoToken).getOrThrow()
+        val mainResult = YouTube.player(
+            videoId, playlistId, MAIN_CLIENT, signatureTimestamp.timestamp, poToken?.playerRequestPoToken, useLogin,
+        )
+        var mainPlayerResponse = mainResult.getOrNull()
 
         var usedAgeRestrictedClient: YouTubeClient? = null
         val wasOriginallyAgeRestricted: Boolean
 
-        val mainStatus = mainPlayerResponse.playabilityStatus.status
+        val mainStatus = mainPlayerResponse?.playabilityStatus?.status
         val isAgeRestrictedFromResponse = mainStatus in listOf("AGE_CHECK_REQUIRED", "AGE_VERIFICATION_REQUIRED", "LOGIN_REQUIRED", "CONTENT_CHECK_REQUIRED")
         wasOriginallyAgeRestricted = isAgeRestrictedFromResponse
 
@@ -142,16 +169,13 @@ object YTPlayerUtils {
         }
 
 
-        val audioConfig = mainPlayerResponse.playerConfig?.audioConfig
-        val videoDetails = mainPlayerResponse.videoDetails
-        val playbackTracking = mainPlayerResponse.playbackTracking
         var format: PlayerResponse.StreamingData.Format? = null
         var streamUrl: String? = null
         var streamExpiresInSeconds: Int? = null
         var streamPlayerResponse: PlayerResponse? = null
         val retryMainPlayerResponse: PlayerResponse? = if (usedAgeRestrictedClient != null) mainPlayerResponse else null
 
-        val currentStatus = mainPlayerResponse.playabilityStatus.status
+        val currentStatus = mainPlayerResponse?.playabilityStatus?.status
         val isAgeRestricted = currentStatus in listOf("AGE_CHECK_REQUIRED", "AGE_VERIFICATION_REQUIRED", "LOGIN_REQUIRED", "CONTENT_CHECK_REQUIRED")
 
         if (isAgeRestricted) {
@@ -161,7 +185,7 @@ object YTPlayerUtils {
         }
 
         val startIndex = when {
-            isAgeRestricted -> 0
+            isAgeRestricted || mainPlayerResponse == null -> 0
             else -> -1
         }
 
@@ -180,7 +204,7 @@ object YTPlayerUtils {
                 client = STREAM_FALLBACK_CLIENTS[clientIndex]
                 Timber.tag(logTag).d("Trying fallback client ${clientIndex + 1}/${STREAM_FALLBACK_CLIENTS.size}: ${client.clientName}")
 
-                if (client.loginRequired && !isLoggedIn && YouTube.cookie == null) {
+                if (client.loginRequired && !useLogin) {
                     Timber.tag(logTag).d("Skipping client ${client.clientName} - requires login but user is not logged in")
                     continue
                 }
@@ -189,7 +213,7 @@ object YTPlayerUtils {
                 val clientPoToken = if (client.useWebPoTokens) poToken?.playerRequestPoToken else null
                 val clientSigTimestamp = if (wasOriginallyAgeRestricted) null else signatureTimestamp.timestamp
                 streamPlayerResponse =
-                    YouTube.player(videoId, playlistId, client, clientSigTimestamp, clientPoToken).getOrNull()
+                    YouTube.player(videoId, playlistId, client, clientSigTimestamp, clientPoToken, useLogin).getOrNull()
             }
 
             if (streamPlayerResponse?.playabilityStatus?.status == "OK") {
@@ -324,6 +348,7 @@ object YTPlayerUtils {
         }
 
         if (streamPlayerResponse == null) {
+            mainResult.exceptionOrNull()?.let { throw it }
             Timber.tag(logTag).e("Bad stream player response - all clients failed")
             if (isUploadedTrack) {
                 Timber.tag(logTag).e("All clients failed for uploaded track videoId=$videoId")
@@ -360,10 +385,11 @@ object YTPlayerUtils {
         }
 
         Timber.tag(logTag).d("Successfully obtained playback data with format: ${format.mimeType}, bitrate: ${format.bitrate}")
+        val metadata = mainPlayerResponse ?: streamPlayerResponse
         PlaybackData(
-            audioConfig,
-            videoDetails,
-            playbackTracking,
+            metadata.playerConfig?.audioConfig,
+            metadata.videoDetails,
+            metadata.playbackTracking.takeIf { useLogin },
             format,
             streamUrl,
             streamExpiresInSeconds,
@@ -389,15 +415,11 @@ object YTPlayerUtils {
     private fun validateStatus(url: String, client: OkHttpClient): Boolean {
         Timber.tag(logTag).d("Validating stream URL status")
         try {
-            val requestBuilder = okhttp3.Request.Builder()
+            val request = okhttp3.Request.Builder()
                 .head()
                 .url(url)
-
-            YouTube.cookie?.let { cookie ->
-                requestBuilder.addHeader("Cookie", cookie)
-            }
-
-            client.newCall(requestBuilder.build()).execute().use { response ->
+                .build()
+            client.newCall(request).execute().use { response ->
                 val isSuccessful = response.isSuccessful
                 Timber.tag(logTag).d("Stream URL validation result: ${if (isSuccessful) "Success" else "Failed"} (${response.code})")
                 return isSuccessful
@@ -560,15 +582,26 @@ object YTPlayerUtils {
         connectivityManager: ConnectivityManager,
         validationClient: OkHttpClient? = null,
         skipValidation: Boolean = false,
+    ): Result<PlaybackData> = resolveWithPlaybackSession(playlistId) { useLogin ->
+        resolvePlaybackMuzza(videoId, playlistId, audioQuality, connectivityManager, validationClient, skipValidation, useLogin)
+    }
+
+    private suspend fun resolvePlaybackMuzza(
+        videoId: String,
+        playlistId: String?,
+        audioQuality: AudioQuality,
+        connectivityManager: ConnectivityManager,
+        validationClient: OkHttpClient?,
+        skipValidation: Boolean,
+        useLogin: Boolean,
     ): Result<PlaybackData> = runCatching {
         val signatureTimestamp = getSignatureTimestampMuzzaOrNull(videoId)
-        val sessionId = YouTube.visitorData
         val attemptLog = StringBuilder()
 
-        val mainPlayerResponse = YouTube.player(videoId, playlistId, MUZZA_MAIN_CLIENT, signatureTimestamp).getOrThrow()
-        val audioConfig = mainPlayerResponse.playerConfig?.audioConfig
-        val videoDetails = mainPlayerResponse.videoDetails
-        val playbackTracking = mainPlayerResponse.playbackTracking
+        val mainResult = YouTube.player(
+            videoId, playlistId, MUZZA_MAIN_CLIENT, signatureTimestamp, useLogin = useLogin,
+        )
+        val mainPlayerResponse = mainResult.getOrNull()
         var format: PlayerResponse.StreamingData.Format? = null
         var streamUrl: String? = null
         var streamExpiresInSeconds: Int? = null
@@ -587,12 +620,12 @@ object YTPlayerUtils {
             } else {
                 client = MUZZA_STREAM_FALLBACK_CLIENTS[clientIndex]
 
-                if (client.loginRequired && sessionId.isNullOrEmpty() && YouTube.cookie == null) {
+                if (client.loginRequired && !useLogin) {
                     attemptLog.append("${client.clientName}: skipped (loginRequired, no session)\n")
                     continue
                 }
 
-                streamPlayerResponse = YouTube.player(videoId, playlistId, client, signatureTimestamp).getOrNull()
+                streamPlayerResponse = YouTube.player(videoId, playlistId, client, signatureTimestamp, useLogin = useLogin).getOrNull()
             }
 
             val status = streamPlayerResponse?.playabilityStatus?.status
@@ -633,13 +666,14 @@ object YTPlayerUtils {
         Timber.tag(logTag).d("Muzza attempt log for $videoId:\n$attemptLog")
 
         if (streamPlayerResponse == null) {
+            mainResult.exceptionOrNull()?.let { throw it }
             throw Exception("Bad stream player response\n$attemptLog")
         }
 
         if (streamPlayerResponse.playabilityStatus.status != "OK") {
             throw PlaybackException(
-                "sts=$signatureTimestamp cookie=${YouTube.cookie != null}\n" +
-                    "MAIN_CLIENT(${MUZZA_MAIN_CLIENT.clientName}) status=${mainPlayerResponse.playabilityStatus.status} reason=${mainPlayerResponse.playabilityStatus.reason}\n$attemptLog",
+                "sts=$signatureTimestamp useLogin=$useLogin\n" +
+                    "MAIN_CLIENT(${MUZZA_MAIN_CLIENT.clientName}) status=${mainPlayerResponse?.playabilityStatus?.status} reason=${mainPlayerResponse?.playabilityStatus?.reason}\n$attemptLog",
                 null,
                 PlaybackException.ERROR_CODE_REMOTE_ERROR
             )
@@ -649,10 +683,11 @@ object YTPlayerUtils {
         if (format == null) throw Exception("Could not find format\n$attemptLog")
         if (streamUrl == null) throw Exception("Could not find stream url\n$attemptLog")
 
+        val metadata = mainPlayerResponse ?: streamPlayerResponse
         PlaybackData(
-            audioConfig,
-            videoDetails,
-            playbackTracking,
+            metadata.playerConfig?.audioConfig,
+            metadata.videoDetails,
+            metadata.playbackTracking.takeIf { useLogin },
             format,
             streamUrl,
             streamExpiresInSeconds,

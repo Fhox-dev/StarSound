@@ -119,7 +119,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Spring
@@ -201,7 +200,6 @@ import com.metrolist.music.constants.NavigationBarHeight
 import com.metrolist.music.constants.PauseListenHistoryKey
 import com.metrolist.music.constants.PreferredLyricsProvider
 import com.metrolist.music.constants.PreferredLyricsProviderKey
-import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.constants.PureBlackKey
 import com.metrolist.music.constants.ReducedFolioModeKey
 import com.metrolist.music.constants.SYSTEM_DEFAULT
@@ -224,9 +222,6 @@ import com.metrolist.music.playback.queues.YouTubeQueue
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.AppNavigationRail
 import com.metrolist.music.ui.component.TopNavigationBar
-import com.metrolist.music.ui.component.SharedTopScreenGradient
-import com.metrolist.music.ui.component.rememberTopScreenGradientColor
-import com.metrolist.music.ui.component.LocalIrideFolioScrimColor
 import com.metrolist.music.ui.component.IrideFolio
 import com.metrolist.music.ui.component.LocalPageNavigationAppearance
 import com.metrolist.music.ui.component.LocalFloatingPanelAppearance
@@ -239,8 +234,9 @@ import com.metrolist.music.ui.component.FloatingBottomNavigationHeight
 import com.metrolist.music.ui.component.FrostedPlayerNavigationBackdrop
 import com.metrolist.music.ui.component.iridePlayerExpansionPhase
 import com.metrolist.music.ui.component.iridePlayerDockBottomSpacing
-import com.metrolist.music.ui.component.LocalIrideBottomDockMotion
-import com.metrolist.music.ui.component.rememberIrideBottomDockMotion
+import com.metrolist.music.ui.component.LocalDockEntrance
+import com.metrolist.music.ui.component.dockEntry
+import com.metrolist.music.ui.component.rememberDockEntrance
 import com.metrolist.music.ui.component.irideBottomDockBottomInset
 import com.metrolist.music.ui.component.irideBottomDockHorizontalInset
 import com.metrolist.music.ui.component.IrideMp3TopPeekFraction
@@ -275,6 +271,7 @@ import com.metrolist.music.ui.screens.settings.DarkMode
 import com.metrolist.music.ui.screens.settings.INTERFACE_SETTINGS_ROUTE
 import com.metrolist.music.ui.screens.settings.NavigationTab
 import com.metrolist.music.ui.screens.settings.isSettingsRoute
+import com.metrolist.music.ui.screens.settings.isSettingsTileRoute
 import com.metrolist.music.ui.screens.settings.settingsPageEnter
 import com.metrolist.music.ui.screens.settings.settingsPageExit
 import com.metrolist.music.ui.theme.ColorSaver
@@ -724,8 +721,7 @@ class MainActivity : ComponentActivity() {
                 pureBlackEnabled && useDarkTheme
             }
 
-        val mainTopGradientEnabled by rememberPreference(MainTopGradientKey, defaultValue = true)
-        val topGradientMediaMetadata by remember(playerConnection) {
+        val playbackMetadata by remember(playerConnection) {
             playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
         }.collectAsStateWithLifecycle()
 
@@ -1021,8 +1017,6 @@ class MainActivity : ComponentActivity() {
                 val curtainMode = !showRail
                 val legacyPlayer = false
 
-                val topGradientAlpha = if (mainTopGradientEnabled) 1f else 0f
-
                 val classicTopPeek = if (curtainMode) playerViewportHeight * IrideMp3TopPeekFraction else 0.dp
                 val playerTopPeek = if (legacyPlayer) classicTopPeek else 0.dp
                 val playerScreenHeight = maxHeight
@@ -1030,10 +1024,11 @@ class MainActivity : ComponentActivity() {
                     irideBottomDockBottomInset(),
                     with(density) { WindowInsets.navigationBarsIgnoringVisibility.getBottom(this).toDp() },
                 )
-                val playerReady = topGradientMediaMetadata != null
+                val playerReady = playbackMetadata != null
+                val dockReducedMotion = rememberReducedMotion()
                 val playerDockFraction by animateFloatAsState(
                     targetValue = if (playerReady) 1f else 0f,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = if (dockReducedMotion) snap() else spring(dampingRatio = 1f, stiffness = 450f),
                     label = "playerDockVisibility",
                 )
                 val collapsedDockHeight = FloatingBottomNavigationHeight + IrideMiniPlayerNavigationSpacing +
@@ -1281,12 +1276,15 @@ class MainActivity : ComponentActivity() {
                         }
                     } else emptyList()
                 }
+                val dockEntrance = rememberDockEntrance(
+                    visible = currentRoute != null && currentRoute != "onboarding" && showPlayerAndNavigation,
+                    playerReady = playerReady,
+                )
                 val folioDragOverlay = remember { com.metrolist.music.ui.component.IrideFolioDragOverlayState() }
                 val onboardingLaunchReveal = remember { com.metrolist.music.ui.screens.OnboardingLaunchReveal() }
                 var artistTransitionTouchLocked by remember { mutableStateOf(false) }
                 var artistTransitionBackLocked by remember { mutableStateOf(false) }
 
-                val topGradientScrimColor = rememberTopScreenGradientColor(topGradientMediaMetadata)
                 CompositionLocalProvider(
                     com.metrolist.music.ui.screens.LocalSystemNavigationMode provides systemNavigationMode,
                     LocalFolioLowPowerMode provides lowPowerMode,
@@ -1302,12 +1300,10 @@ class MainActivity : ComponentActivity() {
                     LocalSyncUtils provides syncUtils,
                     LocalListenTogetherManager provides listenTogetherManager,
                     LocalTopNavBarController provides topNavBarController,
-                    LocalIrideFolioScrimColor provides lerp(Color.Black, topGradientScrimColor, topGradientAlpha),
-                    com.metrolist.music.ui.component.LocalSharedTopGradient provides mainTopGradientEnabled,
                     LocalScreenFrostBackground provides pageBackgroundBackdrop,
                     LocalPageNavigationAppearance provides pageNavigationAppearance,
                     LocalFloatingPanelAppearance provides floatingPanelAppearance,
-                    LocalIrideBottomDockMotion provides rememberIrideBottomDockMotion(),
+                    LocalDockEntrance provides dockEntrance,
                 ) {
                     val safeDrawing = WindowInsets.safeDrawing.asPaddingValues()
                     val playerSafeBottom = safeDrawing.calculateBottomPadding()
@@ -1355,7 +1351,7 @@ class MainActivity : ComponentActivity() {
                     } else movingSheetHeight
                     val dockContentColor = floatingPanelAppearance.contentColor
                     val showBottomDock = showPlayerAndNavigation && !hideSearchDockForIme
-                    val navAnimationsEnabled = !rememberReducedMotion()
+                    val navAnimationsEnabled = !dockReducedMotion
                     val navEnterDuration = if (navAnimationsEnabled) IrideMotion.Short else 0
                     val navExitDuration = if (navAnimationsEnabled) 100 else 0
                     val onboardingDockEntryAlpha by animateFloatAsState(
@@ -1447,22 +1443,17 @@ class MainActivity : ComponentActivity() {
                                     ) {
                                         Box(
                                             Modifier.fillMaxSize()
-                                                .background(Color.Black)
                                                 // A completed predictive-back pop can leave this retained
                                                 // capture displaying its pre-gesture frame until scroll invalidates it.
                                                 .invalidateFrostOnChanges { navBackStackEntry?.id }
-                                                .recordFrostBackdrop(pageBackgroundBackdrop),
-                                        ) {
-                                            SharedTopScreenGradient(
-                                                topColor = topGradientScrimColor,
-                                                modifier = Modifier
-                                                    .align(Alignment.TopStart)
-                                                    .graphicsLayer { alpha = topGradientAlpha },
-                                            )
-                                        }
+                                                .recordFrostBackdrop(pageBackgroundBackdrop)
+                                                .background(Color.Black),
+                                        )
 
                                         fun topLevelIndex(route: String?) = navigationItems.indexOfFirst { it.route == route }
-                                        val topLevelFadeDuration = if (navAnimationsEnabled) 180 else 0
+                                        val topLevelFadeDuration = if (navAnimationsEnabled) 210 else 0
+                                        val tabOffset = with(density) { 18.dp.roundToPx() } *
+                                            if (playerLayoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) -1 else 1
                                         val navForwardOffset = with(density) { 40.dp.roundToPx() }
                                         val lightweightDetailEnterEasing = remember { CubicBezierEasing(0.33f, 0f, 0.25f, 1f) }
                                         val lightweightDetailExitEasing = remember { CubicBezierEasing(0.34f, 0f, 0.46f, 1f) }
@@ -1503,7 +1494,11 @@ class MainActivity : ComponentActivity() {
                                                 val outgoing = initialState
                                                 val incoming = targetState
                                                 if (isSettingsTransition()) {
-                                                    return if (navAnimationsEnabled) settingsPageEnter() else EnterTransition.None
+                                                    if (!navAnimationsEnabled) return EnterTransition.None
+                                                    return settingsPageEnter(
+                                                        showMosaic = incoming.destination.route == Screens.Account.route &&
+                                                            outgoing.destination.route.isSettingsTileRoute(),
+                                                    )
                                                 }
                                                 if (hasArtworkTransition()) {
                                                     if (hasCollectionTransition() && pop) {
@@ -1517,12 +1512,15 @@ class MainActivity : ComponentActivity() {
                                                 val currentRouteIndex = topLevelIndex(incoming.destination.route)
                                                 val previousRouteIndex = topLevelIndex(outgoing.destination.route)
                                                 if (currentRouteIndex != -1 && previousRouteIndex != -1) {
-                                                    return fadeIn(
-                                                        tween(
-                                                            topLevelFadeDuration,
-                                                            easing = IrideMotion.EaseOutQuart,
-                                                        ),
-                                                    )
+                                                    val fade = fadeIn(tween(topLevelFadeDuration, easing = IrideMotion.EaseOutQuart))
+                                                    if (!navAnimationsEnabled || currentRouteIndex == previousRouteIndex ||
+                                                        navigationItems[currentRouteIndex] !in navigationBarItems ||
+                                                        navigationItems[previousRouteIndex] !in navigationBarItems
+                                                    ) return fade
+                                                    val direction = currentRouteIndex.compareTo(previousRouteIndex)
+                                                    return fade + slideInHorizontally(
+                                                        tween(topLevelFadeDuration, easing = IrideMotion.EaseOutQuart),
+                                                    ) { direction * tabOffset }
                                                 }
                                                 val librarySectionTransition = isLibrarySectionTransition()
                                                 val crossfade = isDetailTransition() || librarySectionTransition
@@ -1567,7 +1565,11 @@ class MainActivity : ComponentActivity() {
                                                 val outgoing = initialState
                                                 val incoming = targetState
                                                 if (isSettingsTransition()) {
-                                                    return if (navAnimationsEnabled) settingsPageExit() else ExitTransition.None
+                                                    if (!navAnimationsEnabled) return ExitTransition.None
+                                                    return settingsPageExit(
+                                                        keepMosaic = outgoing.destination.route == Screens.Account.route &&
+                                                            incoming.destination.route.isSettingsTileRoute(),
+                                                    )
                                                 }
                                                 if (hasArtworkTransition()) {
                                                     if (hasCollectionTransition() && !pop) {
@@ -1581,12 +1583,15 @@ class MainActivity : ComponentActivity() {
                                                 val currentRouteIndex = topLevelIndex(outgoing.destination.route)
                                                 val targetRouteIndex = topLevelIndex(incoming.destination.route)
                                                 if (currentRouteIndex != -1 && targetRouteIndex != -1) {
-                                                    return fadeOut(
-                                                        tween(
-                                                            topLevelFadeDuration,
-                                                            easing = IrideMotion.EaseOutQuart,
-                                                        ),
-                                                    )
+                                                    val fade = fadeOut(tween(topLevelFadeDuration, easing = IrideMotion.EaseOutQuart))
+                                                    if (!navAnimationsEnabled || targetRouteIndex == currentRouteIndex ||
+                                                        navigationItems[targetRouteIndex] !in navigationBarItems ||
+                                                        navigationItems[currentRouteIndex] !in navigationBarItems
+                                                    ) return fade
+                                                    val direction = targetRouteIndex.compareTo(currentRouteIndex)
+                                                    return fade + slideOutHorizontally(
+                                                        tween(topLevelFadeDuration, easing = IrideMotion.EaseOutQuart),
+                                                    ) { -direction * tabOffset }
                                                 }
                                                 val librarySectionTransition = isLibrarySectionTransition()
                                                 val crossfade = isDetailTransition() || librarySectionTransition
@@ -1681,6 +1686,7 @@ class MainActivity : ComponentActivity() {
                                 minimalPlayer = !legacyPlayer,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
+                                    .dockEntry(dockEntrance.navigation, 0f)
                                     .graphicsLayer { alpha = onboardingDockEntryAlpha },
                             )
                         }
@@ -1722,7 +1728,7 @@ class MainActivity : ComponentActivity() {
                                 IrideMp3PlayerHandle(
                                     state = playerBottomSheetState,
                                     screenHeight = playerScreenHeight + (playerBottomSheetState.value - movingSheetHeight),
-                                    isExpandable = topGradientMediaMetadata != null,
+                                    isExpandable = playbackMetadata != null,
                                     contentColor = floatingPanelAppearance.contentColor,
                                     handleAlpha = ((playerBottomSheetState.progress - 0.65f) / 0.3f).coerceIn(0f, 1f),
                                 )

@@ -15,7 +15,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,11 +35,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import com.metrolist.music.ui.theme.CollectionArtworkShape
 import com.metrolist.music.ui.theme.FolioShape
@@ -79,11 +81,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -149,6 +152,7 @@ import com.metrolist.music.R
 import com.metrolist.music.constants.AccountNameKey
 import com.metrolist.music.constants.AccountCustomPhotoPathKey
 import com.metrolist.music.constants.HideExplicitKey
+import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.constants.HideVideoSongsKey
 import com.metrolist.music.constants.HideYoutubeShortsKey
 import com.metrolist.music.constants.InnerTubeCookieKey
@@ -177,7 +181,10 @@ import com.metrolist.music.ui.component.EditableAccountAvatar
 import com.metrolist.music.ui.component.SHOW_FOLIO_TOP_END_EXTRAS
 import com.metrolist.music.ui.component.IrideFolioDisplayHeadings
 import com.metrolist.music.ui.component.IrideFolioMediaShelf
-import com.metrolist.music.ui.component.revealHomeMediaTile
+import com.metrolist.music.ui.component.homeMediaEntrance
+import com.metrolist.music.ui.component.rememberHomeEntrance
+import com.metrolist.music.ui.component.LocalIrideFolioPressIndication
+import com.metrolist.music.ui.component.rememberIrideFolioPressIndication
 import com.metrolist.music.ui.component.IrideFolioSection
 import com.metrolist.music.ui.component.LocalFolioSectionFastReveal
 import com.metrolist.music.ui.component.LocalFolioSectionEffect
@@ -225,10 +232,7 @@ import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.ui.theme.textTertiary
 import com.metrolist.music.ui.utils.IrideMotion
-import com.metrolist.music.ui.utils.IrideTabEntrance
 import com.metrolist.music.ui.utils.irideArtworkOverlayBorder
-import com.metrolist.music.ui.utils.irideDepthEnter
-import com.metrolist.music.ui.utils.rememberEnterProgressState
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.ui.utils.resize
 import com.metrolist.music.utils.SyncState
@@ -247,9 +251,16 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.first
 
 private const val SHOW_HOME_TEST_PLAYLIST = false
+
+// Lazy placement handles new server sections without replaying the welcome as the user scrolls.
+private fun LazyItemScope.homeShelfPlacement(reduced: Boolean): Modifier =
+    if (reduced) Modifier else Modifier.animateItem(
+        fadeInSpec = tween(IrideMotion.Quick, easing = IrideMotion.EaseOutQuart),
+        placementSpec = IrideMotion.PlacementSpec,
+        fadeOutSpec = null,
+    )
 
 /**
  * New Iride UI: horizontally scrollable chip row for the Mood category selector. Reuses the same
@@ -328,12 +339,7 @@ private fun <E> IrideMoodChipsRow(
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 1,
                     modifier =
-                        Modifier.clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                            ) {
-                                onValueUpdate(value)
-                            }
+                        Modifier.clickable { onValueUpdate(value) }
                             .padding(vertical = 6.dp)
                             .onGloballyPositioned { coords ->
                                 labelBoundsPx[index] =
@@ -755,21 +761,13 @@ private fun HomeScreenContent(
         }
     }
 
-    val homeAlreadyRevealed = remember { IrideTabEntrance.wasRevealed("home") }
-    val screenProgress =
-        if (homeAlreadyRevealed || simplifyHomeOpening) {
-            rememberUpdatedState(1f)
-        } else {
-            rememberEnterProgressState(
-                    play = true,
-                    durationMillis = IrideMotion.Short,
-                    easing = IrideMotion.EaseOutQuart,
-                )
+    // Sample the outgoing tab once, before Navigation removes it from the transition.
+    val fromTab = remember(navController) {
+        navController.visibleEntries.value.any {
+            it.destination.route == Screens.Library.route || it.destination.route == Screens.Search.route
         }
-    LaunchedEffect(screenProgress) {
-        snapshotFlow { screenProgress.value >= 1f }.first { it }
-        IrideTabEntrance.markRevealed("home")
     }
+    val entrance = rememberHomeEntrance(lazyListState, homeReducedMotion, fromTab)
     val scope = rememberCoroutineScope()
     val backStackEntry = LocalViewModelStoreOwner.current as? NavBackStackEntry
     val scrollToTop =
@@ -877,6 +875,23 @@ private fun HomeScreenContent(
             }
             .take(10)
     }
+    val showFeatured = isHeroCarouselEnabled && !hideVideoSongs
+    val videoItems = heroVideos.ifEmpty { feedFeaturedVideos }
+    val heroPager = rememberPagerState { videoItems.size }
+    val ambientEnabled by rememberPreference(MainTopGradientKey, defaultValue = true)
+    val coverTints = remember(videoItems) { mutableStateMapOf<String, Color>() }
+    val onCoverTint = remember(coverTints) {
+        { url: String, tint: Color -> coverTints[url] = tint }
+    }
+    // Adjacent cards can finish loading out of order. Only the visible cover drives the page.
+    val featuredTint by remember(showFeatured, ambientEnabled, videoItems, heroPager) {
+        derivedStateOf {
+            if (showFeatured && ambientEnabled) {
+                videoItems.getOrNull(heroPager.currentPage)?.let { coverTints[it.coverUrl] } ?: Color.Black
+            } else Color.Black
+        }
+    }
+
     val fallbackQuickPickSongs = remember(homePage?.sections, hideExplicit) {
         homePage?.sections.orEmpty()
             .flatMap { it.items }
@@ -960,7 +975,11 @@ private fun HomeScreenContent(
     }
     val homeTypography = irideFolioShelfTypography()
     MaterialTheme(colorScheme = homeColorScheme, typography = homeTypography) {
-        IrideFolioDisplayHeadings(menuState = menuState) {
+        IrideFolioDisplayHeadings(menuState = menuState, entrance = entrance) {
+            // Guests can still hold a track to open its menu, but a tap cannot start playback.
+            val menuPress = rememberIrideFolioPressIndication()
+            val homePress = LocalIrideFolioPressIndication.current
+            val playbackPress = if (isListenTogetherGuest || playerConnection == null) menuPress else homePress
             Scaffold(
                 modifier = Modifier,
                 containerColor = Color.Transparent,
@@ -986,6 +1005,7 @@ private fun HomeScreenContent(
                                 size = currentGridHeight,
                                 modifier =
                                     Modifier.irideFolioCombinedClickable(
+                                        indication = if (item is SongItem || item is EpisodeItem) playbackPress else homePress,
                                         explicitTrack = item.isExplicitSong(),
                                         onClick = {
                                             when (item) {
@@ -1107,6 +1127,7 @@ private fun HomeScreenContent(
                                 modifier =
                                     Modifier.width(itemWidth)
                                         .irideFolioCombinedClickable(
+                                            indication = playbackPress,
                                             explicitTrack = song.isExplicitSong(),
                                             onClick = {
                                                 if (!isListenTogetherGuest) {
@@ -1201,6 +1222,11 @@ private fun HomeScreenContent(
                                     .then(collectionTile.first)
                                     .clip(tileShape)
                                     .irideFolioCombinedClickable(
+                                        indication = when (cell) {
+                                            is Song -> playbackPress
+                                            is Playlist -> menuPress
+                                            else -> homePress
+                                        },
                                         onClick = {
                                             if (cell is Artist && portrait != null) {
                                                 prefetchArtistPage(cell.id)
@@ -1363,7 +1389,7 @@ private fun HomeScreenContent(
                             }
                         }
                     }
-                    val forYouBlock: @Composable (ForYouShelfItem) -> Unit = { shelf ->
+                    val forYouBlock: @Composable (ForYouShelfItem, Int) -> Unit = { shelf, index ->
                         val cells: List<Any> =
                             remember(shelf) {
                                 listOf(shelf.artist) +
@@ -1373,18 +1399,12 @@ private fun HomeScreenContent(
                             }
                         Column(modifier = Modifier.width(forYouBoxSize)) {
                             Column(verticalArrangement = Arrangement.spacedBy(forYouCellGap)) {
-                                cells.chunked(2).forEachIndexed { rowIndex, rowCells ->
+                                cells.chunked(2).forEachIndexed { row, rowCells ->
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(forYouCellGap)
                                     ) {
-                                        rowCells.forEachIndexed { columnIndex, cell ->
-                                            val tileIndex = rowIndex * 2 + columnIndex
-                                            Box(
-                                                Modifier.revealHomeMediaTile(
-                                                    key = "for_you/${shelf.artist.id}/$tileIndex",
-                                                    index = tileIndex,
-                                                )
-                                            ) {
+                                        rowCells.forEachIndexed { column, cell ->
+                                            Box(Modifier.homeMediaEntrance(index * 2 + row + column)) {
                                                 when (cell) {
                                                     is Artist -> forYouMiniTile(cell)
                                                     is ForYouShelfTile -> forYouRecommendedTile(cell)
@@ -1419,12 +1439,7 @@ private fun HomeScreenContent(
                         shelfOrder.added(hasFourRows = false)
                         item(key = "for_you_section", contentType = "home_mosaic_shelf") {
                                 IrideFolioSection(
-                                    modifier =
-                                        Modifier.animateItem(
-                                            fadeInSpec = null,
-                                            placementSpec = if (homeReducedMotion) null else IrideMotion.PlacementSpec,
-                                            fadeOutSpec = null,
-                                        ),
+                                    modifier = homeShelfPlacement(homeReducedMotion),
                                     sectionKey = "for_you_section",
                                     ready = displayForYouShelves.isNotEmpty() || showMonthlyDrop,
                                     artwork =
@@ -1538,11 +1553,11 @@ private fun HomeScreenContent(
                                                 )
                                             }
                                         }
-                                            items(
+                                        itemsIndexed(
                                             shelves,
-                                                key = { shelf -> "for_you_${shelf.artist.id}" },
-                                            ) { shelf ->
-                                            forYouBlock(shelf)
+                                            key = { _, shelf -> "for_you_${shelf.artist.id}" },
+                                        ) { index, shelf ->
+                                            forYouBlock(shelf, index)
                                         }
                                     }
                                 }
@@ -1551,6 +1566,8 @@ private fun HomeScreenContent(
 
                     IridePageLayout(
                         title = homePageTitle(),
+                        background = { FeaturedBackground(featuredTint, homeReducedMotion) },
+                        topScrimColor = featuredTint,
                         state = lazyListState,
                         reducedMotion = homeReducedMotion,
                         showTopBar = true,
@@ -1559,15 +1576,21 @@ private fun HomeScreenContent(
                                 imageModel = accountAvatarModel,
                                 size = 32.dp,
                                 onClick = { navController.navigate(Screens.Account.route) },
-                                modifier = Modifier.padding(4.dp),
+                                modifier = Modifier.padding(4.dp).graphicsLayer {
+                                    val progress = IrideMotion.EaseOutQuart.transform(
+                                        ((entrance.elapsed.value - 70f) / 410f).coerceIn(0f, 1f)
+                                    )
+                                    alpha = progress
+                                    scaleX = 0.72f + 0.28f * progress
+                                    scaleY = scaleX
+                                },
                             )
                         },
                         bottomPadding =
                             LocalPlayerAwareWindowInsets.current
                                 .asPaddingValues()
                                 .calculateBottomPadding(),
-                        listModifier =
-                            Modifier.irideDepthEnter({ screenProgress.value }, intensity = 0.4f),
+                        topBarModifier = Modifier.graphicsLayer { alpha = entrance.header.value },
                         frostBlurScale = if (simplifyActionButtons) 0f else 0.5f,
                         overlay = {
                             if (
@@ -1597,16 +1620,10 @@ private fun HomeScreenContent(
                         },
                     ) {
                         val shelfOrder = HomeShelfOrder()
-                        if (isHeroCarouselEnabled && !hideVideoSongs) {
+                        if (showFeatured) {
                             item(key = "hero_carousel", contentType = "home_hero_carousel") {
-                                val videoItems = heroVideos.ifEmpty { feedFeaturedVideos }
                                 IrideFolioSection(
-                                        modifier =
-                                            Modifier.animateItem(
-                                                fadeInSpec = null,
-                                                placementSpec = if (homeReducedMotion) null else IrideMotion.PlacementSpec,
-                                                fadeOutSpec = null,
-                                            ),
+                                        modifier = homeShelfPlacement(homeReducedMotion),
                                         sectionKey = "hero_carousel",
                                         ready = videoItems.isNotEmpty(),
                                         artwork = videoItems.take(1).map { it.coverUrl },
@@ -1616,6 +1633,8 @@ private fun HomeScreenContent(
                                     ) {
                                         HeroCarouselSection(
                                             items = videoItems,
+                                            pagerState = heroPager,
+                                            onCoverTint = if (ambientEnabled) onCoverTint else null,
                                             onCoverError = viewModel::removeHeroVideo,
                                             onVideoClick = { video ->
                                                 navController.navigate("artist/${video.artistId}")
@@ -1640,12 +1659,7 @@ private fun HomeScreenContent(
                                 val useHomeFeedPicks =
                                     pickedSongs.size < 4 && fallbackQuickPickSongs.isNotEmpty()
                                 IrideFolioSection(
-                                    modifier =
-                                        Modifier.animateItem(
-                                            fadeInSpec = null,
-                                            placementSpec = if (homeReducedMotion) null else IrideMotion.PlacementSpec,
-                                            fadeOutSpec = null,
-                                        ),
+                                    modifier = homeShelfPlacement(homeReducedMotion),
                                     sectionKey = "picked_for_you_section",
                                     ready = pickedSongs.isNotEmpty() || fallbackQuickPickSongs.isNotEmpty(),
                                     artwork =
@@ -1670,7 +1684,6 @@ private fun HomeScreenContent(
                                             contentPadding = irideListItemStart - 4.dp,
                                             usePager = true,
                                             minimumRows = 4,
-                                            modifier = Modifier,
                                             itemContent = { song, itemWidth -> ytSongItem(song, itemWidth) },
                                         )
                                     } else {
@@ -1681,7 +1694,6 @@ private fun HomeScreenContent(
                                             contentPadding = irideListItemStart - 4.dp,
                                             usePager = true,
                                             minimumRows = 4,
-                                            modifier = Modifier,
                                         ) { originalSong, itemWidth ->
                                         val song by
                                             database
@@ -1718,6 +1730,7 @@ private fun HomeScreenContent(
                                                 modifier =
                                                     Modifier.width(itemWidth)
                                                         .irideFolioCombinedClickable(
+                                                            indication = playbackPress,
                                                             explicitTrack = currentSong.song.explicit,
                                                             onClick = {
                                                                 if (!isListenTogetherGuest) {
@@ -1973,12 +1986,7 @@ private fun HomeScreenContent(
                                     }
                                 item(key = "home_section_$index", contentType = "home_feed_shelf") {
                                     IrideFolioSection(
-                                        modifier =
-                                            Modifier.animateItem(
-                                                fadeInSpec = null,
-                                                placementSpec = if (homeReducedMotion) null else IrideMotion.PlacementSpec,
-                                                fadeOutSpec = null,
-                                            ),
+                                        modifier = homeShelfPlacement(homeReducedMotion),
                                         sectionKey = "home_section_$index",
                                         artwork =
                                             displayItems.take(4).map {
@@ -2062,7 +2070,6 @@ private fun HomeScreenContent(
                                                         else item
                                                     }
                                                 else displayItems,
-                                            sectionKey = "home_section_$index",
                                             songContent = ytSongItem,
                                             tileContent = ytGridItem,
                                         )
@@ -2073,12 +2080,7 @@ private fun HomeScreenContent(
                             shelfOrder.added(hasFourRows = false)
                             item(key = "your_mood_section", contentType = "home_mood_shelf") {
                                 IrideFolioSection(
-                                    modifier =
-                                        Modifier.animateItem(
-                                            fadeInSpec = null,
-                                            placementSpec = if (homeReducedMotion) null else IrideMotion.PlacementSpec,
-                                            fadeOutSpec = null,
-                                        ),
+                                    modifier = homeShelfPlacement(homeReducedMotion),
                                     sectionKey = "your_mood_section",
                                     ready = isMoodPreferenceReady,
                                     placeholder = {
@@ -2244,11 +2246,7 @@ private fun HomeScreenContent(
                         if (SHOW_HOME_TEST_PLAYLIST) testPlaylist?.let { playlist ->
                                 item(key = "home_test_playlist_section", contentType = "home_artwork_shelf") {
                                     IrideFolioSection(
-                                        modifier = Modifier.animateItem(
-                                            fadeInSpec = null,
-                                            placementSpec = if (homeReducedMotion) null else IrideMotion.PlacementSpec,
-                                            fadeOutSpec = null,
-                                        ),
+                                        modifier = homeShelfPlacement(homeReducedMotion),
                                         sectionKey = "home_test_playlist_section",
                                         ready = true,
                                     ) {
@@ -2322,12 +2320,7 @@ private fun HomeScreenContent(
                             shelfOrder.added(hasFourRows = false)
                             item(key = "home_personal_mixes_section", contentType = "home_artwork_shelf") {
                                 IrideFolioSection(
-                                    modifier =
-                                        Modifier.animateItem(
-                                            fadeInSpec = null,
-                                            placementSpec = if (homeReducedMotion) null else IrideMotion.PlacementSpec,
-                                            fadeOutSpec = null,
-                                        ),
+                                    modifier = homeShelfPlacement(homeReducedMotion),
                                     sectionKey = "home_personal_mixes_section",
                                     artwork =
                                         homePersonalMixes.take(2).map {
@@ -2356,11 +2349,11 @@ private fun HomeScreenContent(
                                                     personalMixesState,
                                                 ),
                                     ) {
-                                        items(
+                                        itemsIndexed(
                                             homePersonalMixes,
-                                            key = { "home_personal_mix_${it.id}" },
-                                        ) { mix ->
-                                            ytGridItem(mix)
+                                            key = { _, mix -> "home_personal_mix_${mix.id}" },
+                                        ) { index, mix ->
+                                            Box(Modifier.homeMediaEntrance(index)) { ytGridItem(mix) }
                                         }
                                     }
                                 }
@@ -2378,12 +2371,7 @@ private fun HomeScreenContent(
                                     shelfOrder.added(hasFourRows = false)
                                     item(key = "daily_discover_section", contentType = "home_song_shelf") {
                                         IrideFolioSection(
-                                            modifier =
-                                                Modifier.animateItem(
-                                                    fadeInSpec = null,
-                                                    placementSpec = if (homeReducedMotion) null else IrideMotion.PlacementSpec,
-                                                    fadeOutSpec = null,
-                                                ),
+                                            modifier = homeShelfPlacement(homeReducedMotion),
                                             sectionKey = "daily_discover_section",
                                             artwork =
                                                 discoverList.take(4).map {
@@ -2428,12 +2416,7 @@ private fun HomeScreenContent(
                                     shelfOrder.added(hasFourRows = false)
                                     item(key = "community_playlists_section", contentType = "home_artwork_shelf") {
                                         IrideFolioSection(
-                                            modifier =
-                                                Modifier.animateItem(
-                                                    fadeInSpec = null,
-                                                    placementSpec = if (homeReducedMotion) null else IrideMotion.PlacementSpec,
-                                                    fadeOutSpec = null,
-                                                ),
+                                            modifier = homeShelfPlacement(homeReducedMotion),
                                             sectionKey = "community_playlists_section",
                                             artwork =
                                                 playlists.take(2).map {
@@ -2465,12 +2448,10 @@ private fun HomeScreenContent(
                                                             communityPlaylistsState,
                                                         ),
                                             ) {
-                                                items(
+                                                itemsIndexed(
                                                     playlists,
-                                                    key = {
-                                                        "community_playlist_${it.playlist.id}"
-                                                    },
-                                                ) { cpItem ->
+                                                    key = { _, item -> "community_playlist_${item.playlist.id}" },
+                                                ) { index, cpItem ->
                                                     PlaylistGridItem(
                                                         playlist =
                                                             Playlist(
@@ -2493,7 +2474,7 @@ private fun HomeScreenContent(
                                                             ),
                                                         autoPlaylist = false,
                                                         modifier =
-                                                            Modifier.irideFolioCombinedClickable(
+                                                            Modifier.homeMediaEntrance(index).irideFolioCombinedClickable(
                                                                 onClick = {
                                                                     navController.navigate(
                                                                         "online_playlist/${cpItem.playlist.id.removePrefix("VL")}"
@@ -2559,12 +2540,7 @@ private fun HomeScreenContent(
                                 shelfOrder.added(hasFourRows = false)
                                 item(key = "similar_to_${recommendationTitle.id}", contentType = "home_song_shelf") {
                                     IrideFolioSection(
-                                        modifier =
-                                            Modifier.animateItem(
-                                                fadeInSpec = null,
-                                                placementSpec = if (homeReducedMotion) null else IrideMotion.PlacementSpec,
-                                                fadeOutSpec = null,
-                                            ),
+                                        modifier = homeShelfPlacement(homeReducedMotion),
                                         sectionKey = "similar_to_${recommendationTitle.id}",
                                         artwork =
                                             similarItems.take(4).map {
@@ -2636,7 +2612,6 @@ private fun HomeScreenContent(
 
                                         IrideFolioMediaShelf(
                                             items = similarItems,
-                                            sectionKey = "similar_to_${recommendationTitle.id}",
                                             songContent = ytSongItem,
                                             tileContent = ytGridItem,
                                         )
@@ -2653,6 +2628,7 @@ private fun HomeScreenContent(
                                 shelfOrder.added(hasFourRows = false)
                                 item(key = "account_music_section", contentType = "home_artwork_shelf") {
                                     IrideFolioSection(
+                                        modifier = homeShelfPlacement(homeReducedMotion),
                                         sectionKey = "account_music_section",
                                         artwork = entries.take(2).map { it.youtubeArtwork },
                                         placeholder = { IrideFolioSectionSkeleton(currentGridHeight) },
@@ -2694,6 +2670,7 @@ private fun HomeScreenContent(
                                 shelfOrder.added(hasFourRows = false)
                                 item(key = "account_playlists_section", contentType = "home_artwork_shelf") {
                                     IrideFolioSection(
+                                        modifier = homeShelfPlacement(homeReducedMotion),
                                         sectionKey = "account_playlists_section",
                                         artwork = entries.take(2).map {
                                             when (it) {
@@ -2736,11 +2713,15 @@ private fun HomeScreenContent(
                         val addFollowedReleases: LazyListScope.() -> Unit = {
                             shelfOrder.added(hasFourRows = true)
                             item(key = "home_followed_releases", contentType = "home_release_shelf") {
-                                HomeFollowedReleases(
-                                    navController = navController,
-                                    snackbarHostState = snackbarHostState,
-                                    viewModel = followedReleasesViewModel,
-                                )
+                                CompositionLocalProvider(LocalIrideFolioPressIndication provides playbackPress) {
+                                    Box(homeShelfPlacement(homeReducedMotion)) {
+                                        HomeFollowedReleases(
+                                            navController = navController,
+                                            snackbarHostState = snackbarHostState,
+                                            viewModel = followedReleasesViewModel,
+                                        )
+                                    }
+                                }
                             }
                         }
                         var followedReleasesAdded = false
@@ -2798,12 +2779,7 @@ private fun HomeScreenContent(
                         if (false) item(key = "reverie_section", contentType = "home_reverie_shelf") {
                             IrideFolioSection(
                                 sectionKey = "reverie_section",
-                                modifier =
-                                    Modifier.animateItem(
-                                        fadeInSpec = null,
-                                        placementSpec = if (homeReducedMotion) null else IrideMotion.PlacementSpec,
-                                        fadeOutSpec = null,
-                                    ),
+                                modifier = homeShelfPlacement(homeReducedMotion),
                             ) {
                                 SharedHomeSectionTitle(
                                     title = stringResource(R.string.reverie_archive_title)
@@ -2851,12 +2827,7 @@ private fun HomeScreenContent(
                         if (false) item(key = "iride_features_section", contentType = "home_features_shelf") {
                             IrideFolioSection(
                                 sectionKey = "iride_features_section",
-                                modifier =
-                                    Modifier.animateItem(
-                                        fadeInSpec = null,
-                                        placementSpec = if (homeReducedMotion) null else IrideMotion.PlacementSpec,
-                                        fadeOutSpec = null,
-                                    ),
+                                modifier = homeShelfPlacement(homeReducedMotion),
                             ) {
                                 SharedHomeSectionTitle(
                                     title = stringResource(R.string.home_iride_features_title)

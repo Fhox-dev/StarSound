@@ -952,6 +952,7 @@ fun BottomSheetPlayer(
                         } else {
                         // The handle is drawn by MainActivity above this row and follows the sheet's position.
                         PillPlayerRow(
+                            gesturesEnabled = state.isCollapsed && currentMetadata != null,
                             isIrideStyle = true,
                             progressState = pillProgressState,
                             displayMetadata = displayMetadata,

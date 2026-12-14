@@ -106,12 +106,13 @@ open class InnerTubeApi protected constructor(
         playlistId: String?,
         signatureTimestamp: Int?,
         poToken: String? = null,
+        useLogin: Boolean = true,
     ) = withRetry(maxAttempts = 3) {
         httpClient.post("player") {
-            ytClient(client, setLogin = true)
+            ytClient(client, setLogin = useLogin)
             setBody(
                 PlayerBody(
-                    context = client.toContext(locale, visitorData, dataSyncId).let {
+                    context = client.toContext(locale, visitorData, dataSyncId.takeIf { useLogin }).let {
                         if (client.isEmbedded) {
                             it.copy(
                                 thirdParty = Context.ThirdParty(

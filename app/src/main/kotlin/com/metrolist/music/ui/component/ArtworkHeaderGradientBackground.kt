@@ -23,12 +23,12 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -78,17 +78,18 @@ internal object ArtworkHeaderPalettes {
 
 @Composable
 internal fun ArtworkHeaderGradientBackground(
-    mediaMetadata: MediaMetadata?,
+    artworkUrl: String?,
     playerBackground: PlayerBackgroundStyle,
     backgroundColor: Color,
     modifier: Modifier = Modifier,
     onTopColorChanged: (Color) -> Unit,
     artworkTint: Color? = null,
     gradientHeight: Dp = IrideFolio.ArtworkGradientHeight,
+    albumCoverCenter: Dp? = null,
 ) {
     val context = LocalContext.current
     val collection = LocalCollectionExpansionSource.current
-    val url = collection?.artworkUrl ?: mediaMetadata?.thumbnailUrl
+    val url = collection?.artworkUrl?.takeIf(String::isNotBlank) ?: artworkUrl
     var palette by remember(collection) {
         mutableStateOf(
             collection?.palette ?: ArtworkHeaderPalettes.cached(url)
@@ -115,18 +116,24 @@ internal fun ArtworkHeaderGradientBackground(
             if (attempt < 2) delay(1200)
         }
     }
+    // Stronger highlights stay beside the sleeve. The wash under text has a lower ceiling.
+    fun backdropColor(color: Color, halo: Boolean = false) = if (albumCoverCenter != null) {
+        color.artworkBackdropTint(if (halo) 0.16f else IrideFolio.ArtworkMaximumLuminance)
+    } else {
+        color.limitArtworkLuminance(IrideFolio.ArtworkMaximumLuminance)
+    }
     val transition = updateTransition(palette, label = "artworkHeaderPalette")
     // A cached source palette is already the transition's initial value. If pigments
     // arrive later, blend them in instead of flashing from the black fallback.
-    val fadeDuration = if (reducedMotion) 0 else 700
+    val fadeDuration = if (reducedMotion) 0 else IrideFolio.FadeDurationMillis
     val topTint by transition.animateColor(
         transitionSpec = { tween(fadeDuration) }, label = "artworkHeaderTint",
-    ) { it.tint.limitArtworkLuminance(IrideFolio.ArtworkMaximumLuminance) }
+    ) { backdropColor(it.tint) }
     // Retarget from the visible colors and positions even during rapid skips.
     val pigments = List(2) { index ->
         val color by transition.animateColor(
             transitionSpec = { tween(fadeDuration) }, label = "artworkHaloColor$index",
-        ) { Color(it.halo(index).color).limitArtworkLuminance(IrideFolio.ArtworkMaximumLuminance) }
+        ) { backdropColor(Color(it.halo(index).color), halo = true) }
         val centerX by transition.animateFloat(
             transitionSpec = { tween(fadeDuration) }, label = "artworkHaloX$index",
         ) { it.halo(index).centerX }
@@ -138,13 +145,31 @@ internal fun ArtworkHeaderGradientBackground(
     LaunchedEffect(topTint, backgroundColor) {
         onTopColorChangedState(topTint.copy(alpha = 0.85f).compositeOver(backgroundColor))
     }
+    // Keep the fade tied to the sleeve, even when the viewport clips its tail in landscape.
+    val extent = albumCoverCenter?.plus(580.dp) ?: gradientHeight
     Canvas(
-        modifier.fillMaxWidth().height(gradientHeight)
+        modifier.fillMaxWidth().height(extent)
             .invalidateFrostOnChanges { topTint }
             .irideBackgroundGrain(fadeOut = true),
     ) {
         drawRect(backgroundColor)
-        // Restore alpha26's full-width top wash; halos only add variation at its upper edge.
+        if (albumCoverCenter != null) {
+            val center = albumCoverCenter.toPx()
+            val bottom = extent.toPx()
+            drawRect(Brush.verticalGradient(
+                0f to topTint.copy(alpha = 0.85f),
+                center / bottom to topTint.copy(alpha = 0.86f),
+                (center + 180.dp.toPx()) / bottom to topTint.copy(alpha = 0.72f),
+                (center + 360.dp.toPx()) / bottom to topTint.copy(alpha = 0.44f),
+                1f to topTint.copy(alpha = 0f),
+                endY = bottom,
+            ))
+            if (playerBackground != PlayerBackgroundStyle.GRADIENT) {
+                drawArtworkAmbientHalos(pigments, height = gradientHeight.toPx(), centerY = center)
+            }
+            return@Canvas
+        }
+        // Playlists retain the shorter wash at the upper edge.
         drawRect(Brush.verticalGradient(
             0f to topTint.copy(alpha = 0.85f),
             0.45f to topTint.copy(alpha = 0.45f),

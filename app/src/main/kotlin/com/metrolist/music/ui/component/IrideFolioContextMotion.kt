@@ -2,6 +2,7 @@ package com.metrolist.music.ui.component
 
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** One vector animation transfers the press into the source rebound and panel reveal. */
-internal class IrideFolioContextMotion {
+internal class IrideFolioContextMotion(val home: Boolean = false) {
     val frame = Animatable(FolioContextFrame(), IrideFolioContextFrameConverter)
     var retainMenu by mutableStateOf(false)
         private set
@@ -47,7 +48,8 @@ internal class IrideFolioContextMotion {
         pressJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             frame.animateTo(
                 FolioContextFrame(pressure = 1f),
-                tween(remaining, easing = IrideFolioContextMotionSpec.AnticipationEasing),
+                if (home) spring(dampingRatio = 1f, stiffness = 1450f)
+                else tween(remaining, easing = IrideFolioContextMotionSpec.AnticipationEasing),
             )
         }
     }
@@ -78,15 +80,36 @@ internal class IrideFolioContextMotion {
         sourceScope?.let { release(it, sourceReducedMotion, force = true) }
     }
 
-    fun release(scope: CoroutineScope, reducedMotion: Boolean, force: Boolean = false) {
+    fun release(
+        scope: CoroutineScope,
+        reducedMotion: Boolean,
+        force: Boolean = false,
+        tapped: Boolean = false,
+    ) {
         // Popup focus cancels the pointer; presentation owns the animation after recognition.
         if (committed && !force) return
         committed = false
         awaitingMenu = false
         pressJob?.cancel()
         pressJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            if (reducedMotion) frame.snapTo(FolioContextFrame())
-            else frame.animateTo(FolioContextFrame(), IrideFolioContextMotionSpec.ReturnSpring)
+            when {
+                reducedMotion -> frame.snapTo(FolioContextFrame())
+                home && tapped -> {
+                    // In a scrolling container a quick tap often emits down and up in one frame.
+                    val impulse = if (frame.value.pressure < 0.35f) 40f else 0f
+                    frame.animateTo(
+                        FolioContextFrame(),
+                        spring(dampingRatio = 0.84f, stiffness = 720f),
+                        initialVelocity = FolioContextFrame(pressure = impulse),
+                    )
+                }
+                home -> frame.animateTo(
+                    FolioContextFrame(),
+                    IrideFolioContextMotionSpec.ReturnSpring,
+                    initialVelocity = FolioContextFrame(),
+                )
+                else -> frame.animateTo(FolioContextFrame(), IrideFolioContextMotionSpec.ReturnSpring)
+            }
         }
     }
 

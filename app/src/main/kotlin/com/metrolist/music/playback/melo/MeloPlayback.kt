@@ -16,17 +16,21 @@ internal object MeloPlayback {
     val refusedCodes = setOf(401, 403, 404, 410)
     const val maxAttempts = 3
 
+    fun prefersAccount(videoId: String, quality: AudioQuality): Boolean =
+        InnerTubeXResolver.signedIn &&
+            (quality == AudioQuality.HIGHEST || InnerTubeXResolver.needsAccount(videoId))
+
     suspend fun resolve(
         videoId: String,
         quality: AudioQuality,
         metered: Boolean,
         asAccount: Boolean,
     ): YTPlayerUtils.PlaybackData? {
-        if (!InnerTubeXResolver.canExtract()) return null
+        if (!InnerTubeXResolver.canExtract() || (asAccount && !InnerTubeXResolver.signedIn)) return null
         val ceiling = if (quality == AudioQuality.LOW) 64 else Int.MAX_VALUE
         val premium = quality == AudioQuality.HIGHEST || (quality == AudioQuality.AUTO && !metered)
         val result = try {
-            InnerTubeXResolver.extract(videoId, ceiling, uploaded = asAccount, premium = premium)
+            InnerTubeXResolver.extract(videoId, ceiling, asAccount, InnerTubeXResolver.needsAccount(videoId), premium)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

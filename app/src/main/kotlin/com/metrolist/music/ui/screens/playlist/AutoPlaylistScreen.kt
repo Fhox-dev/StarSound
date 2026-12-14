@@ -97,7 +97,6 @@ import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.constants.YtmSyncKey
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.playback.queues.ListQueue
 import com.metrolist.music.ui.component.DefaultDialog
@@ -124,7 +123,6 @@ import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.SelectionIndicator
 import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.rememberGenreFilter
 import com.metrolist.music.ui.menu.AutoPlaylistMenu
 import com.metrolist.music.ui.menu.SelectionSongMenu
@@ -187,9 +185,8 @@ fun AutoPlaylistScreen(
 
     val playlistSongCount by viewModel.playlistSongCount.collectAsState()
     val favoriteCoverThumbnails by viewModel.favoriteCoverThumbnails.collectAsState()
-    val playlistGradientSong = songs?.firstOrNull()
     val playlistGradientThumbnail =
-        (playlistGradientSong?.song?.thumbnailUrl ?: favoriteCoverThumbnails?.firstOrNull())
+        (songs?.firstOrNull()?.song?.thumbnailUrl ?: favoriteCoverThumbnails?.firstOrNull())
             ?.takeIf { it.isNotBlank() }
     val albumTopGradientEnabled by rememberPreference(AlbumTopGradientKey, defaultValue = true)
     val playerBackgroundStyle by
@@ -197,18 +194,6 @@ fun AutoPlaylistScreen(
             PlayerBackgroundStyleKey,
             defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
         )
-    val playlistGradientMediaMetadata =
-        remember(viewModel.playlist, playlist, playlistGradientSong?.song?.title, playlistGradientThumbnail) {
-            playlistGradientThumbnail?.let { thumbnail ->
-                MediaMetadata(
-                    id = viewModel.playlist,
-                    title = playlistGradientSong?.song?.title ?: playlist,
-                    artists = emptyList(),
-                    duration = 0,
-                    thumbnailUrl = thumbnail,
-                )
-            }
-        }
 
     var isSearching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf(TextFieldValue()) }
@@ -808,7 +793,7 @@ fun AutoPlaylistScreen(
                     )
                 }
             IrideCollectionPageLayout(
-                mediaMetadata = playlistGradientMediaMetadata,
+                artworkUrl = playlistGradientThumbnail,
                 playerBackground = playerBackgroundStyle,
                 gradientEnabled = albumTopGradientEnabled,
                 artworkTint = if (playlistId == "liked" || playlistId == "starred") {

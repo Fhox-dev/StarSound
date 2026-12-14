@@ -78,6 +78,7 @@ object IridePageLayoutDefaults {
 
 internal val LocalPageControlsProgress = staticCompositionLocalOf { 0f }
 internal val LocalIridePageScrolling = staticCompositionLocalOf<State<Boolean>?> { null }
+internal val LocalPageTitleTransition = staticCompositionLocalOf<Modifier> { Modifier }
 
 /** A floating header can own the title while the page retains its usual content spacing. */
 val LocalIridePageTitleVisible = staticCompositionLocalOf { true }
@@ -456,7 +457,8 @@ private fun PageFrame(
     onPageTitleMeasured: ((Int) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val entranceProgress = rememberPageEntranceProgress(pageTransitionKey, reducedMotion)
+    val entranceProgress = LocalHomeEntrance.current?.header
+        ?: rememberPageEntranceProgress(pageTransitionKey, reducedMotion)
     val scrolling = remember(scrollState) { derivedStateOf { scrollState.isScrollInProgress } }
     val pagePull = overscrollPull ?: rememberRubberBandPull()
     val ambientBackground = LocalScreenFrostBackground.current
@@ -558,7 +560,8 @@ private fun PageFrame(
                                             end = IridePageLayoutDefaults.HorizontalPadding,
                                             top = statusBarHeight + header.titleTopSpacing,
                                         )
-                                        .onSizeChanged { onPageTitleMeasured?.invoke(it.height) },
+                                        .onSizeChanged { onPageTitleMeasured?.invoke(it.height) }
+                                        .then(LocalPageTitleTransition.current),
                             )
                         }
                     }
@@ -756,10 +759,11 @@ internal fun IrideCollectionPageLayout(
     contentHorizontalPadding: Dp = 0.dp,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     background: (@Composable BoxScope.() -> Unit)? = null,
-    mediaMetadata: com.metrolist.music.models.MediaMetadata? = null,
+    artworkUrl: String? = null,
     playerBackground: com.metrolist.music.constants.PlayerBackgroundStyle = com.metrolist.music.constants.PlayerBackgroundStyle.GRADIENT,
     gradientEnabled: Boolean = true,
     artworkTint: Color? = null,
+    albumCoverCenter: Dp? = null,
     lowPerformancePanelColor: Color? = null,
     navigationIcon: (@Composable () -> Unit)? = null,
     detachedAction: (@Composable () -> Unit)? = null,
@@ -804,9 +808,11 @@ internal fun IrideCollectionPageLayout(
                 verticalArrangement = verticalArrangement,
                 background = {
                     if (background != null) background()
-                    else if (gradientEnabled) TopScreenGradientBackground(
-                        mediaMetadata = mediaMetadata, playerBackground = playerBackground,
-                        emphasizeArtwork = true, backgroundColor = Color.Black,
+                    else if (gradientEnabled) ArtworkHeaderGradientBackground(
+                        artworkUrl = artworkUrl,
+                        albumCoverCenter = albumCoverCenter,
+                        playerBackground = playerBackground,
+                        backgroundColor = Color.Black,
                         artworkTint = artworkTint,
                         onTopColorChanged = { scrim = it },
                     )

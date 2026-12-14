@@ -28,6 +28,7 @@ import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.ui.utils.rememberReducedMotion
@@ -87,7 +88,7 @@ fun Modifier.irideFolioCombinedClickable(
     val timeout = LocalViewConfiguration.current.longPressTimeoutMillis
     val scope = rememberCoroutineScope()
     val menu = LocalMenuState.current
-    val motion = remember(protocol, timeout) { IrideFolioContextMotion() }
+    val motion = remember(protocol, timeout) { IrideFolioContextMotion(home = protocol.home) }
     val boundIndication = remember(protocol, motion, timeout) {
         FolioContextIndication(motion, timeout, protocol.reducedMotion)
     }
@@ -129,16 +130,17 @@ fun Modifier.irideFolioCombinedClickable(
 
 /** Folio touch protocol: compress toward the finger while held, then settle elastically. */
 @Composable
-internal fun rememberIrideFolioPressIndication(): IndicationNodeFactory {
+internal fun rememberIrideFolioPressIndication(home: Boolean = false): IndicationNodeFactory {
     val reducedMotion = rememberReducedMotion()
-    return remember(reducedMotion) { IrideFolioPressIndication(reducedMotion) }
+    return remember(reducedMotion, home) { IrideFolioPressIndication(reducedMotion, home) }
 }
 
 private data class IrideFolioPressIndication(
     val reducedMotion: Boolean,
+    val home: Boolean = false,
 ) : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode =
-        FolioContextPressNode(interactionSource, IrideFolioContextMotion(), null, reducedMotion)
+        FolioContextPressNode(interactionSource, IrideFolioContextMotion(home), null, reducedMotion)
 }
 
 private data class FolioContextIndication(
@@ -163,14 +165,20 @@ private class FolioContextPressNode(
             interactionSource.interactions.collect { interaction ->
                 when (interaction) {
                     is PressInteraction.Press -> motion.press(coroutineScope, timeout, reducedMotion)
-                    is PressInteraction.Release, is PressInteraction.Cancel -> motion.release(coroutineScope, reducedMotion)
+                    is PressInteraction.Release -> motion.release(coroutineScope, reducedMotion, tapped = true)
+                    is PressInteraction.Cancel -> motion.release(coroutineScope, reducedMotion)
                 }
             }
         }
     }
 
     override fun ContentDrawScope.draw() {
-        val compression = if (reducedMotion) 0f else IrideFolioContextMotionSpec.SourceCompression
+        // Cap travel at 3 dp per edge, even on a full-width song or hero card.
+        val compression = when {
+            reducedMotion -> 0f
+            motion.home -> minOf(0.06f, 6.dp.toPx() / size.maxDimension.coerceAtLeast(1f))
+            else -> IrideFolioContextMotionSpec.SourceCompression
+        }
         val scale = (1f - compression * motion.frame.value.pressure).coerceIn(0.9f, 1.015f)
         scale(scale, pivot = center) { this@draw.drawContent() }
     }

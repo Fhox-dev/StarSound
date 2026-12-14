@@ -40,7 +40,6 @@ import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.CONTENT_TYPE_LIST
-import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.Artist
 import com.metrolist.music.db.entities.Playlist
@@ -71,7 +70,6 @@ import com.metrolist.music.ui.menu.AlbumMenu
 import com.metrolist.music.ui.menu.ArtistMenu
 import com.metrolist.music.ui.menu.PlaylistMenu
 import com.metrolist.music.ui.menu.SongMenu
-import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.LocalFilter
 import com.metrolist.music.viewmodels.LocalSearchViewModel
 import kotlinx.coroutines.flow.collect
@@ -103,8 +101,6 @@ fun LocalSearchScreen(
 
     val searchFilter by viewModel.filter.collectAsState()
     val result by viewModel.result.collectAsState()
-
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
 
     LaunchedEffect(lazyListState) {
         snapshotFlow { lazyListState.firstVisibleItemIndex > 0 }.collect(onScrollChanged)
@@ -159,11 +155,7 @@ fun LocalSearchScreen(
             modifier =
                 Modifier.fillMaxSize()
                     .background(
-                        when {
-                            pureBlack -> Color.Black
-                            mainTopGradient -> Color.Transparent
-                            else -> MaterialTheme.colorScheme.background
-                        }
+                        if (pureBlack) Color.Black else MaterialTheme.colorScheme.background
                     )
                     .let { base ->
                         if (isLandscape) {
@@ -203,11 +195,7 @@ fun LocalSearchScreen(
         modifier =
             Modifier.fillMaxSize()
                 .background(
-                    when {
-                        pureBlack -> Color.Black
-                        mainTopGradient -> Color.Transparent
-                        else -> MaterialTheme.colorScheme.background
-                    }
+                    if (pureBlack) Color.Black else MaterialTheme.colorScheme.background
                 )
                 .let { base ->
                     if (isLandscape) {

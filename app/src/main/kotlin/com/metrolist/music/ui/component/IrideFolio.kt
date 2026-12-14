@@ -7,6 +7,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.FlingBehavior
@@ -629,12 +632,17 @@ internal fun IrideFolioMenuButton(
                 ),
         )
         CompositionLocalProvider(LocalRippleConfiguration provides null) {
+            val source = if (LocalHomeEntrance.current != null) remember { MutableInteractionSource() } else null
             IconButton(
                 onClick = onClick,
                 enabled = enabled,
+                interactionSource = source,
             ) {
+                val icon = if (source != null) {
+                    Modifier.indication(source, LocalIndication.current)
+                } else Modifier
                 Box(
-                    Modifier.graphicsLayer {
+                    icon.graphicsLayer {
                         if (compactControl) {
                             scaleX = IrideFolio.ControlsMenuIconScale
                             scaleY = IrideFolio.ControlsMenuIconScale
