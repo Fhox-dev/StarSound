@@ -99,6 +99,24 @@ jobs:
           find "$OUTPUT_DIR" -name "*-signed.apk" -o -name "*-unsigned-signed.apk" | xargs -I{} mv {} "$OUTPUT_DIR/out/StarSound.apk"
           cp "$OUTPUT_DIR/out/StarSound.apk" "$OUTPUT_DIR/out/Iride.apk"
 
+      - name: Verify release APK identity and signing certificate
+        env:
+          EXPECTED_PACKAGE: com.iride.music
+          EXPECTED_VERSION: ${{ steps.release_meta.outputs.version }}
+          EXPECTED_CERT_SHA256: 983531dd667b564607528787a5662444d678e874cda68c27058181ba47782e79
+        run: |
+          APK="app/build/outputs/apk/foss/release/out/StarSound.apk"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          BADGING=$("$AAPT" dump badging "$APK" | head -n 1)
+          echo "$BADGING" | grep -F "package: name='$EXPECTED_PACKAGE'" >/dev/null
+          echo "$BADGING" | grep -F "versionName='$EXPECTED_VERSION'" >/dev/null
+          ACTUAL_CERT_SHA256=$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' | tr -d '[:space:]')
+          if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "Release signer mismatch: expected $EXPECTED_CERT_SHA256, got $ACTUAL_CERT_SHA256"
+            exit 1
+          fi
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:

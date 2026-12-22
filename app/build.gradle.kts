@@ -33,8 +33,8 @@ android {
         applicationId = applicationIdOverride ?: baseApplicationId
         minSdk = 26
         targetSdk = 36
-        versionCode = 37
-        versionName = "0.1.0-alpha37"
+        versionCode = 38
+        versionName = "0.1.0-beta1"
         resValue("string", "app_name", appNameOverride ?: "StarSound")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

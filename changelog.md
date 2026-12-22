@@ -1,3 +1,11 @@
+## 0.1.0-beta1
+
+### Beta 1
+
+- Prima beta pubblica di StarSound, con la migrazione iniziale a Compose Multiplatform e nuovi moduli condivisi per logica e interfaccia.
+- Aggiornati player, testi e controlli StarSound Folio; mantenuto il percorso di aggiornamento dagli APK alpha precedenti.
+- Web, desktop e iOS sono target in sviluppo e non offrono ancora la parità funzionale Android.
+
 ## 0.1.0-alpha27
 
 ### Fixes
