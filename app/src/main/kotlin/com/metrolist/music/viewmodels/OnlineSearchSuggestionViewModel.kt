@@ -32,7 +32,6 @@ import com.metrolist.innertube.models.filterYoutubeShorts
 import com.metrolist.music.constants.HideYoutubeShortsKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.combine
@@ -47,12 +46,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.delay
 import com.metrolist.music.ui.screens.search.searchPredictionScore
 import com.metrolist.music.discovery.searchPersonalCatalog
 import javax.inject.Inject
@@ -87,18 +84,7 @@ class OnlineSearchSuggestionViewModel
                             val parsedItem = listOfNotNull(withTimeoutOrNull(8_000) { fetchParsedUrlItem(parsed) })
                             emit(SearchSuggestionViewState(query = draft, resultsQuery = draft, items = parsedItem, isUrlQuery = true))
                         } else {
-                            val previous = _viewState.value
-                            emit(
-                                SearchSuggestionViewState(
-                                    query = draft,
-                                    resultsQuery = draft,
-                                    suggestions = previous.suggestions,
-                                    recommendedItems = previous.recommendedItems,
-                                    items = previous.items,
-                                    parsedUrlItem = previous.parsedUrlItem,
-                                ),
-                            )
-                            delay(150)
+                            // Keep the last complete ranking until the new draft settles.
                             val result = withTimeoutOrNull(5_000) { YouTube.searchSuggestions(draft).getOrNull() }
                             currentCoroutineContext().ensureActive()
                             var items = result?.recommendedItems.orEmpty()
@@ -108,14 +94,6 @@ class OnlineSearchSuggestionViewModel
                                 items,
                             )
                             val singleWordQuery = draft.trim().none { it.isWhitespace() }
-                            emit(
-                                SearchSuggestionViewState(
-                                    query = draft,
-                                    resultsQuery = draft,
-                                    items = items,
-                                    suggestions = result?.queries.orEmpty(),
-                                ),
-                            )
                             // Fetch a preview only when completions do not fill the five useful slots.
                             if (previewResultsEnabled && draft.trim().length >= 2 &&
                                 (previewMatches.size < 5 || singleWordQuery && previewMatches.none { it is ArtistItem })) {
@@ -128,22 +106,19 @@ class OnlineSearchSuggestionViewModel
                                         searchPredictionScore(draft, it.title) != null
                                     }
                                 val lookup = recognizedArtist?.title ?: draft
-                                coroutineScope {
+                                withTimeoutOrNull(650) {
                                     val artists = async {
-                                        withTimeoutOrNull(5_000) {
-                                            YouTube.search(lookup, YouTube.SearchFilter.FILTER_ARTIST).getOrNull()
-                                        }
+                                        YouTube.search(lookup, YouTube.SearchFilter.FILTER_ARTIST).getOrNull()
                                     }
                                     val songs = async {
-                                        withTimeoutOrNull(5_000) {
-                                            YouTube.search(lookup, YouTube.SearchFilter.FILTER_SONG).getOrNull()
-                                        }
+                                        YouTube.search(lookup, YouTube.SearchFilter.FILTER_SONG).getOrNull()
                                     }
-                                    items += artists.await()?.items.orEmpty()
-                                    items += songs.await()?.items.orEmpty()
+                                    val extra = artists.await()?.items.orEmpty() + songs.await()?.items.orEmpty()
+                                    items += extra
                                 }
                                 currentCoroutineContext().ensureActive()
                             }
+                            if (result == null && items.isEmpty() && previewMatches.isEmpty()) return@flow
                             emit(
                                 SearchSuggestionViewState(
                                     query = draft,

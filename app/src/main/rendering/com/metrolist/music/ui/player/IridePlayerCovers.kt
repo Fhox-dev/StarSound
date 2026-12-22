@@ -63,8 +63,8 @@ import com.metrolist.innertube.OfflineNetwork
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.IrideSoftBorderWidth
-import com.metrolist.music.constants.PlayerAnimatedCoversKey
-import com.metrolist.music.constants.PlayerLowResolutionCoversKey
+import com.metrolist.music.ui.component.LocalPerformance
+import com.metrolist.music.ui.component.playerArtworkSize
 import com.metrolist.music.constants.SwipeThumbnailKey
 import com.metrolist.music.extensions.metadata
 import com.metrolist.music.models.MediaMetadata
@@ -73,10 +73,9 @@ import com.metrolist.music.playback.PlayerConnection
 import com.metrolist.music.ui.component.AppleMusicMotionArtworkPlayer
 import com.metrolist.music.ui.component.BottomSheetState
 import com.metrolist.music.ui.component.LocalPlayerSheetGestureLock
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
-import com.metrolist.music.ui.component.IridePlayerArtworkSize
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import com.metrolist.music.ui.component.IridePlayerPreviewArtworkSize
-import com.metrolist.music.ui.component.irideFolioPlayerArtworkRequest
+import com.metrolist.music.ui.component.starSoundFolioPlayerArtworkRequest
 import com.metrolist.music.ui.component.isDetailedPlayerArtwork
 import com.metrolist.music.ui.theme.strokeItemSoft
 import com.metrolist.music.ui.utils.IrideMotion
@@ -447,9 +446,8 @@ private fun PlayerCover(
     artworkBorderColor: Color? = null,
 ) {
     val repository = LocalPlayerConnection.current?.service?.playerArtworkRepository
-    val animated by rememberPreference(PlayerAnimatedCoversKey, true)
-    val lowResolution by rememberPreference(PlayerLowResolutionCoversKey, false)
-    val artworkSize = if (lowResolution) IridePlayerPreviewArtworkSize else IridePlayerArtworkSize
+    val animated = false
+    val artworkSize = LocalPerformance.current.playerArtworkSize
     val offline by OfflineNetwork.enabled.collectAsState()
     val requestedArtwork = url ?: source
     val durationMs = metadata?.duration?.takeIf { it > 0 }?.times(1_000L) ?: duration
@@ -462,7 +460,7 @@ private fun PlayerCover(
     val border = if (shape == RectangleShape) Modifier else Modifier.irideArtworkOverlayBorder(
         IrideSoftBorderWidth, artworkBorderColor ?: MaterialTheme.colorScheme.strokeItemSoft, shape,
     )
-    val press = if (onLongClick == null) Modifier else Modifier.irideFolioCombinedClickable(
+    val press = if (onLongClick == null) Modifier else Modifier.starSoundFolioCombinedClickable(
         interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}, onLongClick = onLongClick,
     )
     Box(modifier.then(border).clip(shape).then(press)) {
@@ -530,7 +528,7 @@ private fun CoverImageWithUpgrade(
         if (requestedArtwork == null || requestedArtwork == displayedArtwork) return@LaunchedEffect
         delay(CoverArtworkSwitchDelayMillis)
         val image = context.imageLoader
-            .execute(irideFolioPlayerArtworkRequest(context, requestedArtwork, artworkSize))
+            .execute(starSoundFolioPlayerArtworkRequest(context, requestedArtwork, artworkSize))
             .image ?: return@LaunchedEffect
         if (!offline && artworkSize != IridePlayerPreviewArtworkSize && !isDetailedPlayerArtwork(image)) return@LaunchedEffect
         artworkFade.snapTo(0f)
@@ -583,10 +581,10 @@ private fun ProgressiveCoverImage(
     val context = LocalContext.current
     val loader = context.imageLoader
     val previewRequest = remember(context, source, offline) {
-        irideFolioPlayerArtworkRequest(context, source, IridePlayerPreviewArtworkSize)
+        starSoundFolioPlayerArtworkRequest(context, source, IridePlayerPreviewArtworkSize)
     }
     val fullRequest = remember(context, artwork, offline, artworkSize) {
-        irideFolioPlayerArtworkRequest(context, artwork, artworkSize)
+        starSoundFolioPlayerArtworkRequest(context, artwork, artworkSize)
     }
     fun cached(request: ImageRequest): CoilImage? = request.memoryCacheKey?.let {
         loader.memoryCache?.get(MemoryCache.Key(it, request.memoryCacheKeyExtras))?.image
@@ -673,7 +671,7 @@ private fun CoverImage(
     val context = LocalContext.current
     var ready by remember(url, offline, artworkSize) { mutableStateOf(false) }
     val request = remember(context, url, offline, artworkSize) {
-        irideFolioPlayerArtworkRequest(context, url, artworkSize)
+        starSoundFolioPlayerArtworkRequest(context, url, artworkSize)
     }
     AsyncImage(
         model = request,

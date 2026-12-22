@@ -1,6 +1,8 @@
 <resources>
+    <string name="sort_by_like_date">Data del like</string>
+    <string name="starred_local_only">Salvati solo su StarSound</string>
     <string name="account_sync_title">Servizi e priorit&#224;</string>
-    <string name="account_sync_priority_hint">Trascina le schede per cambiare ordine. La priorit&#224; automatica resta attiva finch&#233; non le riordini.</string>
+    <string name="account_sync_priority_hint">Trascina un servizio per scegliere dove inserire lo storico alla prima importazione. Le nuove aggiunte vanno in cima. Le stelle precedenti restano solo visibili in StarSound e non vengono inviate ai servizi.</string>
     <string name="account_sync_primary">Priorità 1</string>
     <string name="account_sync_secondary">Priorità 2</string>
     <string name="account_sync_automatic">Priorità automatica</string>

@@ -9,6 +9,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChartPlaylistIdentityTest {
+    @Test fun bookmarkedChartsStayVisibleAlongsideUserPlaylists() {
+        assertTrue(ChartPlaylistIdentity.visibleInLibrary("LP_CHART_global"))
+        assertTrue(ChartPlaylistIdentity.visibleInLibrary("LP_CHART_it"))
+        assertTrue(ChartPlaylistIdentity.visibleInLibrary("LPabc"))
+        assertFalse(ChartPlaylistIdentity.visibleInLibrary("LP_LIKED"))
+        assertFalse(ChartPlaylistIdentity.visibleInLibrary("LP_CHART_zz"))
+    }
+
     @Test fun bookmarkIdPreservesCountryOrGlobalSource() {
         listOf(ChartMarket.Italy, ChartMarket.Global, ChartMarket("jp"), ChartMarket("gb")).forEach { market ->
             assertEquals(market, ChartPlaylistIdentity.market(ChartPlaylistIdentity.id(market)))

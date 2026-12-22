@@ -47,7 +47,7 @@ fun BottomSheetPage(
     background: Color =
         MaterialTheme.colorScheme.surfaceColorAtElevation(NavigationBarDefaults.Elevation),
 ) {
-    IrideFolioDialog(onDismissRequest = state::dismiss, visible = state.isVisible) {
+    StarSoundFolioDialog(onDismissRequest = state::dismiss, visible = state.isVisible) {
         Column(modifier = modifier.fillMaxWidth().padding(16.dp)) { state.content(this) }
     }
 }

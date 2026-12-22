@@ -215,7 +215,7 @@ fun rememberFrostBackdrop(
         CompositingStrategy.Auto
     }
     val radiusPx = with(LocalDensity.current) {
-        (if (stableBlur) IrideFolio.NavigationFrostBlurRadius else IrideFolio.FrostedBlurRadius).toPx()
+        (if (stableBlur) StarSoundFolio.NavigationFrostBlurRadius else StarSoundFolio.FrostedBlurRadius).toPx()
     } * blurredScale
     val sampleHeightPx = with(LocalDensity.current) { blurredSampleHeight?.roundToPx() }
     val nativeEffect = remember(radiusPx) {
@@ -281,7 +281,7 @@ fun Modifier.recordFrostBackdrop(
             // The page display list stays at full resolution; the unused screen never
             // becomes an offscreen blur texture during a fling.
             val requested = backdrop.sampleRect()?.translate(-backdrop.positionOnScreen)
-            val padding = IrideFolio.FrostedBlurRadius.toPx() * 3f
+            val padding = StarSoundFolio.FrostedBlurRadius.toPx() * 3f
             val sampleLeft = requested?.let { (it.left - padding).toInt().coerceIn(0, layer.size.width - 1) } ?: 0
             val sampleTop = requested?.let { (it.top - padding).toInt().coerceIn(0, layer.size.height - 1) }
                 ?: (layer.size.height - (backdrop.blurredSampleHeightPx ?: layer.size.height)

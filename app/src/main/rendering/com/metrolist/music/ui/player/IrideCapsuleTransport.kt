@@ -123,6 +123,8 @@ internal fun IrideAnimatedSkipVisual(
         modifier
             .requiredSize(size)
             .graphicsLayer {
+                // Composite the overlapping arrows before applying the disabled opacity.
+                alpha = tint.alpha
                 rotationZ = direction * (2f * lean.value)
                 translationX = direction * (1.dp.toPx() * lean.value)
             }
@@ -135,7 +137,7 @@ internal fun IrideAnimatedSkipVisual(
         IrideRollingSkipGlyph(
             forward = forward,
             progress = { roll.value },
-            color = tint,
+            color = tint.copy(alpha = 1f),
             miniPlayer = miniPlayer,
             modifier = Modifier.requiredSize(if (miniPlayer) size else size * 0.78f),
         )

@@ -31,9 +31,10 @@ fun ShimmerHost(
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     showGradient: Boolean = true,
+    shimmerEnabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val baseModifier = if (LocalReducedMotion.current) modifier else modifier
+    val baseModifier = if (!shimmerEnabled || LocalReducedMotion.current) modifier else modifier
         .shimmer()
         .graphicsLayer(alpha = 0.99f)
 
@@ -44,7 +45,7 @@ fun ShimmerHost(
             baseModifier.drawWithContent {
                 drawContent()
                 drawRect(
-                    brush = Brush.verticalGradient(listOf(Color.Black, Color.Transparent)),
+                    brush = Brush.verticalGradient(listOf(Color.White, Color.White.copy(alpha = IrideDesignTokens.ShimmerLowOpacity))),
                     blendMode = BlendMode.DstIn,
                 )
             }
@@ -57,6 +58,7 @@ fun ShimmerHost(
 
 internal val IrideShimmerTheme =
     defaultShimmerTheme.copy(
+        blendMode = BlendMode.DstIn,
         animationSpec =
         infiniteRepeatable(
             animation =
@@ -69,8 +71,8 @@ internal val IrideShimmerTheme =
         ),
         shaderColors =
         listOf(
-            Color.Unspecified.copy(alpha = IrideDesignTokens.ShimmerLowOpacity),
-            Color.Unspecified.copy(alpha = IrideDesignTokens.ShimmerPeakOpacity),
-            Color.Unspecified.copy(alpha = IrideDesignTokens.ShimmerLowOpacity),
+            Color.White.copy(alpha = IrideDesignTokens.ShimmerLowOpacity),
+            Color.White.copy(alpha = IrideDesignTokens.ShimmerPeakOpacity),
+            Color.White.copy(alpha = IrideDesignTokens.ShimmerLowOpacity),
         ),
     )

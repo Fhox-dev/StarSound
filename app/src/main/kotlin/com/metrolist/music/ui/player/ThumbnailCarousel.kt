@@ -34,6 +34,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import com.metrolist.music.ui.theme.FolioShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import com.metrolist.music.ui.component.IrideArtworkPlaceholderColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -376,7 +377,7 @@ fun ThumbnailCarousel(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                                            .background(IrideArtworkPlaceholderColor),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -392,7 +393,7 @@ fun ThumbnailCarousel(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                                            .background(IrideArtworkPlaceholderColor)
                                     ) {
                                         AsyncImage(
                                             model = ImageRequest.Builder(context)

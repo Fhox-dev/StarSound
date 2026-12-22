@@ -1,22 +1,23 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.playlist
 
+import com.metrolist.music.navigation.AppRoutes
 
 import com.metrolist.music.ui.component.LibrarySyncMessage
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.TrackAssociationPlaceholder
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
 import android.net.Uri
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,9 +36,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator
 import androidx.compose.material3.pulltorefresh.pullToRefresh
@@ -59,18 +57,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEachReversed
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -86,57 +78,37 @@ import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
 import com.metrolist.music.ui.component.gestureNavigationEnabled
-import com.metrolist.music.constants.AlbumTopGradientKey
 import com.metrolist.music.constants.AutoPlaylistSongSortDescendingKey
 import com.metrolist.music.constants.AutoPlaylistSongSortType
 import com.metrolist.music.constants.AutoPlaylistSongSortTypeKey
 import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.CONTENT_TYPE_SONG
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.constants.YtmSyncKey
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.playback.queues.ListQueue
 import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.EmptyPlaceholder
-import com.metrolist.music.ui.component.GenrePillsRow
-import com.metrolist.music.ui.component.GenreSongInfo
-import com.metrolist.music.ui.component.IrideGeneratedPlaylistHeader
 import com.metrolist.music.ui.component.GlassPlaylistCover
-import com.metrolist.music.ui.component.IrideFolio
 import com.metrolist.music.ui.component.playlistExpansionTarget
 import com.metrolist.music.ui.theme.CollectionArtworkShape
 import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.IrideCollectionTitle
-import com.metrolist.music.ui.component.IrideFolioMenuAction
-import com.metrolist.music.ui.component.IrideCollectionPageLayout
-import com.metrolist.music.ui.component.IridePlaylistControlPanel
-import com.metrolist.music.ui.component.LibraryRowLoadingItem
+import com.metrolist.music.ui.component.StarSoundFolioMenuAction
 import com.metrolist.music.ui.component.LibraryFooterCount
 import com.metrolist.music.ui.component.PlaylistPageCapabilities
 import com.metrolist.music.ui.component.playlistPageSections
-import com.metrolist.music.ui.component.IrideFolioCollectionSearchBox
 import com.metrolist.music.ui.component.SongMenuIconButton
 import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.SelectionIndicator
 import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.component.TopScreenGradientBackground
-import com.metrolist.music.ui.component.rememberGenreFilter
 import com.metrolist.music.ui.menu.AutoPlaylistMenu
 import com.metrolist.music.ui.menu.SelectionSongMenu
 import com.metrolist.music.ui.menu.SongMenu
-import com.metrolist.music.ui.theme.strokeCard
-import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.ui.utils.irideEnterScale
 import com.metrolist.music.ui.utils.isScrollingUp
 import com.metrolist.music.ui.utils.prefetchThumbnails
-import com.metrolist.music.ui.utils.rememberEnterProgress
-import com.metrolist.music.utils.makeTimeString
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.AutoPlaylistViewModel
@@ -144,6 +116,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.Collator
+import java.util.Locale
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -160,17 +134,16 @@ fun AutoPlaylistScreen(
     val youtubeSync by syncUtils.syncState.collectAsState()
     val isListenTogetherGuest = listenTogetherManager?.isInRoom == true && !listenTogetherManager.isHost
     val uploadUnsupportedFormatStr = stringResource(R.string.upload_unsupported_format)
-    val uploadFileTooLargeStr = stringResource(R.string.upload_file_too_large)
+    val uploadFileTooLargeStr = stringResource(R.string.storage_upload_limit)
     val uploadFailedStr = stringResource(R.string.upload_failed)
     val uploadCompleteStr = stringResource(R.string.upload_complete)
-    val focusManager = LocalFocusManager.current
     val playerConnection = LocalPlayerConnection.current
     val isPlaying = playerConnection?.isEffectivelyPlaying?.collectAsState()?.value == true
     val mediaMetadata = playerConnection?.mediaMetadata?.collectAsState()?.value
     val queueTitle = playerConnection?.queueTitle?.collectAsState()?.value
     val playlist =
         when (viewModel.playlist) {
-            "all_tracks" -> stringResource(R.string.all_tracks)
+            "all_tracks" -> stringResource(if (isOffline) R.string.downloaded_songs else R.string.all_tracks)
             "local_songs" -> stringResource(R.string.local_songs)
             "liked" -> stringResource(R.string.starred)
             "downloaded" -> stringResource(R.string.downloaded_songs)
@@ -182,38 +155,16 @@ fun AutoPlaylistScreen(
     val songs by viewModel.likedSongs.collectAsState(null)
     val unmatchedSpotify by viewModel.unmatchedSpotifyLikes.collectAsState(emptyList())
     val accountSyncStatus by viewModel.accountSyncStatus.collectAsState()
+    val online by viewModel.online.collectAsState()
     val favoritesSyncing = viewModel.playlist in setOf("liked", "starred") &&
         (accountSyncStatus.syncing || youtubeSync.likedSongs == com.metrolist.music.utils.SyncStatus.Syncing)
 
     val playlistSongCount by viewModel.playlistSongCount.collectAsState()
     val favoriteCoverThumbnails by viewModel.favoriteCoverThumbnails.collectAsState()
-    val playlistGradientSong = songs?.firstOrNull()
-    val playlistGradientThumbnail =
-        (playlistGradientSong?.song?.thumbnailUrl ?: favoriteCoverThumbnails?.firstOrNull())
-            ?.takeIf { it.isNotBlank() }
-    val albumTopGradientEnabled by rememberPreference(AlbumTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
-    val playlistGradientMediaMetadata =
-        remember(viewModel.playlist, playlist, playlistGradientSong?.song?.title, playlistGradientThumbnail) {
-            playlistGradientThumbnail?.let { thumbnail ->
-                MediaMetadata(
-                    id = viewModel.playlist,
-                    title = playlistGradientSong?.song?.title ?: playlist,
-                    artists = emptyList(),
-                    duration = 0,
-                    thumbnailUrl = thumbnail,
-                )
-            }
-        }
-
-    var isSearching by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf(TextFieldValue()) }
-    val focusRequester = remember { FocusRequester() }
-    val keyboardController = LocalSoftwareKeyboardController.current
+    val search = rememberPlaylistSearch()
+    val isSearching = search.active
+    val query = search.query
+    val createPlaylist = rememberCreatePlaylistAction(navController)
 
     val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
 
@@ -251,10 +202,7 @@ fun AutoPlaylistScreen(
 
     if (isSearching) {
         BackHandler {
-            isSearching = false
-            query = TextFieldValue()
-            focusManager.clearFocus()
-            keyboardController?.hide()
+            search.close()
         }
     } else if (inSelectMode) {
         BackHandler(onBack = onExitSelectionMode)
@@ -427,11 +375,11 @@ fun AutoPlaylistScreen(
                 )
             },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
                     Text(text = stringResource(android.R.string.cancel))
                 }
 
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         showRemoveDownloadDialog = false
                         songs!!.forEach { song ->
@@ -467,7 +415,7 @@ fun AutoPlaylistScreen(
             },
             title = { Text(stringResource(R.string.uploading)) },
             buttons = {
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = {
                         if (isUploading) {
                             uploadJob?.cancel()
@@ -498,36 +446,65 @@ fun AutoPlaylistScreen(
         }
     }
 
-    val supportsGenreFilter = playlistId != "all_tracks"
-    val genreFilter =
-        rememberGenreFilter(
-            remember(songs, supportsGenreFilter) {
-                if (supportsGenreFilter) {
-                    songs?.map { GenreSongInfo(it.id, it.song.title, it.artists.firstOrNull()?.name) }
-                        ?: emptyList()
-                } else {
-                    emptyList()
-                }
-            },
-            cacheKey = "auto_${viewModel.playlist}",
-        )
-
+    val favoriteGroups = if (unmatchedSpotify.isNotEmpty()) {
+        accountFavorites.favoriteGroups.collectAsState(emptyList()).value
+    } else emptyList()
     var filteredSongs by remember(playlistId) { mutableStateOf(emptyList<Song>()) }
-    LaunchedEffect(songs, query.text, genreFilter.selectedGenre, genreFilter.genreBySongId) {
+    LaunchedEffect(songs, query.text) {
         val sourceSongs = songs.orEmpty()
         val queryText = query.text
-        val selectedGenre = genreFilter.selectedGenre
-        val genresBySongId = genreFilter.genreBySongId
         filteredSongs = withContext(Dispatchers.Default) {
             sourceSongs.asSequence()
                 .filter { song ->
                     queryText.isEmpty() || song.song.title.contains(queryText, true) ||
                         song.artists.any { it.name.contains(queryText, true) }
                 }
-                .filter { song ->
-                    selectedGenre == null || genresBySongId[song.id]?.contains(selectedGenre) == true
-                }
                 .toList()
+        }
+    }
+
+    val unmatchedByUri = remember(unmatchedSpotify, query.text) {
+        unmatchedSpotify.filter {
+            query.text.isBlank() || it.title.orEmpty().contains(query.text, ignoreCase = true) ||
+                it.artist.orEmpty().contains(query.text, ignoreCase = true)
+        }.associateBy { it.uri }
+    }
+    val songIndexes = remember(filteredSongs, unmatchedByUri.isEmpty()) {
+        if (unmatchedByUri.isEmpty()) emptyMap()
+        else filteredSongs.indices.associateBy { filteredSongs[it].id }
+    }
+    val rowKeys = remember(filteredSongs, unmatchedByUri, favoriteGroups, sortType, sortDescending) {
+        if (unmatchedByUri.isEmpty() || favoriteGroups.isEmpty()) {
+            filteredSongs.map { it.id } + unmatchedByUri.keys
+        } else {
+            val songsById = filteredSongs.associateBy(Song::id)
+            val collator = Collator.getInstance(Locale.getDefault()).apply { strength = Collator.PRIMARY }
+            val direction = if (sortDescending) -1 else 1
+            val visible = favoriteGroups.flatten()
+                .filter { it in songsById || it in unmatchedByUri }
+                .distinct()
+            when (sortType) {
+                AutoPlaylistSongSortType.CREATE_DATE -> if (sortDescending) visible else visible.asReversed()
+                AutoPlaylistSongSortType.NAME -> visible.sortedWith { left, right ->
+                    direction * collator.compare(
+                        songsById[left]?.song?.title ?: unmatchedByUri[left]?.title.orEmpty(),
+                        songsById[right]?.song?.title ?: unmatchedByUri[right]?.title.orEmpty(),
+                    )
+                }
+                AutoPlaylistSongSortType.ARTIST -> visible.sortedWith { left, right ->
+                    direction * collator.compare(
+                        songsById[left]?.orderedArtists?.joinToString("") { it.name }
+                            ?: unmatchedByUri[left]?.artist.orEmpty(),
+                        songsById[right]?.orderedArtists?.joinToString("") { it.name }
+                            ?: unmatchedByUri[right]?.artist.orEmpty(),
+                    )
+                }
+                AutoPlaylistSongSortType.PLAY_TIME -> visible.sortedWith { left, right ->
+                    val leftTime = songsById[left]?.song?.totalPlayTime ?: 0L
+                    val rightTime = songsById[right]?.song?.totalPlayTime ?: 0L
+                    direction * leftTime.compareTo(rightTime)
+                }
+            }
         }
     }
 
@@ -565,7 +542,7 @@ fun AutoPlaylistScreen(
             if (playlistSongs.isEmpty()) return
             playerConnection.playQueue(
                 ListQueue(
-                    sourceRoute = "auto_playlist/$playlistId?offline=$isOffline",
+                    sourceRoute = AppRoutes.autoPlaylist(playlistId, offline = isOffline),
                     title = playlist,
                     items = (if (shuffle) playlistSongs.shuffled() else playlistSongs)
                         .map { it.toMediaItem() },
@@ -598,8 +575,6 @@ fun AutoPlaylistScreen(
             queuePlaylist(shuffle = false)
         }
     }
-    val controlPanelProgress =
-        rememberEnterProgress(play = true, durationMillis = IrideMotion.Medium)
 
     Box(modifier = Modifier.fillMaxSize()) {
         Box(
@@ -623,10 +598,7 @@ fun AutoPlaylistScreen(
                     onClick = {
                         when {
                             isSearching -> {
-                                isSearching = false
-                                query = TextFieldValue()
-                                focusManager.clearFocus()
-                                keyboardController?.hide()
+                                search.close()
                             }
 
                             inSelectMode -> {
@@ -679,14 +651,7 @@ fun AutoPlaylistScreen(
                 when (downloadState) {
                     Download.STATE_COMPLETED -> showRemoveDownloadDialog = true
                     Download.STATE_DOWNLOADING, Download.STATE_QUEUED -> {
-                        songs?.forEach { song ->
-                            DownloadService.sendRemoveDownload(
-                                context,
-                                ExoDownloadService::class.java,
-                                song.song.id,
-                                false,
-                            )
-                        }
+                        downloadUtil.cancelPendingDownloads(songs.orEmpty().map { it.song.id })
                     }
                     else -> {
                         songs?.forEach { song ->
@@ -707,61 +672,46 @@ fun AutoPlaylistScreen(
             }
             val playlistSortOptions =
                 listOf(
-                    AutoPlaylistSongSortType.CREATE_DATE to stringResource(R.string.sort_by_create_date),
+                    AutoPlaylistSongSortType.CREATE_DATE to stringResource(
+                        if (playlistId == "liked" || playlistId == "starred") R.string.sort_by_like_date
+                        else R.string.sort_by_create_date,
+                    ),
                     AutoPlaylistSongSortType.NAME to stringResource(R.string.sort_by_name),
                     AutoPlaylistSongSortType.ARTIST to stringResource(R.string.sort_by_artist),
                     AutoPlaylistSongSortType.PLAY_TIME to stringResource(R.string.sort_by_play_time),
                 )
-            val playlistSortActions =
-                if (playlistId == "liked" || playlistId == "starred") {
-                    playlistSortOptions
-                        .filter { (type, _) -> type != AutoPlaylistSongSortType.CREATE_DATE }
-                        .map { (type, label) ->
-                            IrideFolioMenuAction(
-                                label = label,
-                                selected = type == sortType,
-                                onClick = { onSortTypeChange(type) },
-                            )
-                        } + listOf(
-                            IrideFolioMenuAction(
-                                label = stringResource(R.string.sort_ascending),
-                                selected = !sortDescending,
-                                onClick = { onSortDescendingChange(false) },
-                            ),
-                            IrideFolioMenuAction(
-                                label = stringResource(R.string.sort_descending),
-                                selected = sortDescending,
-                                onClick = { onSortDescendingChange(true) },
-                            ),
-                        )
-                } else {
-                    playlistSortOptions.map { (type, label) ->
-                        IrideFolioMenuAction(
-                            label = label,
-                            selected = type == sortType,
-                            onClick = { onSortTypeChange(type) },
-                        )
-                    } + listOf(
-                        IrideFolioMenuAction(
-                            label = stringResource(R.string.sort_ascending),
-                            selected = !sortDescending,
-                            onClick = { onSortDescendingChange(false) },
-                        ),
-                        IrideFolioMenuAction(
-                            label = stringResource(R.string.sort_descending),
-                            selected = sortDescending,
-                            onClick = { onSortDescendingChange(true) },
-                        ),
-                    )
-                }
+            val playlistSortActions = playlistSortOptions.map { (type, label) ->
+                StarSoundFolioMenuAction(
+                    label = label,
+                    selected = type == sortType,
+                    onClick = {
+                        onSortTypeChange(type)
+                        if (type == AutoPlaylistSongSortType.CREATE_DATE && (playlistId == "liked" || playlistId == "starred")) {
+                            onSortDescendingChange(true)
+                        }
+                    },
+                )
+            } + listOf(
+                StarSoundFolioMenuAction(
+                    label = stringResource(R.string.sort_ascending),
+                    selected = !sortDescending,
+                    onClick = { onSortDescendingChange(false) },
+                ),
+                StarSoundFolioMenuAction(
+                    label = stringResource(R.string.sort_descending),
+                    selected = sortDescending,
+                    onClick = { onSortDescendingChange(true) },
+                ),
+            )
             val imageMenuActions = com.metrolist.music.ui.component.playlistImageHeaderActions(viewModel.playlist)
             val playlistMenuSections =
                 if (isSearching || inSelectMode) emptyList()
                 else {
                     listOfNotNull(
                         listOfNotNull(
+                            createPlaylist,
                             if (isListenTogetherGuest) null
-                            else IrideFolioMenuAction(
+                            else StarSoundFolioMenuAction(
                                 label = stringResource(R.string.add_to_queue),
                                 icon = R.drawable.queue_music,
                                 onClick = {
@@ -769,7 +719,7 @@ fun AutoPlaylistScreen(
                                 },
                             ),
                             if (songs.isNullOrEmpty()) null
-                            else IrideFolioMenuAction(
+                            else StarSoundFolioMenuAction(
                                 label = stringResource(
                                     when (downloadState) {
                                         Download.STATE_COMPLETED -> R.string.remove_download
@@ -786,7 +736,7 @@ fun AutoPlaylistScreen(
                                 onClick = onDownloadPlaylist,
                             ),
                             if (songs.isNullOrEmpty()) null
-                            else IrideFolioMenuAction(
+                            else StarSoundFolioMenuAction(
                                 label = stringResource(R.string.export_playlist),
                                 icon = R.drawable.share,
                                 onClick = {
@@ -807,22 +757,20 @@ fun AutoPlaylistScreen(
                         playlistSortActions.takeIf { it.isNotEmpty() },
                     )
                 }
-            IrideCollectionPageLayout(
-                mediaMetadata = playlistGradientMediaMetadata,
-                playerBackground = playerBackgroundStyle,
-                gradientEnabled = albumTopGradientEnabled,
-                artworkTint = if (playlistId == "liked" || playlistId == "starred") {
-                    Color(0xFF30323B)
+            val coverThumbnails = remember(playlistId, favoriteCoverThumbnails, songs) {
+                if (playlistId == "liked" || playlistId == "starred") {
+                    favoriteCoverThumbnails.orEmpty().distinct().take(4)
                 } else {
-                    null
-                },
+                    songs.orEmpty().asSequence().mapNotNull { it.song.thumbnailUrl }.distinct().take(4).toList()
+                }
+            }
+            PlaylistDetailLayout(
+                playlistId = playlistId,
+                thumbnails = coverThumbnails,
+                search = search,
                 title = playlist,
                 state = state,
-                showTopBar = true,
-                showPageTitle = false,
-                bottomPadding =
-                    LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
-                navigationIcon = if (gestureNavigationEnabled() && !(inSelectMode || isSearching)) null else topBarNavigationIcon,
+                navigationIcon = if (gestureNavigationEnabled() && !inSelectMode) null else topBarNavigationIcon,
                 actions = {
                     topBarActions()
                 },
@@ -847,10 +795,8 @@ fun AutoPlaylistScreen(
                 val playlistIsEmpty = songs?.isEmpty() == true && unmatchedSpotify.isEmpty()
                 playlistPageSections(
                     capabilities = PlaylistPageCapabilities(
-                        showHeader = playlistIsEmpty || !isSearching,
-                        showPlaybackControls = songs != null && !playlistIsEmpty && !isSearching,
-                        showSearch = true,
-                        showFilters = songs != null && !playlistIsEmpty && supportsGenreFilter,
+                        showHeader = !isSearching,
+                        showPlaybackControls = isSearching || (songs != null && !playlistIsEmpty),
                     ),
                     header = {
                         AutoPlaylistHeader(
@@ -859,37 +805,18 @@ fun AutoPlaylistScreen(
                             name = playlist,
                             songCount = playlistSongCount ?: songs?.size,
                             likeLength = likeLength,
-                            favoriteCoverThumbnails = favoriteCoverThumbnails,
-                            songs = songs,
+                            artworkThumbnails = coverThumbnails,
+                            ready = if (playlistId == "liked" || playlistId == "starred") favoriteCoverThumbnails != null else songs != null,
                         )
                     },
                     playbackControls = {
-                        IridePlaylistControlPanel(
+                        PlaylistControls(
+                            search = search,
                             onShuffleClick = onTopBarShuffleClick,
                             onPlayClick = onTopBarPlaylistPlayClick,
                             isPlaying = isThisPlaylistPlaying,
-                            modifier =
-                                Modifier.padding(bottom = 12.dp)
-                                    .irideEnterScale(controlPanelProgress),
                         )
                     },
-                    search = {
-                        IrideFolioCollectionSearchBox(
-                            query = query,
-                            onQueryChange = { query = it },
-                            placeholderText = stringResource(R.string.search_in_playlist),
-                            focusRequester = focusRequester,
-                            onFocusChanged = { if (it.isFocused) isSearching = true },
-                            onSearch = {},
-                            onClear = { query = TextFieldValue("") },
-                        )
-                    },
-                    filters = {
-                        GenrePillsRow(
-                            state = genreFilter,
-                            showLoadingPlaceholder = songs == null,
-                        )
-                    }
                 )
 
                 if (favoritesSyncing && songs.isNullOrEmpty()) {
@@ -900,7 +827,9 @@ fun AutoPlaylistScreen(
                     item(key = "loading_song_rows") {
                         Column {
                             repeat(6) {
-                                LibraryRowLoadingItem()
+                                TrackAssociationPlaceholder(
+                                    showFavoriteStar = playlistId == "liked" || playlistId == "starred",
+                                )
                             }
                         }
                     }
@@ -923,12 +852,30 @@ fun AutoPlaylistScreen(
                     }
                 }
 
-                if (songs != null && filteredSongs.isNotEmpty()) {
+                playlistSearchEmpty(search, rowKeys.isEmpty() && songs != null && !playlistIsEmpty)
+                if (rowKeys.isNotEmpty()) {
                     itemsIndexed(
-                        items = filteredSongs,
-                        key = { _, song -> song.id },
-                        contentType = { _, _ -> CONTENT_TYPE_SONG },
-                    ) { index, song ->
+                        items = rowKeys,
+                        key = { _, key -> key },
+                        contentType = { _, key -> if (key in unmatchedByUri) "unmatched" else CONTENT_TYPE_SONG },
+                    ) { rowIndex, key ->
+                        val track = unmatchedByUri[key]
+                        if (track != null) {
+                            LaunchedEffect(track, online, accountSyncStatus.connected) {
+                                if (online && accountSyncStatus.connected) {
+                                    accountFavorites.resolveUnmatchedSpotifyTrack(track.uri)
+                                }
+                            }
+                            TrackAssociationPlaceholder(
+                                modifier = playlistRowMotion(),
+                                showFavoriteStar = true,
+                                title = track.title,
+                                artist = track.artist,
+                            )
+                            return@itemsIndexed
+                        }
+                        val index = songIndexes[key] ?: rowIndex
+                        val song = filteredSongs[index]
                         val onCheckedChange: (Boolean) -> Unit = {
                             if (it) {
                                 selection.add(song.id)
@@ -939,7 +886,6 @@ fun AutoPlaylistScreen(
 
                         SongListItem(
                             song = song,
-                            showLikedIcon = !(playlistId == "all_tracks" && isOffline),
                             subtitleColor = Color.Unspecified,
                             isActive = song.song.id == mediaMetadata?.id,
                             isPlaying = isPlaying,
@@ -967,7 +913,7 @@ fun AutoPlaylistScreen(
                             },
                             modifier =
                                 Modifier.fillMaxWidth()
-                                    .irideFolioCombinedClickable(
+                                    .starSoundFolioCombinedClickable(
                                         explicitTrack = !inSelectMode && song.song.explicit,
                                         onClick = {
                                             if (inSelectMode) {
@@ -977,7 +923,7 @@ fun AutoPlaylistScreen(
                                             } else {
                                                 playerConnection?.playQueue(
                                                     ListQueue(
-                                                        sourceRoute = "auto_playlist/$playlistId?offline=$isOffline",
+                                                        sourceRoute = AppRoutes.autoPlaylist(playlistId, offline = isOffline),
                                                         title = playlist,
                                                         items =
                                                             songs!!.map { it.toMediaItem() },
@@ -1026,37 +972,10 @@ fun AutoPlaylistScreen(
                                         },
                                     )
                                     .then(
-                                        if (playlistId == "all_tracks") Modifier
-                                        else Modifier.animateItem(),
+                                        if (playlistId == "all_tracks" && !isSearching) Modifier else playlistRowMotion(),
                                     ),
                         )
                     }
-                }
-                items(
-                    items = unmatchedSpotify.filter {
-                        query.text.isBlank() || it.title.orEmpty().contains(query.text, ignoreCase = true) ||
-                            it.artist.orEmpty().contains(query.text, ignoreCase = true)
-                    },
-                    key = { it.uri },
-                ) { track ->
-                    ListItem(
-                        headlineContent = { Text(track.title ?: stringResource(R.string.spotify_unmatched_track)) },
-                        supportingContent = {
-                            Text(track.artist.orEmpty())
-                        },
-                        leadingContent = { Icon(painterResource(R.drawable.music_note), null, Modifier.size(26.dp)) },
-                        modifier = Modifier.clickable {
-                            scope.launch {
-                                val song = accountFavorites.resolveUnmatchedSpotifyTrack(track.uri)
-                                if (song != null && playerConnection != null) {
-                                    playerConnection.playQueue(ListQueue(track.title.orEmpty(), listOf(song.toMediaItem())))
-                                } else {
-                                    val query = listOfNotNull(track.title, track.artist).joinToString(" ")
-                                    navController.navigate("search/${Uri.encode(query)}")
-                                }
-                            }
-                        },
-                    )
                 }
                 if (playlistId == "uploaded") {
                     item(key = "playlist_source") {
@@ -1121,17 +1040,9 @@ private fun AutoPlaylistHeader(
     name: String,
     songCount: Int?,
     likeLength: Int?,
-    favoriteCoverThumbnails: List<String>?,
-    songs: List<Song>?,
-    modifier: Modifier = Modifier,
+    artworkThumbnails: List<String>,
+    ready: Boolean,
 ) {
-    val metadataLine = buildString {
-        songCount?.let { append(pluralStringResource(R.plurals.n_song, it, it)) }
-        if (likeLength != null && likeLength > 0) {
-            if (isNotEmpty()) append(" \u2022 ")
-            append(makeTimeString(likeLength * 1000L))
-        }
-    }
     val artworkIcon = when (playlistId) {
         "liked", "starred" -> R.drawable.star
         "all_tracks" -> if (isOffline) R.drawable.track_downloaded else R.drawable.music_note
@@ -1140,38 +1051,21 @@ private fun AutoPlaylistHeader(
         "local_songs" -> R.drawable.library_music_outlined
         else -> null
     }
-    val artworkThumbnails = remember(playlistId, favoriteCoverThumbnails, songs) {
-        if (playlistId == "liked" || playlistId == "starred") {
-            favoriteCoverThumbnails.orEmpty()
-        } else {
-            songs.orEmpty().asSequence()
-                .mapNotNull { it.song.thumbnailUrl }
-                .distinct()
-                .take(4)
-                .toList()
-        }
-    }
-    IrideGeneratedPlaylistHeader(
+    PlaylistDetailHeader(
+        personal = playlistId == "starred" || playlistId == "liked",
         playlistId = playlistId,
         title = name,
-        metadataLine = metadataLine.ifEmpty { " " },
-        modifier = modifier,
+        count = songCount,
+        totalDuration = likeLength,
         thumbnails = artworkThumbnails,
-        hasItems = songs?.isNotEmpty() == true || favoriteCoverThumbnails?.isNotEmpty() == true,
         artwork = if (artworkIcon != null) {
             { coverModifier ->
                 GlassPlaylistCover(
                     thumbnails = artworkThumbnails,
                     icon = artworkIcon,
-                    size = IrideFolio.GeneratedPlaylistArtworkSize,
+                    size = com.metrolist.music.ui.component.albumCoverSize(),
                     shape = CollectionArtworkShape,
-                    modifier = coverModifier.playlistExpansionTarget(
-                        ready = if (playlistId == "liked" || playlistId == "starred") {
-                            favoriteCoverThumbnails != null
-                        } else {
-                            songs != null
-                        },
-                    ),
+                    modifier = coverModifier.playlistExpansionTarget(ready = ready),
                 )
             }
         } else {

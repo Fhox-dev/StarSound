@@ -5,9 +5,9 @@
 
 package com.metrolist.music.db.daos
 
-import androidx.room.Dao
-import androidx.room.Query
-import androidx.room.Transaction
+import androidx.room3.Dao
+import androidx.room3.Query
+import androidx.room3.Transaction
 import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.Playlist
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface PlaylistCatalogDao {
     @Transaction
-    @Query("SELECT *, (SELECT COUNT(*) FROM playlist_song_map WHERE playlistId = playlist.id) AS songCount FROM playlist WHERE bookmarkedAt IS NOT NULL ORDER BY rowId")
+    @Query("SELECT *, (SELECT COUNT(*) FROM playlist_song_map WHERE playlistId = playlist.id) AS songCount FROM playlist WHERE bookmarkedAt IS NOT NULL ORDER BY bookmarkedAt, rowId")
     fun playlistsByCreateDateAsc(): Flow<List<Playlist>>
 
     @Transaction
@@ -42,7 +42,7 @@ interface PlaylistCatalogDao {
 
     @Transaction
     @Query("SELECT *, (SELECT COUNT(*) FROM playlist_song_map WHERE playlistId = playlist.id) AS songCount FROM playlist WHERE id = :id")
-    fun playlistBlocking(id: String): Playlist?
+    suspend fun playlistBlocking(id: String): Playlist?
 
     @Transaction
     @Query("SELECT *, (SELECT COUNT(*) FROM playlist_song_map WHERE playlistId = playlist.id) AS songCount FROM playlist WHERE isEditable AND bookmarkedAt IS NOT NULL ORDER BY rowId")
@@ -54,19 +54,19 @@ interface PlaylistCatalogDao {
 
     @Transaction
     @Query("SELECT COUNT(*) from playlist_song_map WHERE playlistId = :playlistId AND songId = :songId LIMIT 1")
-    fun checkInPlaylist(playlistId: String, songId: String): Int
+    suspend fun checkInPlaylist(playlistId: String, songId: String): Int
 
     @Query("SELECT songId from playlist_song_map WHERE playlistId = :playlistId AND songId IN (:songIds)")
-    fun playlistDuplicates(playlistId: String, songIds: List<String>): List<String>
+    suspend fun playlistDuplicates(playlistId: String, songIds: List<String>): List<String>
 
     @Query("UPDATE playlist SET lastUpdateTime = :now WHERE id = :playlistId")
-    fun updatePlaylistLastUpdated(playlistId: String, now: kotlinx.datetime.LocalDateTime = currentLocalDateTime())
+    suspend fun updatePlaylistLastUpdated(playlistId: String, now: kotlinx.datetime.LocalDateTime = currentLocalDateTime())
 
     @Query("UPDATE playlist SET isAutoSync = 0 WHERE id = :playlistId")
-    fun pausePlaylistAutoSync(playlistId: String)
+    suspend fun pausePlaylistAutoSync(playlistId: String)
 
     @Query("UPDATE playlist SET isAutoSync = 1 WHERE id = :playlistId")
-    fun resumePlaylistAutoSync(playlistId: String)
+    suspend fun resumePlaylistAutoSync(playlistId: String)
 
     @Transaction
     @Query(
@@ -80,9 +80,9 @@ interface PlaylistCatalogDao {
         WHERE playlistId = :playlistId AND position BETWEEN MIN(:fromPosition, :toPosition) AND MAX(:fromPosition, :toPosition)
         """,
     )
-    fun move(playlistId: String, fromPosition: Int, toPosition: Int)
+    suspend fun move(playlistId: String, fromPosition: Int, toPosition: Int)
 
     @Transaction
     @Query("DELETE FROM playlist_song_map WHERE playlistId = :playlistId")
-    fun clearPlaylist(playlistId: String)
+    suspend fun clearPlaylist(playlistId: String)
 }

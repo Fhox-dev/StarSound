@@ -209,7 +209,7 @@ fun <E> IrideSegmentedToggle(
     val indicatorWidth by animateFloatAsState(targetBounds?.second ?: 0f, indicatorAnimSpec, label = "irideSegmentedIndicatorWidth")
 
     Column(modifier = modifier.width(IntrinsicSize.Max)
-        .irideFolioGlassSurface(LocalScreenFrostBackground.current)
+        .starSoundFolioGlassSurface(LocalScreenFrostBackground.current)
         .padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             options.forEachIndexed { index, (value, label) ->
@@ -325,11 +325,11 @@ fun <Int> ChoiceChipsRow(
                     enter = expandIn() + fadeIn(),
                     exit = shrinkOut() + fadeOut(),
                 ) {
-                    IrideFolioChoiceMenu(
+                    StarSoundFolioChoiceMenu(
                         expanded = expanded,
                         onDismissRequest = { expanded = false; expandIconDegree -= 180 },
                         actions = options.map { option ->
-                            IrideFolioMenuAction(label = option.second, selected = option.first == selectedOption,
+                            StarSoundFolioMenuAction(label = option.second, selected = option.first == selectedOption,
                                 onClick = { onSelectionChange(option.first) })
                         },
                     )
@@ -437,11 +437,11 @@ fun <Int> ChoiceChipsRow(
                 enter = expandIn() + fadeIn(),
                 exit = shrinkOut() + fadeOut(),
             ) {
-                IrideFolioChoiceMenu(
+                StarSoundFolioChoiceMenu(
                         expanded = expanded,
                         onDismissRequest = { expanded = false; expandIconDegree -= 180 },
                         actions = options.map { option ->
-                            IrideFolioMenuAction(label = option.second, selected = option.first == selectedOption,
+                            StarSoundFolioMenuAction(label = option.second, selected = option.first == selectedOption,
                                 onClick = { onSelectionChange(option.first) })
                         },
                     )

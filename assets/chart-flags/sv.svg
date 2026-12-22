@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="sv-title">
+<title id="sv-title">El Salvador</title>
+<path fill="#2142BD" d="M0 0h240v240h-240Z"/>
+<g transform="matrix(1 -0.21 0 1 0 25.2)">
+<path fill="#F4F2E9" d="M-450 76h900v450h-900Z"/>
+<path fill="#5e75ca" d="M-450 71h900v5h-900Z"/>
+<path fill="none" d="M-450 67H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#2142BD" d="M-450 164h900v450h-900Z"/>
+<path fill="#5e75ca" d="M-450 164h900v5h-900Z"/>
+<path fill="none" d="M-450 173H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+</g>
+<g transform="translate(120 120) scale(0.87)">
+<path fill="none" d="M0 39Q-44 34 -35 -10" stroke="#007D65" stroke-width="2"/>
+<g transform="rotate(0 3 0)">
+<path fill="#007D65" d="M-35-5Q-48-10-44-20Q-36-17-35-5M-35-5Q-34-18-25-20Q-24-11-35-5"/>
+</g>
+<g transform="rotate(-16 3 0)">
+<path fill="#007D65" d="M-35-5Q-48-10-44-20Q-36-17-35-5M-35-5Q-34-18-25-20Q-24-11-35-5"/>
+</g>
+<g transform="rotate(-32 3 0)">
+<path fill="#007D65" d="M-35-5Q-48-10-44-20Q-36-17-35-5M-35-5Q-34-18-25-20Q-24-11-35-5"/>
+</g>
+<g transform="rotate(-48 3 0)">
+<path fill="#007D65" d="M-35-5Q-48-10-44-20Q-36-17-35-5M-35-5Q-34-18-25-20Q-24-11-35-5"/>
+</g>
+<g transform="rotate(-64 3 0)">
+<path fill="#007D65" d="M-35-5Q-48-10-44-20Q-36-17-35-5M-35-5Q-34-18-25-20Q-24-11-35-5"/>
+</g>
+<g transform="rotate(-80 3 0)">
+<path fill="#007D65" d="M-35-5Q-48-10-44-20Q-36-17-35-5M-35-5Q-34-18-25-20Q-24-11-35-5"/>
+</g>
+<g transform="scale(-1 1)">
+<path fill="none" d="M0 39Q-44 34 -35 -10" stroke="#007D65" stroke-width="2"/>
+<g transform="rotate(0 3 0)">
+<path fill="#007D65" d="M-35-5Q-48-10-44-20Q-36-17-35-5M-35-5Q-34-18-25-20Q-24-11-35-5"/>
+</g>
+<g transform="rotate(-16 3 0)">
+<path fill="#007D65" d="M-35-5Q-48-10-44-20Q-36-17-35-5M-35-5Q-34-18-25-20Q-24-11-35-5"/>
+</g>
+<g transform="rotate(-32 3 0)">
+<path fill="#007D65" d="M-35-5Q-48-10-44-20Q-36-17-35-5M-35-5Q-34-18-25-20Q-24-11-35-5"/>
+</g>
+<g transform="rotate(-48 3 0)">
+<path fill="#007D65" d="M-35-5Q-48-10-44-20Q-36-17-35-5M-35-5Q-34-18-25-20Q-24-11-35-5"/>
+</g>
+<g transform="rotate(-64 3 0)">
+<path fill="#007D65" d="M-35-5Q-48-10-44-20Q-36-17-35-5M-35-5Q-34-18-25-20Q-24-11-35-5"/>
+</g>
+<g transform="rotate(-80 3 0)">
+<path fill="#007D65" d="M-35-5Q-48-10-44-20Q-36-17-35-5M-35-5Q-34-18-25-20Q-24-11-35-5"/>
+</g>
+</g>
+<path fill="#2045CE" d="M-34-19-22 26-9 20-29-21M34-19 22 26 9 20 29-21"/>
+<path fill="#96DCF7" d="M0-30 30 20H-30Z" stroke="#BB8636" stroke-width="2"/>
+<circle cx="0" cy="-10" r="5" fill="#E44256"/>
+<path fill="none" d="M-19 2Q0-17 19 2" stroke="#FFD448" stroke-width="3"/>
+<g transform="translate(0 5) scale(0.79)">
+<path fill="#007D65" d="M-29 10-13-7-7 0 5-15 17 2 21-4 30 10Z"/>
+<path fill="#F4F2E9" d="M-13-7-7 0-13-2-18 0ZM5-15 12-5 5-8-2-5Z"/>
+</g>
+<path fill="#2045CE" d="M-24 14h48v4h-48Z"/>
+</g>
+</svg>

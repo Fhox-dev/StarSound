@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="cr-title">
+<title id="cr-title">Costa Rica</title>
+<path fill="#2045CE" d="M0 0h240v240h-240Z"/>
+<g transform="matrix(1 -0.21 0 1 0 25.2)">
+<path fill="#F4F2E9" d="M-450 44h900v450h-900Z"/>
+<path fill="#5d77d6" d="M-450 40h900v4h-900Z"/>
+<path fill="none" d="M-450 36H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#E44256" d="M-450 82h900v450h-900Z"/>
+<path fill="#FF807B" d="M-450 82h900v4h-900Z"/>
+<path fill="none" d="M-450 90H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#F4F2E9" d="M-450 158h900v450h-900Z"/>
+<path fill="#FF807B" d="M-450 154h900v4h-900Z"/>
+<path fill="none" d="M-450 150H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#2045CE" d="M-450 196h900v450h-900Z"/>
+<path fill="#5d77d6" d="M-450 196h900v4h-900Z"/>
+<path fill="none" d="M-450 204H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+</g>
+</svg>

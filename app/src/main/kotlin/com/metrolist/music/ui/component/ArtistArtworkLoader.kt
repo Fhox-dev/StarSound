@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.util.LruCache
+import androidx.core.net.toUri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +28,7 @@ import coil3.request.allowHardware
 import coil3.request.bitmapConfig
 import coil3.size.Precision
 import coil3.toBitmap
+import com.metrolist.music.utils.PerformanceModes
 import com.metrolist.music.data.remote.ArtistArtworkSource
 import com.metrolist.music.data.remote.ArtistVideoFrameLoader
 import com.metrolist.innertube.YouTube
@@ -215,15 +217,27 @@ internal class ArtistArtworkLoader @Inject constructor(
         return url?.let { detailed.get(it) ?: prepared.get(it) ?: previews.get(it) ?: cachedThumbnail(it) }
     }
 
-    suspend fun loadHighResolution(artwork: PreparedArtistArtwork): PreparedArtistArtwork? {
-        if (artwork.artwork.bitmap.width >= detailResolution) return artwork
-        detailed.get(artwork.url)?.let { return it }
+    suspend fun loadHighResolution(
+        artwork: PreparedArtistArtwork,
+        resolutionOverride: Int? = null,
+    ): PreparedArtistArtwork? {
+        val resolution = minOf(
+            resolutionOverride ?: detailResolution,
+            artistArtworkDetailResolution(detailCacheBytes),
+        ).coerceAtLeast(ArtistArtworkResolution)
+        if (artwork.artwork.bitmap.width >= resolution) return artwork
+        detailed.get(artwork.url)?.takeIf { it.artwork.bitmap.width >= resolution }?.let { return it }
         return detailRequests.withPermit {
-            detailed.get(artwork.url) ?: load(artwork.source, artwork.url, resolution = detailResolution, evaluateQuality = false)
+            detailed.get(artwork.url)?.takeIf { it.artwork.bitmap.width >= resolution }
+                ?: run {
+                    detailed.remove(artwork.url)
+                    load(artwork.source, artwork.url, resolution = resolution, evaluateQuality = false)
+                }
         }
     }
 
     fun prefetchHighResolution(request: ArtistArtworkRequest): Job? {
+        if (PerformanceModes.value.limitImages) return null
         val displayed = cachedForDisplay(request) ?: return null
         if (displayed.artwork.bitmap.width >= detailResolution) return null
         return scope.launch {
@@ -231,21 +245,21 @@ internal class ArtistArtworkLoader @Inject constructor(
         }
     }
 
-    private fun editorialKey(videoUrl: String, allowVideoFrame: Boolean) =
-        "iride_artist_editorial_v2:$allowVideoFrame:$videoUrl"
+    private fun editorialKey(sourceUrl: String, allowVideoFrame: Boolean) =
+        "iride_artist_editorial_v2:$allowVideoFrame:$sourceUrl"
 
-    fun cachedEditorial(videoUrl: String, allowVideoFrame: Boolean = true): IrideArtistArtwork? =
-        detailed.get(editorialKey(videoUrl, allowVideoFrame))?.artwork
+    fun cachedEditorial(sourceUrl: String, allowVideoFrame: Boolean = true): IrideArtistArtwork? =
+        detailed.get(editorialKey(sourceUrl, allowVideoFrame))?.artwork
 
     suspend fun loadEditorial(
-        videoUrl: String,
+        sourceUrl: String,
         previewUrl: String?,
         allowVideoFrame: Boolean = true,
     ): IrideArtistArtwork? = withContext(Dispatchers.IO) {
-        cachedEditorial(videoUrl, allowVideoFrame)?.let { return@withContext it }
+        cachedEditorial(sourceUrl, allowVideoFrame)?.let { return@withContext it }
         try {
             val resolution = minOf(detailResolution, ArtistArtworkResolution)
-            val videoFrame = if (allowVideoFrame) videoFrames.load(videoUrl, resolution) else null
+            val videoFrame = if (allowVideoFrame) videoFrames.load(sourceUrl, resolution) else null
             val frame = videoFrame ?: previewUrl?.let {
                 context.imageLoader.execute(
                     ImageRequest.Builder(context).data(it).size(resolution, resolution)
@@ -254,7 +268,7 @@ internal class ArtistArtworkLoader @Inject constructor(
             } ?: return@withContext null
             withContext(Dispatchers.Default) {
                 // The same software bitmap, pigment extraction and photo renderer handle both sources.
-                val cropped = frame.cropBlackEditorialBars()
+                val cropped = if (videoFrame != null) frame.cropBlackEditorialBars() else frame
                 val bitmap = try {
                     squareArtistBitmap(cropped, resolution)
                 } finally {
@@ -264,9 +278,9 @@ internal class ArtistArtworkLoader @Inject constructor(
                 if (cropped !== frame && cropped !== bitmap) cropped.recycle()
                 if (videoFrame != null && cropped === frame && bitmap !== frame) frame.recycle()
                 val tint = Color(readableArtistArtworkPigment(bitmap.irideArtistArtworkTint(1f).toArgb()))
-                val artwork = IrideArtistArtwork(bitmap, tint)
-                detailed.put(editorialKey(videoUrl, allowVideoFrame), PreparedArtistArtwork(
-                    ArtistArtworkSource.APPLE_MUSIC, videoUrl, artwork, ArtistArtworkQuality(0f, 0f, 0f),
+                val artwork = IrideArtistArtwork(bitmap, tint, sourceUrl)
+                detailed.put(editorialKey(sourceUrl, allowVideoFrame), PreparedArtistArtwork(
+                    ArtistArtworkSource.APPLE_MUSIC, sourceUrl, artwork, ArtistArtworkQuality(0f, 0f, 0f),
                 ))
                 artwork
             }
@@ -476,12 +490,16 @@ internal class ArtistArtworkLoader @Inject constructor(
     ): PreparedArtistArtwork? {
         return try {
             val downloadUrl = artistArtworkDownloadUrl(url, resolution)
+            // Only previews should pass through OfflineArtwork's 256 px browsing mapper.
+            val fullPhoto = resolution >= ArtistArtworkResolution &&
+                (downloadUrl.startsWith("https://") || downloadUrl.startsWith("http://"))
             suspend fun decode(data: String, cacheOnly: Boolean): Bitmap? = context.imageLoader.execute(
-                ImageRequest.Builder(context).data(data).size(resolution, resolution)
+                ImageRequest.Builder(context).data(if (fullPhoto) data.toUri() else data)
+                    .size(resolution, resolution)
                     .precision(Precision.EXACT)
                     .memoryCacheKey(if (resolution == ArtistArtworkPreviewResolution)
-                        "iride_artist_thumbnail:$url:$resolution" else "iride_artist_artwork_v3:$resolution:$url")
-                    .diskCacheKey(data)
+                        "iride_artist_thumbnail:$url:$resolution" else "iride_artist_artwork_v4:$resolution:$url")
+                    .diskCacheKey(if (fullPhoto) "iride_artist_hd:$data" else data)
                     .bitmapConfig(Bitmap.Config.ARGB_8888)
                     .allowHardware(false).apply {
                         if (cacheOnly) networkCachePolicy(CachePolicy.DISABLED)
@@ -627,17 +645,27 @@ internal fun rememberArtistThumbnail(
     val request = remember(id, name, youtubeUrl, channelId, externalEnabled) {
         ArtistArtworkRequest(id, name, youtubeUrl?.takeIf(String::isNotBlank), channelId, externalEnabled)
     }
-    var thumbnail by remember(request) { mutableStateOf(loader.cachedUrl(request) ?: request.youtubeUrl?.resize(ArtistArtworkResolution, ArtistArtworkResolution)) }
+    var thumbnail by remember(id, externalEnabled) {
+        mutableStateOf(
+            loader.cachedUrl(request)
+                ?: request.youtubeUrl?.resize(ArtistArtworkResolution, ArtistArtworkResolution)
+        )
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { loader.prefetch(request) }
     LaunchedEffect(request) {
         // Subscribe before starting work, and re-read after restoring persisted selections.
         launch(start = CoroutineStart.UNDISPATCHED) {
             loader.selectionUpdates.collect { updatedId ->
-                if (updatedId == id) thumbnail = loader.cachedUrl(request) ?: thumbnail
+                if (updatedId == id) loader.cachedUrl(request)?.let { thumbnail = it }
             }
         }
         loader.restoreSelections()
-        thumbnail = loader.cachedUrl(request) ?: thumbnail
+        val selectedThumbnail = loader.cachedUrl(request)
+        if (selectedThumbnail != null) {
+            thumbnail = selectedThumbnail
+        } else if (thumbnail == null) {
+            thumbnail = request.youtubeUrl?.resize(ArtistArtworkResolution, ArtistArtworkResolution)
+        }
         loader.prefetch(request)
     }
     return thumbnail

@@ -1,6 +1,8 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.search
 
+import android.os.SystemClock
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.ui.component.isExplicitSong
 import com.metrolist.music.ui.component.CollectionExpansionKind
 import com.metrolist.music.ui.component.PlaylistArtwork
@@ -13,7 +15,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -94,13 +96,12 @@ import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.ListThumbnailSize
-import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.constants.PauseSearchHistoryKey
 import com.metrolist.music.constants.SuggestionItemHeight
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.queues.YouTubeQueue
 import com.metrolist.music.ui.component.IridePageLayout
-import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.StarSoundFolio
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.LibraryListPage
 import com.metrolist.music.ui.component.LocalArtworkBackgroundColor
@@ -166,7 +167,6 @@ fun OnlineSearchScreen(
     val viewState = suggestionModel?.viewState?.collectAsState()?.value
         ?: remember { com.metrolist.music.viewmodels.SearchSuggestionViewState() }
 
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
 
     LaunchedEffect(lazyListState) {
@@ -175,8 +175,19 @@ fun OnlineSearchScreen(
 
     LaunchedEffect(query, suggestionModel) {
         val model = suggestionModel ?: return@LaunchedEffect
+        var lastNonBlankQueryAt: Long? = null
         snapshotFlow { query }
-            .debounce(300L)
+            .debounce { draft ->
+                if (draft.isBlank()) {
+                    lastNonBlankQueryAt = null
+                    0L
+                } else {
+                    val now = SystemClock.elapsedRealtime()
+                    val previous = lastNonBlankQueryAt
+                    lastNonBlankQueryAt = now
+                    if (previous == null || now - previous >= 1_000L) 0L else 400L
+                }
+            }
             .collectLatest {
                 model.query.value = it
             }
@@ -219,6 +230,7 @@ fun OnlineSearchScreen(
                     val item = viewState.parsedUrlItem!!
                     YouTubeListItem(
                         item = item,
+                        subtitleOverride = item.searchSubtitle(),
                         isActive =
                             when (item) {
                                 is SongItem -> mediaMetadata?.id == item.id
@@ -306,7 +318,7 @@ fun OnlineSearchScreen(
                             }
                         },
                         modifier =
-                            Modifier.irideFolioCombinedClickable(
+                            Modifier.starSoundFolioCombinedClickable(
                                     explicitTrack = item.isExplicitSong(),
                                     onClick = {
                                         if (!pauseSearchHistory) {
@@ -327,22 +339,22 @@ fun OnlineSearchScreen(
                                             }
 
                                             is AlbumItem -> {
-                                                navController.navigate("album/${item.id}")
+                                                navController.navigate(AppRoutes.album(item.id))
                                                 onDismiss()
                                             }
 
                                             is ArtistItem -> {
-                                                navController.navigate("artist/${item.id}")
+                                                navController.navigate(AppRoutes.artist(item.id))
                                                 onDismiss()
                                             }
 
                                             is PlaylistItem -> {
-                                                navController.navigate("online_playlist/${item.id}")
+                                                navController.navigate(AppRoutes.onlinePlaylist(item.id))
                                                 onDismiss()
                                             }
 
                                             is PodcastItem -> {
-                                                navController.navigate("online_podcast/${item.id}")
+                                                navController.navigate(AppRoutes.onlinePodcast(item.id))
                                                 onDismiss()
                                             }
 
@@ -488,7 +500,7 @@ fun OnlineSearchScreen(
                                 onDismiss()
                             }
                             "album" -> {
-                                navController.navigate("album/${history.itemId}")
+                                history.itemId?.let { navController.navigate(AppRoutes.album(it)) }
                                 onDismiss()
                             }
                             "artist" -> {
@@ -500,14 +512,14 @@ fun OnlineSearchScreen(
                                     }
                                     onDismiss()
                                     onSearch(artistName)
-                                    navController.navigate("artist/$artistId")
+                                    navController.navigate(AppRoutes.artist(artistId))
                                 } else {
                                     onSearch(history.title ?: history.query)
                                     onDismiss()
                                 }
                             }
                             "playlist" -> {
-                                navController.navigate("online_playlist/${history.itemId}")
+                                history.itemId?.let { navController.navigate(AppRoutes.onlinePlaylist(it)) }
                                 onDismiss()
                             }
                             else -> {
@@ -568,6 +580,7 @@ fun OnlineSearchScreen(
             items(viewState.items, key = { "item_${it.id}" }) { item ->
                 YouTubeListItem(
                     item = item,
+                    subtitleOverride = item.searchSubtitle(),
                     isActive =
                         when (item) {
                             is SongItem -> mediaMetadata?.id == item.id
@@ -655,7 +668,7 @@ fun OnlineSearchScreen(
                         }
                     },
                     modifier =
-                        Modifier.irideFolioCombinedClickable(
+                        Modifier.starSoundFolioCombinedClickable(
                                 explicitTrack = item.isExplicitSong(),
                                 onClick = {
                                     if (!pauseSearchHistory)
@@ -675,22 +688,22 @@ fun OnlineSearchScreen(
                                         }
 
                                         is AlbumItem -> {
-                                            navController.navigate("album/${item.id}")
+                                            navController.navigate(AppRoutes.album(item.id))
                                             onDismiss()
                                         }
 
                                         is ArtistItem -> {
-                                            navController.navigate("artist/${item.id}")
+                                            navController.navigate(AppRoutes.artist(item.id))
                                             onDismiss()
                                         }
 
                                         is PlaylistItem -> {
-                                            navController.navigate("online_playlist/${item.id}")
+                                            navController.navigate(AppRoutes.onlinePlaylist(item.id))
                                             onDismiss()
                                         }
 
                                         is PodcastItem -> {
-                                            navController.navigate("online_podcast/${item.id}")
+                                            navController.navigate(AppRoutes.onlinePodcast(item.id))
                                             onDismiss()
                                         }
 
@@ -799,7 +812,6 @@ fun OnlineSearchScreen(
                 when {
                         header != null && LocalArtworkBackgroundColor.current != null -> Color.Transparent
                         pureBlack -> Color.Black
-                        mainTopGradient -> Color.Transparent
                         else -> MaterialTheme.colorScheme.background
                 }
             )
@@ -807,12 +819,12 @@ fun OnlineSearchScreen(
         IridePageLayout(
             titleRes = R.string.search,
             state = lazyListState,
-            showTopScrim = false,
+            showTopScrim = true,
             bottomPadding =
                 LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
             showTopBar = true,
             contentTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
-                if (gestureNavigationEnabled()) IrideFolio.TitleTopSpacing else IrideFolio.TitleAfterControls,
+                if (gestureNavigationEnabled()) StarSoundFolio.TitleTopSpacing else StarSoundFolio.TitleAfterControls,
             modifier = pageModifier,
             contentHorizontalPadding = 0.dp,
             menuSections = pageMenuSections,
@@ -822,7 +834,7 @@ fun OnlineSearchScreen(
         IridePageLayout(
             titleRes = R.string.search,
             state = lazyListState,
-            showTopScrim = false,
+            showTopScrim = true,
             bottomPadding =
                 LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
             modifier = pageModifier,
@@ -1099,7 +1111,7 @@ fun SuggestionItem(
                     if (useIrideStyle) {
                         MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = IBMPlexMonoFontFamily,
-                            fontSize = 13.sp,
+                            fontSize = 15.sp,
                         )
                     } else {
                         MaterialTheme.typography.bodyLarge

@@ -211,7 +211,7 @@ class LyricsViewModel @Inject constructor(
             } == true
             if (cached != null && !hasCachedLyrics) {
                 _unavailableLyricsMediaId.value = mediaMetadata.id
-                database.query { delete(cached) }
+                database.delete(cached)
             }
 
             val cachedTier = if (cached != null && hasCachedLyrics) {
@@ -232,7 +232,7 @@ class LyricsViewModel @Inject constructor(
                 }
                 if (cachedTier == LyricsTier.SYNCED_WORD) return@launch
                 if (cached.translatedLyrics.isNullOrBlank()) {
-                    database.query { delete(cached) }
+                    database.delete(cached)
                 } else {
                     Timber.d("Skipping cached lyrics delete: row has saved translations (${cached.translationLanguage}/${cached.translationMode})")
                 }
@@ -271,18 +271,16 @@ class LyricsViewModel @Inject constructor(
                     _unavailableLyricsMediaId.value = null
                     bestTierSaved = tier
                     processLyrics(result.lyrics, enabledLanguages, romanizeCyrillicByLine, showIntervalIndicator)
-                    database.query {
-                        upsert(
-                            LyricsEntity(
-                                id = mediaMetadata.id,
-                                lyrics = result.lyrics,
-                                provider = result.provider,
-                                translatedLyrics = preservedTranslatedLyrics,
-                                translationLanguage = preservedTranslationLanguage,
-                                translationMode = preservedTranslationMode,
-                            )
+                    database.upsert(
+                        LyricsEntity(
+                            id = mediaMetadata.id,
+                            lyrics = result.lyrics,
+                            provider = result.provider,
+                            translatedLyrics = preservedTranslatedLyrics,
+                            translationLanguage = preservedTranslationLanguage,
+                            translationMode = preservedTranslationMode,
                         )
-                    }
+                    )
                     lyricsSearchStatus.value = when (tier) {
                         LyricsTier.SYNCED_WORD -> LyricsSearchStatus.FoundWord
                         LyricsTier.SYNCED_LINE -> LyricsSearchStatus.FoundLine

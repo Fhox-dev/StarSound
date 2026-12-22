@@ -15,16 +15,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -38,6 +36,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.ui.screens.applyAccountTileMotion
 import com.metrolist.music.ui.component.Material3SettingsGroup
@@ -53,14 +53,16 @@ data class AboutAcknowledgedApp(
     val needsIconPadding: Boolean = false,
 )
 
+/** Body for the host page's scrolling column. */
 @Composable
 fun SharedAboutContent(
     modifier: Modifier = Modifier,
-    scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     contentInsets: WindowInsets,
     wordmark: Painter,
     wordmarkDescription: String,
     releaseLabel: String,
+    updateStatus: @Composable () -> Unit,
+    repository: String,
     monthlyDropSectionTitle: String? = null,
     monthlyDropTitle: String? = null,
     monthlyDropIcon: Painter? = null,
@@ -84,9 +86,8 @@ fun SharedAboutContent(
 ) {
     Column(
         modifier = modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .windowInsetsPadding(contentInsets.only(WindowInsetsSides.Horizontal))
-            .verticalScroll(scrollState)
             .padding(horizontal = 20.dp),
     ) {
         Column(
@@ -105,6 +106,7 @@ fun SharedAboutContent(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            updateStatus()
         }
 
         if (monthlyDropSectionTitle != null && monthlyDropTitle != null && monthlyDropIcon != null) {
@@ -154,6 +156,12 @@ fun SharedAboutContent(
         Material3SettingsGroup(
             items = listOf(
                 Material3SettingsItem(
+                    icon = leadDeveloperIcon,
+                    title = { Text("StarSound") },
+                    description = { Text(repository.removePrefix("https://")) },
+                    onClick = { onOpenRepository(repository) },
+                ),
+                Material3SettingsItem(
                     icon = licenseIcon,
                     title = { Text(licenseTitle) },
                     description = { Text(licenseDescription) },
@@ -179,12 +187,11 @@ fun SharedAboutContent(
         SharedAboutAcknowledgements(
             title = specialThanksTitle,
             apps = acknowledgedApps,
+            navigateNextIcon = navigateNextIcon,
             reducedMotion = reducedMotion,
             phase = tileMotionPhase,
             onOpenRepository = onOpenRepository,
         )
-
-        Spacer(Modifier.windowInsetsPadding(contentInsets.only(WindowInsetsSides.Bottom)))
     }
 }
 
@@ -192,6 +199,7 @@ fun SharedAboutContent(
 private fun SharedAboutAcknowledgements(
     title: String,
     apps: List<AboutAcknowledgedApp>,
+    navigateNextIcon: Painter,
     reducedMotion: Boolean,
     phase: Float,
     onOpenRepository: (String) -> Unit,
@@ -212,23 +220,49 @@ private fun SharedAboutAcknowledgements(
         apps.forEachIndexed { index, app ->
             Surface(
                 onClick = { onOpenRepository(app.repository) },
-                modifier = Modifier.size(52.dp).graphicsLayer {
+                modifier = Modifier.width(92.dp).height(100.dp).graphicsLayer {
                     if (!reducedMotion) applyAccountTileMotion(phase, index)
                 },
                 shape = tileShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Image(
                         painter = app.icon,
-                        contentDescription = app.name,
+                        contentDescription = null,
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(58.dp)
                             .clip(FolioShape(8.dp))
                             .background(Color(0xFF161616))
                             .padding(if (app.needsIconPadding) 4.dp else 0.dp),
+                        contentScale = ContentScale.Crop,
                     )
+                    androidx.compose.foundation.layout.Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = app.name,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(
+                            painter = navigateNextIcon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(12.dp),
+                        )
+                    }
                 }
             }
         }

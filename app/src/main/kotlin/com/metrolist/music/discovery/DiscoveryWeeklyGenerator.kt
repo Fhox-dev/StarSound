@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.Collections
-import kotlin.random.Random
 
 /**
  * Builds the weekly "Discovery Weekly" mix: songs the user hasn't heard yet, picked for
@@ -26,44 +25,36 @@ import kotlin.random.Random
 class DiscoveryWeeklyGenerator(
     private val database: MusicDatabase,
 ) {
-    private val targetSize = 30
-    private val maxPerArtist = 2
-    private val seedCount = 15
-    private val perSeedCandidates = 4
-    private val minCandidates = 10
-
-    private val viralPattern = Regex(
-        """(sped up|slowed( down)?|nightcore|8d audio|tiktok|\bmashup\b|\bedit\b)""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val viralToleranceShare = 0.15
-
     suspend fun generate(
         hideExplicit: Boolean,
         hideVideoSongs: Boolean,
         seed: Long,
+        previouslyGeneratedIds: Set<String> = emptySet(),
     ): List<SongItem> = coroutineScope {
         val likedSongs = database.likedSongsByCreateDateAsc().first()
         val recentlyPlayed = database.mostPlayedSongs(fromTimeStamp = 0L, limit = 60).first()
         val historyPool = (likedSongs + recentlyPlayed).distinctBy { it.id }
 
-        val excludedIds = database.allPlayedSongIds().toSet() + historyPool.map { it.id }.toSet()
+        val excludedIds = database.allPlayedSongIds().toSet() +
+            historyPool.map { it.id }.toSet() +
+            previouslyGeneratedIds
 
-        val viralShare = historyPool.count { viralPattern.containsMatchIn(it.title) }
-            .toDouble() / historyPool.size
-        val toleratesViral = historyPool.isEmpty() || viralShare >= viralToleranceShare
+        val toleratesViral = DiscoveryWeeklyPolicy.toleratesViral(historyPool.map { it.title })
 
         val candidates = Collections.synchronizedList(mutableListOf<SongItem>())
 
-        val historySeedIds = historyPool.shuffled().take(seedCount).map { it.id }
+        val historySeedIds = historyPool.shuffled().take(DiscoveryWeeklyPolicy.SEED_COUNT).map { it.id }
         collectCandidates(historySeedIds, excludedIds, hideExplicit, hideVideoSongs, toleratesViral, candidates)
 
         var homePool = emptyList<SongItem>()
-        if (candidates.size < minCandidates) {
+        if (candidates.size < DiscoveryWeeklyPolicy.MIN_CANDIDATES) {
             homePool = fetchHomeSongs()
             val triedSeedIds = historySeedIds.toSet()
             collectCandidates(
-                homePool.map { it.id }.filterNot { it in triedSeedIds }.shuffled().take(seedCount),
+                homePool.map { it.id }
+                    .filterNot { it in triedSeedIds || it in excludedIds }
+                    .shuffled()
+                    .take(DiscoveryWeeklyPolicy.SEED_COUNT),
                 excludedIds + candidates.map { it.id }.toSet(),
                 hideExplicit,
                 hideVideoSongs,
@@ -72,28 +63,20 @@ class DiscoveryWeeklyGenerator(
             )
         }
 
-        if (candidates.size < targetSize) {
+        if (candidates.size < DiscoveryWeeklyPolicy.TARGET_SIZE) {
             val candidateIdSet = candidates.map { it.id }.toSet()
             candidates.addAll(
-                homePool.filter { it.id !in excludedIds && it.id !in candidateIdSet }
-                    .filter { !hideExplicit || !it.explicit }
-                    .filter { !hideVideoSongs || !it.isVideoSong }
-                    .filter { toleratesViral || !viralPattern.containsMatchIn(it.title) }
-                    .take(targetSize - candidates.size),
+                DiscoveryWeeklyPolicy.eligibleSongs(
+                    homePool,
+                    excludedIds + candidateIdSet,
+                    hideExplicit,
+                    hideVideoSongs,
+                    toleratesViral,
+                ).take(DiscoveryWeeklyPolicy.TARGET_SIZE - candidates.size),
             )
         }
 
-        val random = Random(seed)
-        val perArtistCount = mutableMapOf<String, Int>()
-        candidates
-            .distinctBy { it.id }
-            .shuffled(random)
-            .filter { song ->
-                val artistKey = song.artists.firstOrNull()?.id ?: song.artists.firstOrNull()?.name ?: song.id
-                val count = perArtistCount.getOrDefault(artistKey, 0)
-                (count < maxPerArtist).also { keep -> if (keep) perArtistCount[artistKey] = count + 1 }
-            }
-            .take(targetSize)
+        DiscoveryWeeklyPolicy.rankAndLimit(candidates, seed)
     }
 
     private suspend fun fetchHomeSongs(): List<SongItem> =
@@ -126,12 +109,9 @@ class DiscoveryWeeklyGenerator(
                         return@launch
                     }
                 related
-                    .filter { it.id !in excludedIds }
-                    .filter { !hideExplicit || !it.explicit }
-                    .filter { !hideVideoSongs || !it.isVideoSong }
-                    .filter { toleratesViral || !viralPattern.containsMatchIn(it.title) }
+                    .let { DiscoveryWeeklyPolicy.eligibleSongs(it, excludedIds, hideExplicit, hideVideoSongs, toleratesViral) }
                     .shuffled()
-                    .take(perSeedCandidates)
+                    .take(DiscoveryWeeklyPolicy.PER_SEED_CANDIDATES)
                     .let { candidates.addAll(it) }
             }
         }.forEach { it.join() }

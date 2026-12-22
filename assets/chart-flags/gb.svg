@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="gb-title">
+<title id="gb-title">Regno Unito</title>
+<path fill="#10265E" d="M0 0h240v240h-240Z"/>
+<path fill="none" d="M-16 8 256 232M-16 232 256 8" stroke="#F4F2E9" stroke-width="46"/>
+<path fill="none" d="M-16 17 120 129M120 111 256 223M-16 241 120 129M120 111 256-1" stroke="#E44256" stroke-width="15"/>
+<path fill="#F4F2E9" d="M0 83H83V0H157V83H240V157H157V240H83V157H0Z"/>
+<path fill="#E44256" d="M0 97H97V0H143V97H240V143H143V240H97V143H0Z"/>
+<path fill="none" d="M77 0V54M163 0V54M77 186V240M163 186V240" stroke="#F4F2E9" stroke-width="1.8" stroke-opacity="0.47"/>
+</svg>

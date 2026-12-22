@@ -27,7 +27,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -135,7 +135,7 @@ import sh.calvin.reorderable.rememberScroller
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.toMediaMetadata
 import kotlinx.coroutines.flow.first
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.compose.runtime.snapshotFlow
 
 // A single reorderable list backs the "recently played", queue, and autoplay sections of
@@ -683,7 +683,7 @@ fun InlineQueuePanel(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .animateItem()
-                                            .irideFolioCombinedClickable(
+                                            .starSoundFolioCombinedClickable(
                                                 explicitTrack = historyItem.explicit,
                                                 onClick = {
                                                     menuState.show {
@@ -793,7 +793,7 @@ fun InlineQueuePanel(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .animateItem()
-                                                .irideFolioCombinedClickable(
+                                                .starSoundFolioCombinedClickable(
                                                     explicitTrack = window.mediaItem.metadata!!.explicit,
                                                     onClick = {
                                                         if (!isListenTogetherGuest) {
@@ -866,7 +866,7 @@ fun InlineQueuePanel(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .animateItem()
-                                            .irideFolioCombinedClickable(
+                                            .starSoundFolioCombinedClickable(
                                                 explicitTrack = item.metadata!!.explicit,
                                                 onClick = {},
                                                 onLongClick = {

@@ -34,6 +34,7 @@ enum class SongSortType {
     NAME,
     ARTIST,
     PLAY_TIME,
+    RECENTLY_PLAYED,
 }
 
 enum class PlaylistSongSortType {
@@ -56,6 +57,7 @@ enum class ArtistSortType {
     NAME,
     SONG_COUNT,
     PLAY_TIME,
+    RECENTLY_PLAYED,
 }
 
 enum class ArtistSongSortType {
@@ -72,6 +74,7 @@ enum class AlbumSortType {
     SONG_COUNT,
     LENGTH,
     PLAY_TIME,
+    RECENTLY_PLAYED,
 }
 
 enum class PlaylistSortType {
@@ -79,12 +82,14 @@ enum class PlaylistSortType {
     NAME,
     SONG_COUNT,
     LAST_UPDATED,
+    RECENTLY_PLAYED,
 }
 
 enum class MixSortType {
     CREATE_DATE,
     NAME,
     LAST_UPDATED,
+    RECENTLY_PLAYED,
 }
 
 enum class GridItemSize {

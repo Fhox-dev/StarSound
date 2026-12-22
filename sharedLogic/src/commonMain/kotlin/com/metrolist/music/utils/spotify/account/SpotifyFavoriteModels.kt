@@ -31,6 +31,9 @@ data class SpotifyPlaylistContents(
 
 @Serializable
 data class FavoriteSnapshot(
+    val importPriority: String? = null,
+    val importedSources: Set<String> = emptySet(),
+    val firstImportAt: Long? = null,
     val spotifyOwner: String? = null,
     val spotifyTracks: Map<String, SpotifyLike> = emptyMap(),
     val spotifyTrackBaseline: Long? = null,
@@ -62,7 +65,24 @@ data class FavoriteSnapshot(
 data class SpotifyLike(val addedAt: Long?)
 
 @Serializable
-data class SpotifyTrackInfo(val title: String, val artist: String, val artwork: String? = null)
+data class SpotifyTrackInfo(
+    val title: String,
+    val artist: String,
+    val artwork: String? = null,
+    val durationSeconds: Int? = null,
+    val album: String? = null,
+    val artists: List<String> = emptyList(),
+) {
+    fun track(uri: String): SpotifyFavoriteTrack? {
+        // Earlier snapshots stored only a comma-separated display credit.
+        val names = artists.ifEmpty { artist.split(", ") }.filter(String::isNotBlank)
+        if (title.isBlank() || names.isEmpty()) return null
+        return SpotifyFavoriteTrack(uri, title, names, durationSeconds, album, artwork)
+    }
+}
+
+fun SpotifyFavoriteTrack.toTrackInfo() =
+    SpotifyTrackInfo(title, artists.joinToString(", "), artwork, durationSeconds, album, artists)
 
 @Serializable
 data class LocalLike(
@@ -70,6 +90,8 @@ data class LocalLike(
     val at: Long,
     val localFile: Boolean = false,
     val youtubeOwner: String? = null,
+    // Null on older snapshots, where only the Spotify import baseline is available.
+    val spotifyConnected: Boolean? = null,
 )
 
 @Serializable

@@ -10,27 +10,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.metrolist.innertube.YouTube
 import com.metrolist.music.constants.HideVideoSongsKey
-import com.metrolist.music.constants.LastMonthlyMostPlaylistSyncKey
-import com.metrolist.music.constants.LastWeeklyMostPlaylistSyncKey
-import com.metrolist.music.constants.StatPeriod
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.toJavaLocalDateTime
-import com.metrolist.music.db.toKotlinxLocalDateTime
-import com.metrolist.music.db.entities.PlaylistEntity
-import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.reportException
-import androidx.datastore.preferences.core.edit
-import com.metrolist.music.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -38,12 +28,8 @@ import kotlinx.coroutines.launch
 import com.metrolist.music.models.listeningBounds
 import java.time.YearMonth
 import java.time.Duration
-import java.time.Instant
 import java.time.LocalDateTime
-import java.time.ZoneOffset
 import javax.inject.Inject
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlin.collections.emptyList
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -55,7 +41,6 @@ constructor(
     val database: MusicDatabase,
     reverieRepository: com.metrolist.music.repository.MonthlyReverieRepository,
 ) : ViewModel() {
-    private val periodicMostPlaylistSyncMutex = Mutex()
     val listeningMonths = reverieRepository.listeningMonths
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val reverieMonths = reverieRepository.availableMonths
@@ -101,23 +86,12 @@ constructor(
         viewModelScope.launch {
             try {
                 database.transferSongStats(fromSongId, toSongId)
-                syncMostPlaylistsIfNeeded(force = true)
                 onDone?.invoke()
             } catch (t: Throwable) {
                 reportException(t)
             }
         }
     }
-
-    val weeklyMostPlaylist =
-        database
-            .playlist(PlaylistEntity.WEEKLY_MOST_PLAYLIST_ID)
-            .stateIn(viewModelScope, SharingStarted.Lazily, null)
-
-    val monthlyMostPlaylist =
-        database
-            .playlist(PlaylistEntity.MONTHLY_MOST_PLAYLIST_ID)
-            .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     val recapPlaylists =
         database
@@ -129,141 +103,6 @@ constructor(
                 }
             }.distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-
-    fun syncMostPlaylistsIfNeeded(force: Boolean = false) {
-        viewModelScope.launch(Dispatchers.IO) {
-            periodicMostPlaylistSyncMutex.withLock {
-                val now = LocalDateTime.now(ZoneOffset.UTC)
-                val nowEpochMillis = now.toInstant(ZoneOffset.UTC).toEpochMilli()
-                val preferences = context.dataStore.data.first()
-                val hideVideoSongs = preferences[HideVideoSongsKey] ?: false
-
-                val weeklyPlaylistExists =
-                    database.playlist(PlaylistEntity.WEEKLY_MOST_PLAYLIST_ID).first() != null
-                val monthlyPlaylistExists =
-                    database.playlist(PlaylistEntity.MONTHLY_MOST_PLAYLIST_ID).first() != null
-
-                val shouldSyncWeekly =
-                    force || !weeklyPlaylistExists || isWeeklySyncDue(
-                        lastSyncMillis = preferences[LastWeeklyMostPlaylistSyncKey],
-                        now = now,
-                    )
-                val shouldSyncMonthly =
-                    force || !monthlyPlaylistExists || isMonthlySyncDue(
-                        lastSyncMillis = preferences[LastMonthlyMostPlaylistSyncKey],
-                        now = now,
-                    )
-
-                if (!shouldSyncWeekly && !shouldSyncMonthly) {
-                    return@withLock
-                }
-
-                if (shouldSyncWeekly) {
-                    syncMostPlaylist(
-                        playlistId = PlaylistEntity.WEEKLY_MOST_PLAYLIST_ID,
-                        playlistName = context.getString(R.string.weekly_most_playlist_name),
-                        fromTimeStamp = StatPeriod.WEEK_1.toTimeMillis(),
-                        hideVideoSongs = hideVideoSongs,
-                        now = now,
-                    )
-                }
-
-                if (shouldSyncMonthly) {
-                    syncMostPlaylist(
-                        playlistId = PlaylistEntity.MONTHLY_MOST_PLAYLIST_ID,
-                        playlistName = context.getString(R.string.monthly_most_playlist_name),
-                        fromTimeStamp = StatPeriod.MONTH_1.toTimeMillis(),
-                        hideVideoSongs = hideVideoSongs,
-                        now = now,
-                    )
-                }
-
-                if (!force) {
-                    context.dataStore.edit { settings ->
-                        if (shouldSyncWeekly) settings[LastWeeklyMostPlaylistSyncKey] = nowEpochMillis
-                        if (shouldSyncMonthly) settings[LastMonthlyMostPlaylistSyncKey] = nowEpochMillis
-                    }
-                }
-            }
-        }
-    }
-
-    private fun isWeeklySyncDue(
-        lastSyncMillis: Long?,
-        now: LocalDateTime,
-    ): Boolean {
-        if (lastSyncMillis == null || lastSyncMillis <= 0L) return true
-
-        val lastSyncAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(lastSyncMillis), ZoneOffset.UTC)
-        return !lastSyncAt.plusWeeks(1).isAfter(now)
-    }
-
-    private fun isMonthlySyncDue(
-        lastSyncMillis: Long?,
-        now: LocalDateTime,
-    ): Boolean {
-        if (lastSyncMillis == null || lastSyncMillis <= 0L) return true
-
-        val lastSyncAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(lastSyncMillis), ZoneOffset.UTC)
-        return !lastSyncAt.plusMonths(1).isAfter(now)
-    }
-
-    private suspend fun syncMostPlaylist(
-        playlistId: String,
-        playlistName: String,
-        fromTimeStamp: Long,
-        hideVideoSongs: Boolean,
-        now: LocalDateTime,
-    ) {
-        val songs =
-            database
-                .mostPlayedSongs(
-                    fromTimeStamp = fromTimeStamp,
-                    limit = -1,
-                    toTimeStamp = now.toInstant(ZoneOffset.UTC).toEpochMilli(),
-                ).first()
-                .let { mostPlayedSongs ->
-                    if (hideVideoSongs) {
-                        mostPlayedSongs.filter { !it.song.isVideo }
-                    } else {
-                        mostPlayedSongs
-                    }
-                }.distinctBy { it.song.id }
-
-        val existingPlaylist = database.playlist(playlistId).first()?.playlist
-        val sharedNow = now.toKotlinxLocalDateTime()
-        val playlistEntity =
-            existingPlaylist?.copy(
-                name = playlistName,
-                isEditable = true,
-                bookmarkedAt = existingPlaylist.bookmarkedAt ?: sharedNow,
-                lastUpdateTime = sharedNow,
-            ) ?: PlaylistEntity(
-                id = playlistId,
-                name = playlistName,
-                isEditable = true,
-                bookmarkedAt = sharedNow,
-                lastUpdateTime = sharedNow,
-            )
-
-        if (existingPlaylist == null) {
-            database.insert(playlistEntity)
-        } else {
-            database.update(playlistEntity)
-        }
-
-        database.clearPlaylist(playlistId)
-
-        songs.forEachIndexed { position, song ->
-            database.insert(
-                PlaylistSongMap(
-                    songId = song.song.id,
-                    playlistId = playlistId,
-                    position = position,
-                ),
-            )
-        }
-    }
 
     init {
         viewModelScope.launch {
@@ -293,9 +132,7 @@ constructor(
                         YouTube
                             .album(album.id)
                             .onSuccess { albumPage ->
-                                database.query {
-                                    update(album.album, albumPage)
-                                }
+                                database.withTransaction { database.update(album.album, albumPage) }
                             }.onFailure {
                                 reportException(it)
                                 if (it.message?.contains("NOT_FOUND") == true) {

@@ -11,7 +11,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.datasource.cache.SimpleCache
 import com.metrolist.music.constants.HideVideoSongsKey
 import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.di.DownloadCache
 import com.metrolist.music.di.PlayerCache
@@ -21,11 +20,13 @@ import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.get
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
-import java.time.LocalDateTime
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 @HiltViewModel
@@ -37,11 +38,9 @@ class CachePlaylistViewModel
         @PlayerCache private val playerCache: SimpleCache,
         @DownloadCache private val downloadCache: SimpleCache,
     ) : ViewModel() {
-        private val _cachedSongs = MutableStateFlow<List<Song>>(emptyList())
-        val cachedSongs: StateFlow<List<Song>> = _cachedSongs
-
-        init {
-            viewModelScope.launch {
+        // The player cache only needs polling while a screen is displaying its contents.
+        val cachedSongs: StateFlow<List<Song>> =
+            flow {
                 while (true) {
                     val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
                     val cachedIds = playerCache.keys.toSet()
@@ -58,32 +57,22 @@ class CachePlaylistViewModel
                     val completeSongs =
                         songs.filter {
                             val contentLength = it.format?.contentLength
-                            contentLength != null && playerCache.isCached(it.song.id, 0, contentLength)
+                            contentLength != null && contentLength > 0 && playerCache.isCached(it.song.id, 0, contentLength)
                         }
 
-                    if (completeSongs.isNotEmpty()) {
-                        database.query {
-                            completeSongs.forEach {
-                                if (it.song.dateDownload == null) {
-                                    update(it.song.copy(dateDownload = currentLocalDateTime()))
-                                }
-                            }
-                        }
-                    }
-
-                    _cachedSongs.value =
+                    emit(
                         completeSongs
                             .map { song ->
                                 song.copy(song = song.song.copy(thumbnailUrl = song.song.thumbnailUrl?.resize(1024, 1024)))
                             }
-                            .filter { it.song.dateDownload != null }
                             .sortedByDescending { it.song.dateDownload }
-                            .filterVideoSongs(hideVideoSongs)
+                            .filterVideoSongs(hideVideoSongs),
+                    )
 
                     delay(1000)
                 }
-            }
-        }
+            }.flowOn(Dispatchers.IO)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
 
         fun removeSongFromCache(songId: String) {
             playerCache.removeResource(songId)

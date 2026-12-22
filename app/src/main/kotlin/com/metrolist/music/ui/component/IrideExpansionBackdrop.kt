@@ -33,8 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.roundToIntSize
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
@@ -149,12 +148,14 @@ internal class IrideExpansionBackdrop(
         returnAnchor?.takeIf { returning && it.key == key }?.retarget(bounds, flightProgress)
     }
 
-    fun recordRestoredTile(size: IntSize, draw: DrawScope.() -> Unit) {
+    fun recordRestoredTile(content: ContentDrawScope) {
         if (!returnTileCapturePending) return
         returnTileCapturePending = false
         val capture = graphicsContext.createGraphicsLayer()
         try {
-            capture.record(density, layoutDirection, size, draw)
+            // DrawScope.record redirects drawContent's canvas too. The explicit-density
+            // overload leaves it pointing at the screen, exposing one sharp live frame.
+            with(content) { capture.record { content.drawContent() } }
         } finally {
             graphicsContext.releaseGraphicsLayer(capture)
         }
@@ -174,7 +175,7 @@ internal class IrideExpansionBackdrop(
     val useRetainedScene: Boolean
         get() = visible &&
             pendingCaptures[entryId] != true &&
-            (!sourceIsComposed || (returning && flightProgress > 0f)) &&
+            (gesturePreview || !sourceIsComposed || (returning && flightProgress > 0f)) &&
             (hasFrozenScene || layer?.let { !it.isReleased && it.size.width > 0 && it.size.height > 0 } == true)
 
     fun capture(id: String?) {
@@ -315,7 +316,7 @@ internal fun irideExpansionBackdropModifier(entryId: String, backgroundColor: Co
             backdrop.recorded(entryId)
             if (!backdrop.useRetainedScene) drawLayer(layer)
         } else if (backdrop.useRetainedScene && backdrop.returning && backdrop.returnTileCapturePending) {
-            backdrop.recordRestoredTile(size.roundToIntSize()) { this@drawWithContent.drawContent() }
+            backdrop.recordRestoredTile(this)
         } else if (!backdrop.useRetainedScene &&
             (!backdrop.frozen(entryId) || backdrop.returning || !backdrop.drawFrozenScene(this))
         ) {

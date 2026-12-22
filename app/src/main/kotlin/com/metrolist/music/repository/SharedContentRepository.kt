@@ -6,21 +6,18 @@
 package com.metrolist.music.repository
 
 import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.pages.MoodAndGenres
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class SharedContentRepository @Inject constructor() {
-    private val _moodAndGenres = MutableStateFlow<List<MoodAndGenres>?>(null)
-    val moodAndGenres = _moodAndGenres.asStateFlow()
+    private val store = MoodAndGenresStore()
+    val moodAndGenres = store.items
 
     suspend fun fetchMoodAndGenres() {
-        if (_moodAndGenres.value != null) return
+        if (store.items.value != null) return
         YouTube.moodAndGenres().onSuccess {
-            _moodAndGenres.value = it
+            store.replace(it)
         }
     }
 }

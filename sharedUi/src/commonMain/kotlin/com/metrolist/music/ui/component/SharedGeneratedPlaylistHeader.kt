@@ -26,6 +26,8 @@ fun SharedGeneratedPlaylistHeader(
     metadataLine: String,
     artwork: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
+    titleModifier: Modifier = Modifier,
+    metadataModifier: Modifier = Modifier,
 ) {
     val coverShape = CollectionArtworkShape
     Column(
@@ -45,7 +47,7 @@ fun SharedGeneratedPlaylistHeader(
             artwork(coverModifier)
         }
         Spacer(Modifier.height(IrideDesignTokens.GeneratedPlaylistTitleGap))
-        IrideCollectionTitle(title = title)
+        IrideCollectionTitle(title = title, modifier = titleModifier)
         Spacer(Modifier.height(IrideDesignTokens.GeneratedPlaylistMetadataGap))
         Text(
             text = metadataLine,
@@ -55,7 +57,7 @@ fun SharedGeneratedPlaylistHeader(
             ),
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = metadataModifier.fillMaxWidth(),
         )
     }
 }

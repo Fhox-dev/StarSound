@@ -3,7 +3,7 @@ package com.metrolist.music.ui.menu
 
 import android.app.SearchManager
 import android.content.Intent
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -52,9 +52,9 @@ import com.metrolist.music.db.entities.LyricsEntity
 import com.metrolist.music.db.entities.SongEntity
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.IrideFolioContextMenu
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import com.metrolist.music.ui.component.ListDialog
 import com.metrolist.music.ui.component.Material3MenuItemData
 import com.metrolist.music.ui.component.TextFieldDialog
@@ -83,15 +83,13 @@ fun LyricsMenu(
             initialTextFieldValue = TextFieldValue(lyricsProvider()?.lyrics.orEmpty()),
             singleLine = false,
             onDone = {
-                database.query {
-                    upsert(
-                        LyricsEntity(
-                            id = mediaMetadataProvider().id,
-                            lyrics = it,
-                            provider = lyricsProvider()?.provider ?: "Manual",
-                        )
+                viewModel.saveLyrics(
+                    LyricsEntity(
+                        id = mediaMetadataProvider().id,
+                        lyrics = it,
+                        provider = lyricsProvider()?.provider ?: "Manual",
                     )
-                }
+                )
             },
         )
     }
@@ -122,13 +120,13 @@ fun LyricsMenu(
             },
             title = { Text(stringResource(R.string.search_lyrics)) },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showSearchDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showSearchDialog = false }) {
                     Text(stringResource(android.R.string.cancel))
                 }
 
                 Spacer(Modifier.width(8.dp))
 
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = {
                         showSearchDialog = false
                         onDismiss()
@@ -149,7 +147,7 @@ fun LyricsMenu(
 
                 Spacer(Modifier.width(8.dp))
 
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         viewModel.search(
                             searchMediaMetadata.id,
@@ -205,15 +203,13 @@ fun LyricsMenu(
                             .clickable {
                                 onDismiss()
                                 viewModel.cancelSearch()
-                                database.query {
-                                    upsert(
-                                        LyricsEntity(
-                                            id = searchMediaMetadata.id,
-                                            lyrics = result.lyrics,
-                                            provider = result.providerName,
-                                        )
+                                viewModel.saveLyrics(
+                                    LyricsEntity(
+                                        id = searchMediaMetadata.id,
+                                        lyrics = result.lyrics,
+                                        provider = result.providerName,
                                     )
-                                }
+                                )
                             }
                             .padding(12.dp)
                             .animateContentSize()
@@ -293,7 +289,7 @@ fun LyricsMenu(
 
     LaunchedEffect(songProvider()) { lyricsOffset = songProvider()?.lyricsOffset ?: 0 }
 
-    IrideFolioContextMenu(
+    StarSoundFolioContextMenu(
         items =
             listOf(
                 Material3MenuItemData(

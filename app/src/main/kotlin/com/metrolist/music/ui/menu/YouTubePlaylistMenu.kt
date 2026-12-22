@@ -4,7 +4,7 @@ package com.metrolist.music.ui.menu
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.Configuration
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -61,9 +61,9 @@ import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.IrideFolioContextMenu
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import com.metrolist.music.ui.component.ListDialog
 import com.metrolist.music.ui.component.Material3MenuItemData
 import com.metrolist.music.ui.component.TextFieldDialog
@@ -77,7 +77,6 @@ import com.metrolist.music.utils.joinByBullet
 import com.metrolist.music.utils.makeTimeString
 import com.metrolist.music.utils.reportException
 import com.metrolist.music.utils.saveToPublicDocuments
-import com.metrolist.music.shared.logic.SpeedDialRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -98,6 +97,7 @@ fun YouTubePlaylistMenu(
     canSelect: Boolean = false,
     showPageControls: Boolean = true,
     showDownloadAction: Boolean = false,
+    onCreatePlaylist: (() -> Unit)? = null,
 ) {
     var menuSongs by remember(playlist.id, songs) { mutableStateOf(songs) }
     var songsLoadFailed by remember(playlist.id, songs) { mutableStateOf(false) }
@@ -116,7 +116,7 @@ fun YouTubePlaylistMenu(
     }
     val context = LocalContext.current
     val database = LocalDatabase.current
-    val speedDialRepository = remember(database) { SpeedDialRepository(database.speedDialDao) }
+    val speedDialRepository = remember(database) { database.speedDialRepository }
     val downloadUtil = LocalDownloadUtil.current
     val playerConnection = LocalPlayerConnection.current ?: return
     val listenTogetherManager = LocalListenTogetherManager.current
@@ -134,7 +134,7 @@ fun YouTubePlaylistMenu(
             menuSongs.ifEmpty {
                 YouTube.playlist(playlist.id).completed().getOrNull()?.songs.orEmpty()
             }
-        database.withTransaction { source.map { it.toMediaMetadata() }.forEach(::insert) }
+        database.withTransaction { source.map { it.toMediaMetadata() }.forEach { insert(it) } }
         return source.map { it.id }
     }
 
@@ -179,10 +179,10 @@ fun YouTubePlaylistMenu(
                 )
             },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
                     Text(text = stringResource(android.R.string.cancel))
                 }
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         showRemoveDownloadDialog = false
                         menuSongs.forEach { song ->
@@ -210,7 +210,7 @@ fun YouTubePlaylistMenu(
                         YouTube.playlist(playlist.id).completed().getOrNull()?.songs.orEmpty()
                     }
                     .map { it.toMediaMetadata() }
-            database.withTransaction { allSongs.forEach(::insert) }
+            database.withTransaction { allSongs.forEach { insert(it) } }
             allSongs.map { it.id }
         },
         playlistTitle = playlist.title,
@@ -285,7 +285,7 @@ fun YouTubePlaylistMenu(
                     YouTube.renamePlaylist(playlist.id, name)
                         .onSuccess {
                             database.query {
-                                dbPlaylist?.playlist?.copy(name = name)?.let(::update)
+                                dbPlaylist?.playlist?.copy(name = name)?.let { update(it) }
                             }
                         }
                         .onFailure(::reportException)
@@ -300,15 +300,15 @@ fun YouTubePlaylistMenu(
             title = { Text(stringResource(R.string.delete_playlist_confirm)) },
             content = { Text(playlist.title) },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showDeleteDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showDeleteDialog = false }) {
                     Text(stringResource(android.R.string.cancel))
                 }
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         coroutineScope.launch(Dispatchers.IO) {
                             YouTube.deletePlaylist(playlist.id)
                                 .onSuccess {
-                                    database.transaction {
+                                    database.withTransaction {
                                         dbPlaylist?.playlist?.let {
                                             deleteCategoriesForPlaylist(it.id)
                                             delete(it)
@@ -327,7 +327,7 @@ fun YouTubePlaylistMenu(
         )
     }
 
-    IrideFolioContextMenu(
+    StarSoundFolioContextMenu(
         playlistId = playlist.id,
         items =
             buildList {
@@ -349,6 +349,9 @@ fun YouTubePlaylistMenu(
                         )
                     }
 
+                    if (onCreatePlaylist != null) {
+                        add(folioMenuAction(R.string.create_playlist, R.drawable.playlist_add, onCreatePlaylist))
+                    }
                     addAll(
                         listOfNotNull(
                             if (!isGuest) {
@@ -492,7 +495,7 @@ fun YouTubePlaylistMenu(
                                                     strokeWidth = 2.dp,
                                                 )
                                             },
-                                            onClick = { showRemoveDownloadDialog = true },
+                                            onClick = { downloadUtil.cancelPendingDownloads(menuSongs.map { it.id }) },
                                         )
                                     }
 
@@ -744,7 +747,6 @@ fun YouTubePlaylistMenu(
                 R.string.delete,
                 R.string.add_to_playlist,
                 R.string.remove_download,
-                R.string.downloading,
                 R.string.export_playlist,
             ),
     )

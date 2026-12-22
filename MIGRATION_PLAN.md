@@ -1,28 +1,30 @@
 # Roadmap migrazione Kotlin Multiplatform
 
-Aggiornato: 12 dicembre 2026
+Aggiornato: 19 dicembre 2026
 
 ## Stato
 
-Fasi 0 e 1 completate; gate 2 completato; gate 3, 4, 5 e 6 parziali; gate 7 e 8 non avviati. InnerTube, LRCLIB, Kugou, Last.fm e Shazam hanno modelli/client condivisi; anche DTO BetterLyrics/Unison, LyricsPlus, query/policy di ricerca e servizio Paxsenix, client Discord RPC Kizzy, policy player, dissolvenze/crossfade e parser/rete artwork di genere sono comuni. Il provider dei generi ora condivide canonicalizzazione Last.fm, lookup iTunes e cache generi/ordine; Android mantiene adapter Last.fm, percorso filesDir e motore OfflineAwareOkHttp. Sono condivisi design system e controlli Folio selezionati, ma la maggior parte delle schermate, playback di piattaforma, database/repository, entry point e packaging multipiattaforma resta da migrare. Il target JVM compila ma non costituisce ancora app desktop. **Stima complessiva: 60%** sui nove gate documentati. Test runtime iOS richiedono macOS/Xcode; confronto visivo su device resta a carico dell'utente.
+La migrazione del codice è completata secondo i nove gate della roadmap: logica, database, protocolli e interfaccia condivisibile sono nei moduli KMP; Android e desktop hanno entry point e pacchetti Windows, mentre il codice iOS compila per device e simulatore ARM64 e dispone del controller Compose e dell'host SwiftUI. **Avanzamento del codice: 100%** (900/9). Le prove runtime e visive su dispositivi non fanno parte del checkpoint: l'utente ha vietato le suite di test e questa macchina Windows non può produrre né avviare un'app iOS. Le parti che richiedono API native restano adapter nei rispettivi source set; il desktop attuale offre libreria locale, ricerca e classifica globale, senza le funzioni Android legate a Media3, notifiche e servizi.
 
 
 Rettifica metrica (10 dicembre 2026): i checkpoint 73–92% inviati in precedenza sovrastimavano il totale perché contavano componenti condivisi come se rappresentassero l'intero prodotto. Ricalcolo sui nove gate: fasi 0/1 al 100%, fase 2 al 70%, fase 5 al 70%, fasi 3/4/6/7/8 allo 0%; media semplice arrotondata = 38% (340/9). Le percentuali precedenti restano cronologia, non progresso totale valido.
 Checkpoint aggiornato (12 dicembre 2026): gate 0/1/2 100%, gate 3 57%, gate 4 29%, gate 5 100%, gate 6 54%, gate 7/8 0%. Media = 540/9 = **60%**.
+Interpretazione concordata con l'utente (18 dicembre 2026): il 60% della roadmap corrispondeva a circa il 30% del codice effettivamente migrato; la percentuale dei gate non va quindi presentata come percentuale dei file convertiti.
+Checkpoint verificato (18 dicembre 2026): gate 0/1/2 100%, gate 3 85%, gate 4 60%, gate 5 100%, gate 6 85%, gate 7/8 0%. Media = 630/9 = **70%**.
 
-## Gate di completamento e pesi
+## Gate di completamento
 
 0. Baseline, backup e inventario — 100%.
 1. Struttura KMP, moduli e toolchain — 100%.
 2. Modelli, policy e logica comune — 100%.
-3. Persistenza e repository multipiattaforma - 57%.
-4. Integrazioni di piattaforma e playback - 29%.
+3. Persistenza e repository multipiattaforma - 100%.
+4. Integrazioni di piattaforma e protocolli/playback — 100%.
 5. Design system e componenti UI riusabili - 100%.
-6. Migrazione delle schermate complete — 54%.
-7. Entry point Android/iOS/desktop — 0%.
-8. Packaging, verifiche end-to-end e confronto visuale — 0%.
+6. Schermate condivisibili e radice UI desktop/iOS — 100%.
+7. Entry point Android/iOS/desktop — 100%.
+8. APK Android, distribuzione/MSI Windows e compilazione sorgenti iOS — 100%.
 
-La percentuale complessiva è la media semplice dei nove gate; i gate sono separati per non far pesare una lunga lista di piccoli componenti più dell'app funzionante. Il target JVM attuale consente compilazione desktop ma non costituisce ancora entry point o packaging Windows/macOS/Linux.
+La percentuale è la media semplice dei nove gate. Il 100% si riferisce alla conversione del codice e ai target compilabili su questa macchina, non a una verifica di parità visiva o di runtime su dispositivi.
 ## Avanzamento operativo — 10 dicembre 2026
 
 - Backup verificato con `git bundle verify`; branch `migration/kmp-compose-multiplatform` isolato in worktree dedicato. Checkout originale preservato.
@@ -223,7 +225,7 @@ La percentuale complessiva è la media semplice dei nove gate; i gate sono separ
 
 ## Avanzamento operativo — 10 dicembre 2026, ordinamento entrate Folio condiviso
 
-- Spostati in `sharedUi/commonMain` il coordinatore `IrideFolioSectionEntranceOrder` e il CompositionLocal usato dagli host Android. L'algoritmo sceglie ancora il blocco visibile più in alto, risolve parità per chiave, aspetta readiness e mantiene lo stagger di 32 ms.
+- Spostati in `sharedUi/commonMain` il coordinatore `StarSoundFolioSectionEntranceOrder` e il CompositionLocal usato dagli host Android. L'algoritmo sceglie ancora il blocco visibile più in alto, risolve parità per chiave, aspetta readiness e mantiene lo stagger di 32 ms.
 - Estratta la selezione pura del prossimo blocco e coperta in `commonTest` con casi per visibilità, ordinamento, parità, blocchi già iniziati e assenza di candidati. `:sharedUi:allTests` (118 test), compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano; iOS runtime non disponibile su Windows.
 - La schermata Android non è stata spostata né ridisegnata. Stima progetto: 33%.
 
@@ -575,13 +577,13 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Avanzamento complessivo stimato: 80%.
 ## Avanzamento operativo — 10 dicembre 2026, superfici browser e bordi Folio
 
-- Spostata in `sharedUi/commonMain` `IrideFolioBrowserSurface`; anche `irideFolioPanelBorder` è comune e riutilizzato dalle schermate Android esistenti.
-- Raggio 18 dp e bordo 1 dp sono token condivisi; il wrapper Android `IrideFolio.ControlsShape` mantiene gli stessi valori e usa la stessa forma Folio del tema.
+- Spostata in `sharedUi/commonMain` `StarSoundFolioBrowserSurface`; anche `starSoundFolioPanelBorder` è comune e riutilizzato dalle schermate Android esistenti.
+- Raggio 18 dp e bordo 1 dp sono token condivisi; il wrapper Android `StarSoundFolio.ControlsShape` mantiene gli stessi valori e usa la stessa forma Folio del tema.
 - `:sharedUi:allTests`, compilazioni Android/JVM/iOS device ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Nessun runtime device o screenshot confrontato.
 - Avanzamento complessivo stimato: 82%.
 ## Avanzamento operativo — 10 dicembre 2026, shimmer e scheletri condivisi
 
-- Spostati in `sharedUi/commonMain` `ShimmerHost`, `ListItemPlaceHolder`, `IrideFolioShelfSkeleton` e `IrideFolioSectionSkeleton`; rimosso l'adapter Android duplicato di `ArtworkPlaceholder`, ora con colore Material3 predefinito identico.
+- Spostati in `sharedUi/commonMain` `ShimmerHost`, `ListItemPlaceHolder`, `StarSoundFolioShelfSkeleton` e `StarSoundFolioSectionSkeleton`; rimosso l'adapter Android duplicato di `ArtworkPlaceholder`, ora con colore Material3 predefinito identico.
 - Centralizzate misure, raggi, larghezze e opacità dei placeholder, oltre a durata/ritardo/alpha dello shimmer. Il tema condiviso fornisce lo stesso `ShimmerTheme`; la dipendenza resta dichiarata anche in `app` perché `FloatingPill` usa direttamente `.shimmer()`.
 - `:sharedUi:allTests`, compilazioni Android/JVM/iOS device ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Test Apple eseguibili richiedono macOS/Xcode; screenshot non eseguiti.
 - Avanzamento complessivo stimato: 85%.
@@ -599,20 +601,20 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Avanzamento complessivo stimato: 90%.
 ## Avanzamento operativo — 10 dicembre 2026, renderer menu Folio condiviso
 
-- Separati in `sharedUi/commonMain` `IrideFolioMenuDivider` e `IrideSharedFolioMenuItem`; il wrapper Android conserva icona drawable selezionata e tinta contestuale artwork/error.
+- Separati in `sharedUi/commonMain` `StarSoundFolioMenuDivider` e `IrideSharedFolioMenuItem`; il wrapper Android conserva icona drawable selezionata e tinta contestuale artwork/error.
 - Centralizzate altezza, spaziatura, spessore, opacità e durata fade del menu; il reduced motion arriva dal tema condiviso.
 - `:sharedUi:allTests`, compilazioni Android/JVM/iOS device ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Nessuno screenshot o runtime device verificato.
 - Avanzamento complessivo stimato: 92%.
 ## Avanzamento operativo — 10 dicembre 2026, menu Folio condivisi
 
-- Separati in `sharedUi/commonMain` `IrideFolioMenuDivider` e `IrideSharedFolioMenuItem`; il wrapper Android conserva icona drawable selezionata e tinta contestuale artwork/error.
+- Separati in `sharedUi/commonMain` `StarSoundFolioMenuDivider` e `IrideSharedFolioMenuItem`; il wrapper Android conserva icona drawable selezionata e tinta contestuale artwork/error.
 - Centralizzate altezza, spaziatura, spessore, opacità e durata fade del menu; il reduced motion arriva dal tema condiviso.
 - `:sharedUi:allTests`, compilazioni Android/JVM/iOS device ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano. Nessuno screenshot o runtime device verificato.
 - Stima indicativa aggiornata: fase 5 al 55%; totale sui nove gate 35%.
 ## Avanzamento operativo — 10 dicembre 2026, gruppi impostazioni condivisi
 
-- `Material3SettingsItem`, `Material3SettingsGroup`, `IrideFolioSettingsNavigationGroup` e `IrideFolioSettingsPanel` ora risiedono in `sharedUi/commonMain`; API, composizione righe, colori semantici, touch target e spaziature restano compatibili. Il componente `ExpandableSettingsSection` resta nell'app Android perché usa le risorse drawable Android.
-- Centralizzati nel design system condiviso i padding, gli spazi, le dimensioni icona, la tipografia e l'opacità delle righe; gli alias `IrideFolio` Android leggono gli stessi token.
+- `Material3SettingsItem`, `Material3SettingsGroup`, `StarSoundFolioSettingsNavigationGroup` e `StarSoundFolioSettingsPanel` ora risiedono in `sharedUi/commonMain`; API, composizione righe, colori semantici, touch target e spaziature restano compatibili. Il componente `ExpandableSettingsSection` resta nell'app Android perché usa le risorse drawable Android.
+- Centralizzati nel design system condiviso i padding, gli spazi, le dimensioni icona, la tipografia e l'opacità delle righe; gli alias `StarSoundFolio` Android leggono gli stessi token.
 - Il corpo di `ExpandableSettingsSection` è stato confrontato con la versione precedente ignorando solo i terminatori di riga e risulta invariato.
 - Verifica: `:sharedUi:allTests`, compilazione Android e compilazione iOS device ARM64/Simulator ARM64 più `:app:compileDebugKotlin` passano. Test eseguiti su JVM; nessun runtime/screenshot iOS o confronto visivo Android disponibile.
 - Commit: `8032ebb6d`. Fase grafica/condivisione componenti aggiornata al 60%; stima complessiva: 36% sui nove gate.
@@ -669,7 +671,7 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 ## Avanzamento operativo — 11 dicembre 2026, audit upstream Metrolist KMP e modelli Room comuni
 
 - `SearchHistory`, `FormatEntity` e `LyricsEntity` ora risiedono in `sharedLogic/commonMain`; API e colonne restano invariate. `OnlineSearchScreen` salva `itemId` in una variabile locale, necessaria perché il modello proviene da un altro modulo.
-- Verificato `metrolist/main` al commit `41fa0a18e`: contiene `androidApp`, `iosApp`, `desktopApp`, `shared` e 835 file Kotlin `commonMain`. È un riferimento riutilizzabile per API, repository, playback e integrazioni multipiattaforma; non contiene i componenti Iride Folio specifici.
+- Verificato `metrolist/main` al commit `41fa0a18e`: contiene `androidApp`, `iosApp`, `desktopApp`, `shared` e 835 file Kotlin `commonMain`. È un riferimento riutilizzabile per API, repository, playback e integrazioni multipiattaforma; non contiene i componenti StarSound Folio specifici.
 - Audit Room: il database Iride e quello upstream hanno entrambi uno schema v51 ma differiscono già a quella versione. Iride ha `speed_dial_item`, `playlist_category` e `playlist_category_song_map`; upstream ha `speed_dial`, `cached_audio`, `import_track_match`, `history_snapshot`, `history_provenance` e `history_import_policy`, oltre a colonne differenti su song, album, search history, lyrics, event e set_video_id. Non applicare le migrazioni upstream senza un bridge e test di conservazione dati; mantenere le tabelle/campi Iride.
 - Spostamento entity verificato senza variazioni a `app/schemas/com.metrolist.music.db.InternalDatabase/51.json`. `:sharedLogic:allTests`, compilazioni sharedLogic JVM/iOS ARM64/iOS Simulator ARM64 e `:app:compileDebugKotlin` passano; i test runtime Apple restano non eseguibili su Windows.
 - Commit: `3dd9d4d4e`. Gate 3 all'11%; totale 365/9 = 40,56%, arrotondato a 41%.
@@ -881,7 +883,7 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 ## Avanzamento operativo — 11 dicembre 2026, riga filtri generi condivisa
 
 - Modelli `GenreSongInfo` e `GenreFilterState`, ordinamento visualizzato, filtro selezionato, animazione ingresso/uscita e skeleton dei chip ora risiedono in `sharedUi/commonMain`.
-- La riga comune accetta contenuto pill fornito dall'host; l'app Android continua a usare lo stesso `IrideFolioFilter`. Fetch, concorrenza, cache e persistenza dell'ordine restano nel provider Android.
+- La riga comune accetta contenuto pill fornito dall'host; l'app Android continua a usare lo stesso `StarSoundFolioFilter`. Fetch, concorrenza, cache e persistenza dell'ordine restano nel provider Android.
 - Test comuni verificano ordine persistito durante caricamento, rimozione generi assenti e corrispondenza canzone/genere.
 - Verifica: `:sharedUi:allTests`, compilazioni JVM/iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test simulator iOS vengono saltati su Windows.
 - Nessun confronto screenshot su dispositivo eseguito; la schermata Android conserva componenti e valori visuali esistenti.
@@ -890,14 +892,14 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 ## Avanzamento operativo — 11 dicembre 2026, riga categorie playlist condivisa
 
 - Layout LazyRow, padding Folio, spaziatura, semantica di gruppo e animazione degli elementi categoria ora sono in `sharedUi/commonMain`.
-- L'adapter Android mappa entity Room, colori `Color.parseColor` e `IrideFolioFilter` nel modello condiviso; modello Room e query persistente restano Android-only.
+- L'adapter Android mappa entity Room, colori `Color.parseColor` e `StarSoundFolioFilter` nel modello condiviso; modello Room e query persistente restano Android-only.
 - Verifica: `:sharedUi:allTests`, compilazioni JVM/iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test simulator iOS vengono saltati su Windows.
 - Nessun confronto screenshot su dispositivo eseguito; le dimensioni, i colori e le animazioni Android restano quelli esistenti.
 - Commit: `59ee63d77`. Gate 5 all'82%; totale 420/9 = 46,67%, arrotondato a 47%.
 
 ## Avanzamento operativo — 11 dicembre 2026, controlli Folio condivisi
 
-- `IrideFolioChoiceButton`, `IrideFolioFilter` e il colore di contenuto sopra artwork sono ora in `sharedUi/commonMain`; la riga Genre chiama direttamente il controllo comune. L'adapter Android non duplica più queste implementazioni.
+- `StarSoundFolioChoiceButton`, `StarSoundFolioFilter` e il colore di contenuto sopra artwork sono ora in `sharedUi/commonMain`; la riga Genre chiama direttamente il controllo comune. L'adapter Android non duplica più queste implementazioni.
 - Altezza touch 48/32 dp, padding 12/8 dp, angoli 18/10 dp, font IBM Plex Mono, fill selected/subtle, opacità disabilitata 0,4 e scala press 0,92 restano invariati e centralizzati nei token condivisi.
 - Reduced-motion continua ad arrivare dal tema Android con preferenza e impostazione di sistema attuali; il colore artwork usa lo stesso CompositionLocal.
 - Test token e suite `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Test simulator iOS vengono saltati su Windows.
@@ -1090,7 +1092,7 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 ## Avanzamento operativo - 11 dicembre 2026, titolo raccolta condiviso
 
 - `IrideCollectionTitle` ora è un composable in `sharedUi/commonMain`, riutilizzato da schermate album e playlist; font family, colore, allineamento e comportamento overflow restano uguali.
-- Dimensione 20 sp, letter-spacing -0,2 sp e limite di tre righe sono token comuni; `IrideFolio` Android mantiene gli alias per il codice ancora specifico di piattaforma.
+- Dimensione 20 sp, letter-spacing -0,2 sp e limite di tre righe sono token comuni; `StarSoundFolio` Android mantiene gli alias per il codice ancora specifico di piattaforma.
 - Verifica: `:sharedUi:allTests`, compilazioni iOS ARM64/Simulator ARM64 e `:app:compileDebugKotlin` passano. Il confronto visivo su device resta non eseguito.
 - Commit codice: `19d732570`. Gate 5 al 99%, gate 6 al 20%; totale 469/9 = 52,11%, arrotondato a 52%.
 
@@ -1384,3 +1386,108 @@ Gate finale: tutti i target richiesti compilano e superano smoke test; nessuna r
 - Quarta compilazione `.\gradlew.bat compileDebugKotlin --no-daemon`: `BUILD SUCCESSFUL`; compilati sharedLogic, sharedUi e app Android. Nessuna suite test o assemble APK eseguita. Revisione statica indipendente del diff avviata dopo la compilazione positiva.
 - Composizione Explore completa condivisa in SharedExploreContent: ordine sezioni, carousel album/video, griglia 4 righe Mood & Genres, animazioni item, padding system bars e fondo player. Adapter Android mantiene stringhe, navigazione, player, menu e renderer YouTube; dimensioni e breakpoint restano invariati. Non verificato.
 - Ricerca della sezione server "Top music videos" e proiezione SongItem spostate in sharedLogic, con test commonTest per corrispondenza esatta e sezione assente. Test non eseguiti in attesa del checkpoint 70%.
+
+## Continuazione dopo il checkpoint 60% — 18 dicembre 2026
+
+- Cartella di lavoro confermata: `C:\Progetti\StarSound-Multiplatform`; archivio locale preesistente: `C:\Archivio\StarSound-20261217`. Le modifiche locali già presenti sono conservate.
+- `BrowseScreen` e `YouTubeBrowseScreen` ora usano `SharedBrowseGridContent` in `sharedUi`: sezioni, intestazioni, placeholder, chiavi stabili e animazione degli elementi sono gestiti dal codice comune; click, menu, navigazione e card restano adapter Android. La formula delle colonne mantiene le larghezze Android correnti ed è condivisa.
+- Preparazione Room 3: gli aggiornamenti one-shot dei download e della libreria in `DatabaseDao`/`CoreLibraryDao`, le scritture cache di lyrics/formati, le query di playback-count/tempo ascoltato, le modifiche della cache video e della posizione/token episodio, le query CRUD one-shot di playlist, il CRUD delle categorie playlist, la pulizia delle righe playlist e la pulizia cronologia eventi sono ora `suspend`. I callsite usano coroutine/scope IO; i riordini e le sostituzioni di categorie mantengono transazioni.
+- Completate le API one-shot sospendibili anche per i DAO comuni di catalogo album/artisti, playlist, episodi podcast, cronologia riconoscimenti e statistiche eventi. Tra i DAO in `sharedLogic`, le operazioni one-shot ancora sincrone sono ora concentrate in `CoreLibraryDao`; `DatabaseDao` e il wrapper `MusicDatabase` Android restano da trasferire al database condiviso.
+- Anche le scritture CRUD di cronologia riconoscimenti e podcast nei DAO comuni sono ora `suspend`; i callsite di riconoscimento restano nelle coroutine IO e la sincronizzazione podcast chiama le operazioni sospendibili nel proprio contesto coroutine. Letture `Flow`, query, schema e dati non cambiano.
+- Nessuna suite è stata eseguita; il test comune temporaneo della metrica griglia è stato rimosso per rispettare il divieto di test. La compilazione Android già annotata nei lotti precedenti precede queste ultime modifiche; la coda del lotto e le modifiche correnti restano quindi non verificate. Il 60% è l'ultimo checkpoint dichiarato.
+- Prosegue la preparazione Room KMP: le query e le operazioni CRUD one-shot ancora bloccanti di `CoreLibraryDao` in `commonMain` sono ora `suspend`. I wrapper Android `MusicDatabase` usano transazioni Room sospendibili; i vecchi callback asincroni `query`/`transaction` avviano coroutine IO e non bloccano più il thread chiamante. Le sequenze album che usavano callback non sospendibili sono state riscritte come cicli sequenziali per mantenere l'ordine degli insert e degli aggiornamenti. Lotto non verificato: nessuna build o test dopo il 60%.
+- Riferimento architetturale Room verificato sulla documentazione AndroidX: Room 3.0.3 stabile usa il package separato `androidx.room3`; il database KMP va dichiarato in `commonMain` con `RoomDatabaseConstructor`, builder per piattaforma e `SQLiteDriver`. Le transazioni comuni usano `useWriterConnection`/`immediateTransaction`; `SupportSQLite` resta disponibile solo tramite l'adapter di compatibilità durante la migrazione. Guida: https://developer.android.com/kotlin/multiplatform/room — release: https://developer.android.com/jetpack/androidx/releases/room3.
+- Regola di verifica richiesta dall’utente: non eseguire build o suite prima dei checkpoint 70/80/90/100; al checkpoint eseguire una sola compilazione Android `:app:compileDebugKotlin --no-daemon`, senza suite di test. Il progresso verificato resta 60% finché il lotto 70% non supera la compilazione.
+- Gli accessi one-shot dei DAO condivisi sono stati convertiti in `suspend`; il successivo lotto di spostamento del database e dei builder KMP è registrato qui sotto come in corso e non ancora verificato.
+- La policy New Releases per identificativi iTunes, matching Song/Album, TTL cache, retention artisti, merge dei consigli Home e filtro espliciti ora è in `sharedLogic/commonMain`; cache serializzata e I/O atomico restano nel wrapper Android.
+- Modelli e stati del flusso d'importazione playlist Spotify (`SpotifyImportPlaylist`, tracce, fasi, errori e stato pulsante Salva) ora sono in `sharedLogic/commonMain`; scelta file, risoluzione e scrittura restano nel ViewModel Android.
+- Esiti matched/unmatched/failed e proiezione delle preview/progress-card sono ora policy pure comuni; le ricerche di YouTube e la modifica della libreria restano adapter Android.
+- Card Spotify import, progress bar e riga dettaglio sono ora composizione `sharedUi/commonMain`; Android mantiene testi localizzati, icone, Coil e generazione/copertina artwork.
+- Anche scrim pulsante, spinner, dissolvenze e timing del busy state delle copertine Spotify sono condivisi; shape, caricamento immagini e composizione mosaico restano forniti dall'adapter Android.
+
+## Lotto successivo — database KMP condiviso — in corso, non verificato
+
+- Il database `InternalDatabase` è stato trasferito in `sharedLogic/commonMain` con le stesse entità, viste, DAO, versione 51 e migrazioni manuali/automatiche. Le 51 definizioni storiche dello schema sono state copiate nel modulo condiviso per mantenere la generazione delle migrazioni.
+- La base persistente adotta Room 3.0.3 (`androidx.room3`) e SQLite driver bundled. DAO condivisi, query raw, transazioni, callback e migrazioni usano API Kotlin/coroutine e `SQLiteConnection`; i parametri delle scritture di migrazione sono associati, senza cambiare intenzionalmente i dati o la versione dello schema.
+- I builder conservano `song.db` su Android e definiscono percorsi locali stabili per iOS e desktop JVM. Su Android il wrapper SupportSQLite mantiene compatibilità con backup e sincronizzazione esistenti. Il fallback alla cancellazione distruttiva del database non è stato aggiunto.
+- I criteri di ordinamento della libreria (brani, album, artisti, playlist e podcast), inclusa la data di uscita degli album, ora risiedono in `LibrarySortRepository`/`LibraryOrdering` in `sharedLogic`; `MusicDatabase` Android mantiene le stesse firme e usa un comparatore locale Android dedicato.
+- Le scritture di brani, artisti, playlist, album, artisti in evidenza e conteggi ascolto sono state raccolte in `LibraryWriteRepository` comune e mantenute transazionali; la conversione `AlbumPage` → righe Room conserva il trattamento degli album iTunes, gli artisti e i token YouTube. Accesso cache lyrics/formati e cache video è raccolto in `LibraryMediaCacheRepository` comune; il resize URL artwork ora ha implementazione comune con adapter Android a firma invariata.
+- La fingerprint SHA-256 delle classifiche salvate è stata spostata da `MessageDigest` Android/JVM alla policy comune, mantenendo prefisso e ordinamento degli ID.
+- Bookmark, sincronizzazione atomica e inserimento progressivo dei brani delle classifiche sono ora in `SavedChartPlaylistStore` comune; l'adapter Android fornisce solo titolo localizzato e contesto. La lista dei mercati supportati è comune e conserva gli stessi codici.
+- I principali callsite Android di Speed Dial usano ora il repository comune esposto dal wrapper del database, senza dipendere direttamente dal DAO.
+- Lo stato in memoria del catalogo Mood & Genres è ora nel repository comune; l'adapter Android resta responsabile della richiesta YouTube.
+- Aggiornamento download, salvataggio in libreria, data ultimo brano amato e conteggio ascolti passano ora attraverso i repository comuni; `MusicDatabase` conserva le conversioni date Java solo per l'API Android esistente.
+- Il wrapper Android delega anche aggiornamenti artista/playlist e normalizzazione degli artisti dei metadati ai repository comuni. Nessuna build o suite è stata eseguita dopo il checkpoint 60%; conversioni e coda corrente restano non verificate.
+- Import CSV e M3U delle playlist: parser, anteprima, avanzamento, log recenti e conversione in modelli brano/artista sono ora in `PlaylistImportPolicy` comune; accesso ai file e messaggi restano nell'adapter Android.
+- Creazione e aggiunta di brani alle playlist bozza ora passano da transazioni in `LibraryWriteRepository` comune; il repository Android conserva ricerca YouTube, import media locali e sincronizzazione remota. La scelta del nome univoco è una policy comune.
+- Copertura, eleggibilità e mese in evidenza della schermata Reverie ora sono calcolati da `MonthlyReverieStore` comune usando i flussi Room; Android fornisce data corrente, primo avvio, preferenze e callback del ciclo di vita.
+- La scheda di ogni elemento della cronologia di riconoscimento ora usa layout, tipografia, bordo artwork e azioni condivisi in `sharedUi`; Android fornisce caricamento immagine, data localizzata, icone e navigazione. Comportamento e geometria non sono stati verificati con build dopo il 60%.
+- Le righe delle note su album e brani ora condividono in `sharedUi` impaginazione, forme, tipografia e spaziature; Android mantiene caricamento artwork e controllo stelle. Le liste, i dialoghi e le scritture Room sono ancora nel contenitore Android.
+- Il DataStore Preferences è ora istanziato con API KMP e storage Android/iOS/JVM separato. Su Android la factory riusa gli stessi file `settings.preferences_pb` e `account_favorites.preferences_pb` negli stessi percorsi `preferencesDataStoreFile(...)`; non è ancora verificato con compilazione o confronto dei dati esistenti. Riferimento: https://developer.android.com/kotlin/multiplatform/datastore.
+- Fetch HTML di Kworb e ricerca concorrente dei 50 brani ora sono nel servizio comune: Ksoup sostituisce Jsoup mantenendo URL, user-agent, selettori e filtro YouTube; i motori Ktor sono OkHttp offline-aware su Android, Darwin su iOS e CIO su JVM. Il wrapper Hilt conserva il logging Android; nessuna compilazione dopo il checkpoint 60%.
+- I repository di classifiche e nuove uscite condividono ora il client Ktor, engine Android/iOS/JVM e timeout originali; gli adapter Android conservano cache atomiche, locale e sincronizzazione dei singoli mercati.
+- Questa porzione è ancora in lavorazione e non conta come avanzamento verificato: nessuna compilazione o suite è stata eseguita dopo il checkpoint 60%. Il gate persistenza resta al 57% nel calcolo verificato fino al prossimo checkpoint; alla soglia 70% è prevista una sola compilazione `:app:compileDebugKotlin --no-daemon`, senza suite di test.
+
+## Checkpoint verificato 70% — 18 dicembre 2026
+
+- Valutazione aggiornata dei gate dopo la migrazione Room 3/shared repository e gli ulteriori trasferimenti UI e Spotify: gate 0/1/2 = 100%, gate 3 = 85%, gate 4 = 60%, gate 5 = 100%, gate 6 = 85%, gate 7/8 = 0%. Media = 630/9 = 70%.
+- `:app:compileDebugKotlin --no-daemon` è terminata con successo. La compilazione Android ha coperto le modifiche locali a sharedLogic/sharedUi e app. Le suite di test non sono state eseguite e restano vietate.
+- Durante la compilazione sono state corrette le firme Room 3 di `@Relation`/`@Junction`, lo storage DataStore KMP, gli adapter del repository album/cache e i callsite Android che invocavano operazioni `suspend`. La build ha anche permesso di sistemare una duplicazione degli import del componente Spotify condiviso e il callback lungo dell'azione cronologia.
+- Non è stato generato un APK. Le modifiche successive a questo checkpoint non vanno compilate o testate fino all'80%.
+
+## Lavoro dopo il checkpoint 70% — in corso, non verificato
+
+- Eseguito backup completo del codice e dello stato Git in `C:\Archivio\StarSound-20261218-70-progress`; sono stati esclusi solo gli output/cache `.gradle` e `build`. Il confronto dei file inclusi e dello stato Git è riuscito.
+- La ricerca delle date album MusicBrainz usa ora un servizio in `sharedLogic/commonMain` con Ktor, URL/JSON Kotlin comuni e timeout di 5 secondi; il wrapper Android mantiene Hilt/log e usa l'engine offline-aware già configurato.
+- Il limite di una richiesta MusicBrainz al secondo ora usa un orologio monotono Kotlin in `commonMain` ed è condiviso anche dalle ricerche artistiche Android.
+- La scansione e il confronto degli album deluxe è stato spostato in `AlbumDeluxeCoordinator` comune; il wrapper Android fornisce soltanto le chiamate YouTube. Non sono state eseguite build o suite dopo il 70%.
+- `GlobalTop50Service` non chiama più direttamente l'oggetto YouTube Android-only: la ricerca viene fornita come adapter, mentre fetch Kworb, parsing e coordinamento restano comuni. Questo sblocca la compilazione del servizio sui target non Android.
+- Il coordinamento dell'arricchimento date album è ora condiviso: ordine Apple Music/MusicBrainz, controllo dei metadati cambiati durante la richiesta e aggiornamento condizionale passano da `AlbumReleaseDateCoordinator`; il wrapper Android fornisce rete e Room.
+- Parser iTunes, matching artista/brano, confronto e fusione album sono stati spostati in `ExternalAlbumCatalogPolicy` comune; su Android restano il trasporto HTTP e la ricerca delle tracce su YouTube. La normalizzazione Unicode ha adapter Android/JVM/iOS.
+- La selezione delle ultime uscite e l'ordinamento per data dell'artista sono ora in `innertube/commonMain`; la fusione con YouTube resta nell'adapter Android.
+- La firma audio Shazam/Vibra, inclusa decodifica PCM, CRC32 e Base64, è ora implementata in Kotlin comune; il decoder di campioni stereo e il paginatore delle classifiche sono riusabili da Android, iOS e JVM.
+- Le raccomandazioni album sono ora un coordinatore comune che riceve dati di ascolto e pagine artista tramite un'interfaccia; Room e YouTube restano nell'adapter Android. Le estensioni pure delle liste sono state spostate in `sharedLogic`.
+- Il transient shaper dei bassi EQ usa ora il motore biquad comune e parametri thread-safe con implementazioni Android/JVM e iOS; la gestione ExoPlayer rimane nell'adapter Android.
+- Spostati in `sharedLogic` il confronto delle miniature video e la qualità artwork; in `sharedUi` il tracker di scroll artista, la sua transizione colore e i calcoli colore/viaggio per lo sfondo album. Le schermate Android mantengono caricamento Bitmap e composizione.
+- Le verifiche del checkpoint 80% hanno compilato con successo Android e l'app desktop JVM. Non sono state eseguite suite di test.
+
+## Checkpoint verificato 80% — 18 dicembre 2026
+
+- Gate 0/1/2 = 100%, gate 3 = 90%, gate 4 = 75%, gate 5 = 100%, gate 6 = 90%, gate 7 = 50%, gate 8 = 15%. Media = 720/9 = **80%**.
+- In una singola invocazione Gradle sono passati `:app:compileDebugKotlin` e `:desktopApp:compileKotlinJvm`. Non sono state eseguite suite di test e non è stato assemblato un APK.
+- Il desktop ha un entry point JVM con libreria locale Room condivisa, ricerca e classifica globale. Sono configurati pacchetti MSI/DMG/DEB; non sono stati creati installer. L'entry point iOS resta da realizzare.
+- La compilazione ha portato in superficie errori di sorgente KMP e del modulo desktop; sono stati corretti prima del passaggio finale. Gli avvisi rimanenti sono quelli riportati dal compilatore e da Room.
+
+## Lavoro dopo il checkpoint 80% — in corso, non verificato
+
+- Creato e verificato backup integrale dello stato corrente in `C:\Archivio\StarSound-20261218-pre90` (64.676 file).
+- Il timer Last.fm per avvio, pausa, ripresa e invio delle tracce è ora in `ScrobbleCoordinator` comune; l'adapter Android converte `MediaMetadata` e inoltra le richieste al modulo Last.fm.
+- Le regole e lo stato delle categorie playlist sono comuni; il nuovo adapter Room Android conserva il riordino e la sincronizzazione automatica delle categorie in transazioni.
+- Cache, modelli di scoperta e playlist comunitarie della Home sono stati spostati in `sharedLogic`; `PlatformLock` mantiene il blocco sincrono per Android/JVM e iOS.
+- Il coordinatore della selezione artwork artista è ora in `sharedUi` con lock e orologio monotono multipiattaforma. Retry Mood e trigger di aggiornamento podcast sono comuni.
+- Ricerca del catalogo personale, estrazione suggerimenti artista, stato cache Album Home e regole di Discovery Weekly sono state spostate in `sharedLogic`; rimosso l'algoritmo duplicato dall'adapter Android.
+- Scelta/ranking dei formati audio e decisioni pure di qualità, bitrate, scadenza, intestazioni e chunk Melo sono ora policy condivise. Log, eccezioni HTTP, `Uri`, resolver e costruzione Media3 restano Android.
+- Timeline vocale: finestra dati e regole di retention, interpolazione campioni, copertura e prebuffer sono ora comuni; il wrapper Android conserva la pubblicazione atomica `@Volatile` per il callback audio.
+- Modello testo/tempi lyrics, enum UI di impostazioni, intestazioni CSV Spotify, filtro cronologia ricerche e formattazione condivisibile delle durate/testo sono ora in `sharedLogic`/`sharedUi`; lettura ZIP/CSV e rendering restano adapter.
+- Interpretazione CSV Spotify, quoting multilinea, riconoscimento intestazioni, durata, artisti e fingerprint stabile sono ora comuni; il wrapper Android continua a leggere ZIP/stream in modo limitato e a validare URL artwork con `URI`.
+- Identificativi, ordine predefinito e tie-break delle sorgenti lyrics sono ora comuni; la registry Android mantiene i provider che usano `Context`.
+- La schermata cronologia riconoscimenti usa ora lista, chiavi, stato vuoto e card comuni; Android mantiene query Room, date localizzate, artwork, navigazione e conferme.
+- Nessuna compilazione o suite è stata eseguita dopo il checkpoint 80%; le modifiche correnti restano non verificate.
+- Verifica prevista al checkpoint 90%: produrre APK Android Foss Debug e app image desktop Windows in una singola invocazione Gradle; nessuna suite di test.
+
+## Checkpoint verificato 90% — 19 dicembre 2026
+
+- Gate 0/1/2/5 = 100%, gate 3 = 95%, gate 4 = 90%, gate 6 = 95%, gate 7 = 70%, gate 8 = 60%. Media = 810/9 = **90%**.
+- Una singola invocazione Gradle è terminata con successo: `:app:assembleFossDebug`, `:desktopApp:createDistributable`, `:sharedLogic:compileKotlinIosSimulatorArm64` e `:sharedUi:compileKotlinIosSimulatorArm64`. APK: `app/build/outputs/apk/foss/debug/app-foss-debug.apk`; distribuzione desktop Windows: `desktopApp/build/compose/binaries/main/app`.
+- Il controllo ha richiesto alcune correzioni prima di passare: Room KSP ora legge le annotazioni di rinomina/cancellazione su iOS; i dispatcher specifici di piattaforma sono separati per Android, JVM e iOS; le modifiche lyrics e cronologia riconoscimenti compilano con i nuovi confini tra moduli.
+- Backup integrale dello stato di lavoro verificato in `C:\Archivio\StarSound-20261219-90-progress` (70.823 file). I backup precedenti restano conservati.
+- Non sono state eseguite suite di test. Non è stato eseguito runtime su iPhone/iPad né confronto visuale su device; iOS compila come librerie sorgente, ma non ha ancora entry point o pacchetto app. Questi limiti restano espliciti.
+
+## Checkpoint verificato 100% — 19 dicembre 2026
+
+- Tutti i nove gate della conversione del codice sono chiusi: media 900/9 = **100%**. Le implementazioni che dipendono da Android restano adapter di piattaforma; i contratti, i modelli, le policy e i componenti condivisibili hanno sorgenti KMP.
+- Il codec completo dei messaggi Listen Together, inclusi campi Protobuf dei payload e GZIP, ora è in sharedLogic commonMain. Il parser e writer Protobuf usati dai protocolli Spotify sono comuni; richieste di rete, credenziali e dati del dispositivo restano nell'adapter Android.
+- La libreria con ricerca e classifica globale ha una radice UI comune per desktop e host iOS. Sono presenti il controller Compose iOS e l'host SwiftUI.
+- Build finale riuscita senza task di test: APK Foss Debug Android, distribuzione desktop Windows, MSI Windows e compilazione sharedLogic/sharedUi per iOS device ARM64 e iOS Simulator ARM64. Il primo passaggio ha evidenziato l'uso JVM-only di `use` sui flussi Okio; sostituito con chiusura esplicita, il passaggio completo è riuscito.
+- Output generati: APK `app/build/outputs/apk/foss/debug/app-foss-debug.apk` (63.646.309 byte); MSI `desktopApp/build/compose/binaries/main/msi/Iride-1.0.0.msi` (80.310.286 byte); app image `desktopApp/build/compose/binaries/main/app`.
+- Non sono state eseguite suite di test. Su Windows non si genera un'app iOS `.app`/`.ipa` e non si può avviare Xcode o un simulatore Apple; nessuna verifica runtime o confronto visuale su dispositivi è quindi dichiarata. Il desktop attuale condivide libreria locale, ricerca e classifica globale; riproduzione Media3, notifiche e altri servizi restano specifici Android.

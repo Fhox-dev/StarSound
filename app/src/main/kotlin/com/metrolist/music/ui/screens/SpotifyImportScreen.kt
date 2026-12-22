@@ -53,10 +53,10 @@ import com.metrolist.music.constants.AppleMusicImportConnectedKey
 import com.metrolist.music.constants.SpotifyImportConnectedKey
 import com.metrolist.music.ui.component.ExportifyPageError
 import com.metrolist.music.ui.component.ExportifyWebView
-import com.metrolist.music.ui.component.IrideFolioMenuAction
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
-import com.metrolist.music.ui.component.IrideFolioBrowserSurface
+import com.metrolist.music.ui.component.StarSoundFolioMenuAction
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioBrowserSurface
 import com.metrolist.music.ui.component.SHOW_FOLIO_TOP_END_EXTRAS
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IridePageBackButton
@@ -105,10 +105,10 @@ private fun ServicePlaylistImportScreen(
         scrollState = rememberScrollState(),
         navigationIcon = if (gestureNavigationEnabled()) null else ({ IridePageBackButton(navController) }),
         menuSections = listOf(buildList {
-            add(IrideFolioMenuAction(stringResource(R.string.spotify_exportify_import_csv), R.drawable.download, chooseFile))
+            add(StarSoundFolioMenuAction(stringResource(R.string.spotify_exportify_import_csv), R.drawable.download, chooseFile))
             if (advancedMode) {
-                add(IrideFolioMenuAction(stringResource(R.string.spotify_exportify_reload), R.drawable.refresh, { reload++ }))
-                if (spotify) add(IrideFolioMenuAction(stringResource(R.string.spotify_exportify_change_account), R.drawable.person, {
+                add(StarSoundFolioMenuAction(stringResource(R.string.spotify_exportify_reload), R.drawable.refresh, { reload++ }))
+                if (spotify) add(StarSoundFolioMenuAction(stringResource(R.string.spotify_exportify_change_account), R.drawable.person, {
                     connected = false
                     changeAccount++
                 }))
@@ -122,7 +122,7 @@ private fun ServicePlaylistImportScreen(
         ) {
             Text(stringResource(if (spotify) R.string.spotify_exportify_instructions else R.string.music_services_apple_instructions),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            IrideFolioBrowserSurface(Modifier.fillMaxWidth(0.88f).height(browserHeight)) {
+            StarSoundFolioBrowserSurface(Modifier.fillMaxWidth(0.88f).height(browserHeight)) {
                 Box(Modifier.fillMaxSize()) {
                     ExportifyWebView(
                         modifier = Modifier.fillMaxSize(), service = service, handleBackNavigation = false,
@@ -159,10 +159,10 @@ private fun ServicePlaylistImportScreen(
                         ) {
                             Text(if (error is ExportifyPageError.Http) stringResource(R.string.spotify_exportify_http_error, error.statusCode)
                                 else stringResource(R.string.spotify_exportify_connection_error))
-                            if (advancedMode) IrideFolioSecondaryButton(onClick = { reload++ }) {
+                            if (advancedMode) StarSoundFolioSecondaryButton(onClick = { reload++ }) {
                                 Text(stringResource(R.string.spotify_exportify_reload))
                             }
-                            IrideFolioSecondaryButton(onClick = chooseFile) { Text(stringResource(R.string.spotify_exportify_choose_file)) }
+                            StarSoundFolioSecondaryButton(onClick = chooseFile) { Text(stringResource(R.string.spotify_exportify_choose_file)) }
                         }
                     }
                 }
@@ -221,7 +221,7 @@ private fun ServicePlaylistImportScreen(
                 }
             }
             if (state.playlists.any { it.phase != SpotifyImportPhase.SAVED }) {
-                IrideFolioPrimaryButton(onClick = viewModel::saveReadyPlaylists, enabled = state.canSave, modifier = Modifier.fillMaxWidth()) {
+                StarSoundFolioPrimaryButton(onClick = viewModel::saveReadyPlaylists, enabled = state.canSave, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(if (state.saving) R.string.music_import_saving else R.string.spotify_exportify_save))
                 }
             }

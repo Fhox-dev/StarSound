@@ -1,9 +1,10 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.artist
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.metrolist.music.ui.utils.IrideMotion
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -189,7 +191,7 @@ fun ArtistSongsScreen(
                         },
                         modifier =
                             Modifier.fillMaxWidth()
-                                .irideFolioCombinedClickable(
+                                .starSoundFolioCombinedClickable(
                                     explicitTrack = song.song.explicit,
                                     onClick = {
                                         if (song.id == mediaMetadata?.id) {
@@ -197,7 +199,7 @@ fun ArtistSongsScreen(
                                         } else {
                                             playerConnection.playQueue(
                                                 ListQueue(
-                                                    sourceRoute = artist?.id?.let { "artist/$it/songs" },
+                                                    sourceRoute = artist?.id?.let(AppRoutes::artistSongs),
                                                     title = queueAllSongsStr,
                                                     items = filteredSongs.map { it.toMediaItem() },
                                                     startIndex = index,
@@ -215,7 +217,7 @@ fun ArtistSongsScreen(
                                         }
                                     },
                                 )
-                                .animateItem(),
+                                .animateItem(fadeInSpec = null, placementSpec = IrideMotion.PlacementSpec),
                     )
                 }
 
@@ -250,7 +252,7 @@ fun ArtistSongsScreen(
                 onClick = {
                     playerConnection.playQueue(
                         ListQueue(
-                            sourceRoute = artist?.id?.let { "artist/$it/songs" },
+                            sourceRoute = artist?.id?.let(AppRoutes::artistSongs),
                             title = artist?.artist?.name,
                             items = filteredSongs.shuffled().map { it.toMediaItem() },
                         )

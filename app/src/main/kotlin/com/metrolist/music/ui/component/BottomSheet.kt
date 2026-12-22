@@ -115,8 +115,8 @@ fun BottomSheet(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val gestureLock = remember { mutableStateOf(false) }
-    val backGesture = rememberIrideFolioBackGestureState()
-    IrideFolioBackGestureHandler(
+    val backGesture = rememberStarSoundFolioBackGestureState(player = true)
+    StarSoundFolioBackGestureHandler(
         state = backGesture,
         enabled = !fullscreen && !state.isCollapsed && !state.isDismissed,
         onBack = state::collapseSoft,
@@ -171,7 +171,7 @@ fun BottomSheet(
                         .coerceAtLeast(0f)
                 }
             }
-            .irideFolioBackMotion(backGesture)
+            .starSoundFolioBackMotion(backGesture)
             .graphicsLayer {
                 if (selfPositions) {
                     shape = sheetShape
@@ -525,10 +525,6 @@ class BottomSheetState(
             }
         }
 }
-
-const val expandedAnchor = 2
-const val collapsedAnchor = 1
-const val dismissedAnchor = 0
 
 private val PlayerSheetSettleStiffness = Spring.StiffnessMediumLow * 0.8f
 

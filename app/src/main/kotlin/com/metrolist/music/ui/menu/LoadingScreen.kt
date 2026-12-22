@@ -6,10 +6,10 @@
 
 package com.metrolist.music.ui.menu
 
-import com.metrolist.music.ui.component.IrideFolioDialog
-import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.StarSoundFolioDialog
+import com.metrolist.music.ui.component.StarSoundFolio
 
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,7 +44,7 @@ fun LoadingScreen(
 ) {
     if (!isVisible) return
 
-    IrideFolioDialog(
+    StarSoundFolioDialog(
         onDismissRequest = { },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
@@ -54,7 +54,7 @@ fun LoadingScreen(
     ) {
         Column(
             modifier = Modifier
-                .padding(IrideFolio.DialogContentPadding),
+                .padding(StarSoundFolio.DialogContentPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -101,7 +101,7 @@ fun LoadingScreen(
 
             if (onCancel != null) {
                 Spacer(modifier = Modifier.height(8.dp))
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = onCancel,
                     modifier = Modifier.align(Alignment.End)
                 ) {

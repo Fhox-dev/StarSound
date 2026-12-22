@@ -5,6 +5,7 @@
 
 package com.metrolist.music.ui.player
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.shape.CircleShape
 
 import com.metrolist.music.ui.component.LocalFloatingPanelAppearance
@@ -19,8 +20,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.view.WindowManager
-import com.metrolist.music.ui.component.IrideFolio
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolio
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import com.metrolist.music.ui.component.iridePunchScale
 import com.metrolist.music.ui.component.rememberIridePunchAnimation
 import androidx.activity.compose.BackHandler
@@ -60,7 +61,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -105,6 +106,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import com.metrolist.music.ui.component.IrideArtworkPlaceholderColor
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -226,6 +228,8 @@ import com.metrolist.music.utils.makeTimeString
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.LyricsViewModel
+import com.metrolist.music.viewmodels.CommentsViewModel
+import com.metrolist.music.viewmodels.CommentsStatus
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -463,10 +467,17 @@ fun BottomSheetPlayer(
     }
     var consumedVideoOpenRequest by rememberSaveable { mutableStateOf(0L) }
     var minimalPage by remember(minimalPlayer) { mutableStateOf(IrideMp3Page.NowPlaying) }
-    LaunchedEffect(state, minimalPlayer) {
+    LaunchedEffect(
+        state,
+        minimalPlayer,
+        videoPlaybackState.isVideo,
+        videoPlaybackState.audioMetadata?.isVideoSong,
+    ) {
         if (minimalPlayer) {
             snapshotFlow { state.isCollapsed || state.isDismissed }.collect { closed ->
-                if (closed) minimalPage = IrideMp3Page.NowPlaying
+                val keepNativeVideo = videoPlaybackState.isVideo &&
+                    videoPlaybackState.audioMetadata?.isVideoSong != false
+                if (closed && !keepNativeVideo) minimalPage = IrideMp3Page.NowPlaying
             }
         }
     }
@@ -499,6 +510,13 @@ fun BottomSheetPlayer(
         if (optimisticFavorite == isEpisodeFavorite) optimisticFavorite = null
     }
     val currentLyrics by playerConnection.currentLyrics.collectAsState(initial = null)
+
+    val commentsViewModel: CommentsViewModel = hiltViewModel()
+    val commentsStatus by commentsViewModel.status.collectAsState()
+    val comments by commentsViewModel.comments.collectAsState()
+    LaunchedEffect(mediaMetadata?.id, minimalPlayer) {
+        if (!minimalPlayer) mediaMetadata?.id?.let(commentsViewModel::loadComments)
+    }
 
     val lyricsViewModel: LyricsViewModel = hiltViewModel()
     LaunchedEffect(mediaMetadata?.id) {
@@ -805,7 +823,7 @@ fun BottomSheetPlayer(
             null
         }
 
-    com.metrolist.music.ui.component.IrideFolioDragPanel(
+    com.metrolist.music.ui.component.StarSoundFolioDragPanel(
         state = state,
         modifier = modifier,
         clickableHeight = if (curtainMode) state.collapsedBound else MiniPlayerHeight,
@@ -952,6 +970,7 @@ fun BottomSheetPlayer(
                         } else {
                         // The handle is drawn by MainActivity above this row and follows the sheet's position.
                         PillPlayerRow(
+                            gesturesEnabled = state.isCollapsed && currentMetadata != null,
                             isIrideStyle = true,
                             progressState = pillProgressState,
                             displayMetadata = displayMetadata,
@@ -1044,11 +1063,11 @@ fun BottomSheetPlayer(
                         }
                     },
                     onArtistClick = { artistId ->
-                        navController.navigate("artist/$artistId")
+                        navController.navigate(AppRoutes.artist(artistId))
                         state.collapseSoft()
                     },
                     onArtistSearch = { artistName ->
-                        navController.navigate("search/${URLEncoder.encode(artistName, "UTF-8")}")
+                        navController.navigate(AppRoutes.search(artistName))
                         state.collapseSoft()
                     },
                     onSeek = { fraction ->
@@ -1072,7 +1091,7 @@ fun BottomSheetPlayer(
                     },
                 )
             }
-            return@IrideFolioDragPanel
+            return@StarSoundFolioDragPanel
         }
         val controlsContent: @Composable ColumnScope.(MediaMetadata) -> Unit = { mediaMetadata ->
             val playPauseRoundness by animateDpAsState(
@@ -1170,7 +1189,7 @@ fun BottomSheetPlayer(
                                                 shape = thumbnailShape,
                                             )
                                             .clip(thumbnailShape)
-                                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                                            .background(IrideArtworkPlaceholderColor)
                                             .clickable { if (isFullScreen) { isFullScreen = false; showInlineLyrics = false; showQueue = false } else { showInlineLyrics = false; showQueue = false } },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -1225,7 +1244,7 @@ fun BottomSheetPlayer(
                             modifier =
                                 Modifier
                                     .basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp)
-                                    .irideFolioCombinedClickable(
+                                    .starSoundFolioCombinedClickable(
                                         enabled = true,
                                         indication = null,
                                         interactionSource = remember { MutableInteractionSource() },
@@ -1238,7 +1257,7 @@ fun BottomSheetPlayer(
                                                     ?: currentSong?.album?.id
                                                     ?: currentSong?.song?.albumId
                                                 if (albumId != null) {
-                                                    navController.navigate("album/$albumId")
+                                                    navController.navigate(AppRoutes.album(albumId))
                                                     state.collapseSoft()
                                                 }
                                             }
@@ -1280,7 +1299,7 @@ fun BottomSheetPlayer(
                                                                 ),
                                                         ),
                                                 ) {
-                                                    navController.navigate("artist/$artistId")
+                                                    navController.navigate(AppRoutes.artist(artistId))
                                                     state.collapseSoft()
                                                 }
                                             withLink(artistLink) {
@@ -1299,7 +1318,7 @@ fun BottomSheetPlayer(
                                         .fillMaxWidth()
                                         .basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp)
                                         .padding(end = 12.dp)
-                                        .irideFolioCombinedClickable(
+                                        .starSoundFolioCombinedClickable(
                                             enabled = true,
                                             indication = null,
                                             interactionSource = remember { MutableInteractionSource() },
@@ -1385,11 +1404,13 @@ fun BottomSheetPlayer(
                                                 }
                                             },
                                             onDismiss = menuState::dismiss,
-                                            onShowComments = {
-                                                showQueue = false
-                                                showInlineLyrics = false
-                                                showComments = true
-                                            },
+                                            onShowComments = if (commentsStatus == CommentsStatus.Loaded && comments.isNotEmpty()) {
+                                                {
+                                                    showQueue = false
+                                                    showInlineLyrics = false
+                                                    showComments = true
+                                                }
+                                            } else null,
                                         )
                                     }
                                 },
@@ -1839,6 +1860,7 @@ fun BottomSheetPlayer(
                                                 onClose = { showComments = false },
                                                 textButtonColor = textButtonColor,
                                                 iconButtonColor = iconButtonColor,
+                                                commentsViewModel = commentsViewModel,
                                             )
                                         else ->
                                             if (thumbnailCarouselMode) {
@@ -1964,7 +1986,7 @@ fun BottomSheetPlayer(
                         },
                         onArtistClick = { artistId ->
                             if (artistId.isNotBlank()) {
-                                navController.navigate("artist/$artistId")
+                                navController.navigate(AppRoutes.artist(artistId))
                                 state.collapseSoft()
                             }
                         },

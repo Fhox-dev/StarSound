@@ -2,7 +2,6 @@ package com.metrolist.music.ui.screens
 
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,14 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import com.metrolist.music.ui.component.IrideCheckbox
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.ArtistItem
 import com.metrolist.music.R
 import com.metrolist.music.discovery.onboardingRelatedArtists
-import com.metrolist.music.ui.component.IrideFolioCollectionSearchBox
+import com.metrolist.music.ui.component.StarSoundFolioCollectionSearchBox
 import com.metrolist.music.ui.component.ItemThumbnail
 import com.metrolist.music.ui.screens.onboarding.SharedOnboardingArtistPage
 import com.metrolist.music.viewmodels.HomeViewModel
@@ -105,7 +105,7 @@ internal fun OnboardingArtistPage(
         enabled = enabled,
         gridState = grid,
         searchBox = { searchModifier ->
-            IrideFolioCollectionSearchBox(
+            StarSoundFolioCollectionSearchBox(
                 query = query,
                 onQueryChange = { query = it },
                 placeholderText = stringResource(R.string.search_artists),
@@ -133,7 +133,9 @@ internal fun OnboardingArtistPage(
             )
         },
         selectedIndicator = { indicatorModifier ->
-            Icon(painterResource(R.drawable.check), null, indicatorModifier, tint = Color.White)
+            IrideCheckbox(
+                checked = true, onCheckedChange = null, modifier = indicatorModifier, color = Color.White, size = 28.dp,
+            )
         },
         onArtistClick = { artist -> toggle(resolvedArtists[artist.id] ?: artist) },
         actions = {

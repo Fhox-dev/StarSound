@@ -19,9 +19,9 @@ import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
-import com.metrolist.music.ui.component.IrideFolioBackGestureHandler
-import com.metrolist.music.ui.component.irideFolioBackMotion
-import com.metrolist.music.ui.component.rememberIrideFolioBackGestureState
+import com.metrolist.music.ui.component.StarSoundFolioBackGestureHandler
+import com.metrolist.music.ui.component.starSoundFolioBackMotion
+import com.metrolist.music.ui.component.rememberStarSoundFolioBackGestureState
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import kotlin.math.abs
@@ -154,15 +154,15 @@ internal fun IrideMp3DisplayHost(
             state.hideControls()
         }
     }
-    val backGesture = rememberIrideFolioBackGestureState()
-    IrideFolioBackGestureHandler(
+    val backGesture = rememberStarSoundFolioBackGestureState(player = true)
+    StarSoundFolioBackGestureHandler(
         state = backGesture,
         enabled = state.fullscreenActive,
         onBack = { state.requestFullscreen(false) },
         simplifyInLowPowerMode = false,
     )
     Layout(
-        modifier = modifier.fillMaxSize().irideFolioBackMotion(backGesture),
+        modifier = modifier.fillMaxSize().starSoundFolioBackMotion(backGesture),
         content = {
             Box(
                 Modifier.graphicsLayer {

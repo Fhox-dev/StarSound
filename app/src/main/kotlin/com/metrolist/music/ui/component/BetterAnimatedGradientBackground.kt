@@ -96,7 +96,7 @@ internal fun BetterAnimatedGradientBackground(
     crossfadeProgress: () -> Float = { 0f },
     saturation: Float = 1.60f,
     artworkOpacity: Float = 1f,
-    grainOpacity: Float = IrideFolio.BackgroundGrainOpacity,
+    grainOpacity: Float = StarSoundFolio.BackgroundGrainOpacity,
     fallbackColor: Color = Color(0xFF39465D),
     pagerFrame: (() -> GradientArtworkFrame<ImageBitmap>?)? = null,
     renderScale: Float = 1f,

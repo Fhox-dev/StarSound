@@ -1,5 +1,7 @@
 package com.metrolist.music.data.remote
 
+import kotlin.jvm.JvmInline
+
 /** Platform-neutral market identity and source URL for daily charts. */
 @JvmInline
 value class ChartMarket(val code: String) {

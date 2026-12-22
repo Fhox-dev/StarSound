@@ -35,7 +35,7 @@ internal val LocalFloatingPanelAppearance = compositionLocalOf { FloatingPanelAp
 internal data class FloatingPanelAppearance(
     val contentColor: Color = Color.White,
     val backgroundColor: Color = FolioLowPerformanceSurfaceColor,
-    val surfaceAlpha: Float = IrideFolio.FloatingPillSurfaceOpacity,
+    val surfaceAlpha: Float = StarSoundFolio.FloatingPillSurfaceOpacity,
 )
 
 /** Animate both floating surfaces together, retaining the current colors across page changes. */
@@ -43,15 +43,16 @@ internal data class FloatingPanelAppearance(
 internal fun rememberFloatingPanelAppearance(
     pageAppearance: PageNavigationAppearance,
     backdrop: FrostBackdrop?,
+    simplifyGlass: Boolean,
+    simplifyAnimations: Boolean,
 ): FloatingPanelAppearance {
-    val reducedMotion = rememberReducedMotion()
-    val lightweightMode by rememberSimplifiedFolioEffect(FolioEffect.DetailOpening)
+    val reducedMotion = rememberReducedMotion() || simplifyAnimations
     val targetContent = pageAppearance.contentColor ?: Color.White
     val targetBackground = pageAppearance.backgroundColor
-    val panelBackground = if (lightweightMode) {
+    val panelBackground = if (simplifyGlass) {
         pageAppearance.lowPerformanceSurfaceColor ?: FolioLowPerformanceSurfaceColor
     } else {
-        IrideFolio.frostedSurfaceColor(targetContent, targetBackground)
+        StarSoundFolio.frostedSurfaceColor(targetContent, targetBackground)
     }
     val content by animateColorAsState(
         targetContent,
@@ -64,7 +65,7 @@ internal fun rememberFloatingPanelAppearance(
         label = "floatingPanelBackground",
     )
     val surfaceAlpha by animateFloatAsState(
-        IrideFolio.floatingPillSurfaceAlpha(backdrop, targetBackground),
+        StarSoundFolio.floatingPillSurfaceAlpha(backdrop, targetBackground),
         animationSpec = if (reducedMotion) snap() else tween(IrideMotion.Medium, easing = IrideMotion.EaseOutQuart),
         label = "floatingPanelTintAlpha",
     )
@@ -133,7 +134,7 @@ internal fun IrideArtworkSurface(
             LocalLibraryTextColor provides ink,
             LocalArtworkContentColor provides ink,
             LocalArtworkBackgroundColor provides backgroundColor,
-            LocalIrideFolioScrimColor provides backgroundColor,
+            LocalStarSoundFolioScrimColor provides backgroundColor,
         ) {
             Box(if (paintBackground) modifier.background(backgroundColor) else modifier, content = content)
         }

@@ -5,10 +5,10 @@
 
 package com.metrolist.music.db.daos
 
-import androidx.room.Dao
-import androidx.room.Query
-import androidx.room.RoomWarnings
-import androidx.room.Transaction
+import androidx.room3.Dao
+import androidx.room3.Query
+import androidx.room3.RoomWarnings
+import androidx.room3.Transaction
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.AlbumArtistMap
 import com.metrolist.music.db.entities.AlbumEntity
@@ -18,16 +18,16 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface AlbumCatalogDao {
     @Query("UPDATE album SET albumType = :albumType WHERE id = :albumId AND albumType IS NULL")
-    fun updateAlbumTypeIfMissing(albumId: String, albumType: String)
+    suspend fun updateAlbumTypeIfMissing(albumId: String, albumType: String)
 
     @Query("SELECT * FROM album WHERE id = :id LIMIT 1")
-    fun getAlbumEntity(id: String): AlbumEntity?
+    suspend fun getAlbumEntity(id: String): AlbumEntity?
 
     @Query("SELECT COUNT(*) FROM song_album_map WHERE albumId = :albumId")
-    fun getAlbumSongMapCount(albumId: String): Int
+    suspend fun getAlbumSongMapCount(albumId: String): Int
 
     @Query("DELETE FROM song_album_map WHERE albumId = :albumId")
-    fun clearAlbumSongs(albumId: String)
+    suspend fun clearAlbumSongs(albumId: String)
 
     @Transaction
     @Suppress(RoomWarnings.QUERY_MISMATCH)
@@ -75,7 +75,7 @@ interface AlbumCatalogDao {
 
     @Transaction
     @Suppress(RoomWarnings.QUERY_MISMATCH)
-    @Query("SELECT * FROM album WHERE bookmarkedAt IS NOT NULL ORDER BY rowId")
+    @Query("SELECT * FROM album WHERE bookmarkedAt IS NOT NULL ORDER BY bookmarkedAt, rowId")
     fun albumsLikedByCreateDateAsc(): Flow<List<Album>>
 
     @Transaction
@@ -104,11 +104,10 @@ interface AlbumCatalogDao {
         """
         SELECT album.*
         FROM album
-                 JOIN song
-                      ON song.albumId = album.id
-        WHERE bookmarkedAt IS NOT NULL
+                 LEFT JOIN song ON song.albumId = album.id
+        WHERE album.bookmarkedAt IS NOT NULL
         GROUP BY album.id
-        ORDER BY SUM(song.totalPlayTime)
+        ORDER BY COALESCE(SUM(song.totalPlayTime), 0), album.id
         """,
     )
     fun albumsLikedByPlayTimeAsc(): Flow<List<Album>>
@@ -153,8 +152,15 @@ interface AlbumCatalogDao {
     )
     fun albumsUploadedByPlayTimeAsc(): Flow<List<Album>>
 
-    @Query("UPDATE album SET releaseDate = :releaseDate WHERE id = :albumId AND releaseDate IS :previousReleaseDate AND year IS :previousYear")
-    fun updateAlbumReleaseDate(albumId: String, releaseDate: String, previousReleaseDate: String?, previousYear: Int?)
+    @Query("UPDATE album SET releaseDate = :releaseDate, releaseDateSource = :releaseDateSource WHERE id = :albumId AND releaseDate IS :previousReleaseDate AND releaseDateSource IS :previousReleaseDateSource AND year IS :previousYear")
+    suspend fun updateAlbumReleaseDate(
+        albumId: String,
+        releaseDate: String,
+        releaseDateSource: String,
+        previousReleaseDate: String?,
+        previousReleaseDateSource: String?,
+        previousYear: Int?,
+    )
 
     @Transaction
     @Suppress(RoomWarnings.QUERY_MISMATCH)
@@ -167,7 +173,7 @@ interface AlbumCatalogDao {
 
     @Transaction
     @Query("SELECT * FROM album_artist_map WHERE albumId = :albumId")
-    fun albumArtistMaps(albumId: String): List<AlbumArtistMap>
+    suspend fun albumArtistMaps(albumId: String): List<AlbumArtistMap>
 
     @Transaction
     @Query("SELECT * FROM album WHERE id IN (:ids)")

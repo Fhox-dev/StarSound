@@ -5,9 +5,9 @@
 
 package com.metrolist.music.db.daos
 
-import androidx.room.Dao
-import androidx.room.Query
-import androidx.room.Upsert
+import androidx.room3.Dao
+import androidx.room3.Query
+import androidx.room3.Upsert
 import com.metrolist.music.db.entities.SetVideoIdEntity
 
 @Dao
@@ -16,14 +16,14 @@ interface SetVideoIdDao {
     suspend fun get(videoId: String): SetVideoIdEntity?
 
     @Upsert
-    fun insert(entity: SetVideoIdEntity)
+    suspend fun insert(entity: SetVideoIdEntity)
 
     @Query("DELETE FROM set_video_id WHERE videoId NOT IN (SELECT videoId FROM set_video_id ORDER BY timestamp DESC LIMIT :limit)")
-    fun trim(limit: Int)
+    suspend fun trim(limit: Int)
 
     @Query("DELETE FROM set_video_id")
-    fun clear()
+    suspend fun clear()
 
     @Query("SELECT COUNT(*) FROM set_video_id")
-    fun count(): Int
+    suspend fun count(): Int
 }

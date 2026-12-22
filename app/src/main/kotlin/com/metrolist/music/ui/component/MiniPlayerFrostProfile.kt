@@ -18,7 +18,7 @@ private val profile: FloatArray by lazy {
         val x = (index % ProfileWidth) / (ProfileWidth - 1f)
         val y = (index / ProfileWidth) / (ProfileHeight - 1f)
         val wave = (sin(x * PI * 2.0 + 0.7) * 0.65 + sin(x * PI * 3.1) * 0.35).toFloat()
-        val fraction = (y + wave * IrideFolio.MiniPlayerFrostWaviness *
+        val fraction = (y + wave * StarSoundFolio.MiniPlayerFrostWaviness *
             sin(y * PI).toFloat()).coerceIn(0f, 1f)
         fraction * fraction * fraction * (fraction * (fraction * 6f - 15f) + 10f)
     }

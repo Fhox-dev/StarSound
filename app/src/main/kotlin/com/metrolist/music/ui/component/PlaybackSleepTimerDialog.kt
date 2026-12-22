@@ -68,10 +68,10 @@ fun PlaybackSleepTimerDialog(timer: SleepTimer, onDismiss: () -> Unit) {
         }
 
         Column(
-            modifier = Modifier.padding(top = IrideFolio.DialogActionsTopSpacing),
-            verticalArrangement = Arrangement.spacedBy(IrideFolio.DialogActionSpacing),
+            modifier = Modifier.padding(top = StarSoundFolio.DialogActionsTopSpacing),
+            verticalArrangement = Arrangement.spacedBy(StarSoundFolio.DialogActionSpacing),
         ) {
-            IrideFolioPrimaryButton(
+            StarSoundFolioPrimaryButton(
                 onClick = {
                     if (isActive) timer.clear()
                     else timer.start(minutes.roundToInt(), stopAfterCurrentSong, fadeOut)
@@ -81,7 +81,7 @@ fun PlaybackSleepTimerDialog(timer: SleepTimer, onDismiss: () -> Unit) {
             ) {
                 Text(stringResource(if (isActive) R.string.sleep_timer_stop else R.string.sleep_timer_start))
             }
-            IrideFolioSecondaryButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+            StarSoundFolioSecondaryButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(android.R.string.cancel))
             }
         }

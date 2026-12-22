@@ -3,6 +3,7 @@ package com.metrolist.music.utils.spotify.account
 
 import java.util.Locale
 import java.util.UUID
+import org.json.JSONArray
 import org.json.JSONObject
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -86,6 +87,61 @@ internal class SpotifyFavoritesApi(
             tracks += contents.messages(3).mapNotNull { it.text(1)?.takeIf(::isTrack) }
         }
         return SpotifyPlaylistContents(tracks, artwork, total, title = title)
+    }
+
+    suspend fun unfollowPlaylist(id: String) {
+        require(playlistUri.matches("spotify:playlist:$id"))
+        val username = session.username()
+        val uri = "spotify:playlist:$id"
+        val body = JSONObject()
+            .put(
+                "deltas",
+                JSONArray().put(
+                    JSONObject()
+                        .put(
+                            "ops",
+                            JSONArray().put(
+                                JSONObject()
+                                    .put("kind", "REM")
+                                    .put(
+                                        "rem",
+                                        JSONObject()
+                                            .put("items", JSONArray().put(JSONObject().put("uri", uri)))
+                                            .put("itemsAsKey", true),
+                                    ),
+                            ),
+                        )
+                        .put("info", JSONObject().put("source", JSONObject().put("client", "WEBPLAYER"))),
+                ),
+            )
+            .toString()
+        val url = base.newBuilder()
+            .addPathSegments("playlist/v2/user")
+            .addPathSegment(username)
+            .addPathSegments("rootlist/changes")
+            .build()
+        val contentType = "application/json;charset=UTF-8"
+
+        suspend fun send(headers: SpotifySession.Headers) {
+            val request = Request.Builder()
+                .url(url)
+                .header("Authorization", "Bearer ${headers.user}")
+                .header("client-token", headers.client)
+                .header("Accept", "application/json")
+                .header("app-platform", "WebPlayer")
+                .header("Origin", "https://open.spotify.com")
+                .post(body.toRequestBody(contentType.toMediaType()))
+                .build()
+            transport.send(request, "Spotify playlist removal")
+        }
+
+        val headers = session.headers(url.host)
+        try {
+            send(headers)
+        } catch (error: SpotifyFailure) {
+            if (error.status != 401) throw error
+            send(session.headers(url.host, rejected = headers))
+        }
     }
 
     // Melo uses Spotify's public embed for first-page metadata if Playlist4 refuses the read.
@@ -286,8 +342,8 @@ internal class SpotifyFavoritesApi(
     private companion object {
         val base = "https://spclient.wg.spotify.com/".toHttpUrl()
         val trackUri = Regex("spotify:track:[0-9A-Za-z]{22}")
-        val albumUri = Regex("spotify:album:[0-9A-Za-z]{22}")
         val libraryUri = Regex("spotify:(track|album|artist):[0-9A-Za-z]{22}")
+        val albumUri = Regex("spotify:album:[0-9A-Za-z]{22}")
         val playlistUri = Regex("spotify:playlist:[0-9A-Za-z]{22}")
         val spotifyArtworkHosts = setOf("i.scdn.co", "mosaic.scdn.co", "seeded-session-images.scdn.co")
         val embedData = Regex("""<script id="__NEXT_DATA__" type="application/json">(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)

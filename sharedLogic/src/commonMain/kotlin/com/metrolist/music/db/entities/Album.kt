@@ -6,10 +6,11 @@
 package com.metrolist.music.db.entities
 
 import androidx.compose.runtime.Immutable
-import androidx.room.Embedded
-import androidx.room.Junction
-import androidx.room.Relation
+import androidx.room3.Embedded
+import androidx.room3.Junction
+import androidx.room3.Relation
 import com.metrolist.innertube.models.AlbumItem
+import com.metrolist.music.data.remote.AlbumReleaseDateSource
 
 @Immutable
 data class Album(
@@ -17,13 +18,13 @@ data class Album(
     val album: AlbumEntity,
     @Relation(
         entity = ArtistEntity::class,
-        entityColumn = "id",
-        parentColumn = "id",
+        entityColumns = ["id"],
+        parentColumns = ["id"],
         associateBy =
         Junction(
             value = AlbumArtistMap::class,
-            parentColumn = "albumId",
-            entityColumn = "artistId",
+            parentColumns = ["albumId"],
+            entityColumns = ["artistId"],
         ),
     )
     val artists: List<ArtistEntity> = emptyList(),
@@ -41,10 +42,9 @@ data class Album(
 fun AlbumEntity.isSingleRelease(): Boolean {
     val type = albumType?.trim()?.lowercase().orEmpty()
     return when {
-        "ep" in type || "extended play" in type -> false
-        "single" in type || "singol" in type -> true
-        "album" in type -> false
-        else -> songCount <= 1
+        type == "ep" || type.startsWith("ep ") || "extended play" in type -> false
+        songCount == 1 -> true
+        else -> "single" in type || "singol" in type
     }
 }
 
@@ -55,6 +55,7 @@ fun AlbumItem.toAlbumEntity() = Album(
         title = title,
         year = year,
         releaseDate = releaseDate,
+        releaseDateSource = if (releaseDate != null || year != null) AlbumReleaseDateSource.YOUTUBE_MUSIC else null,
         albumType = albumType,
         thumbnailUrl = thumbnail,
         explicit = explicit,

@@ -14,7 +14,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -259,7 +259,7 @@ internal fun LyricsLine(
         .then(
             when {
                 hiddenBackingVocal -> Modifier.clearAndSetSemantics {}
-                onClick != null -> Modifier.irideFolioCombinedClickable(onClick = onClick, onLongClick = onLongClick)
+                onClick != null -> Modifier.starSoundFolioCombinedClickable(onClick = onClick, onLongClick = onLongClick)
                 else -> Modifier
             }
         )

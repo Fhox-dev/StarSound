@@ -1,10 +1,8 @@
 package com.metrolist.innertube
 
 import com.metrolist.innertube.models.AlbumItem
-import com.metrolist.innertube.models.Artist
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.pages.AlbumPage
-import com.metrolist.innertube.utils.parseAlbumReleaseDate
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
@@ -27,10 +25,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.text.Normalizer
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.max
 
 /** Catalog metadata only; playable IDs always come from YouTube. */
 internal object ExternalAlbumCatalog {
@@ -65,13 +59,29 @@ internal object ExternalAlbumCatalog {
         val artistId = matchingArtistId(name, artists) ?: return@optional emptyList()
         rows("lookup", mapOf("id" to artistId, "entity" to "album", "country" to country, "limit" to "200"))
             .mapNotNull { album(it, country) }
-            .filter { release -> release.artists.orEmpty().any { normalize(name) in credits(it.name) } }
+            .filter { release -> release.artists.orEmpty().any { ExternalAlbumCatalogPolicy.hasArtistCredit(name, it.name) } }
             .distinctBy { it.id }
     }.orEmpty()
 
-    suspend fun releaseDate(title: String, artist: String?, year: Int?, country: String): String? = optional {
+    suspend fun releaseDate(title: String, artist: String?, year: Int?, country: String): String? =
+        release(title, artist, year, country)?.releaseDate
+
+    suspend fun genre(id: String, title: String, artist: String?, year: Int?, country: String): String? {
+        if (!id.startsWith("itunes:")) return release(title, artist, year, country)?.genre
+        val parts = id.split(':')
+        if (parts.size != 3 || !parts[2].all(Char::isDigit)) return null
+        return optional {
+            albumRows(parts[2], parts[1]).firstOrNull {
+                it.text("wrapperType") == "collection" && it.text("collectionId") == parts[2]
+            }?.text("primaryGenreName")?.takeIf(String::isNotBlank)
+        }
+    }
+
+    private suspend fun release(
+        title: String, artist: String?, year: Int?, country: String,
+    ): ExternalAlbumCatalogPolicy.Release? = optional {
         if (title.isBlank() || artist.isNullOrBlank()) return@optional null
-        matchingReleaseDate(title, artist, year, rows("search", mapOf(
+        ExternalAlbumCatalogPolicy.matchingRelease(title, artist, year, rows("search", mapOf(
             "term" to "$artist $title",
             "entity" to "album",
             "country" to country,
@@ -80,20 +90,10 @@ internal object ExternalAlbumCatalog {
     }
 
     internal fun matchingReleaseDate(title: String, artist: String, year: Int?, rows: List<JsonObject>): String? =
-        rows.asSequence()
-            .filter { it.text("wrapperType") == "collection" && it.text("collectionType") == "Album" }
-            .filter { releaseName(it.text("collectionName").orEmpty()) == releaseName(title) }
-            .filter { row -> credits(row.text("artistName").orEmpty()).any { it == normalize(artist) } }
-            .mapNotNull { row -> row.text("releaseDate")?.take(10)?.takeIf { date ->
-                val parsed = parseAlbumReleaseDate(date)
-                date.length == 10 && parsed != null && (year == null || parsed.year == year)
-            } }
-            .minOrNull()
+        ExternalAlbumCatalogPolicy.matchingReleaseDate(title, artist, year, rows)
 
-    internal fun matchingArtistId(name: String, artists: List<JsonObject>): String? = artists
-        .filter { it.text("wrapperType") == "artist" && it.text("artistName")?.trim()?.equals(name.trim(), ignoreCase = true) == true }
-        .mapNotNull { it.text("artistId")?.takeIf { id -> id.isNotEmpty() && id.all(Char::isDigit) } }
-        .distinct().singleOrNull()
+    internal fun matchingArtistId(name: String, artists: List<JsonObject>): String? =
+        ExternalAlbumCatalogPolicy.matchingArtistId(name, artists)
 
     suspend fun album(id: String, withSongs: Boolean): AlbumPage {
         if (!withSongs) return fetchAlbum(id, false)
@@ -111,11 +111,14 @@ internal object ExternalAlbumCatalog {
         }
     }
 
+    private suspend fun albumRows(id: String, country: String) =
+        rows("lookup", mapOf("id" to id, "country" to country, "entity" to "song", "limit" to "200"))
+
     private suspend fun fetchAlbum(id: String, withSongs: Boolean): AlbumPage {
         val parts = id.split(':')
         require(parts.size == 3 && parts[0] == "itunes" && parts[1].matches(Regex("[a-z]{2}")) &&
             parts[2].isNotEmpty() && parts[2].all(Char::isDigit))
-        val rows = rows("lookup", mapOf("id" to parts[2], "country" to parts[1], "entity" to "song", "limit" to "200"))
+        val rows = albumRows(parts[2], parts[1])
         val album = rows.firstNotNullOfOrNull { album(it, parts[1]) } ?: error("Album not found in external catalog")
         val releaseDate = rows.firstOrNull { it.text("wrapperType") == "collection" }?.text("releaseDate")?.take(10)
         if (!withSongs) return AlbumPage(album, emptyList(), emptyList(), releaseDate = releaseDate)
@@ -166,89 +169,19 @@ internal object ExternalAlbumCatalog {
         return selectTrack(title, artist, duration, videos)
     }
 
-    internal fun selectTrack(title: String, artist: String, duration: Int, candidates: List<SongItem>): SongItem? {
-        val names = credits(artist)
-        return candidates.filter { song ->
-            if (song.isEpisode) return@filter false
-            val actualDuration = song.duration ?: return@filter false
-            val credited = song.artists.any { candidate -> credits(candidate.name).any { it in names } }
-            val cleanedTitle = song.title.replace(Regex("(?i)\\s*[\\[(](?:official (?:(?:music|visual|lyric) )?(?:video|audio)|official lyrics?|lyrics?|visuali[sz]er|audio)[\\])]"), "")
-            val withoutArtist = cleanedTitle.substringAfter(" - ", cleanedTitle)
-            // Keep edition qualifiers (live, remix, acoustic, sped up) significant.
-            credited && (normalize(cleanedTitle) == normalize(title) ||
-                (normalize(withoutArtist) == normalize(title) && names.any { normalize(cleanedTitle.substringBefore(" - ")) == it })) &&
-                abs(actualDuration - duration) <= max(8, duration / 12)
-        }.minByOrNull { abs(requireNotNull(it.duration) - duration) }
-    }
+    internal fun selectTrack(title: String, artist: String, duration: Int, candidates: List<SongItem>): SongItem? =
+        ExternalAlbumCatalogPolicy.selectTrack(title, artist, duration, candidates)
 
-    internal fun merge(native: List<AlbumItem>, external: List<AlbumItem>): List<AlbumItem> {
-        val merged = native.toMutableList()
-        for (album in external) {
-            val existingIndex = merged.indexOfFirst { other ->
-                other.id == album.id || (releaseName(other.title) == releaseName(album.title) &&
-                    (other.year == null || album.year == null || other.year == album.year) &&
-                    other.artists.orEmpty().any { a -> album.artists.orEmpty().any { b -> credits(a.name).intersect(credits(b.name)).isNotEmpty() } })
-            }
-            if (existingIndex < 0) {
-                merged += album
-            } else {
-                val existing = merged[existingIndex]
-                if (existing.releaseDate == null && album.releaseDate != null) {
-                    merged[existingIndex] = existing.copy(releaseDate = album.releaseDate)
-                }
-            }
-        }
-        return merged
-    }
+    internal fun merge(native: List<AlbumItem>, external: List<AlbumItem>): List<AlbumItem> =
+        ExternalAlbumCatalogPolicy.merge(native, external)
 
     internal fun mergeArtistAlbums(
         native: List<AlbumItem>,
         nativeShortReleases: List<AlbumItem>,
         external: List<AlbumItem>,
-    ): List<AlbumItem> {
-        val enrichedNative = native.map { release ->
-            val catalogDate = external.firstOrNull { candidate ->
-                releaseName(candidate.title) == releaseName(release.title) &&
-                    release.artists.orEmpty().any { releaseArtist ->
-                        candidate.artists.orEmpty().any { candidateArtist ->
-                            credits(releaseArtist.name).intersect(credits(candidateArtist.name)).isNotEmpty()
-                        }
-                    }
-            }?.releaseDate
-            if (release.releaseDate == null && catalogDate != null) release.copy(releaseDate = catalogDate) else release
-        }
-        val additions = external.filterNot { candidate ->
-            nativeShortReleases.any { shortRelease ->
-                releaseName(candidate.title) == releaseName(shortRelease.title) &&
-                    candidate.artists.orEmpty().any { candidateArtist ->
-                        shortRelease.artists.orEmpty().any { shortArtist ->
-                            credits(candidateArtist.name).intersect(credits(shortArtist.name)).isNotEmpty()
-                        }
-                    }
-            }
-        }
-        return merge(enrichedNative, additions)
-    }
+    ): List<AlbumItem> = ExternalAlbumCatalogPolicy.mergeArtistAlbums(native, nativeShortReleases, external)
 
-    internal fun album(row: JsonObject, country: String): AlbumItem? {
-        if (row.text("wrapperType") != "collection" || row.text("collectionType") != "Album") return null
-        val id = row.text("collectionId")?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) } ?: return null
-        return AlbumItem(
-            browseId = "itunes:$country:$id",
-            playlistId = "",
-            title = row.text("collectionName") ?: return null,
-            artists = splitCredits(row.text("artistName") ?: return null).map { Artist(it, null) },
-            year = row.text("releaseDate")?.take(4)?.toIntOrNull(),
-            thumbnail = row.text("artworkUrl100")?.replace("100x100bb", "600x600bb") ?: return null,
-            explicit = row.text("collectionExplicitness") == "explicit",
-            albumType = when {
-                row.text("collectionName")?.endsWith(" - Single") == true -> "Single"
-                row.text("collectionName")?.endsWith(" - EP") == true -> "EP"
-                else -> "Album"
-            },
-            releaseDate = row.text("releaseDate")?.take(10),
-        )
-    }
+    internal fun album(row: JsonObject, country: String): AlbumItem? = ExternalAlbumCatalogPolicy.album(row, country)
 
     private suspend fun rows(path: String, parameters: Map<String, String>): List<JsonObject> {
         val key = path + parameters.entries.sortedBy { it.key }.joinToString()
@@ -279,18 +212,4 @@ internal object ExternalAlbumCatalog {
 
     private fun JsonObject.text(key: String): String? = get(key)?.jsonPrimitive?.contentOrNull
     private fun JsonObject.number(key: String): Int? = text(key)?.toIntOrNull()
-    private fun credits(value: String): Set<String> = value.replace(Regex("(?i) - topic$"), "")
-        .split(Regex("\\s*(?:&|,| feat\\.? | featuring )\\s*"))
-        .map(::normalize).filter(String::isNotEmpty).toSet()
-
-    private fun splitCredits(value: String): List<String> = value
-        .split(Regex("\\s*(?:&|,| feat\\.? | featuring )\\s*", RegexOption.IGNORE_CASE))
-        .map(String::trim)
-        .filter(String::isNotEmpty)
-        .distinctBy(::normalize)
-
-    private fun releaseName(value: String): String = normalize(value.replace(Regex("(?i) - (?:Single|EP)$"), ""))
-
-    private fun normalize(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFKD)
-        .replace(Regex("\\p{M}"), "").lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]"), "")
 }

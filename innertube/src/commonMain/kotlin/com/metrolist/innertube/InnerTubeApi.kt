@@ -106,12 +106,13 @@ open class InnerTubeApi protected constructor(
         playlistId: String?,
         signatureTimestamp: Int?,
         poToken: String? = null,
+        useLogin: Boolean = true,
     ) = withRetry(maxAttempts = 3) {
         httpClient.post("player") {
-            ytClient(client, setLogin = true)
+            ytClient(client, setLogin = useLogin)
             setBody(
                 PlayerBody(
-                    context = client.toContext(locale, visitorData, dataSyncId).let {
+                    context = client.toContext(locale, visitorData, dataSyncId.takeIf { useLogin }).let {
                         if (client.isEmbedded) {
                             it.copy(
                                 thirdParty = Context.ThirdParty(
@@ -687,6 +688,11 @@ open class InnerTubeApi protected constructor(
                 returnYouTubeDislike(videoId).body<ReturnYouTubeDislikeResponse>()
             response.toMediaInfo(videoId, returnYouTubeDislikeResponse)
         }
+
+    suspend fun getViewCount(videoId: String): Result<Long> = runCatching {
+        returnYouTubeDislike(videoId).body<ReturnYouTubeDislikeResponse>().viewCount
+            ?: error("View count unavailable")
+    }
 
     suspend fun createComment(
         client: YouTubeClient,

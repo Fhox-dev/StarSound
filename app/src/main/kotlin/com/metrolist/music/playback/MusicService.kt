@@ -7,12 +7,15 @@
 
 package com.metrolist.music.playback
 
+import com.metrolist.music.utils.PerformanceModes
+import com.metrolist.music.ui.component.playerArtworkSize
 import com.metrolist.innertube.OfflineNetwork
 import com.metrolist.innertube.respectOfflineMode
 
 import com.metrolist.music.ui.utils.resize
 
 import com.metrolist.music.utils.MiniPlayerSnapshotStore
+import com.metrolist.music.navigation.AppRoutes
 
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
@@ -38,7 +41,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.AtomicFile
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
@@ -98,6 +101,7 @@ import com.metrolist.music.playback.audio.VocalTimelineAudioSink
 import com.metrolist.music.playback.vocals.VocalPreparationException
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaController
@@ -155,6 +159,7 @@ import com.metrolist.music.constants.PersistentQueueKey
 import com.metrolist.music.constants.PersistentShuffleAcrossQueuesKey
 import com.metrolist.music.constants.PlayerVolumeKey
 import com.metrolist.music.constants.PreventDuplicateTracksInQueueKey
+import com.metrolist.music.constants.RecentPlaybackOrderKey
 import com.metrolist.music.constants.RememberShuffleAndRepeatKey
 import com.metrolist.music.constants.RepeatModeKey
 import com.metrolist.music.constants.ResumeOnBluetoothConnectKey
@@ -205,6 +210,8 @@ import com.metrolist.music.playback.alarm.MusicAlarmScheduler
 import com.metrolist.music.playback.alarm.MusicAlarmStore
 import com.metrolist.music.playback.audio.ScratchAudioProcessor
 import com.metrolist.music.playback.audio.SilenceDetectorAudioProcessor
+import com.metrolist.music.playback.queues.CHART_MARKET_EXTRA
+import com.metrolist.music.repository.ChartListeningHistory
 import com.metrolist.music.playback.queues.EmptyQueue
 import com.metrolist.music.playback.queues.ListQueue
 import com.metrolist.music.playback.queues.Queue
@@ -214,6 +221,7 @@ import com.metrolist.music.playback.queues.filterVideoSongs
 import com.metrolist.music.utils.CoilBitmapLoader
 import com.metrolist.music.utils.DiscordRPC
 import com.metrolist.music.utils.NetworkConnectivityObserver
+import com.metrolist.music.utils.RecentPlaybackOrder
 import com.metrolist.music.utils.ScrobbleManager
 import com.metrolist.music.utils.SyncUtils
 import com.metrolist.music.utils.YTPlayerUtils
@@ -322,6 +330,7 @@ class MusicService :
     private var shufflePlaylistFirst = false
     private var rememberShuffleAndRepeat = true
     private var preloadJob: Job? = null
+    private var pickedPreloadJob: Job? = null
     private var muzzaPlayerLogicEnabled = false
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -334,7 +343,9 @@ class MusicService :
             startTrackRadio = { startRadioSeamlessly(it, automaticRecommendations = true) },
             preloadArtwork = { metadata ->
                 coil3.SingletonImageLoader.get(this).enqueue(
-                    com.metrolist.music.ui.component.irideFolioPlayerArtworkRequest(this, metadata.thumbnailUrl),
+                    com.metrolist.music.ui.component.starSoundFolioPlayerArtworkRequest(
+                        this, metadata.thumbnailUrl, PerformanceModes.value.playerArtworkSize,
+                    ),
                 )
             },
             preferredVideoHeight = { videoQuality.maxHeight },
@@ -356,7 +367,10 @@ class MusicService :
     lateinit var connectivityObserver: NetworkConnectivityObserver
     val waitingForNetworkConnection = MutableStateFlow(false)
 
-    private lateinit var audioQuality: com.metrolist.music.constants.AudioQuality
+    @Volatile private var preferredAudioQuality = com.metrolist.music.constants.AudioQuality.AUTO
+    private val audioQuality get() = PerformanceModes.value.streamingQuality(preferredAudioQuality)
+    private val effectivePreloadConfiguration get() =
+        if (PerformanceModes.value.limitBackground) ExoPlayer.PreloadConfiguration.DEFAULT else playlistPreloadConfiguration
     private var videoQuality = com.metrolist.music.constants.VideoQuality.P720
 
     private val mutableQueueSourceRoute = MutableStateFlow<String?>(null)
@@ -367,14 +381,20 @@ class MusicService :
             mutableQueueSourceRoute.value = value.sourceRoute
         }
     private var finiteQueueLoadJob: Job? = null
+    private var recentPlaylistQueue: Queue? = null
     var queueTitle: String? = null
 
     val currentMediaMetadata = MutableStateFlow<com.metrolist.music.models.MediaMetadata?>(null)
     private val optimisticFavoriteStates = mutableMapOf<String, Boolean>()
-    val favoriteSong = combine(currentMediaMetadata, videoPlayback.state) { metadata, state ->
-        favoriteMetadataForEdition(metadata, state.mediaId.takeIf { state.isVideo }, state.audioMetadata)
-    }.distinctUntilChanged().flatMapLatest { metadata -> database.song(metadata?.id) }
-        .stateIn(scope, SharingStarted.Eagerly, null)
+    val favoriteSong by lazy {
+        combine(currentMediaMetadata, videoPlayback.state) { metadata, state ->
+            favoriteMetadataForEdition(metadata, state.mediaId.takeIf { state.isVideo }, state.audioMetadata)
+        }.distinctUntilChanged().flatMapLatest { metadata -> database.song(metadata?.id) }
+            .combine(syncUtils.accountFavorites.combinedFavoriteSongIds) { row, ids ->
+                if (row == null || row.song.isEpisode) row
+                else row.copy(song = row.song.copy(liked = row.id in ids))
+            }.stateIn(scope, SharingStarted.Eagerly, null)
+    }
     private val currentSong =
         currentMediaMetadata
             .flatMapLatest { mediaMetadata ->
@@ -766,11 +786,16 @@ class MusicService :
             streamUrl, format.contentLength, headers = requestHeaders, rangeBytes = rangeBytes, meloProfile = meloProfile,
         )
 
-    private fun YTPlayerUtils.PlaybackData.cacheStream(mediaId: String, prefetch: Boolean = false): VideoRangeDataSource.Stream {
+    private fun YTPlayerUtils.PlaybackData.cacheStream(
+        mediaId: String,
+        prefetch: Boolean = false,
+        foreground: Boolean = false,
+    ): VideoRangeDataSource.Stream {
         val stream = asSongStream()
         val expiresAt = System.currentTimeMillis() + streamExpiresInSeconds * 1000L
         val entry = CachedSongStream(stream, expiresAt, takeIf { prefetch })
         if (prefetch) {
+            if (PerformanceModes.value.limitBackground && !foreground) return stream
             songUrlCache.compute(mediaId) { _, existing ->
                 existing?.takeIf { it.expiresAt > System.currentTimeMillis() } ?: entry
             }
@@ -913,7 +938,20 @@ class MusicService :
         )
         player = createExoPlayer()
         scratchProcessor = playerScratchProcessors.getValue(player)
-        player.preloadConfiguration = playlistPreloadConfiguration
+        player.preloadConfiguration = effectivePreloadConfiguration
+        scope.launch {
+            PerformanceModes.state.map { it.limitBackground }.distinctUntilChanged().collect { limited ->
+                player.preloadConfiguration = effectivePreloadConfiguration
+                if (limited) cancelPreload()
+            }
+        }
+        // Keep the current stream intact. The next request must use the new quality.
+        scope.launch {
+            PerformanceModes.state.map { it.lowerOnlineQuality }.distinctUntilChanged().collect {
+                val currentId = player.currentMediaItem?.mediaId
+                songUrlCache.keys.removeAll { it != currentId }
+            }
+        }
         _playerFlow.value = player
         player.addListener(this@MusicService)
         sleepTimer =
@@ -969,7 +1007,7 @@ class MusicService :
 
         audioManager.registerAudioDeviceCallback(audioDeviceCallback, null)
 
-        audioQuality = dataStore.get(AudioQualityKey).toEnum(com.metrolist.music.constants.AudioQuality.AUTO)
+        preferredAudioQuality = dataStore.get(AudioQualityKey).toEnum(com.metrolist.music.constants.AudioQuality.AUTO)
         videoQuality = dataStore.get(com.metrolist.music.constants.VideoQualityKey)
             .toEnum(com.metrolist.music.constants.VideoQuality.P720)
         playerVolume = MutableStateFlow(dataStore.get(PlayerVolumeKey, 1f).coerceIn(0f, 1f))
@@ -1060,7 +1098,7 @@ class MusicService :
                 }.distinctUntilChanged()
                 .collect { newQuality ->
                     val oldQuality = audioQuality
-                    audioQuality = newQuality
+                    preferredAudioQuality = newQuality
 
                     if (isFirstQualityEmit) {
                         isFirstQualityEmit = false
@@ -1068,7 +1106,7 @@ class MusicService :
                         return@collect
                     }
 
-                    if (OfflineNetwork.enabled.value || videoPlayback.state.value.isVideo) return@collect
+                    if (oldQuality == audioQuality || OfflineNetwork.enabled.value || videoPlayback.state.value.isVideo) return@collect
 
                     Timber.tag("MusicService").i("QUALITY CHANGED: $oldQuality -> $newQuality")
 
@@ -1115,8 +1153,9 @@ class MusicService :
             }
         }
 
-        // Media controls must reflect likes as soon as Room emits the local update.
-        combine(currentSong, favoriteSong) { _, _ -> Unit }.collect(scope) {
+        // Release optimistic state once the shared favorite index catches up.
+        combine(currentSong, favoriteSong) { _, favorite -> favorite }.collect(scope) { favorite ->
+            favorite?.let { optimisticFavoriteStates.remove(it.id, it.song.liked) }
             updateNotification()
             updateWidgetUI(player.isPlaying)
         }
@@ -1134,15 +1173,13 @@ class MusicService :
                 val lyricsWithProvider = lyricsHelper.getLyrics(mediaMetadata)
                 if (lyricsWithProvider.lyrics != LYRICS_NOT_FOUND) {
                     if (database.lyrics(mediaMetadata.id).first() == null) {
-                        database.query {
-                            upsert(
-                                LyricsEntity(
-                                    id = mediaMetadata.id,
-                                    lyrics = lyricsWithProvider.lyrics,
-                                    provider = lyricsWithProvider.provider,
-                                ),
+                        database.upsert(
+                            LyricsEntity(
+                                id = mediaMetadata.id,
+                                lyrics = lyricsWithProvider.lyrics,
+                                provider = lyricsWithProvider.provider,
                             )
-                        }
+                        )
                     }
                 }
             }
@@ -1717,13 +1754,13 @@ class MusicService :
             database.query {
                 relatedPage.songs
                     .map(SongItem::toMediaMetadata)
-                    .onEach(::insert)
+                    .onEach { insert(it) }
                     .map {
                         RelatedSongMap(
                             songId = mediaId,
                             relatedSongId = it.id,
                         )
-                    }.forEach(::insert)
+                    }.forEach { insert(it) }
             }
         }
     }
@@ -1745,6 +1782,8 @@ class MusicService :
 
         finiteQueueLoadJob?.cancel()
         finiteQueueLoadJob = null
+        cancelPickedPreload()
+        cancelPreload()
         queuePlaybackRequested = playWhenReady
         currentQueue = queue
         queueTitle = null
@@ -1758,7 +1797,33 @@ class MusicService :
         }
         originalQueueSize = 0
         queue.preloadItem?.let { preloadItem ->
-            replaceQueuePlayback(listOf(preloadItem.toMediaItem()), 0, 0, playWhenReady)
+            val selectedItem = preloadItem.toMediaItem()
+            if (canPreloadPickedItem(selectedItem)) {
+                cancelPreload()
+                val requestedQuality = audioQuality
+                pickedPreloadJob = scope.launch {
+                    try {
+                        withTimeoutOrNull(PICKED_PRELOAD_WAIT_MS) {
+                            withContext(Dispatchers.IO) { preloadPickedStream(selectedItem.mediaId) }
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Timber.tag(TAG).w(error, "Picked stream preload failed for ${selectedItem.mediaId}")
+                    }
+                    if (currentQueue === queue && isActive) {
+                        if (audioQuality != requestedQuality) {
+                            songUrlCache.remove(selectedItem.mediaId)
+                            withContext(Dispatchers.IO) {
+                                runCatching { playerCache.removeResource(selectedItem.mediaId) }
+                            }
+                        }
+                        replaceQueuePlayback(listOf(selectedItem), 0, 0, playWhenReady)
+                    }
+                }
+            } else {
+                replaceQueuePlayback(listOf(selectedItem), 0, 0, playWhenReady)
+            }
         }
         scope.launch(SilentHandler) {
             val initialStatus =
@@ -1768,6 +1833,8 @@ class MusicService :
                         .filterExplicit(dataStore.get(HideExplicitKey, false))
                         .filterVideoSongs(dataStore.get(HideVideoSongsKey, false))
                 }
+            if (currentQueue !== queue) return@launch
+            pickedPreloadJob?.takeIf { it.isActive }?.join()
             if (currentQueue !== queue) return@launch
             if (queue.preloadItem != null && player.playbackState == STATE_IDLE) {
                 queuePlaybackRequested = null
@@ -2473,7 +2540,8 @@ class MusicService :
             return
         }
 
-        val oldLiked = optimisticFavoriteStates[requestedSongId] ?: currentFavorite?.liked ?: false
+        val oldLiked = optimisticFavoriteStates[requestedSongId] ?: currentFavorite?.liked
+            ?: (requestedSongId in syncUtils.accountFavorites.combinedFavoriteSongIds.value)
         val desiredLiked = !oldLiked
         optimisticFavoriteStates[requestedSongId] = desiredLiked
         updateNotification()
@@ -2485,7 +2553,7 @@ class MusicService :
                 optimisticFavoriteStates.remove(requestedSongId)
                 val previous = optimisticFavoriteStates[songId] ?: favoriteSong.value
                     ?.takeIf { it.id == songId }
-                    ?.song?.liked ?: favoriteMetadata.liked
+                    ?.song?.liked ?: (songId in syncUtils.accountFavorites.combinedFavoriteSongIds.value)
                 optimisticFavoriteStates[songId] = !previous
                 updateNotification()
             }
@@ -2502,18 +2570,7 @@ class MusicService :
             syncUtils.likeSong(updatedSong)
 
             if (dataStore.get(AutoDownloadOnLikeKey, false) && updatedSong.liked) {
-                val downloadRequest =
-                    androidx.media3.exoplayer.offline.DownloadRequest
-                        .Builder(updatedSong.id, updatedSong.id.toUri())
-                        .setCustomCacheKey(updatedSong.id)
-                        .setData(updatedSong.title.toByteArray())
-                        .build()
-                androidx.media3.exoplayer.offline.DownloadService.sendAddDownload(
-                    this@MusicService,
-                    ExoDownloadService::class.java,
-                    downloadRequest,
-                    false,
-                )
+                downloadUtil.enqueueAutomaticDownload(updatedSong.id, updatedSong.title)
             }
             if (player.currentMetadata?.id == playbackMetadata.id) {
                 updateNotification()
@@ -2685,6 +2742,7 @@ class MusicService :
         mediaItem: MediaItem?,
         reason: Int,
     ) {
+        recordRecentPlayback(mediaItem)
         cancelSeekFade()
         if (currentMediaMetadata.value?.id != mediaItem?.mediaId) {
             waitingForNetworkConnection.value = false
@@ -2823,6 +2881,44 @@ class MusicService :
 
         schedulePreload()
         scheduleCrossfade()
+    }
+
+    private fun recordRecentPlayback(mediaItem: MediaItem?) {
+        val metadata = mediaItem?.metadata ?: return
+        val queue = currentQueue
+        val sourceRoute = queue.sourceRoute?.substringBefore('?')
+        val playlistRoute = sourceRoute?.let { route ->
+            when {
+                route.startsWith("daily_chart/") ->
+                    "local_playlist/LP_CHART_${route.removePrefix("daily_chart/")}"
+                route.startsWith("local_playlist/") ||
+                    route.startsWith("online_playlist/") ||
+                    route.startsWith("auto_playlist/") ||
+                    route.startsWith("top_playlist/") ||
+                    route.startsWith("new_releases_chart/") -> route
+                else -> null
+            }
+        }?.takeIf { recentPlaylistQueue !== queue }
+        if (playlistRoute != null) recentPlaylistQueue = queue
+
+        val keys = buildList {
+            add("song:${metadata.id}")
+            metadata.album?.id?.let { add("album:$it") }
+            metadata.artists.mapNotNullTo(this) { artist -> artist.id?.let { "artist:$it" } }
+            playlistRoute?.let { add("playlist:$it") }
+        }
+        scope.launch(Dispatchers.IO) {
+            try {
+                dataStore.edit { preferences ->
+                    preferences[RecentPlaybackOrderKey] = RecentPlaybackOrder.record(
+                        preferences[RecentPlaybackOrderKey].orEmpty(),
+                        keys,
+                    )
+                }
+            } catch (error: Exception) {
+                Timber.tag(TAG).w(error, "Failed to update recent playback order")
+            }
+        }
     }
 
     override fun onTimelineChanged(timeline: Timeline, reason: Int) {
@@ -3776,8 +3872,10 @@ class MusicService :
 
             val pinnedLength = ContentMetadata.getContentLength(playerCache.getContentMetadata(mediaId))
                 .takeIf { it > 0 && playerCache.getCachedSpans(mediaId).isNotEmpty() }
-            val knownAccount = InnerTubeXResolver.needsAccount(mediaId) && InnerTubeXResolver.signedIn
-            var asAccount = knownAccount
+            val signedIn = InnerTubeXResolver.signedIn
+            val prefersAccount = MeloPlayback.prefersAccount(mediaId, audioQuality)
+            var asAccount = prefersAccount
+            var triedOtherSession = false
             var playbackData: YTPlayerUtils.PlaybackData? = null
             var openedLength: Long? = null
 
@@ -3791,16 +3889,16 @@ class MusicService :
                         MeloPlayback.resolve(mediaId, audioQuality, connectivityManager.isActiveNetworkMetered, asAccount)
                     }
                 } else cached.prefetched
-                if (cached == null && candidate == null) {
-                    if (asAccount && attempt + 1 < MeloPlayback.maxAttempts) {
-                        asAccount = false
+                val stream = cached?.stream ?: candidate?.asSongStream()
+                // Cache spans and seeks must keep the same encoded file.
+                if (stream == null || (stream.meloProfile != null && pinnedLength != null && pinnedLength != stream.length)) {
+                    if (signedIn && !triedOtherSession) {
+                        asAccount = !asAccount
+                        triedOtherSession = true
                         continue
                     }
                     break
                 }
-                val stream = cached?.stream ?: checkNotNull(candidate).asSongStream()
-                // Cache spans and seeks must keep the same encoded file.
-                if (stream.meloProfile != null && pinnedLength != null && pinnedLength != stream.length) break
                 try {
                     val length = source.open(dataSpec.withSongStream(stream))
                     openedLength = length
@@ -3809,16 +3907,21 @@ class MusicService :
                         scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
                         return length
                     }
-                    if (asAccount && !knownAccount) InnerTubeXResolver.rememberNeedsAccount(mediaId)
+                    if (asAccount && !prefersAccount && cached == null) {
+                        InnerTubeXResolver.rememberNeedsAccount(mediaId)
+                    }
                     break
                 } catch (failure: Exception) {
                     if (stream.meloProfile == null || MeloPlayback.refusalCode(failure) == null) throw failure
                     source.close()
-                    songUrlCache.remove(mediaId)
+                    if (cached != null) songUrlCache.remove(mediaId, cached)
                     InnerTubeXResolver.onRefused(stream.url)
-                        ?: InnerTubeXResolver.exclude(mediaId, stream.meloProfile)
+                        ?: InnerTubeXResolver.exclude(mediaId, stream.meloProfile, asAccount)
                     if (dataSpec.position > 0) throw failure
-                    if (attempt == 0 && !asAccount && InnerTubeXResolver.signedIn) asAccount = true
+                    if (signedIn && !triedOtherSession) {
+                        asAccount = !asAccount
+                        triedOtherSession = true
+                    }
                 }
             }
 
@@ -3873,8 +3976,8 @@ class MusicService :
                 Timber.tag(TAG).w("No loudness data available from YouTube for video: $mediaId")
             }
 
-            database.query {
-                upsert(
+            scope.launch(Dispatchers.IO) {
+                database.upsert(
                     FormatEntity(
                         id = mediaId,
                         itag = format.itag,
@@ -4037,10 +4140,13 @@ class MusicService :
         if (playedTimeMs > 0L &&
             !dataStore.get(PauseListenHistoryKey, false)
         ) {
-            database.query {
-                incrementTotalPlayTime(mediaItem.mediaId, playedTimeMs)
+            scope.launch(Dispatchers.IO) {
+                mediaItem.mediaMetadata.extras?.getString(CHART_MARKET_EXTRA)?.let { code ->
+                    ChartListeningHistory.record(applicationContext, code, playedTimeMs)
+                }
+                database.incrementTotalPlayTime(mediaItem.mediaId, playedTimeMs)
                 try {
-                    insert(
+                    database.insert(
                         Event(
                             songId = mediaItem.mediaId,
                             timestamp = currentLocalDateTime(),
@@ -4346,7 +4452,7 @@ class MusicService :
                 playQueue(
                     ListQueue(
                         title = playlistName,
-                        sourceRoute = "local_playlist/$playlistId",
+                        sourceRoute = AppRoutes.localPlaylist(playlistId),
                         items = alarmItems,
                         startIndex = 0,
                         position = 0L,
@@ -4840,7 +4946,7 @@ class MusicService :
         player = incoming
         scratchProcessor = playerScratchProcessors.getValue(incoming)
         if (incoming.playbackState == Player.STATE_READY) applyScratchBufferSize()
-        incoming.preloadConfiguration = playlistPreloadConfiguration
+        incoming.preloadConfiguration = effectivePreloadConfiguration
         _playerFlow.value = incoming
         incoming.addListener(this)
         incoming.addListener(sleepTimer)
@@ -4938,7 +5044,7 @@ class MusicService :
 
     private fun schedulePreload() {
         cancelPreload()
-        if (!::player.isInitialized) return
+        if (!::player.isInitialized || PerformanceModes.value.limitBackground) return
         val nextIndex = player.nextMediaItemIndex
         if (nextIndex == C.INDEX_UNSET) return
         val nextItem = try { player.getMediaItemAt(nextIndex) } catch (_: Exception) { return }
@@ -4950,8 +5056,10 @@ class MusicService :
             if (songUrlCache[mediaId]?.expiresAt?.let { it > System.currentTimeMillis() } == true) return@launch
             try {
                 withContext(Dispatchers.IO) {
-                    MeloPlayback.resolve(mediaId, audioQuality, connectivityManager.isActiveNetworkMetered, InnerTubeXResolver.needsAccount(mediaId))?.let { playbackData ->
-                        playbackData.cacheStream(mediaId, prefetch = true)
+                    val quality = audioQuality
+                    val asAccount = MeloPlayback.prefersAccount(mediaId, quality)
+                    MeloPlayback.resolve(mediaId, quality, connectivityManager.isActiveNetworkMetered, asAccount)?.let { playbackData ->
+                        if (audioQuality == quality) playbackData.cacheStream(mediaId, prefetch = true)
                     }
                 }
             } catch (e: Exception) {
@@ -4965,13 +5073,82 @@ class MusicService :
         preloadJob = null
     }
 
+    private fun cancelPickedPreload() {
+        pickedPreloadJob?.cancel()
+        pickedPreloadJob = null
+    }
+
+    private fun canPreloadPickedItem(item: MediaItem): Boolean =
+        player.isPlaying && player.currentMediaItem?.mediaId != item.mediaId &&
+            !OfflineNetwork.enabled.value &&
+            castConnectionHandler?.isCasting?.value != true && item.mediaId.localAudioUri() == null &&
+            !videoPlayback.isVideoItem(item)
+
+    private suspend fun preloadPickedStream(mediaId: String) {
+        OfflineNetwork.requireOnline()
+        if (songUrlCache[mediaId]?.expiresAt?.let { it > System.currentTimeMillis() } == true &&
+            playerCache.isCached(mediaId, 0, PICKED_PRELOAD_BYTES.toLong())
+        ) return
+
+        val quality = audioQuality
+        val asAccount = MeloPlayback.prefersAccount(mediaId, quality)
+        val playbackData = MeloPlayback.resolve(
+            mediaId,
+            quality,
+            connectivityManager.isActiveNetworkMetered,
+            asAccount,
+        ) ?: resolvePlayback(
+            mediaId,
+            skipValidation = mediaId !in playbackValidationRequired,
+        ).getOrNull() ?: return
+        if (audioQuality != quality) return
+
+        val stream = playbackData.cacheStream(mediaId, prefetch = true, foreground = true)
+        if (!dataStore.get(EnableSongCacheKey, true)) return
+
+        val byteLimit = if (PerformanceModes.value.limitBackground || PerformanceModes.value.lowerOnlineQuality ||
+            connectivityManager.isActiveNetworkMetered
+        ) {
+            PICKED_PRELOAD_BYTES_LOW
+        } else {
+            PICKED_PRELOAD_BYTES
+        }
+        val length = stream.length?.coerceAtMost(byteLimit.toLong()) ?: byteLimit.toLong()
+        if (length <= 0L || playerCache.isCached(mediaId, 0, length)) return
+
+        val dataSource = createStreamingCacheDataSource().createDataSource()
+        try {
+            dataSource.open(
+                DataSpec.Builder()
+                    .setUri(stream.url.toUri())
+                    .setKey(mediaId)
+                    .setPosition(0L)
+                    .setLength(length)
+                    .setCustomData(stream)
+                    .build(),
+            )
+            val buffer = ByteArray(PICKED_PRELOAD_READ_BUFFER_BYTES)
+            var remaining = length
+            while (remaining > 0L && coroutineContext.isActive) {
+                val read = dataSource.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                if (read == C.RESULT_END_OF_INPUT || read <= 0) break
+                remaining -= read
+            }
+        } finally {
+            dataSource.close()
+        }
+    }
+
     fun prefetchStreamUrls(mediaIds: List<String>) {
+        if (PerformanceModes.value.limitBackground) return
         mediaIds.forEach { mediaId ->
             if (songUrlCache[mediaId]?.expiresAt?.let { it > System.currentTimeMillis() } == true) return@forEach
             scope.launch(Dispatchers.IO) {
                 try {
-                    MeloPlayback.resolve(mediaId, audioQuality, connectivityManager.isActiveNetworkMetered, InnerTubeXResolver.needsAccount(mediaId))?.let { playbackData ->
-                        playbackData.cacheStream(mediaId, prefetch = true)
+                    val quality = audioQuality
+                    val asAccount = MeloPlayback.prefersAccount(mediaId, quality)
+                    MeloPlayback.resolve(mediaId, quality, connectivityManager.isActiveNetworkMetered, asAccount)?.let { playbackData ->
+                        if (audioQuality == quality) playbackData.cacheStream(mediaId, prefetch = true)
                     }
                 } catch (e: Exception) {
                     Timber.tag(TAG).w(e, "Stream prefetch failed for $mediaId")
@@ -5007,6 +5184,10 @@ class MusicService :
         private const val MAX_GAIN_MB = 300
         private const val MIN_GAIN_MB = -1500
         private const val CrossfadePreloadMillis = 4_000L
+        private const val PICKED_PRELOAD_WAIT_MS = 1_500L
+        private const val PICKED_PRELOAD_BYTES = 192 * 1024
+        private const val PICKED_PRELOAD_BYTES_LOW = 64 * 1024
+        private const val PICKED_PRELOAD_READ_BUFFER_BYTES = 32 * 1024
         private val playlistPreloadConfiguration = ExoPlayer.PreloadConfiguration(3_000_000L)
 
         private const val TAG = "MusicService"

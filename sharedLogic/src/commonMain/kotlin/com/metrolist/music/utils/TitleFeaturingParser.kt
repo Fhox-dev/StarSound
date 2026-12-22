@@ -1,13 +1,24 @@
 package com.metrolist.music.utils
 
-/** Detects English featuring credits embedded in song titles without platform text APIs. */
+/** Detects common localized collaboration credits embedded in song titles. */
 object TitleFeaturingParser {
-    private val quickCheck = Regex("""\bfeat\b|\bft\b|\bfeaturing\b""", RegexOption.IGNORE_CASE)
+    private const val bracketMarkers =
+        "(?:feat(?:uring)?\\.?|ft\\.?|con la partecipazione di|con la participación de|" +
+            "com a participação de|com participação de|junto com|junto a|avec|mit|" +
+            "z gościnnym udziałem|z udziałem|gościnnie|при участии|совместно с|" +
+            "بمشاركة|के साथ|with|con|com|met|cu|ile)"
+    private const val trailingMarkers =
+        "(?:feat(?:uring)?\\.?|ft\\.?|con la partecipazione di|con la participación de|" +
+            "com a participação de|com participação de|junto com|junto a|avec|mit|" +
+            "z gościnnym udziałem|z udziałem|gościnnie|при участии|совместно с|" +
+            "بمشاركة|के साथ|con|com|met|cu|ile)"
+    private val quickCheck = Regex("""$trailingMarkers|[(\[]\s*$bracketMarkers\b""", RegexOption.IGNORE_CASE)
     private val parenPattern =
-        Regex("""[(\[]\s*(?:feat\.?|featuring|ft\.?)\s+([^)\]]+?)\s*[)\]]""", RegexOption.IGNORE_CASE)
+        Regex("""[(\[]\s*$bracketMarkers\s+([^)]*?[^\s)])\s*[)\]]""", RegexOption.IGNORE_CASE)
     private val trailingPattern =
-        Regex("""\s+(?:feat\.?|featuring|ft\.?)\s+(.+)$""", RegexOption.IGNORE_CASE)
-    private val nameSeparator = Regex("""\s*(?:,|&|/)\s*""")
+        Regex("""\s+$trailingMarkers\s+(.+)$""", RegexOption.IGNORE_CASE)
+    private val nameSeparator =
+        Regex("""\s*(?:,|&|/|，|、|\s+(?:and|und|et|y|e|и|و|以及)\s+)\s*""", RegexOption.IGNORE_CASE)
     private val repeatedSpaces = Regex("""\s{2,}""")
 
     private fun splitNames(raw: String): List<String> =

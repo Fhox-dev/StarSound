@@ -28,6 +28,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.metrolist.music.constants.ReducedFolioModeKey
 import com.metrolist.music.shared.logic.HomeScrollFrameSampler
+import com.metrolist.music.ui.component.LocalPerformance
+import com.metrolist.music.utils.PerformanceModes
 import com.metrolist.music.utils.dataStore
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -85,6 +87,8 @@ internal fun rememberHomeScrollPerformance(window: Window): HomeScrollPerformanc
             try {
                 val current = store.data.first()
                 monitor.showNotice = current[HomePerformanceNoticeKey] == true
+                // Temporary power throttling should not turn into a permanent graphics preference.
+                if (PerformanceModes.value.profiles.batterySaver) return@repeatOnLifecycle
                 if (System.currentTimeMillis() >= expiresAt || current[ReducedFolioModeKey] == true ||
                     (current[LaunchCountKey] ?: 0) >= MaxLaunches
                 ) return@repeatOnLifecycle
@@ -99,7 +103,7 @@ internal fun rememberHomeScrollPerformance(window: Window): HomeScrollPerformanc
                 delay(2_000)
                 monitor.sample = HomeScrollSample(window) { slow ->
                     scope.launch {
-                        if (System.currentTimeMillis() >= expiresAt) return@launch
+                        if (PerformanceModes.value.profiles.batterySaver || System.currentTimeMillis() >= expiresAt) return@launch
                         try {
                             store.edit {
                                 if (it[LaunchCountKey] != launch || it[ReducedFolioModeKey] == true) return@edit
@@ -129,7 +133,7 @@ internal fun rememberHomeScrollPerformance(window: Window): HomeScrollPerformanc
 @Composable
 internal fun SampleHomeScroll(state: LazyListState) {
     val sample = LocalHomeScrollSample.current ?: return
-    if (sample.complete) return
+    if (sample.complete || LocalPerformance.current.profiles.batterySaver) return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val lifecycleState by lifecycle.currentStateFlow.collectAsState()
     if (lifecycleState != Lifecycle.State.RESUMED || !state.isScrollInProgress) return

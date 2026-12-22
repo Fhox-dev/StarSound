@@ -1,0 +1,25 @@
+<resources>
+    <string name="saver_modes">Modes</string>
+    <string name="saver_battery_active">Android Battery Saver is on. Graphics stay the same.</string>
+    <string name="saver_low_only">Simplify in low performance mode</string>
+    <string name="saver_any">With any of the three modes</string>
+    <string name="saver_battery_or_data">With Battery Saver or Data Saver</string>
+    <string name="saver_data_active">Android Data Saver is on</string>
+    <string name="saver_data_inactive">Android Data Saver is off</string>
+    <string name="saver_glass">Glass effect</string>
+    <string name="saver_glass_desc">Removes blur from bars, buttons and menus.</string>
+    <string name="saver_animations">App animations</string>
+    <string name="saver_animations_desc">Simplifies animations at startup, while browsing and in search.</string>
+    <string name="saver_cards">Card effects</string>
+    <string name="saver_cards_desc">Simplifies the way albums, playlists and artist pages open.</string>
+    <string name="saver_images">Images and previews</string>
+    <string name="saver_images_desc">Loads fewer images in advance and turns off automatic previews.</string>
+    <string name="saver_background">Background activity</string>
+    <string name="saver_background_desc">Loads less music in advance and updates your library less often.</string>
+    <string name="saver_quality">Online quality</string>
+    <string name="saver_quality_desc">Lowers image and streaming quality. Player artwork has a separate setting.</string>
+    <string name="saver_cover">Player cover</string>
+    <string name="saver_cover_desc">Uses a smaller cover only while Android Data Saver is on. Otherwise the player uses the highest available quality.</string>
+    <string name="saver_downloads">Automatic downloads</string>
+    <string name="saver_downloads_desc">Waits for Wi-Fi for automatic downloads. You can still download manually.</string>
+</resources>

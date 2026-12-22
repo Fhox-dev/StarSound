@@ -16,7 +16,6 @@ import com.metrolist.music.constants.HideVideosInLibraryKey
 import com.metrolist.music.constants.MaxResolvedTrackCacheSizeKey
 import com.metrolist.music.constants.ResolveVideoSongsKey
 import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.SetVideoIdEntity
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.get
 import com.metrolist.music.utils.reportException
@@ -24,7 +23,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,7 +43,13 @@ class OnlinePlaylistViewModel @Inject constructor(
     private val database: MusicDatabase
 ) : ViewModel() {
 
-    private data class CacheKey(val id: String, val cookie: String?, val videoOptions: List<Boolean>)
+    private data class CacheKey(val id: String, val cookie: String?, val videoOptions: VideoOptions)
+    private data class VideoOptions(
+        val hideVideos: Boolean,
+        val resolve: Boolean,
+        val hideUnmatched: Boolean,
+        val hideInLibrary: Boolean,
+    )
     private data class CachedPlaylist(
         val playlist: PlaylistItem,
         val songs: List<SongItem>,
@@ -52,6 +58,7 @@ class OnlinePlaylistViewModel @Inject constructor(
         val loadedAt: Long,
     )
     private companion object {
+        val trackCache = LruCache<Pair<String?, String>, SongItem>(1000)
         const val ReuseWindowMs = 120_000L
         val snapshots = LruCache<CacheKey, CachedPlaylist>(4)
     }
@@ -61,7 +68,7 @@ class OnlinePlaylistViewModel @Inject constructor(
     private val normalizedPlaylistId = playlistId.removePrefix("VL")
     val isPodcastPlaylist = normalizedPlaylistId == "RDPN" || normalizedPlaylistId == "SE"
 
-    private val cacheKey = CacheKey(normalizedPlaylistId, YouTube.cookie, listOf(
+    private val cacheKey = CacheKey(normalizedPlaylistId, YouTube.cookie, VideoOptions(
         context.dataStore.get(HideVideoSongsKey, false),
         context.dataStore.get(ResolveVideoSongsKey, true),
         context.dataStore.get(HideVideoOnlyResultsKey, false),
@@ -89,17 +96,19 @@ class OnlinePlaylistViewModel @Inject constructor(
         private set
 
     private var proactiveLoadJob: Job? = null
-    private var resolveVideoJob: Job? = null
-
-    private val pendingVideoSongs = mutableListOf<SongItem>()
+    private val resolutionSlots = Semaphore(3)
+    private val scheduled = mutableSetOf<String>()
+    private val replacements = mutableMapOf<String, SongItem?>()
+    private val options = cacheKey.videoOptions
+    private val cacheLimit = context.dataStore.get(MaxResolvedTrackCacheSizeKey, 1000)
 
     init {
+        trackCache.resize(if (cacheLimit < 0) Int.MAX_VALUE else cacheLimit.coerceAtLeast(1))
         if (cached == null || SystemClock.elapsedRealtime() - cached.loadedAt >= ReuseWindowMs) {
             fetchInitialPlaylistData()
         } else {
             viewModelScope.launch(Dispatchers.IO) {
-                applySongFilters(rawSongs)
-                resolveVideoSongsAsync()
+                showSongs(rawSongs)
                 if (continuation != null) startProactiveBackgroundLoading()
             }
         }
@@ -111,7 +120,6 @@ class OnlinePlaylistViewModel @Inject constructor(
             _error.value = null
             continuation = null
             proactiveLoadJob?.cancel()
-            pendingVideoSongs.clear()
 
             if (isPodcastPlaylist) {
                 fetchPodcastPlaylist()
@@ -137,7 +145,6 @@ class OnlinePlaylistViewModel @Inject constructor(
                             radioEndpoint = null,
                         )
                         playlistSongs.value = applySongFilters(episodes)
-                        resolveVideoSongsAsync()
                         _isLoading.value = false
                     }.onFailure {
                         _error.value = it.message
@@ -172,11 +179,9 @@ class OnlinePlaylistViewModel @Inject constructor(
     private suspend fun fetchRegularPlaylist() {
         YouTube.playlist(playlistId)
             .onSuccess { page ->
-                rawSongs = page.songs
                 loadedAt = SystemClock.elapsedRealtime()
                 playlist.value = page.playlist
-                playlistSongs.value = applySongFilters(page.songs)
-                resolveVideoSongsAsync()
+                showSongs(page.songs)
                 continuation = page.songsContinuation
                 _isLoading.value = false
 
@@ -234,11 +239,7 @@ class OnlinePlaylistViewModel @Inject constructor(
 
                 YouTube.playlistContinuation(token)
                     .onSuccess {
-                        rawSongs = rawSongs + it.songs
-                        val updated = playlistSongs.value.toMutableList()
-                        updated.addAll(it.songs)
-                        playlistSongs.value = applySongFilters(updated)
-                        resolveVideoSongsAsync()
+                        showSongs(it.songs, append = true)
 
                         token = it.continuation
                         continuation = token
@@ -260,11 +261,7 @@ class OnlinePlaylistViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             YouTube.playlistContinuation(token)
                 .onSuccess {
-                    rawSongs = rawSongs + it.songs
-                    val updated = playlistSongs.value.toMutableList()
-                    updated.addAll(it.songs)
-                    playlistSongs.value = applySongFilters(updated)
-                    resolveVideoSongsAsync()
+                    showSongs(it.songs, append = true)
                     continuation = it.continuation
                 }
 
@@ -281,132 +278,56 @@ class OnlinePlaylistViewModel @Inject constructor(
         fetchInitialPlaylistData()
     }
 
-    private fun applySongFilters(songs: List<SongItem>): List<SongItem> {
-        val hide = context.dataStore.get(HideVideoSongsKey, false)
-        val deduped = songs.distinctBy { it.id }
-        if (!hide) return deduped
+    private fun applySongFilters(songs: List<SongItem>): List<SongItem> =
+        songs.distinctBy { it.id }.filterNot { options.hideVideos && it.isVideoSong }
 
-        val (videos, nonVideos) = deduped.partition { it.isVideoSong }
-        val existingPendingIds = pendingVideoSongs.map { it.id }.toHashSet()
-        pendingVideoSongs.addAll(videos.filter { it.id !in existingPendingIds })
-        return nonVideos
-    }
-
-    private fun resolveVideoSongsAsync() {
-        resolveVideoJob?.cancel()
-
-        resolveVideoJob = viewModelScope.launch(Dispatchers.IO) {
-            val resolveEnabled = context.dataStore.get(ResolveVideoSongsKey, true)
-            if (!resolveEnabled) return@launch
-
-            val hideVideoOnlyResults = context.dataStore.get(HideVideoOnlyResultsKey, false)
-            val hideVideosInLibrary = context.dataStore.get(HideVideosInLibraryKey, false)
-            val maxCacheSize = context.dataStore.get(MaxResolvedTrackCacheSizeKey, 1000)
-            val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
-
-            val isUserPlaylistOrLibrary = playlistId.startsWith("VL") ||
-                                          playlistId.startsWith("PL") ||
-                                          playlistId == "LM"
-
-            val shouldHideVideoOnly = if (isUserPlaylistOrLibrary) hideVideosInLibrary else hideVideoOnlyResults
-
-            if (hideVideoSongs) {
-                val toResolve = pendingVideoSongs.toList()
-                toResolve.forEach { song ->
-                    if (!isActive) return@launch
-
-                    val cached = database.getSetVideoId(song.id)
-                    val resolved = if (cached != null) {
-                        cached.setVideoId?.let { id -> song.copy(id = id, musicVideoType = null) }
-                    } else {
-                        val track = findAudioTrack(song)
-                        database.insert(com.metrolist.music.db.entities.SetVideoIdEntity(song.id, track?.id))
-                        if (maxCacheSize != -1) database.trimSetVideoIdCache(maxCacheSize)
-                        track
-                    }
-
-                    if (resolved != null) {
-                        val live = playlistSongs.value.toMutableList()
-                        if (live.none { it.id == resolved.id }) {
-                            live.add(resolved)
-                            playlistSongs.value = live.toList()
-                        }
-                    }
-
-                    if (cached == null) delay(400)
-                }
+    // Keep source order even when hidden videos resolve out of order or more pages arrive.
+    @Synchronized
+    private fun showSongs(page: List<SongItem>, append: Boolean = false) {
+        rawSongs = (if (append) rawSongs + page else page).distinctBy { it.id }
+        if (!options.resolve) {
+            playlistSongs.value = applySongFilters(rawSongs)
+            return
+        }
+        page.filter { it.isVideoSong && !it.isEpisode && scheduled.add(it.id) }.forEach { video ->
+            val cachedTrack = if (cacheLimit == 0) null else trackCache.get(cacheKey.cookie to video.id)
+            if (cachedTrack != null) {
+                replacements[video.id] = cachedTrack
             } else {
-                playlistSongs.value.forEach { song ->
-                    if (!isActive) return@launch
-                    if (!song.isVideoSong) return@forEach
-
-                    val live = playlistSongs.value.toMutableList()
-                    val liveIndex = live.indexOfFirst { it.id == song.id }
-                    if (liveIndex == -1) return@forEach
-
-                    val cached = database.getSetVideoId(song.id)
-                    val resolved = if (cached != null) {
-                        cached.setVideoId?.let { id -> song.copy(id = id, musicVideoType = null) }
-                    } else {
-                        val track = findAudioTrack(song)
-                        database.insert(com.metrolist.music.db.entities.SetVideoIdEntity(song.id, track?.id))
-                        if (maxCacheSize != -1) database.trimSetVideoIdCache(maxCacheSize)
-                        track
+                viewModelScope.launch(Dispatchers.IO) {
+                    resolutionSlots.withPermit {
+                        val track = PlaylistTrackResolver.find(video)
+                        if (isActive) completeResolution(video.id, track)
                     }
-
-                    if (resolved != null) {
-                        live[liveIndex] = resolved
-                        playlistSongs.value = live.toList()
-                    } else if (shouldHideVideoOnly) {
-                        live.removeAt(liveIndex)
-                        playlistSongs.value = live.toList()
-                    }
-
-                    if (cached == null) delay(400)
                 }
             }
         }
+        publishSongs()
     }
 
-    private suspend fun findAudioTrack(song: SongItem): SongItem? {
-        val cleanTitle = song.title
-            .replace(Regex("(?i)\\s*[\\[\\(](Official Video|Official Music Video|MV|Official Audio|Lyric Video|Audio)[\\]\\)]"), "")
-            .replace(Regex("(?i)\\s*-\\s*(Visual Video|Official Video|Video|Music Video|Audio)"), "")
-            .trim()
-        val artistName = song.artists.firstOrNull()?.name ?: ""
+    @Synchronized
+    private fun completeResolution(id: String, track: SongItem?) {
+        if (track != null && cacheLimit != 0) trackCache.put(cacheKey.cookie to id, track)
+        replacements[id] = track
+        publishSongs()
+    }
 
-        return YouTube.search("$cleanTitle $artistName", YouTube.SearchFilter.FILTER_SONG)
-            .getOrNull()?.items?.filterIsInstance<SongItem>()?.firstOrNull { candidate ->
-                if (candidate.isVideoSong) return@firstOrNull false
-
-                val candidateCleanTitle = candidate.title
-                    .replace(Regex("(?i)\\s*[\\[\\(](Official Video|Official Music Video|MV|Official Audio|Lyric Video|Audio)[\\]\\)]"), "")
-                    .replace(Regex("(?i)\\s*-\\s*(Visual Video|Official Video|Video|Music Video|Audio)"), "")
-                    .trim()
-
-                val titleMatches = candidateCleanTitle.contains(cleanTitle, ignoreCase = true) ||
-                        cleanTitle.contains(candidateCleanTitle, ignoreCase = true)
-                if (!titleMatches) return@firstOrNull false
-
-                val artistMatches = candidate.artists.any { it.name.equals(artistName, ignoreCase = true) }
-                if (!artistMatches) return@firstOrNull false
-
-                val songDuration = song.duration
-                val candidateDuration = candidate.duration
-                if (songDuration != null && candidateDuration != null) {
-                    if (kotlin.math.abs(songDuration - candidateDuration) > 10) return@firstOrNull false
-                }
-
-                val blacklist = listOf("live", "instrumental", "acoustic", "cover", "karaoke", "remix", "performance", "session")
-                if (blacklist.any { candidate.title.contains(it, ignoreCase = true) }) return@firstOrNull false
-
-                true
+    private fun publishSongs() {
+        val library = playlistId.startsWith("VL") || playlistId.startsWith("PL") || playlistId == "LM"
+        val hideUnmatched = if (library) options.hideInLibrary else options.hideUnmatched
+        playlistSongs.value = rawSongs.mapNotNull { source ->
+            val track = replacements[source.id]
+            when {
+                track != null -> track.copy(setVideoId = source.setVideoId)
+                source.isVideoSong && options.hideVideos -> null
+                hideUnmatched && source.id in replacements -> null
+                else -> source
             }
+        }.distinctBy { it.id }
     }
 
     override fun onCleared() {
         proactiveLoadJob?.cancel()
-        resolveVideoJob?.cancel()
         if (!isPodcastPlaylist && loadedAt > 0L) playlist.value?.let { current ->
             snapshots.put(cacheKey, CachedPlaylist(current, playlistSongs.value, rawSongs, continuation, loadedAt))
         }

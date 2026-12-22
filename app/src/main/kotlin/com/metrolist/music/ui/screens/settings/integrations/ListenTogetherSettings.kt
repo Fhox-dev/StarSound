@@ -1,10 +1,10 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.settings.integrations
 
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,26 +58,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.ListenTogetherAutoApprovalKey
 import com.metrolist.music.constants.ListenTogetherAutoApproveSuggestionsKey
 import com.metrolist.music.constants.ListenTogetherServerUrlKey
 import com.metrolist.music.constants.ListenTogetherSyncVolumeKey
 import com.metrolist.music.constants.ListenTogetherUsernameKey
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.listentogether.ListenTogetherEvent
 import com.metrolist.music.listentogether.ListenTogetherServer
 import com.metrolist.music.listentogether.ListenTogetherServers
 import com.metrolist.music.listentogether.LogEntry
 import com.metrolist.music.listentogether.LogLevel
 import com.metrolist.music.listentogether.RoomRole
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.IntegrationCard
@@ -86,11 +80,8 @@ import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageFrame
 import com.metrolist.music.ui.component.IrideSwitch
-import com.metrolist.music.ui.component.TopScreenGradientBackground
-import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.ListenTogetherViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -201,7 +192,7 @@ fun ListenTogetherSettings(
             icon = { Icon(painterResource(R.drawable.person), contentDescription = null) },
             title = { Text(stringResource(R.string.listen_together_username)) },
             buttons = {
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = {
                         username = ""
                         showUsernameDialog = false
@@ -210,7 +201,7 @@ fun ListenTogetherSettings(
                     Text(stringResource(R.string.reset))
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         username = tempUsername.trim()
                         showUsernameDialog = false
@@ -248,11 +239,11 @@ fun ListenTogetherSettings(
             icon = { Icon(painterResource(R.drawable.add), contentDescription = null) },
             title = { Text(stringResource(R.string.listen_together_create_room)) },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showCreateRoomDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showCreateRoomDialog = false }) {
                     Text(stringResource(android.R.string.cancel))
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         val finalUsername = createUsername.trim()
                         if (finalUsername.isNotBlank()) {
@@ -302,11 +293,11 @@ fun ListenTogetherSettings(
             icon = { Icon(painterResource(R.drawable.group_add), contentDescription = null) },
             title = { Text(stringResource(R.string.listen_together_join_room)) },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showJoinRoomDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showJoinRoomDialog = false }) {
                     Text(stringResource(android.R.string.cancel))
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         val finalUsername = joinUsername.trim()
                         if (finalUsername.isNotBlank() && roomCodeInput.length == 8) {
@@ -373,34 +364,12 @@ fun ListenTogetherSettings(
     }
 
     val settingsScrollState = rememberScrollState()
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
-    val playerConnection = LocalPlayerConnection.current
-    val mediaMetadata by
-        remember(playerConnection) {
-                playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
-            }
-            .collectAsStateWithLifecycle()
 
     IridePageFrame(
         title = stringResource(R.string.listen_together),
         scrollState = settingsScrollState,
         navigationIcon = if (gestureNavigationEnabled()) null else ({ IridePageBackButton(navController) }),
         modifier = Modifier.fillMaxSize(),
-        background = {
-            if (mainTopGradient) {
-                TopScreenGradientBackground(
-                    mediaMetadata = mediaMetadata,
-                    playerBackground = playerBackgroundStyle,
-                )
-            } else {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-            }
-        },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -599,7 +568,7 @@ fun LogsDialog(
         icon = { Icon(painterResource(R.drawable.bug_report), contentDescription = null) },
         title = { Text(stringResource(R.string.listen_together_logs)) },
         buttons = {
-            IrideFolioSecondaryButton(
+            StarSoundFolioSecondaryButton(
                 onClick = {
                     val textToCopy =
                         logs.joinToString("\n") { log ->
@@ -624,11 +593,11 @@ fun LogsDialog(
             ) {
                 Text(stringResource(R.string.copy))
             }
-            IrideFolioSecondaryButton(onClick = onClear) {
+            StarSoundFolioSecondaryButton(onClick = onClear) {
                 Text(stringResource(R.string.clear))
             }
             Spacer(modifier = Modifier.width(8.dp))
-            IrideFolioPrimaryButton(onClick = onDismiss) {
+            StarSoundFolioPrimaryButton(onClick = onDismiss) {
                 Text(stringResource(android.R.string.ok))
             }
         },
@@ -674,7 +643,7 @@ private fun ServerChooserDialog(
         icon = { Icon(painterResource(R.drawable.cloud), contentDescription = null) },
         title = { Text(stringResource(R.string.listen_together_choose_server)) },
         buttons = {
-            IrideFolioSecondaryButton(onClick = onDismiss) {
+            StarSoundFolioSecondaryButton(onClick = onDismiss) {
                 Text(stringResource(android.R.string.cancel))
             }
         },
@@ -749,7 +718,7 @@ private fun ServerChooserDialog(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            IrideFolioPrimaryButton(
+            StarSoundFolioPrimaryButton(
                 onClick = { onUseCustom(trimmedCustomUrl) },
                 enabled = trimmedCustomUrl.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
@@ -832,7 +801,7 @@ fun BlockedUsersDialog(
         icon = { Icon(painterResource(R.drawable.person), contentDescription = null) },
         title = { Text(stringResource(R.string.listen_together_blocked_users)) },
         buttons = {
-            IrideFolioPrimaryButton(onClick = onDismiss) {
+            StarSoundFolioPrimaryButton(onClick = onDismiss) {
                 Text(stringResource(android.R.string.ok))
             }
         },
@@ -880,7 +849,7 @@ fun BlockedUsersDialog(
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                             }
-                            IrideFolioSecondaryButton(onClick = { onUnblock(username) }) {
+                            StarSoundFolioSecondaryButton(onClick = { onUnblock(username) }) {
                                 Text(stringResource(R.string.unblock))
                             }
                         }

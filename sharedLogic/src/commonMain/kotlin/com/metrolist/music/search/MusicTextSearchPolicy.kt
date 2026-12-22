@@ -8,6 +8,7 @@ fun <T> filterMusicTextSearch(
     artistMatches: (T, String) -> Boolean,
 ): List<T> {
     if (query.isEmpty()) return items
+    if (query.isBlank()) return emptyList()
     return items.filter { item ->
         title(item).contains(query, ignoreCase = true) ||
             artistMatches(item, query)

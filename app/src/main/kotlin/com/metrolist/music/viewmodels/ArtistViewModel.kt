@@ -19,10 +19,13 @@ import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.filterExplicit
 import com.metrolist.innertube.models.filterVideoSongs
 import com.metrolist.innertube.models.filterYoutubeShorts
-import com.metrolist.innertube.pages.ArtistPage
 import com.metrolist.innertube.pages.latestRelease
-import com.metrolist.innertube.pages.withCatalogAlbums
 import com.metrolist.innertube.utils.albumReleaseDate
+import com.metrolist.music.data.remote.MusicBrainzRepository
+import com.metrolist.music.db.entities.toAlbumEntity
+import kotlinx.coroutines.flow.mapLatest
+import com.metrolist.innertube.pages.ArtistPage
+import com.metrolist.innertube.pages.withCatalogAlbums
 import com.metrolist.music.R
 import com.metrolist.music.constants.EnableITunesCatalogKey
 import com.metrolist.music.constants.HideExplicitKey
@@ -30,12 +33,13 @@ import com.metrolist.music.constants.HideVideoSongsKey
 import com.metrolist.music.constants.HideYoutubeShortsKey
 import com.metrolist.music.data.remote.ArtistArtworkCandidate
 import com.metrolist.music.data.remote.ArtistArtworkRepository
+import com.metrolist.music.data.remote.artistTrackGenres
 import com.metrolist.music.data.remote.AppleMusicArtistEditorial
-import com.metrolist.music.data.remote.MusicBrainzRepository
+import com.metrolist.music.discovery.HomeArtistMix
+import com.metrolist.music.discovery.HomeMixStore
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.toKotlinxLocalDateTime
 import com.metrolist.music.db.entities.ArtistEntity
-import com.metrolist.music.db.entities.toAlbumEntity
 import com.metrolist.music.extensions.filterExplicitAlbums
 import com.metrolist.music.utils.SyncUtils
 import com.metrolist.music.utils.dataStore
@@ -56,7 +60,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
@@ -165,43 +168,72 @@ class ArtistViewModel @Inject constructor(
 
     private val isPodcastChannel = savedStateHandle.get<Boolean>("isPodcastChannel") ?: false
     var artistPage by mutableStateOf<ArtistPage?>(null)
+    private val _cachedListeners = MutableStateFlow(ArtistPageCache.get(artistId)?.monthlyListenerCount)
+    internal val cachedListeners = _cachedListeners.asStateFlow()
     var artistPageLoadFailed by mutableStateOf(false)
         private set
     private var artistFetchJob: Job? = null
     private val _appleMusicEditorial = MutableStateFlow<AppleMusicArtistEditorial?>(null)
     val appleMusicEditorial = _appleMusicEditorial.asStateFlow()
-    private var editorialArtistName: String? = null
+    private var editorialRequest: Pair<String, String?>? = null
     private var editorialJob: kotlinx.coroutines.Job? = null
+    // Keep the shelf while a playlist detail is on top of this artist destination.
+    private val _generatedArtistMixes = MutableStateFlow<List<HomeArtistMix>>(emptyList())
+    internal val generatedArtistMixes = _generatedArtistMixes.asStateFlow()
+    private var generatedMixPage: ArtistPage? = null
+    private var generatedMixJob: Job? = null
 
-    fun loadAppleMusicEditorial(name: String?) {
+    fun loadAppleMusicEditorial(name: String?, releaseTitle: String?) {
         if (name.isNullOrBlank() || isPodcastChannel || !artistId.startsWith("UC") || artistPage?.artist?.isProfile == true) {
             editorialJob?.cancel()
-            editorialArtistName = null
+            editorialRequest = null
             _appleMusicEditorial.value = null
             return
         }
-        if (editorialArtistName == name) return
-        editorialArtistName = name
+        val request = name to releaseTitle
+        if (editorialRequest == request) return
+        editorialRequest = request
         editorialJob?.cancel()
         _appleMusicEditorial.value = null
         editorialJob = viewModelScope.launch {
             val editorial = try {
-                artistArtworkRepository.findAppleMusicEditorial(name)
+                artistArtworkRepository.findAppleMusicEditorial(name, releaseTitle)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 Timber.w(error, "Unable to load artist editorial artwork")
                 null
             }
-            if (editorialArtistName != name) return@launch
+            if (editorialRequest != request) return@launch
             _appleMusicEditorial.value = editorial
             // A failed request must be retryable when the artist page becomes visible again.
-            if (editorial == null) editorialArtistName = null
+            if (editorial == null) editorialRequest = null
+        }
+    }
+
+    internal fun loadGeneratedArtistMixes(page: ArtistPage?) {
+        if (page == null || !artistId.startsWith("UC") || generatedMixPage === page) return
+        generatedMixPage = page
+        generatedMixJob?.cancel()
+        generatedMixJob = viewModelScope.launch {
+            val mixes = try {
+                HomeMixStore.forArtist(context, database, artistId, page)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.w(error, "Unable to load generated artist playlists")
+                if (generatedMixPage === page) generatedMixPage = null
+                return@launch
+            }
+            if (generatedMixPage === page) _generatedArtistMixes.value = mixes
         }
     }
 
     private val _expandedTopSongs = MutableStateFlow<List<com.metrolist.innertube.models.SongItem>?>(null)
     val expandedTopSongs = _expandedTopSongs.asStateFlow()
+    internal val trackGenres = artistTrackGenres(
+        context, artistId, artistArtworkRepository, snapshotFlow { artistPage }, expandedTopSongs,
+    ).flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _apiSubscribed = MutableStateFlow<Boolean?>(null)
 
@@ -276,9 +308,6 @@ class ArtistViewModel @Inject constructor(
 
     suspend fun loadLibrarySongsForPlayback() = librarySongsFlow().first()
 
-    private val _recentAlbumPreciseDate = MutableStateFlow<String?>(null)
-    val recentAlbumPreciseDate = _recentAlbumPreciseDate.asStateFlow()
-
     val recentAlbum = kotlinx.coroutines.flow.combine(
         snapshotFlow { artistPage },
         libraryAlbums,
@@ -299,10 +328,9 @@ class ArtistViewModel @Inject constructor(
         // Remote pages must never flash a guessed local album while YouTube loads.
         if (artistId.startsWith("UC")) return@combine null
 
-        val threeMonthsAgo = java.time.LocalDate.now().minusMonths(3)
         val localRecent = localAlbums.mapNotNull { album ->
             val date = albumReleaseDate(album.album.releaseDate, album.album.year)
-            if (date != null && date.isAfter(threeMonthsAgo)) album to date else null
+            if (date != null) album to date else null
         }.maxByOrNull { it.second }?.first ?: return@combine null
         val type = when {
             localRecent.album.songCount <= 1 -> AlbumReleaseType.SINGLE
@@ -310,28 +338,36 @@ class ArtistViewModel @Inject constructor(
             else -> AlbumReleaseType.ALBUM
         }
         RecentAlbumInfo(localRecent, type)
-    }.stateIn(viewModelScope, SharingStarted.Lazily, null)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, null)
+
+    // Only the visible release requests a more precise date. The page never waits for it.
+    val recentAlbumPreciseDate = recentAlbum.mapLatest { info ->
+        val album = info?.album?.album ?: return@mapLatest null
+        if (album.releaseDate?.matches(Regex("""\d{4}-\d{2}(-\d{2})?""")) == true) return@mapLatest null
+        val date = musicBrainzRepository.getAlbumReleaseDate(
+            albumTitle = album.title,
+            artistName = artistPage?.artist?.title ?: libraryArtist.value?.artist?.name,
+            year = album.year,
+        ) ?: return@mapLatest null
+        album.id to date
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
-        viewModelScope.launch {
-            recentAlbum.collectLatest { info ->
-                _recentAlbumPreciseDate.value = null
-                val album = info?.album?.album ?: return@collectLatest
-                val regex = Regex("""\d{4}-\d{2}(-\d{2})?""")
-                val releaseDate = album.releaseDate
-                if (releaseDate != null && regex.matches(releaseDate)) return@collectLatest
-                val artistName = artistPage?.artist?.title ?: libraryArtist.value?.artist?.name
-                val date = musicBrainzRepository.getAlbumReleaseDate(
-                    albumTitle = album.title,
-                    artistName = artistName,
-                    year = album.year,
-                )
-                if (date != null) _recentAlbumPreciseDate.value = date
+        if (!isPodcastChannel && artistId.startsWith("UC")) viewModelScope.launch(Dispatchers.IO) {
+            val cache = context.getSharedPreferences("artist_monthly_listeners_v1", Context.MODE_PRIVATE)
+            if (_cachedListeners.value == null &&
+                System.currentTimeMillis() - cache.getLong("$artistId:time", 0L) in 0L..86_400_000L
+            ) {
+                _cachedListeners.value = cache.getString(artistId, null)
+            }
+            snapshotFlow { artistPage }.collect { page ->
+                if (page == null) return@collect
+                val listeners = page.monthlyListenerCount?.takeIf(String::isNotBlank)
+                _cachedListeners.value = listeners
+                cache.edit().putString(artistId, listeners)
+                    .putLong("$artistId:time", System.currentTimeMillis()).apply()
             }
         }
-    }
-
-    init {
         viewModelScope.launch {
             context.dataStore.data
                 .map { preferences ->
@@ -400,44 +436,67 @@ class ArtistViewModel @Inject constructor(
                     artistPage = filtered
                     _apiSubscribed.value = page.isSubscribed
 
-                    if (loadCatalog) {
+                    if (loadCatalog || page.sections.any { it.moreEndpoint != null }) {
                         launch {
-                            val shortSections = page.sections.filter { section ->
-                                section.title.contains("singl", ignoreCase = true) ||
-                                    section.title.contains("singol", ignoreCase = true) ||
-                                    section.title.contains("EP", ignoreCase = true)
-                            }
-                            val catalog = async(Dispatchers.IO) {
-                                YouTube.artistCatalogAlbums(page.artist.title).filterExplicit(hideExplicit)
-                            }
-                            val knownShortReleases = shortSections.flatMap { section ->
-                                section.items.filterIsInstance<com.metrolist.innertube.models.AlbumItem>()
-                            }.toMutableList()
-                            val expandedShortReleases = kotlinx.coroutines.coroutineScope {
-                                shortSections.mapNotNull { section ->
+                            val catalog = if (loadCatalog) {
+                                async(Dispatchers.IO) {
+                                    YouTube.artistCatalogAlbums(page.artist.title).filterExplicit(hideExplicit)
+                                }
+                            } else null
+                            val expandedSections = kotlinx.coroutines.coroutineScope {
+                                page.sections.mapNotNull { section ->
                                     section.moreEndpoint?.let { endpoint ->
                                         async(Dispatchers.IO) {
-                                            YouTube.artistItems(endpoint).getOrNull()?.items
-                                                ?.filterIsInstance<com.metrolist.innertube.models.AlbumItem>()
-                                                .orEmpty()
+                                            val allItems = section.items.toMutableList()
+                                            val firstPage = YouTube.artistItems(endpoint).getOrNull()
+                                            firstPage?.items?.let(allItems::addAll)
+                                            val seenContinuations = mutableSetOf<String>()
+                                            var continuation = firstPage?.continuation
+                                            while (continuation != null && seenContinuations.add(continuation)) {
+                                                currentCoroutineContext().ensureActive()
+                                                val nextPage = YouTube.artistItemsContinuation(continuation).getOrNull()
+                                                    ?: break
+                                                allItems += nextPage.items
+                                                continuation = nextPage.continuation
+                                            }
+                                            section.title to allItems.distinctBy { it.id }
                                         }
                                     }
-                                }.awaitAll().flatten()
+                                }.awaitAll().toMap()
                             }
                             currentCoroutineContext().ensureActive()
-                            knownShortReleases += expandedShortReleases
-                            val releases = catalog.await()
-                            val deduplicatedShortReleases = knownShortReleases.distinctBy { it.id }
-                            val pageToMerge = artistPage
-                            val mergedPage = withContext(Dispatchers.Default) {
-                                pageToMerge?.withCatalogAlbums(
-                                    releases,
-                                    context.getString(R.string.albums),
-                                    context.getString(R.string.external_artist_singles),
-                                    deduplicatedShortReleases,
-                                )
-                            }
-                            if (pageToMerge != null) artistPage = mergedPage
+                            val currentPage = artistPage ?: return@launch
+                            val expandedPage = currentPage.copy(
+                                sections = currentPage.sections.map { section ->
+                                    expandedSections[section.title]?.let { items ->
+                                        section.copy(
+                                            items = items.filterExplicit(hideExplicit, keepSongs = true)
+                                                .filterVideoSongs(hideVideoSongs)
+                                                .filterYoutubeShorts(hideYoutubeShorts),
+                                        )
+                                    } ?: section
+                                },
+                            )
+                            artistPage = if (catalog != null) {
+                                val shortReleases = expandedPage.sections
+                                    .filter { section ->
+                                        section.title.contains("singl", ignoreCase = true) ||
+                                            section.title.contains("singol", ignoreCase = true) ||
+                                            section.title.contains("EP", ignoreCase = true)
+                                    }
+                                    .flatMap { section ->
+                                        section.items.filterIsInstance<com.metrolist.innertube.models.AlbumItem>()
+                                    }
+                                    .distinctBy { it.id }
+                                withContext(Dispatchers.Default) {
+                                    expandedPage.withCatalogAlbums(
+                                        catalog.await(),
+                                        context.getString(R.string.albums),
+                                        context.getString(R.string.external_artist_singles),
+                                        shortReleases,
+                                    )
+                                }
+                            } else expandedPage
                         }
                     }
 
@@ -482,7 +541,12 @@ class ArtistViewModel @Inject constructor(
             )
             if (existing == null) database.insert(updated) else database.update(updated)
             if (isPodcastChannel) syncUtils.subscribeChannel(channelId, shouldBeSubscribed)
-            else syncUtils.accountFavorites.writeArtistFavorite(updated, channelId, shouldBeSubscribed)
+            else syncUtils.accountFavorites.writeArtistFavorite(
+                updated,
+                channelId,
+                shouldBeSubscribed,
+                previouslyBookmarkedAt = artist.bookmarkedAt,
+            )
         }
     }
 }

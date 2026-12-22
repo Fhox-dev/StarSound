@@ -17,4 +17,6 @@ data class ChartTrackState(
     val status: ChartTrackStatus,
     val song: SongItem? = null,
     val checkedAt: Long = Clock.System.now().toEpochMilliseconds(),
-)
+) {
+    fun freshSong(now: Long): SongItem? = song?.takeIf { now - checkedAt in 0..30L * 86_400_000 }
+}

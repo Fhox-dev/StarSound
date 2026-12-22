@@ -69,7 +69,7 @@
     <string name="filter_artists">Artisti</string>
     <string name="filter_playlists">Playlist</string>
     <string name="filter_community_playlists">Playlist della comunità</string>
-    <string name="filter_featured_playlists">Playlist in evidenza</string>
+    <string name="filter_featured_playlists">In evidenza su</string>
     <string name="filter_bookmarked">Nei segnalibri</string>
     <string name="no_results_found">Nessun risultato trovato</string>
     <string name="library_song_empty">I brani della libreria verranno visualizzati qui</string>
@@ -84,6 +84,8 @@
     <string name="playlist_is_empty">La playlist è vuota</string>
     <string name="remove_download_playlist_confirm">Vuoi davvero rimuovere tutti i brani della playlist «%s» dai download?</string>
     <string name="delete_playlist_confirm">Vuoi davvero eliminare la playlist «%s»?</string>
+    <string name="delete_spotify_playlist_confirm">Vuoi davvero rimuovere la playlist «%1$s»? Verrà rimossa anche dalla tua libreria Spotify.</string>
+    <string name="spotify_playlist_remove_failed">Impossibile rimuovere la playlist da Spotify. È rimasta in StarSound. Controlla la connessione e riprova.</string>
     <string name="retry">Riprova</string>
     <string name="radio">Radio</string>
     <string name="shuffle">Casuale</string>
@@ -112,7 +114,7 @@
     <string name="pause">Pausa</string>
     <string name="play_next">Riproduci come successiva</string>
     <string name="add_to_queue">Metti in coda</string>
-    <string name="swipe_label_next">SUCCESSIVO</string>
+    <string name="swipe_label_next">DOPO</string>
     <string name="swipe_label_queue">CODA</string>
     <string name="add_to_library">Aggiungi alla libreria</string>
     <string name="add_all_to_library">Aggiungi tutti alla libreria</string>
@@ -158,6 +160,7 @@
     <string name="sort_by_song_count">Numero brani</string>
     <string name="sort_by_length">Durata</string>
     <string name="sort_by_play_time">Tempo di ascolto</string>
+    <string name="sort_by_recently_played">Ascoltati di recente</string>
     <string name="sort_by_custom">Ordine personalizzato</string>
     <string name="media_id">ID media</string>
     <string name="mime_type">Tipo MIME</string>

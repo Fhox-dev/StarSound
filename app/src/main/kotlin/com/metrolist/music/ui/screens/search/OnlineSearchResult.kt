@@ -1,13 +1,20 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.search
 
+import com.metrolist.music.db.entities.GeneratedPlaylist
+import com.metrolist.music.discovery.WelcomeGenre
+import com.metrolist.music.discovery.welcomeFirst
+
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.ui.component.isExplicitSong
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import com.metrolist.music.ui.component.navigateSearchSection
 import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,7 +22,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -38,12 +45,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.NavController
@@ -70,39 +82,38 @@ import com.metrolist.music.LocalDatabase
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
+import com.metrolist.music.constants.ListThumbnailSize
 import com.metrolist.music.constants.MiniPlayerBottomSpacing
 import com.metrolist.music.constants.MiniPlayerHeight
 import com.metrolist.music.constants.NavigationBarHeight
 import com.metrolist.music.constants.PauseSearchHistoryKey
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.queues.YouTubeQueue
+import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.ui.component.EmptyPlaceholder
 import com.metrolist.music.ui.component.IridePageLayout
-import com.metrolist.music.ui.component.IrideFolio
-import com.metrolist.music.ui.component.IrideFolioSection
-import com.metrolist.music.ui.component.IrideFolioSectionSkeleton
-import com.metrolist.music.ui.component.IrideFolioSectionEntranceOrder
+import com.metrolist.music.ui.component.StarSoundFolio
+import com.metrolist.music.ui.component.StarSoundFolioFilter
+import com.metrolist.music.ui.component.StarSoundFolioSection
+import com.metrolist.music.ui.component.StarSoundFolioSectionSkeleton
+import com.metrolist.music.ui.component.StarSoundFolioSectionEntranceOrder
 import com.metrolist.music.ui.component.LocalFolioSectionEntranceOrder
 import com.metrolist.music.ui.component.FolioEffect
 import com.metrolist.music.ui.component.LocalFolioSectionEffect
 import com.metrolist.music.ui.component.LocalFolioSectionFastReveal
 import com.metrolist.music.ui.component.LocalArtworkContentColor
 import com.metrolist.music.ui.component.gestureNavigationEnabled
-import com.metrolist.music.ui.component.rememberIrideFolioFlingBehavior
+import com.metrolist.music.ui.component.rememberStarSoundFolioFlingBehavior
 import com.metrolist.music.ui.component.rubberBandOverscroll
 import androidx.compose.foundation.gestures.Orientation
 import com.metrolist.music.ui.component.LibraryPageMenuAction
 import com.metrolist.music.ui.component.LocalItemHorizontalPadding
 import com.metrolist.music.ui.component.LocalLibraryTextColor
-import com.metrolist.music.ui.component.LocalArtworkBackgroundColor
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.NavigationTitle
 import com.metrolist.music.ui.component.YouTubeGridItem
 import com.metrolist.music.ui.component.YouTubeListItem
 import com.metrolist.music.ui.component.TrackOverflowIcon
-import com.metrolist.music.ui.component.shimmer.GridItemPlaceHolder
-import com.metrolist.music.ui.component.shimmer.ListItemPlaceHolder
-import com.metrolist.music.ui.component.shimmer.ShimmerHost
 import com.metrolist.music.ui.menu.YouTubeAlbumMenu
 import com.metrolist.music.ui.menu.YouTubeArtistMenu
 import com.metrolist.music.ui.menu.YouTubePlaylistMenu
@@ -113,6 +124,9 @@ import com.metrolist.music.viewmodels.OnlineSearchViewModel
 import java.net.URLDecoder
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+
+internal fun PlaylistItem.searchPlaylistRoute() =
+    if (WelcomeGenre.fromId(id) != null) AppRoutes.localPlaylist(id) else AppRoutes.onlinePlaylist(id)
 
 private fun filterSectionTitleRes(filter: YouTube.SearchFilter): Int =
     when (filter) {
@@ -128,21 +142,102 @@ private fun filterSectionTitleRes(filter: YouTube.SearchFilter): Int =
         else -> R.string.filter_all
     }
 
+private enum class SearchCategory(val label: Int, val sections: List<YouTube.SearchFilter>) {
+    Discovery(R.string.filter_discovery, emptyList()),
+    All(R.string.filter_all, emptyList()),
+    Songs(R.string.filter_songs, listOf(FILTER_SONG)),
+    Artists(R.string.filter_artists, listOf(FILTER_ARTIST)),
+    Albums(R.string.filter_albums, listOf(FILTER_ALBUM)),
+    Playlists(R.string.filter_playlists, listOf(FILTER_COMMUNITY_PLAYLIST, FILTER_FEATURED_PLAYLIST));
+
+    fun accepts(item: YTItem): Boolean = when (this) {
+        Discovery -> false
+        All -> true
+        Songs -> item is SongItem && !item.isVideoSong && !item.isEpisode
+        Artists -> item is ArtistItem && !item.isProfile
+        Albums -> item is AlbumItem
+        Playlists -> item is PlaylistItem
+    }
+}
+
 @Composable
-internal fun SearchResultsStyle(content: @Composable () -> Unit) {
+internal fun YTItem.searchSubtitle(): String? = when (this) {
+    is AlbumItem -> {
+        val artist = artists.orEmpty().take(2).joinToString { it.name }
+        if (artist.isBlank()) stringResource(R.string.album)
+        else "$artist · ${stringResource(R.string.album)}"
+    }
+    is PlaylistItem -> if (WelcomeGenre.fromId(id) != null) {
+        "StarSound · ${stringResource(R.string.search_result_playlist)}"
+    } else {
+        stringResource(R.string.search_result_playlist)
+    }
+    is ArtistItem -> stringResource(if (isProfile) R.string.search_result_profile else R.string.search_result_artist)
+    is PodcastItem -> stringResource(R.string.search_result_podcast)
+    is EpisodeItem -> stringResource(R.string.search_result_episode)
+    is SongItem -> if (isVideoSong) stringResource(R.string.search_result_video) else null
+}
+
+@Composable
+private fun SearchFilters(
+    categories: List<SearchCategory>,
+    selected: SearchCategory,
+    onSelect: (SearchCategory) -> Unit,
+) {
+    LazyRow(
+        modifier = searchResultBackPullModifier().selectableGroup(),
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        flingBehavior = rememberStarSoundFolioFlingBehavior(),
+    ) {
+        items(categories, key = { it.name }) { category ->
+            StarSoundFolioFilter(
+                label = stringResource(category.label),
+                selected = category == selected,
+                onClick = { onSelect(category) },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SearchSectionTitle(title: String, useIrideStyle: Boolean) {
+    NavigationTitle(
+        title = title,
+        modifier = Modifier.semantics { heading() },
+        useIrideStyle = useIrideStyle,
+        prominentTitle = true,
+        showDivider = false,
+        topPadding = 28.dp,
+        bottomPadding = 12.dp,
+    )
+}
+
+@Composable
+internal fun SearchResultsStyle(featured: Boolean = false, content: @Composable () -> Unit) {
+    val secondary = Color.White.copy(alpha = 0.68f)
+    val typography = MaterialTheme.typography
     MaterialTheme(
+        typography = typography.copy(
+            bodyLarge = typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 22.sp),
+            bodyMedium = typography.bodyMedium.copy(
+                fontSize = if (featured) 20.sp else 16.sp,
+                lineHeight = if (featured) 25.sp else 21.sp,
+            ),
+            bodySmall = typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+        ),
         colorScheme = MaterialTheme.colorScheme.copy(
             primary = Color.White,
-            secondary = Color.White,
+            secondary = secondary,
             tertiary = Color.White,
             onSurface = Color.White,
-            onSurfaceVariant = Color.White,
+            onSurfaceVariant = secondary,
         ),
     ) {
         CompositionLocalProvider(
             LocalArtworkContentColor provides Color.White,
             LocalContentColor provides Color.White,
-            LocalLibraryTextColor provides Color.White,
+            LocalLibraryTextColor provides secondary,
             content = content,
         )
     }
@@ -215,8 +310,9 @@ fun OnlineSearchResultsBody(
         lastScrollResetQuery = viewModel.query
         lastScrollResetRevision = viewModel.searchRevision
     }
-    val ytItemContent: @Composable (YTItem, Modifier, Boolean) -> Unit = { item, itemModifier, isSwipeable ->
-        val longClick = {
+    fun itemMenu(item: YTItem): (() -> Unit)? {
+        if (item is PlaylistItem && WelcomeGenre.fromId(item.id) != null) return null
+        return {
             menuState.show(
                 anchored = true,
             ) {
@@ -256,9 +352,26 @@ fun OnlineSearchResultsBody(
                 }
             }
         }
+    }
+    val ytItemContent: @Composable (YTItem, Boolean) -> Unit = { item, featured ->
+        val artworkInset = IrideDesignTokens.ListThumbnailPadding
+        val verticalPadding = if (featured) 12.dp else 5.dp
+        val longClick = itemMenu(item)
         CompositionLocalProvider(LocalItemHorizontalPadding provides false) {
             YouTubeListItem(
                 item = item,
+                subtitleOverride = item.searchSubtitle(),
+                badges = {
+                    if (item is PlaylistItem && WelcomeGenre.fromId(item.id) != null) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_starsound_verified),
+                            contentDescription = stringResource(R.string.playlist_verified),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                },
+                thumbnailSize = if (featured) 84.dp else ListThumbnailSize,
+                titleMaxLines = 2,
                 isActive =
                     when (item) {
                         is SongItem -> mediaMetadata?.id == item.id
@@ -267,24 +380,26 @@ fun OnlineSearchResultsBody(
                         else -> false
                     },
                 isPlaying = isPlaying,
-                isSwipeable = isSwipeable,
+                isSwipeable = item is SongItem,
                 showDivider = false,
                 trailingContent = {
-                    if (item is ArtistItem || item is AlbumItem || item is PlaylistItem) {
-                        Icon(
-                            painter = painterResource(R.drawable.arrow_forward),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp).rotate(-45f),
-                        )
-                    } else {
-                        IconButton(onClick = longClick) {
-                            TrackOverflowIcon()
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        if (item is ArtistItem || item is AlbumItem || item is PlaylistItem) {
+                            Icon(
+                                painter = painterResource(R.drawable.arrow_forward),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp).rotate(-45f),
+                            )
+                        } else {
+                            IconButton(onClick = requireNotNull(longClick)) {
+                                TrackOverflowIcon()
+                            }
                         }
                     }
                 },
                 modifier =
-                    Modifier.irideFolioCombinedClickable(
+                    Modifier.starSoundFolioCombinedClickable(
                             explicitTrack = item.isExplicitSong(),
                             onClick = {
                                     if (!pauseSearchHistory) {
@@ -295,7 +410,7 @@ fun OnlineSearchResultsBody(
                                 when (item) {
                                     is SongItem -> {
                                         if (item.isVideoSong)
-                                            playerConnection.videoPlayback.playVideo(item.toMediaMetadata())
+                                            playerConnection.videoPlayback.playSearchResultVideo(item.toMediaMetadata(), "search")
                                         else if (item.id == mediaMetadata?.id)
                                             playerConnection.togglePlayPause()
                                         else
@@ -306,12 +421,12 @@ fun OnlineSearchResultsBody(
                                                 )
                                             )
                                     }
-                                    is AlbumItem -> navController.navigateSearchSection("album/${item.id}")
-                                    is ArtistItem -> navController.navigateSearchSection("artist/${item.id}", simpleMotion = false)
+                                    is AlbumItem -> navController.navigateSearchSection(AppRoutes.album(item.id))
+                                    is ArtistItem -> navController.navigateSearchSection(AppRoutes.artist(item.id), simpleMotion = false)
                                     is PlaylistItem ->
-                                        navController.navigateSearchSection("online_playlist/${item.id}", simpleMotion = false)
+                                        navController.navigateSearchSection(item.searchPlaylistRoute(), simpleMotion = false)
                                     is PodcastItem ->
-                                        navController.navigate("online_podcast/${item.id}")
+                                        navController.navigate(AppRoutes.onlinePodcast(item.id))
                                     is EpisodeItem -> {
                                         if (item.id == mediaMetadata?.id)
                                             playerConnection.togglePlayPause()
@@ -326,32 +441,48 @@ fun OnlineSearchResultsBody(
                                 }
                             },
                             onLongClick = longClick,
-                        ).then(itemModifier),
+                        ).padding(
+                            start = (if (featured) 16.dp else 20.dp) - artworkInset,
+                            end = if (featured) 12.dp else 20.dp,
+                            top = verticalPadding,
+                            bottom = verticalPadding,
+                        ),
             )
         }
     }
 
     val searchResultRow: @Composable (List<YTItem>) -> Unit = { rowItems ->
+        val orderedItems = rememberSearchRowItems(rowItems) { it.id }
         val rowState = rememberLazyListState()
         val overscan = LocalSearchResultBackPull.current != null
         CompositionLocalProvider(LocalItemHorizontalPadding provides false) {
         LazyRow(
             state = rowState,
-            flingBehavior = rememberIrideFolioFlingBehavior(),
+            flingBehavior = rememberStarSoundFolioFlingBehavior(),
             overscrollEffect = null,
             modifier = (if (overscan) Modifier.searchBackRowOverscan() else Modifier)
                 .rubberBandOverscroll(Orientation.Horizontal, rowState),
             contentPadding = PaddingValues(horizontal = 20.dp + if (overscan) SearchBackRowOverscan else 0.dp),
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             items(
-                items = rowItems,
+                items = orderedItems,
                 key = { it.id },
             ) { rowItem ->
                 val isAlbum = rowItem is AlbumItem
                 val isVideo = rowItem is SongItem && rowItem.isVideoSong
                 YouTubeGridItem(
                     item = rowItem,
+                    subtitleOverride = rowItem.searchSubtitle(),
+                    badges = if (rowItem is PlaylistItem && WelcomeGenre.fromId(rowItem.id) != null) {
+                        {
+                            Image(
+                                painter = painterResource(R.drawable.ic_starsound_verified),
+                                contentDescription = stringResource(R.string.playlist_verified),
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    } else null,
                     isActive =
                         when (rowItem) {
                             is SongItem -> mediaMetadata?.id == rowItem.id
@@ -370,7 +501,7 @@ fun OnlineSearchResultsBody(
                             else -> 148.dp
                         },
                     modifier =
-                        Modifier.irideFolioCombinedClickable(
+                        Modifier.starSoundFolioCombinedClickable(
                                 explicitTrack = rowItem.isExplicitSong(),
                                 onClick = {
                                     if (!pauseSearchHistory) {
@@ -381,7 +512,7 @@ fun OnlineSearchResultsBody(
                                     when (rowItem) {
                                         is SongItem -> {
                                             if (rowItem.isVideoSong)
-                                                playerConnection.videoPlayback.playVideo(rowItem.toMediaMetadata())
+                                                playerConnection.videoPlayback.playSearchResultVideo(rowItem.toMediaMetadata(), "search")
                                             else if (rowItem.id == mediaMetadata?.id)
                                                 playerConnection.togglePlayPause()
                                             else
@@ -393,13 +524,13 @@ fun OnlineSearchResultsBody(
                                                 )
                                         }
                                         is AlbumItem ->
-                                            navController.navigateSearchSection("album/${rowItem.id}", simpleMotion = false)
+                                            navController.navigateSearchSection(AppRoutes.album(rowItem.id), simpleMotion = false)
                                         is ArtistItem ->
-                                            navController.navigateSearchSection("artist/${rowItem.id}", simpleMotion = false)
+                                            navController.navigateSearchSection(AppRoutes.artist(rowItem.id), simpleMotion = false)
                                         is PlaylistItem ->
-                                            navController.navigateSearchSection("online_playlist/${rowItem.id}", simpleMotion = false)
+                                            navController.navigateSearchSection(rowItem.searchPlaylistRoute(), simpleMotion = false)
                                         is PodcastItem ->
-                                            navController.navigate("online_podcast/${rowItem.id}")
+                                            navController.navigate(AppRoutes.onlinePodcast(rowItem.id))
                                         is EpisodeItem -> {
                                             if (rowItem.id == mediaMetadata?.id)
                                                 playerConnection.togglePlayPause()
@@ -413,49 +544,7 @@ fun OnlineSearchResultsBody(
                                         }
                                     }
                                 },
-                                onLongClick = {
-                                    menuState.show(
-                                        anchored = true,
-                                    ) {
-                                        when (rowItem) {
-                                            is SongItem ->
-                                                YouTubeSongMenu(
-                                                    song = rowItem,
-                                                    navController = navController,
-                                                    onDismiss = menuState::dismiss,
-                                                )
-                                            is AlbumItem ->
-                                                YouTubeAlbumMenu(
-                                                    albumItem = rowItem,
-                                                    navController = navController,
-                                                    onDismiss = menuState::dismiss,
-                                                )
-                                            is ArtistItem ->
-                                                YouTubeArtistMenu(
-                                                    artist = rowItem,
-                                                    onDismiss = menuState::dismiss,
-                                                )
-                                            is PlaylistItem ->
-                                                YouTubePlaylistMenu(
-                                                    playlist = rowItem,
-                                                    coroutineScope = coroutineScope,
-                                                    onDismiss = menuState::dismiss,
-                                                )
-                                            is PodcastItem ->
-                                                YouTubePlaylistMenu(
-                                                    playlist = rowItem.asPlaylistItem(),
-                                                    coroutineScope = coroutineScope,
-                                                    onDismiss = menuState::dismiss,
-                                                )
-                                            is EpisodeItem ->
-                                                YouTubeSongMenu(
-                                                    song = rowItem.asSongItem(),
-                                                    navController = navController,
-                                                    onDismiss = menuState::dismiss,
-                                                )
-                                        }
-                                    }
-                                },
+                                onLongClick = itemMenu(rowItem),
                             ),
                 )
             }
@@ -463,40 +552,99 @@ fun OnlineSearchResultsBody(
         }
     }
 
-    val presentedSections = remember(viewModel.query, viewModel.searchRevision) { mutableSetOf<String>() }
-    val entranceOrder = remember(viewModel.query, viewModel.searchRevision) { IrideFolioSectionEntranceOrder() }
-    val resultsListContent: LazyListScope.() -> Unit = {
-        val order = viewModel.smartSearchOrder
-        val top = viewModel.topResult
-        val revision = "${viewModel.query}:${viewModel.searchRevision}"
-        if (viewModel.query == searchQuery && (order.isNotEmpty() || top != null)) {
-            item(key = "smart_top") {
+    val presentedSections = remember { mutableSetOf<String>() }
+    val entranceOrder = remember { StarSoundFolioSectionEntranceOrder() }
+    val revision = "${viewModel.query}:${viewModel.searchRevision}"
+    val rap = GeneratedPlaylist.GENRE_DISCOVERY_ENABLED && searchQuery.equals("Rap", ignoreCase = true)
+    var selectedCategory by rememberSaveable(searchQuery) {
+        mutableStateOf(if (rap) SearchCategory.Discovery else SearchCategory.All)
+    }
+    val order = viewModel.smartSearchOrder
+    val welcome = remember(searchQuery) { WelcomeGenre.forQuery(searchQuery)?.asPlaylistItem() }
+    val top = welcomeFirst(welcome, viewModel.topResult?.items.orEmpty())
+    val categories = SearchCategory.entries.filter { category ->
+        (rap && category == SearchCategory.Discovery) || category == SearchCategory.All || category.sections.any { it in order }
+    }
+    val category = selectedCategory.takeIf { it in categories } ?: SearchCategory.All
+    val sections = if (category == SearchCategory.All) order else category.sections.filter { it in order }
+    // Include promoted results, which are omitted from the section pages.
+    val candidates = (top + sections.flatMap(viewModel::sectionItems)).filter(category::accepts).distinctBy { it.id }
+    val resultsListContent: LazyListScope.() -> Unit = content@{
+        if (rap || (viewModel.query == searchQuery && (order.isNotEmpty() || top.isNotEmpty()))) {
+            item(key = "search_filters_$revision") {
                 SearchResultsStyle {
-                    IrideFolioSection(
-                        sectionKey = "$revision:top", ready = top != null,
-                        presentedSections = presentedSections,
-                        artwork = top?.items.orEmpty().map { it.thumbnail },
-                        placeholder = { IrideFolioSectionSkeleton(148.dp, songs = true, songRows = MAIN_SEARCH_RESULT_LIMIT) },
-                        modifier = searchResultBackPullModifier(travelScale = 1.12f),
-                    ) {
-                        NavigationTitle(
-                            stringResource(R.string.iride_search_top_results), useIrideStyle = useIrideStyle,
-                            showDivider = false, topPadding = if (header != null) 0.dp else null,
-                        )
-                        top?.items.orEmpty().forEach { item ->
-                            key(item.id) {
-                                ytItemContent(item, Modifier.padding(start = if (item is SongItem) 6.dp else 16.dp, end = 20.dp), item is SongItem)
+                    SearchFilters(categories, category) { selectedCategory = it }
+                }
+            }
+
+            if (category == SearchCategory.Discovery) {
+                item(key = "rap_discovery_$revision") {
+                    SearchResultsStyle { RapDiscoveryRows(navController, useIrideStyle) }
+                }
+                if (header == null) item(key = "bottom_spacer") {
+                    Spacer(Modifier.height(MiniPlayerHeight + MiniPlayerBottomSpacing + NavigationBarHeight))
+                }
+                return@content
+            }
+            val showAll = category == SearchCategory.All
+            val ranked = when {
+                !showAll -> candidates
+                // welcomeFirst puts the official genre playlist before the four matches.
+                welcome != null -> candidates.filterIsInstance<PlaylistItem>().take(5)
+                // Generic text searches must not turn the Matches list into playlist results.
+                else -> top.filterNot { it is PlaylistItem }
+            }
+            val loading = sections.any { viewModel.viewStateMap[it.value] == null }
+            val primary = ranked.firstOrNull()
+            if (primary != null) {
+                item(key = "smart_top") {
+                    SearchResultsStyle(featured = true) {
+                        StarSoundFolioSection(
+                            sectionKey = "search:top",
+                            presentedSections = presentedSections,
+                            artwork = listOf(primary.thumbnail),
+                            modifier = searchResultBackPullModifier(travelScale = 1.12f),
+                        ) {
+                            SearchSectionTitle(stringResource(R.string.search_top_result), useIrideStyle)
+                            Box(
+                                Modifier.padding(horizontal = 20.dp)
+                                    .clip(StarSoundFolio.ControlsShape)
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)),
+                            ) {
+                                key(primary.id) { ytItemContent(primary, true) }
                             }
                         }
                     }
                 }
+                if (ranked.size > 1) {
+                    item(key = "search_matches") {
+                        SearchResultsStyle {
+                            Box(searchResultBackPullModifier()) {
+                                SearchSectionTitle(stringResource(R.string.search_matches), useIrideStyle)
+                            }
+                        }
+                    }
+                    items(ranked.drop(1), key = { "match_${it.id}" }) { match ->
+                        SearchResultsStyle {
+                            Box(searchResultBackPullModifier()) { ytItemContent(match, false) }
+                        }
+                    }
+                }
+            } else if (loading) {
+                item { StarSoundFolioSectionSkeleton(148.dp, songs = true, songRows = 5) }
+            } else if (!showAll || order.all { viewModel.sectionItems(it).isEmpty() }) {
+                item { SearchResultsStyle { EmptyPlaceholder(R.drawable.search, stringResource(R.string.no_results_found)) } }
             }
-            val showFollowingSections = (top?.items?.size ?: 0) >= MAIN_SEARCH_RESULT_LIMIT ||
-                viewModel.viewStateMap[FILTER_SONG.value] != null
+
+            val showFollowingSections = showAll && (welcome != null || top.size >= MAIN_SEARCH_RESULT_LIMIT ||
+                viewModel.viewStateMap[FILTER_SONG.value] != null)
             if (showFollowingSections) order.filter { it != FILTER_SONG }.forEach { sectionFilter ->
                 val page = viewModel.viewStateMap[sectionFilter.value]
                 val discovery = viewModel.songDiscovery
-                val sectionItems = viewModel.sectionItems(sectionFilter)
+                val sectionItems = welcomeFirst(
+                    welcome.takeIf { sectionFilter == FILTER_FEATURED_PLAYLIST },
+                    viewModel.sectionItems(sectionFilter),
+                )
                 if (page != null && sectionItems.isEmpty()) return@forEach
                 val titleRes = when {
                     sectionFilter == FILTER_ARTIST && discovery != null -> R.string.search_similar_artists
@@ -504,27 +652,23 @@ fun OnlineSearchResultsBody(
                     sectionFilter == FILTER_COMMUNITY_PLAYLIST && discovery != null -> R.string.search_playlists_to_explore
                     else -> filterSectionTitleRes(sectionFilter)
                 }
-                item(key = "smart_section_${sectionFilter.value}") {
+                item(key = "smart_section_$revision:${sectionFilter.value}") {
                     SearchResultsStyle {
-                        IrideFolioSection(
-                            sectionKey = "$revision:${sectionFilter.value}",
+                        StarSoundFolioSection(
+                            sectionKey = "search:${sectionFilter.value}",
                             ready = sectionItems.isNotEmpty(), presentedSections = presentedSections,
                             artwork = sectionItems.take(4).map { it.thumbnail },
-                            placeholder = { IrideFolioSectionSkeleton(if (sectionFilter == FILTER_ALBUM) 180.dp else 148.dp) },
+                            placeholder = { StarSoundFolioSectionSkeleton(if (sectionFilter == FILTER_ALBUM) 180.dp else 148.dp) },
                             modifier = searchResultBackPullModifier(),
                         ) {
-                            NavigationTitle(stringResource(titleRes), useIrideStyle = useIrideStyle, showDivider = false)
-                            key(viewModel.query, viewModel.searchRevision) { searchResultRow(sectionItems) }
+                            SearchSectionTitle(stringResource(titleRes), useIrideStyle)
+                            searchResultRow(sectionItems)
                         }
                     }
                 }
             }
-            if (order.isNotEmpty() && order.all { viewModel.viewStateMap[it.value] != null } &&
-                top == null && order.all { viewModel.sectionItems(it).isEmpty() }) {
-                item { SearchResultsStyle { EmptyPlaceholder(R.drawable.search, stringResource(R.string.no_results_found)) } }
-            }
         } else {
-            item { IrideFolioSectionSkeleton(148.dp, songs = true, songRows = 5) }
+            item { StarSoundFolioSectionSkeleton(148.dp, songs = true, songRows = 5) }
         }
         if (header == null) item(key = "bottom_spacer") {
             Spacer(Modifier.height(MiniPlayerHeight + MiniPlayerBottomSpacing + NavigationBarHeight))
@@ -543,7 +687,7 @@ fun OnlineSearchResultsBody(
             showTopBar = true,
             showTopScrim = true,
             contentTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
-                if (gestureNavigationEnabled()) IrideFolio.TitleTopSpacing else IrideFolio.TitleAfterControls,
+                if (gestureNavigationEnabled()) StarSoundFolio.TitleTopSpacing else StarSoundFolio.TitleAfterControls,
             contentHorizontalPadding = 0.dp,
             bottomPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
             modifier = modifier,

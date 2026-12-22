@@ -4,6 +4,7 @@ import com.metrolist.music.data.remote.ChartBackendPolicy
 import com.metrolist.music.data.remote.ChartMarket
 import com.metrolist.music.data.remote.DailyChart
 import com.metrolist.music.data.remote.DailyChartDocumentParser
+import com.metrolist.music.data.remote.EmptyChartException
 import com.metrolist.music.data.remote.isCurrentForCode
 import com.metrolist.music.data.remote.isUsableFor
 import com.metrolist.music.data.remote.withRankMovements
@@ -70,13 +71,15 @@ class DailyChartEngine(
     }
 
     suspend fun refresh(market: ChartMarket, force: Boolean = false) {
-        loadCachedCharts()
         chartLock(market.code).withLock {
             val oldState = mutableCharts.value[market.code]
             val cached = (oldState?.chart ?: cache.read(market))?.takeIf { it.isUsableFor(market.code) }
             val refreshedAt = now()
             val nextAttempt = nextChartAttempt[market.code] ?: 0L
-            if (!force && cached != null && !ChartBackendPolicy.needsRefresh(cached.checkedAt, refreshedAt)) {
+            if (!force && oldState?.sourceMissing == true && refreshedAt < nextAttempt) return@withLock
+            if (!force && oldState?.sourceMissing != true && cached != null &&
+                !ChartBackendPolicy.needsRefresh(cached.checkedAt, refreshedAt)
+            ) {
                 mutableCharts.update { it + (market.code to ChartState(cached)) }
                 syncSaved(cached, market)
                 return@withLock
@@ -120,7 +123,11 @@ class DailyChartEngine(
             } catch (error: Exception) {
                 runCatching { onRefreshFailure(error, market) }
                 nextChartAttempt[market.code] = refreshedAt + FAILURE_RETRY_MILLIS
-                mutableCharts.update { it + (market.code to ChartState(cached, refreshFailed = true)) }
+                mutableCharts.update {
+                    it + (market.code to ChartState(
+                        cached, refreshFailed = true, sourceMissing = error is EmptyChartException || oldState?.sourceMissing == true,
+                    ))
+                }
             }
         }
     }

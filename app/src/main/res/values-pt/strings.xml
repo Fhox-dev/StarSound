@@ -327,7 +327,7 @@
     <string name="guess_game_not_enough_songs">Não foram encontradas músicas suficientes para jogar</string>
     <string name="guess_game_loading_hint">O carregamento pode demorar um pouco. Cada música é carregada por completo antecipadamente para que as rondas comecem sem espera.</string>
     <string name="pause">Pausa</string>
-    <string name="swipe_label_next">PRÓXIMA</string>
+    <string name="swipe_label_next">PRÓX.</string>
     <string name="swipe_label_queue">FILA</string>
     <string name="category_add">Adicionar</string>
     <string name="add_to_category">Adicionar à categoria</string>

@@ -3,7 +3,7 @@ package com.metrolist.music.ui.menu
 
 import android.annotation.SuppressLint
 import android.content.res.Configuration
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -45,19 +45,19 @@ import com.metrolist.music.LocalDatabase
 import com.metrolist.music.LocalDownloadUtil
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.LocalSyncUtils
+import com.metrolist.music.ui.component.rememberAccountFavoriteSongIds
 import com.metrolist.music.R
 import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.db.entities.Song
-import com.metrolist.music.db.entities.toggleLike
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.playback.queues.ListQueue
 import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.IrideFolioContextMenu
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import com.metrolist.music.ui.component.Material3MenuGroup
 import com.metrolist.music.ui.component.Material3MenuItemData
 import com.metrolist.music.ui.component.rememberMenuActionScope
@@ -85,10 +85,8 @@ fun SelectionSongMenu(
     val listenTogetherManager = com.metrolist.music.LocalListenTogetherManager.current
     val isGuest = listenTogetherManager?.isInRoom == true && listenTogetherManager.isHost == false
 
-    val allLiked by
-        remember(songSelection) {
-            mutableStateOf(songSelection.isNotEmpty() && songSelection.all { it.song.liked })
-        }
+    val favoriteIds = rememberAccountFavoriteSongIds()
+    val allLiked = songSelection.isNotEmpty() && songSelection.all { it.id in favoriteIds }
 
     var downloadState by remember { mutableIntStateOf(Download.STATE_STOPPED) }
 
@@ -150,11 +148,11 @@ fun SelectionSongMenu(
                 )
             },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
                     Text(text = stringResource(android.R.string.cancel))
                 }
 
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         showRemoveDownloadDialog = false
                         songSelection.forEach { song ->
@@ -194,11 +192,11 @@ fun SelectionSongMenu(
             },
             buttons = {
                 if (!isDeleting) {
-                    IrideFolioSecondaryButton(onClick = { showDeleteUploadedDialog = false }) {
+                    StarSoundFolioSecondaryButton(onClick = { showDeleteUploadedDialog = false }) {
                         Text(text = stringResource(android.R.string.cancel))
                     }
 
-                    IrideFolioPrimaryButton(
+                    StarSoundFolioPrimaryButton(
                         onClick = {
                             totalToDelete = songSelection.size
                             deleteProgress = 0
@@ -261,7 +259,7 @@ fun SelectionSongMenu(
     val configuration = LocalConfiguration.current
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
 
-    IrideFolioContextMenu(
+    StarSoundFolioContextMenu(
         items =
             buildList {
                 addAll(
@@ -455,12 +453,11 @@ fun SelectionSongMenu(
                                     )
                                 },
                                 onClick = {
-                                    val allLiked = songSelection.all { it.song.liked }
                                     onDismiss()
                                     database.query {
                                         songSelection.forEach { song ->
-                                            if ((!allLiked && !song.song.liked) || allLiked) {
-                                                val s = song.song.toggleLike(syncToYouTube = false)
+                                            if (allLiked || song.id !in favoriteIds) {
+                                                val s = song.song.withLikeStatus(!allLiked)
                                                 update(s)
                                                 syncUtils.likeSong(s)
                                             }
@@ -554,10 +551,8 @@ fun SelectionMediaMetadataMenu(
     val listenTogetherManager = com.metrolist.music.LocalListenTogetherManager.current
     val isGuest = listenTogetherManager?.isInRoom == true && listenTogetherManager.isHost == false
 
-    val allLiked by
-        remember(songSelection) {
-            mutableStateOf(songSelection.isNotEmpty() && songSelection.all { it.liked })
-        }
+    val favoriteIds = rememberAccountFavoriteSongIds()
+    val allLiked = songSelection.isNotEmpty() && songSelection.all { it.id in favoriteIds }
 
     var showChoosePlaylistDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -610,11 +605,11 @@ fun SelectionMediaMetadataMenu(
                 )
             },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
                     Text(text = stringResource(android.R.string.cancel))
                 }
 
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         showRemoveDownloadDialog = false
                         songSelection.forEach { song ->
@@ -799,8 +794,8 @@ fun SelectionMediaMetadataMenu(
                                 },
                                 onClick = {
                                     database.query {
-                                        songSelection.filter { allLiked || !it.liked }.forEach { song ->
-                                            val updated = toggleSongLike(song.toSongEntity(), song)
+                                        songSelection.filter { allLiked || it.id !in favoriteIds }.forEach { song ->
+                                            val updated = setSongLike(song.toSongEntity(), song, !allLiked)
                                             syncUtils.likeSong(updated)
                                         }
                                     }

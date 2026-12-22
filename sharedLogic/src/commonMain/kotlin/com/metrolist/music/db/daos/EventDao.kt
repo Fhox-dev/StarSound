@@ -5,10 +5,10 @@
 
 package com.metrolist.music.db.daos
 
-import androidx.room.Dao
-import androidx.room.Query
-import androidx.room.RewriteQueriesToDropUnusedColumns
-import androidx.room.Transaction
+import androidx.room3.Dao
+import androidx.room3.Query
+import androidx.room3.RewriteQueriesToDropUnusedColumns
+import androidx.room3.Transaction
 import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.AlbumPlayEvent
@@ -141,7 +141,7 @@ interface EventDao {
 
     @Transaction
     @Query("DELETE FROM event")
-    fun clearListenHistory()
+    suspend fun clearListenHistory()
 
     @Query(
         """

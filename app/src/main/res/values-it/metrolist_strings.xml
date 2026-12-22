@@ -147,7 +147,9 @@
     <string name="iride_search_online_hint">Cerca su StarSound</string>
     <string name="credits_metrolist_base">Open-source project behind StarSound</string>
     <string name="about_iride_name">StarSound</string>
-    <string name="about_iride_release">Prima versione • %1$s</string>
+    <string name="about_iride_release">Versione %1$s</string>
+    <string name="about_up_to_date">La tua versione è aggiornata</string>
+    <string name="about_update_unavailable">Verifica aggiornamenti non riuscita</string>
     <string name="home_test_mood_label">RELAX</string>
     <string name="home_test_mood_type">MIX</string>
     <string name="home_test_section">Prova</string>
@@ -538,7 +540,7 @@ SU TUTTE.</string>
     <string name="onboarding_final_title">Tutto pronto per ascoltare.</string>
     <string name="onboarding_connect_youtube">Collega YouTube</string>
     <string name="experience_gesture_easter_egg">Perfetto!!</string>
-    <string name="onboarding_performance_memory_body">La memoria del telefono è limitata: abbiamo scelto una modalità più leggera per mantenere StarSound fluida. Alcuni effetti caratteristici sono semplificati.</string>
+    <string name="onboarding_performance_memory_body">Questo telefono ha poca memoria. Se l’app va a scatti, prova Basse prestazioni per semplificare gli effetti grafici.</string>
     <string name="experience_diagram_account">La musica scorre tra YouTube e StarSound.</string>
     <string name="onboarding_performance_requires_android">L\'esperienza completa richiede Android 15 o versioni successive</string>
     <string name="onboarding_performance_optional">Potrebbe essere più lenta su questo telefono</string>
@@ -580,4 +582,7 @@ SU TUTTE.</string>
     <string name="experience_three_buttons">Tre pulsanti</string>
     <string name="experience_demo_release">Nuova uscita</string>
     <string name="experience_label_additional_settings">Impostazioni aggiuntive</string>
+    <string name="home_artist_radios">Radio consigliate</string>
+    <string name="home_artist_top_tracks">Il meglio</string>
+    <string name="artist_best_tracks_title">Il meglio di %1$s</string>
 </resources>

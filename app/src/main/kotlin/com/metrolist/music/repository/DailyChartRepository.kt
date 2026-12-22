@@ -2,27 +2,31 @@ package com.metrolist.music.repository
 
 import android.content.Context
 import android.util.AtomicFile
-import com.metrolist.innertube.OfflineAwareOkHttp
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.music.data.remote.ChartBackendPolicy
 import com.metrolist.music.data.remote.ChartMarket
 import com.metrolist.music.data.remote.ChartTrack
-import com.metrolist.music.data.remote.ChartTrackMatcher
 import com.metrolist.music.data.remote.DailyChart
+import com.metrolist.music.data.remote.DailyChartSearchPolicy
+import com.metrolist.music.db.entities.Playlist
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.ktor.client.HttpClient
-import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -48,13 +52,7 @@ class DailyChartRepository @Inject constructor(
     private val directory = File(context.filesDir, "daily_charts")
     private val songDirectory = File(context.cacheDir, "daily_chart_tracks")
     private val json = Json { ignoreUnknownKeys = true }
-    private val client = HttpClient(OfflineAwareOkHttp) {
-        install(HttpTimeout) {
-            requestTimeoutMillis = 12_000
-            connectTimeoutMillis = 5_000
-            socketTimeoutMillis = 12_000
-        }
-    }
+    private val client = createCatalogHttpClient()
     private val chartEngine = DailyChartEngine(
         cache = object : DailyChartCache {
             override suspend fun readAll(): List<CachedDailyChart> = directory.listFiles().orEmpty()
@@ -87,7 +85,7 @@ class DailyChartRepository @Inject constructor(
     )
     private val trackLocks = Array(64) { Mutex() }
     private fun trackLock(id: String): Mutex = trackLocks[(id.hashCode() and Int.MAX_VALUE) % trackLocks.size]
-    private val requests = Semaphore(3)
+    private val requests = Semaphore(8)
     private val mutableTracks = MutableStateFlow<Map<String, ChartTrackState>>(emptyMap())
     val charts: StateFlow<Map<String, ChartState>> get() = chartEngine.charts
     val tracks: StateFlow<Map<String, ChartTrackState>> = mutableTracks.asStateFlow()
@@ -100,13 +98,46 @@ class DailyChartRepository @Inject constructor(
         chartEngine.refresh(market, force)
     }
 
-    suspend fun resolve(track: ChartTrack, retry: Boolean = false): SongItem? = withContext(Dispatchers.IO) {
+    /** Both detail and Library follow the source's UTC day, including across midnight. */
+    suspend fun watchCharts(markets: Set<ChartMarket>) {
+        if (markets.isEmpty()) return
+        while (true) {
+            for (market in markets) refresh(market)
+            val now = System.currentTimeMillis()
+            val untilTomorrow = ChartBackendPolicy.millisUntilNextDay(now)
+            val retry = markets.any { market ->
+                val state = charts.value[market.code]
+                state?.sourceMissing != true && (state?.refreshFailed == true ||
+                    state?.chart?.let { ChartBackendPolicy.needsRefresh(it.checkedAt, now) } != false)
+            }
+            delay(if (retry) minOf(untilTomorrow, DailyChartEngine.FAILURE_RETRY_MILLIS) else untilTomorrow)
+        }
+    }
+
+    /** Publish local rows immediately. Only bookmark changes restart the refresh loop. */
+    fun withChartUpdates(source: Flow<List<Playlist>>): Flow<List<Playlist>> = channelFlow {
+        val markets = MutableStateFlow(emptySet<ChartMarket>())
+        val refreshJob = launch {
+            markets.collectLatest { saved -> watchCharts(saved) }
+        }
+        source.collect { rows ->
+            send(rows)
+            markets.value = rows.mapNotNull { ChartPlaylistIdentity.market(it.id) }.toSet()
+        }
+        refreshJob.cancel()
+    }
+
+    suspend fun resolve(
+        track: ChartTrack,
+        retry: Boolean = false,
+        cacheOnly: Boolean = false,
+    ): SongItem? = withContext(Dispatchers.IO) {
         require(track.spotifyId.matches(Regex("[A-Za-z0-9]{22}")))
         trackLock(track.spotifyId).withLock {
             val now = System.currentTimeMillis()
             val previous = mutableTracks.value[track.spotifyId]
-            if (previous?.song != null && now - previous.checkedAt in 0..30L * 86_400_000) return@withLock previous.song
-            if (!retry && previous != null && previous.status != ChartTrackStatus.LOADING &&
+            previous?.freshSong(now)?.let { return@withLock it }
+            if (!cacheOnly && !retry && previous != null && previous.status != ChartTrackStatus.LOADING &&
                 now - previous.checkedAt < 60_000) {
                 if (previous.status == ChartTrackStatus.FAILED) error("Track search temporarily unavailable")
                 return@withLock null
@@ -114,30 +145,18 @@ class DailyChartRepository @Inject constructor(
             val file = File(songDirectory, "${track.spotifyId}.json")
             val saved = read<CachedChartSong>(file)?.takeIf {
                 now - it.savedAt in 0..30L * 86_400_000 &&
-                    ChartTrackMatcher.bestMatch(track, listOf(it.song)) != null
+                    DailyChartSearchPolicy.match(track, listOf(it.song)) != null
             }
             if (saved != null) {
-                publish(track, ChartTrackState(ChartTrackStatus.READY, saved.song))
+                publish(track, ChartTrackState(ChartTrackStatus.READY, saved.song, saved.savedAt))
                 saveResolved(track, saved.song)
                 return@withLock saved.song
             }
+            if (cacheOnly) return@withLock null
             publish(track, ChartTrackState(ChartTrackStatus.LOADING))
             try {
-                val song = requests.withPermit {
-                    var matched: SongItem? = null
-                    val queries = listOf("${track.title} ${track.artists.first()}", "${track.artists.first()} ${track.title}")
-                    for (query in queries) {
-                        val candidates = withTimeout(15_000) {
-                            YouTube.search(query, YouTube.SearchFilter.FILTER_SONG)
-                                .getOrThrow().items.filterIsInstance<SongItem>()
-                        }
-                        // A small shared delay avoids a burst of searches when scrolling quickly.
-                        delay(300)
-                        matched = ChartTrackMatcher.bestMatch(track, candidates)
-                        if (matched != null) break
-                    }
-                    matched
-                }
+                val song = findSong(track)
+                publish(track, ChartTrackState(if (song == null) ChartTrackStatus.UNAVAILABLE else ChartTrackStatus.READY, song))
                 if (song != null) {
                     try {
                         write(file, CachedChartSong(song, now))
@@ -145,7 +164,6 @@ class DailyChartRepository @Inject constructor(
                         Timber.w(error, "Could not cache chart track")
                     }
                 }
-                publish(track, ChartTrackState(if (song == null) ChartTrackStatus.UNAVAILABLE else ChartTrackStatus.READY, song))
                 if (song != null) saveResolved(track, song)
                 song
             } catch (error: TimeoutCancellationException) {
@@ -159,6 +177,57 @@ class DailyChartRepository @Inject constructor(
                 throw error
             }
         }
+    }
+
+    private suspend fun findSong(track: ChartTrack): SongItem? {
+        var failure: Exception? = null
+        var consecutiveFailures = 0
+        suspend fun lookup(block: suspend () -> List<SongItem>): List<SongItem> {
+            if (consecutiveFailures >= 2) throw checkNotNull(failure)
+            return try {
+                requests.withPermit {
+                    val results = withTimeout(8_000) { block() }
+                    consecutiveFailures = 0
+                    results
+                }
+            } catch (error: TimeoutCancellationException) {
+                consecutiveFailures++
+                failure = error
+                emptyList()
+            } catch (cancelled: CancellationException) {
+                // A cancelled HTTP call can leave the row's parent scope active.
+                currentCoroutineContext().ensureActive()
+                consecutiveFailures++
+                failure = IllegalStateException("Chart search request interrupted", cancelled)
+                emptyList()
+            } catch (error: Exception) {
+                consecutiveFailures++
+                failure = error
+                emptyList()
+            }
+        }
+        val match = DailyChartSearchPolicy.findSong(
+            track,
+            songs = { query ->
+                lookup {
+                    YouTube.search(query, YouTube.SearchFilter.FILTER_SONG)
+                        .getOrThrow().items.filterIsInstance<SongItem>()
+                }
+            },
+            summary = { query ->
+                lookup {
+                    YouTube.searchSummary(query).getOrThrow().summaries
+                        .flatMap { it.items }.filterIsInstance<SongItem>()
+                }
+            },
+            suggestions = { query ->
+                lookup {
+                    YouTube.searchSuggestions(query).getOrThrow().recommendedItems.filterIsInstance<SongItem>()
+                }
+            },
+        )
+        if (match == null) failure?.let { throw it }
+        return match
     }
 
     private fun publish(track: ChartTrack, state: ChartTrackState) {

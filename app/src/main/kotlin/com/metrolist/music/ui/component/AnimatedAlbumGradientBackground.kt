@@ -477,7 +477,7 @@ fun AnimatedAlbumGradientBackground(
     modifier: Modifier = Modifier,
     style: AlbumGradientStyle = AlbumGradientStyle.FULLSCREEN,
     animated: Boolean = true,
-    grainOpacity: Float = IrideFolio.BackgroundGrainOpacity,
+    grainOpacity: Float = StarSoundFolio.BackgroundGrainOpacity,
 ) {
     var spec by remember { mutableStateOf<BackgroundSpec?>(null) }
 

@@ -2,7 +2,6 @@
 package com.metrolist.music.ui.screens.settings
 
 import android.app.Activity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -20,39 +19,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
-import com.metrolist.music.constants.DefaultOpenTabKey
+import com.metrolist.music.navigation.AppRoutes
+import com.metrolist.music.constants.ArtworkExpansionKey
 import com.metrolist.music.constants.GestureNavigationKey
 import com.metrolist.music.constants.HideDurationForStandardSongsKey
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
-import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.ui.component.EnumDialog
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageFrame
 import com.metrolist.music.ui.component.IrideSwitch
 import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
-import com.metrolist.music.ui.component.TopScreenGradientBackground
-import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
-import kotlinx.coroutines.flow.MutableStateFlow
 
-internal const val INTERFACE_SETTINGS_ROUTE = "settings/interface"
+internal const val INTERFACE_SETTINGS_ROUTE = AppRoutes.SettingsInterface
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,60 +47,15 @@ fun InterfaceSettings(
     activity: Activity,
 ) {
     val scrollState = rememberScrollState()
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
-    val playerConnection = LocalPlayerConnection.current
-    val mediaMetadata by
-        remember(playerConnection) {
-                playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
-            }
-            .collectAsStateWithLifecycle()
-
-    val (defaultOpenTab, onDefaultOpenTabChange) =
-        rememberEnumPreference(DefaultOpenTabKey, defaultValue = NavigationTab.HOME)
+    val (artworkExpansion, setArtworkExpansion) = rememberPreference(ArtworkExpansionKey, defaultValue = false)
     val (gestureNavigation, onGestureNavigationChange) = rememberPreference(GestureNavigationKey, defaultValue = true)
     val (hideDurationForStandard, onHideDurationForStandardChange) =
         rememberPreference(HideDurationForStandardSongsKey, defaultValue = true)
-    var showDefaultOpenTabDialog by remember { mutableStateOf(false) }
-    if (showDefaultOpenTabDialog) {
-        EnumDialog(
-            onDismiss = { showDefaultOpenTabDialog = false },
-            onSelect = {
-                onDefaultOpenTabChange(it)
-                showDefaultOpenTabDialog = false
-            },
-            title = stringResource(R.string.default_open_tab),
-            current = defaultOpenTab,
-            values = NavigationTab.values().toList(),
-            valueText = {
-                when (it) {
-                    NavigationTab.HOME -> stringResource(R.string.home)
-                    NavigationTab.SEARCH -> stringResource(R.string.search)
-                    NavigationTab.LIBRARY -> stringResource(R.string.filter_library)
-                }
-            },
-        )
-    }
-
     IridePageFrame(
         title = stringResource(R.string.interface_settings),
         scrollState = scrollState,
         navigationIcon = if (gestureNavigationEnabled()) null else ({ IridePageBackButton(navController) }),
         modifier = Modifier.fillMaxSize(),
-        background = {
-            if (mainTopGradient) {
-                TopScreenGradientBackground(
-                    mediaMetadata = mediaMetadata,
-                    playerBackground = playerBackgroundStyle,
-                )
-            } else {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-            }
-        },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -134,21 +75,6 @@ fun InterfaceSettings(
                                 trailingContent = { IrideSwitch(checked = gestureNavigation, onCheckedChange = onGestureNavigationChange) },
                                 onClick = { onGestureNavigationChange(!gestureNavigation) },
                             ),
-                            Material3SettingsItem(
-                                icon = painterResource(R.drawable.nav_bar),
-                                title = { Text(stringResource(R.string.default_open_tab)) },
-                                description = {
-                                    Text(
-                                        when (defaultOpenTab) {
-                                            NavigationTab.HOME -> stringResource(R.string.home)
-                                            NavigationTab.SEARCH -> stringResource(R.string.search)
-                                            NavigationTab.LIBRARY ->
-                                                stringResource(R.string.filter_library)
-                                        }
-                                    )
-                                },
-                                onClick = { showDefaultOpenTabDialog = true },
-                            )
                         ),
                 )
 
@@ -204,6 +130,22 @@ fun InterfaceSettings(
                             ),
                             launcherIconSettingsItem(activity),
                         ),
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Material3SettingsGroup(
+                    title = stringResource(R.string.settings_section_lab),
+                    items = listOf(
+                        Material3SettingsItem(
+                            icon = painterResource(R.drawable.album),
+                            title = { Text(stringResource(R.string.artwork_expansion)) },
+                            description = { Text(stringResource(R.string.artwork_expansion_desc)) },
+                            trailingContent = {
+                                IrideSwitch(checked = artworkExpansion, onCheckedChange = setArtworkExpansion)
+                            },
+                            onClick = { setArtworkExpansion(!artworkExpansion) },
+                        ),
+                    ),
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))

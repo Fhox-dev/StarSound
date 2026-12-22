@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="cl-title">
+<title id="cl-title">Cile</title>
+<path fill="#F4F2E9" d="M0 0h240v240h-240Z"/>
+<path fill="#2045CE" d="M0 0H111V146H0Z"/>
+<path fill="#E44256" d="M0 145.2 240 94.8V240H0Z"/>
+<path fill="#FF807B" d="M0 145.2 240 94.8V100.8L0 151.2Z"/>
+<path fill="none" d="M0 155.2 240 104.8" stroke="#F4F2E9" stroke-width="1.4" stroke-opacity="0.51"/>
+<path fill="#F4F2E9" d="M55.5 36 63.59 58.86 87.84 59.49 68.6 74.26 75.48 97.51 55.5 83.77 35.52 97.51 42.4 74.26 23.16 59.49 47.41 58.86 Z"/>
+</svg>

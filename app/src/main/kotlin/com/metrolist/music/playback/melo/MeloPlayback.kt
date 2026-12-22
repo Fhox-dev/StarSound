@@ -5,6 +5,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import com.metrolist.innertube.models.response.PlayerResponse
 import com.metrolist.music.constants.AudioQuality
+import com.metrolist.music.playback.MeloPlaybackPolicy
 import com.metrolist.music.utils.YTPlayerUtils
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
@@ -13,8 +14,15 @@ import java.util.Locale
 /** Bridges Melo's InnerTubeX result to Iride's Media3 stream and format metadata. */
 @androidx.annotation.OptIn(UnstableApi::class)
 internal object MeloPlayback {
-    val refusedCodes = setOf(401, 403, 404, 410)
-    const val maxAttempts = 3
+    val refusedCodes = MeloPlaybackPolicy.refusedCodes
+    const val maxAttempts = MeloPlaybackPolicy.maxAttempts
+
+    fun prefersAccount(videoId: String, quality: AudioQuality): Boolean =
+        MeloPlaybackPolicy.prefersAccount(
+            signedIn = InnerTubeXResolver.signedIn,
+            quality = quality,
+            needsAccount = { InnerTubeXResolver.needsAccount(videoId) },
+        )
 
     suspend fun resolve(
         videoId: String,
@@ -22,11 +30,11 @@ internal object MeloPlayback {
         metered: Boolean,
         asAccount: Boolean,
     ): YTPlayerUtils.PlaybackData? {
-        if (!InnerTubeXResolver.canExtract()) return null
-        val ceiling = if (quality == AudioQuality.LOW) 64 else Int.MAX_VALUE
-        val premium = quality == AudioQuality.HIGHEST || (quality == AudioQuality.AUTO && !metered)
+        if (!InnerTubeXResolver.canExtract() || (asAccount && !InnerTubeXResolver.signedIn)) return null
+        val ceiling = MeloPlaybackPolicy.bitrateCeilingKbps(quality)
+        val premium = MeloPlaybackPolicy.requestPremium(quality, metered)
         val result = try {
-            InnerTubeXResolver.extract(videoId, ceiling, uploaded = asAccount, premium = premium)
+            InnerTubeXResolver.extract(videoId, ceiling, asAccount, InnerTubeXResolver.needsAccount(videoId), premium)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -36,19 +44,12 @@ internal object MeloPlayback {
         val uri = Uri.parse(result.url)
         val itag = uri.getQueryParameter("itag")?.toIntOrNull() ?: return null
         val expire = uri.getQueryParameter("expire")?.toLongOrNull() ?: return null
-        val mimeType = result.mimeType.substringBefore(';').ifBlank {
-            uri.getQueryParameter("mime").orEmpty()
-        }
+        val mimeType = MeloPlaybackPolicy.audioMimeType(result.mimeType, uri.getQueryParameter("mime")) ?: return null
         // Keep the imported resolver on audio-only formats. The established InnerTube
         // resolver remains the fallback when the external catalog returns anything else.
-        if (!mimeType.startsWith("audio/", ignoreCase = true)) return null
         val codecs = result.codecs?.let { "; codecs=\"$it\"" }.orEmpty()
         val client = uri.getQueryParameter("c")?.uppercase(Locale.ROOT)
-        val chunkSize = if (client == "ANDROID_VR" || client?.startsWith("TVHTML5_SIMPLY") == true) {
-            512L * 1024
-        } else {
-            1024L * 1024
-        }
+        val chunkSize = MeloPlaybackPolicy.chunkSizeBytes(client)
         return YTPlayerUtils.PlaybackData(
             audioConfig = PlayerResponse.PlayerConfig.AudioConfig(result.loudnessDb, null),
             videoDetails = null,
@@ -76,9 +77,8 @@ internal object MeloPlayback {
                 audioTrack = null,
             ),
             streamUrl = result.url,
-            streamExpiresInSeconds = (expire - System.currentTimeMillis() / 1000 - 300).coerceIn(0, Int.MAX_VALUE.toLong()).toInt(),
-            requestHeaders = result.headers.filterKeys { !it.equals("User-Agent", ignoreCase = true) } +
-                ("User-Agent" to (result.userAgent ?: browserAgent)),
+            streamExpiresInSeconds = MeloPlaybackPolicy.streamExpirySeconds(expire, System.currentTimeMillis()),
+            requestHeaders = MeloPlaybackPolicy.requestHeaders(result.headers, result.userAgent, browserAgent),
             rangeBytes = chunkSize,
             meloProfile = result.profileId,
         )

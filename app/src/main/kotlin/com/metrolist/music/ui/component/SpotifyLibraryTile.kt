@@ -1,5 +1,6 @@
-﻿package com.metrolist.music.ui.component
+package com.metrolist.music.ui.component
 
+import com.metrolist.music.navigation.AppRoutes
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,8 +36,8 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun SpotifyLibraryRow(entries: List<SpotifyLibraryItem>, navController: NavController) {
     LazyRow(
-        contentPadding = PaddingValues(horizontal = IrideFolio.HorizontalPadding),
-        horizontalArrangement = Arrangement.spacedBy(IrideFolio.ShelfItemSpacing),
+        contentPadding = PaddingValues(horizontal = StarSoundFolio.HorizontalPadding),
+        horizontalArrangement = Arrangement.spacedBy(StarSoundFolio.ShelfItemSpacing),
     ) {
         items(entries, key = { it.uri }) { entry ->
             SpotifyLibraryTile(entry, navController, fillMaxWidth = false)
@@ -67,7 +68,7 @@ internal fun SpotifyLibraryTile(
                 when {
                     track != null && player != null -> player.playQueue(ListQueue(entry.title, listOf(track.toMediaItem())))
                     route != null -> navController.navigate(route)
-                    else -> navController.navigate("search/${Uri.encode(listOfNotNull(entry.title, entry.subtitle).joinToString(" "))}")
+                    else -> navController.navigate(AppRoutes.search(listOfNotNull(entry.title, entry.subtitle).joinToString(" ")))
                 }
             }
         },

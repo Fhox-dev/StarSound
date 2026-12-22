@@ -29,8 +29,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.R
-import com.metrolist.music.ui.component.IrideFolio
-import com.metrolist.music.ui.component.IrideFolioActionReveal
+import com.metrolist.music.ui.component.StarSoundFolio
+import com.metrolist.music.ui.component.StarSoundFolioActionReveal
 import com.metrolist.music.ui.component.SongMenuIconButton
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.pressScale
@@ -50,14 +50,14 @@ internal fun IrideMp3InfoActions(
 ) {
     Row(
         Modifier.padding(start = 10.dp)
-            .clip(IrideFolio.ControlsShape)
+            .clip(StarSoundFolio.ControlsShape)
             .background(IrideMp3WheelCenterColor)
-            .border(1.dp, IrideMp3PanelBorderColor, IrideFolio.ControlsShape),
+            .border(1.dp, IrideMp3PanelBorderColor, StarSoundFolio.ControlsShape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val favoriteInteraction = remember { MutableInteractionSource() }
         Box(
-            Modifier.size(IrideFolio.ControlsTouchTargetSize)
+            Modifier.size(StarSoundFolio.ControlsTouchTargetSize)
                 .pressScale(favoriteInteraction, pressedScale = 0.88f)
                 .clip(CircleShape)
                 .clickable(
@@ -92,14 +92,14 @@ internal fun IrideMp3InfoActions(
         }
         // All three actions retain their size and order through the display morph.
         Box(
-            Modifier.width(IrideFolio.ControlsTouchTargetSize)
-                .height(IrideFolio.ControlsTouchTargetSize)
+            Modifier.width(StarSoundFolio.ControlsTouchTargetSize)
+                .height(StarSoundFolio.ControlsTouchTargetSize)
                 .clipToBounds()
         ) {
             SongMenuIconButton(
                 onClick = onMoreClick,
                 modifier =
-                    Modifier.requiredSize(IrideFolio.ControlsTouchTargetSize).graphicsLayer {
+                    Modifier.requiredSize(StarSoundFolio.ControlsTouchTargetSize).graphicsLayer {
                         alpha = 1f
                     },
             ) {
@@ -111,10 +111,10 @@ internal fun IrideMp3InfoActions(
                 )
             }
         }
-        IrideFolioActionReveal(visible = contextualIcon != null) {
+        StarSoundFolioActionReveal(visible = contextualIcon != null) {
             val interaction = remember { MutableInteractionSource() }
             Box(
-                Modifier.size(IrideFolio.ControlsTouchTargetSize)
+                Modifier.size(StarSoundFolio.ControlsTouchTargetSize)
                     .pressScale(interaction, pressedScale = .92f)
                     .clip(CircleShape)
                     .clickable(

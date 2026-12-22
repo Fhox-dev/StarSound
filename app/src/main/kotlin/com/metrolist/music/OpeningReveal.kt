@@ -9,7 +9,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
-import android.graphics.RectF
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
@@ -37,15 +36,24 @@ internal fun SplashScreen.installOpeningReveal(host: ViewGroup): Boolean {
 }
 
 private class OpeningRevealView(context: Context) : View(context) {
-    private val background = context.getColor(R.color.ic_launcher_background)
+    private val background = Color.BLACK
     private val density = resources.displayMetrics.density
-    private val launcherStar = requireNotNull(context.getDrawable(R.drawable.ic_launcher_foreground))
+    private val launcherStar = requireNotNull(context.getDrawable(R.drawable.ic_logo))
         .mutate()
-    private val middleBand = PathParser.createPathFromPathData(CENTER_BAND)
-    private val artwork = PathParser.createPathFromPathData(STAR_DETAILS).apply { addPath(middleBand) }
+    // Same round strokes and three tips as ic_logo, expanded for the animated cutout.
+    private val artwork = Path().apply {
+        val stroke = Paint().apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeWidth = 32.843f
+        }
+        stroke.getFillPath(PathParser.createPathFromPathData(STROKES), this)
+        addPath(PathParser.createPathFromPathData(TIPS))
+    }
     private val bands = Path()
     private val apertures = Path()
-    private val targetBounds = RectF()
+    private var targetX = 0f
+    private var targetY = 0f
     private val zoomTransform = Matrix()
     private var maxZoom = 1f
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
@@ -61,8 +69,8 @@ private class OpeningRevealView(context: Context) : View(context) {
     // https://github.com/justshivv/Opentune/blob/2ace69b01ba96be62fc259195bf5d89361f324fb/app/src/main/java/com/opentune/ui/components/OpeningReveal.kt
     private val accelerate = PathInterpolator(0.6f, 0f, 0.85f, 0.35f)
     private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-        startDelay = 500L
-        duration = 900L
+        startDelay = 100L
+        duration = 720L
         interpolator = LinearInterpolator()
         addUpdateListener { invalidate() }
     }
@@ -80,17 +88,17 @@ private class OpeningRevealView(context: Context) : View(context) {
         val top = (h - iconSize) / 2
         launcherStar.setBounds(left, top, left + iconSize, top + iconSize)
 
-        // The launcher PNG places the 1024-unit source artwork at 65% of its canvas.
-        val artworkBounds = RectF(launcherStar.bounds).apply { inset(width() * 0.175f, height() * 0.175f) }
-        val artworkTransform = Matrix().apply {
-            setRectToRect(RectF(0f, 0f, 1024f, 1024f), artworkBounds, Matrix.ScaleToFit.CENTER)
+        // Match the nested transforms of ic_logo on the 288dp system splash canvas.
+        val scale = iconSize * 0.60f * 3.5f / 1080f
+        val transform = Matrix().apply {
+            setScale(scale, scale)
+            postTranslate(left + iconSize / 2f - 130.948f * scale, top + iconSize / 2f - 118.259f * scale)
         }
-        artwork.transform(artworkTransform, bands)
-        middleBand.computeBounds(targetBounds, true)
-        artworkTransform.mapRect(targetBounds)
-        // The middle band's inscribed circle covers all four corners at the end of the dive.
-        val bandDiameter = 58f * artworkTransform.mapRadius(1f)
-        maxZoom = hypot(w.toFloat(), h.toFloat()) / bandDiameter + 1f
+        artwork.transform(transform, bands)
+        // Zoom through the midpoint of the longest stroke.
+        targetX = left + iconSize / 2f + (105.492f - 130.948f) * scale
+        targetY = top + iconSize / 2f + (137.301f - 118.259f) * scale
+        maxZoom = hypot(w.toFloat(), h.toFloat()) / (32.843f * scale) + 1f
     }
 
     override fun onDetachedFromWindow() {
@@ -115,8 +123,8 @@ private class OpeningRevealView(context: Context) : View(context) {
 
         val dive = accelerate.getInterpolation(progress)
         val zoom = maxZoom.pow(dive)
-        val x = targetBounds.centerX()
-        val y = targetBounds.centerY()
+        val x = targetX
+        val y = targetY
         zoomTransform.setScale(zoom, zoom, x, y)
         zoomTransform.postTranslate((width / 2f - x) * dive, (height / 2f - y) * dive)
         bands.transform(zoomTransform, apertures)
@@ -150,17 +158,10 @@ private class OpeningRevealView(context: Context) : View(context) {
     }
 
     private companion object {
-        // Negative spaces from assets/starsound-launcher-geometric.svg.
-        const val CENTER_BAND =
-            "M374.410 689.187 L576.309 400.846 A29 29 0 0 0 528.798 367.578 L326.899 655.920 A29 29 0 0 0 374.410 689.187 Z"
-        val STAR_DETAILS = """
-            M494.691 386.650 L531.400 334.224 A29 29 0 0 0 483.889 300.956 L447.180 353.382 A29 29 0 0 0 494.691 386.650 Z
-            M402.524 518.277 L447.263 454.383 A29 29 0 0 0 399.752 421.116 L355.013 485.010 A29 29 0 0 0 402.524 518.277 Z
-            M521.276 610.199 L629.108 456.199 A29 29 0 0 0 581.597 422.931 L473.765 576.932 A29 29 0 0 0 521.276 610.199 Z
-            M589.446 643.601 L630.743 584.622 A29 29 0 0 0 583.233 551.354 L541.935 610.333 A29 29 0 0 0 589.446 643.601 Z
-            M286.201 466.103 A15 15 0 0 1 295.269 441.145 L321.009 437.635 A15 15 0 0 1 335.323 461.101 L322.740 479.072 A15 15 0 0 1 299.358 480.563 Z
-            M662.691 404.859 A16 16 0 0 1 674.191 380.690 L708.722 375.964 A16 16 0 0 1 723.998 400.994 L703.983 429.578 A16 16 0 0 1 677.208 428.718 Z
-            M629.991 623.864 A17 17 0 0 1 658.969 625.715 L683.751 672.941 A17 17 0 0 1 666.467 697.693 L613.525 690.685 A17 17 0 0 1 601.830 664.081 Z
-        """.trimIndent()
+        const val STROKES = "M131.779 16.421 L111.636 47.439 M87.786 84.165 L61.626 124.447 M156.147 59.299 L54.837 215.303 M186.531 92.913 L134.895 172.426 M187.702 171.511 L170.522 197.968"
+        const val TIPS =
+            "M248.728 80.282 L225.92 80.282 C214.973 80.282 210.411 88.493 215.885 97.616 L224.096 111.3 C228.657 118.599 235.956 118.599 242.341 114.037 L256.026 104.002 C266.974 95.791 261.5 80.282 248.728 80.282 Z " +
+            "M232.723 218.428 L223.308 199.05 C218.789 189.749 209.521 189.462 203.575 198.099 L194.655 211.055 C189.974 218.12 192.986 224.321 199.725 227.754 L214.401 234.995 C226.305 240.708 237.995 229.28 232.723 218.428 Z " +
+            "M13.168 80.282 L35.975 80.282 C46.923 80.282 51.485 88.493 46.011 97.616 L37.8 111.3 C33.239 118.599 25.94 118.599 19.554 114.037 L5.87 104.002 C-5.078 95.791 0.396 80.282 13.168 80.282 Z"
     }
 }

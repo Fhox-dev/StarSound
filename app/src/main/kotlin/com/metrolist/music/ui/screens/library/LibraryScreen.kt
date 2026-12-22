@@ -5,10 +5,21 @@
 
 package com.metrolist.music.ui.screens.library
 
+import com.metrolist.music.ui.screens.playlist.PlaylistControls
+import com.metrolist.music.ui.screens.playlist.PlaylistDetailHeader
+import com.metrolist.music.ui.screens.playlist.PlaylistDetailLayout
+import com.metrolist.music.ui.screens.playlist.playlistRowMotion
+import com.metrolist.music.ui.screens.playlist.rememberCreatePlaylistAction
+import com.metrolist.music.ui.screens.playlist.rememberPlaylistSearch
+import com.metrolist.music.ui.component.PlaylistPageCapabilities
+import com.metrolist.music.ui.component.playlistPageSections
+import com.metrolist.music.ui.component.gestureNavigationEnabled
+import com.metrolist.music.ui.component.StarSoundFolioMenuAction
+import com.metrolist.music.navigation.AppRoutes
 
 import com.metrolist.music.ui.component.LibrarySyncMessage
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -18,7 +29,10 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.metrolist.music.ui.component.IrideCheckbox
+import com.metrolist.music.ui.utils.pressScale
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -47,6 +61,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
@@ -79,6 +94,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -140,23 +156,18 @@ import com.metrolist.music.constants.CONTENT_TYPE_PLAYLIST
 import com.metrolist.music.constants.CONTENT_TYPE_SONG
 import com.metrolist.music.constants.GridItemSize
 import com.metrolist.music.constants.GridItemsSizeKey
-import com.metrolist.music.constants.GridThumbnailHeight
 import com.metrolist.music.constants.HideExplicitKey
-import com.metrolist.music.constants.FavoriteSourcePriority
-import com.metrolist.music.constants.FavoriteSourcePriorityKey
 import com.metrolist.music.constants.OfflineModeKey
 import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.constants.LibraryViewType
 import com.metrolist.music.constants.AlbumSortDescendingKey
 import com.metrolist.music.constants.ArtistSortDescendingKey
 import com.metrolist.music.constants.PlaylistSortDescendingKey
 import com.metrolist.music.constants.MixSortDescendingKey
-import com.metrolist.music.utils.spotify.account.libraryOrderDate
 import com.metrolist.music.constants.MixSortType
 import com.metrolist.music.constants.MixSortTypeKey
-import com.metrolist.music.constants.MixViewTypeKey
 import com.metrolist.music.constants.PlaylistSortType
 import com.metrolist.music.constants.PlaylistSortTypeKey
+import com.metrolist.music.constants.RecentPlaybackOrderKey
 import com.metrolist.music.constants.PlaylistViewTypeKey
 import com.metrolist.music.constants.PureBlackKey
 import com.metrolist.music.constants.ShowUploadedPlaylistKey
@@ -197,8 +208,7 @@ import com.metrolist.music.ui.component.HideOnScrollFAB
 import com.metrolist.music.ui.component.IrideAdaptiveTopBar
 import com.metrolist.music.ui.component.IrideCategoryArrow
 import com.metrolist.music.ui.component.IridePageLayout
-import com.metrolist.music.ui.component.IrideGeneratedPlaylistHeader
-import com.metrolist.music.ui.component.IrideFolioSection
+import com.metrolist.music.ui.component.StarSoundFolioSection
 import com.metrolist.music.ui.component.LocalIridePageTitleVisible
 import com.metrolist.music.ui.component.IridePageLayoutDefaults
 import com.metrolist.music.ui.component.IrideSearchBox
@@ -206,6 +216,8 @@ import com.metrolist.music.ui.component.LibraryAlbumGridItem
 import com.metrolist.music.ui.component.LibraryAlbumListItem
 import com.metrolist.music.ui.component.LibraryArtistGridItem
 import com.metrolist.music.ui.component.LibraryArtistListItem
+import com.metrolist.music.ui.component.EntrancePart
+import com.metrolist.music.ui.component.detailItemEntrance
 import com.metrolist.music.ui.component.LibraryContinueListeningAlbumItem
 import com.metrolist.music.ui.component.LibraryFooterCount
 import com.metrolist.music.ui.component.LibraryEmptyState
@@ -223,6 +235,11 @@ import com.metrolist.music.ui.component.librarySortMenuActions
 import com.metrolist.music.ui.component.LibrarySuggestedFollowArtistItem
 import com.metrolist.music.ui.component.LibrarySuggestedFollowArtistListItem
 import com.metrolist.music.ui.component.LocalItemHorizontalPadding
+import com.metrolist.music.ui.component.LocalPerformance
+import com.metrolist.music.ui.component.LocalTabWelcome
+import com.metrolist.music.ui.component.WelcomeStepMs
+import com.metrolist.music.ui.component.rememberTabWelcome
+import com.metrolist.music.ui.component.tabItemEntrance
 import com.metrolist.music.ui.component.LocalLibraryTextColor
 import com.metrolist.music.ui.component.SongMenuIconButton
 import com.metrolist.music.ui.component.TrackOverflowIcon
@@ -248,14 +265,14 @@ import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.ui.theme.textTertiary
 import com.metrolist.music.ui.utils.irideEnter
 import com.metrolist.music.ui.utils.IrideMotion
-import com.metrolist.music.ui.utils.IrideTabEntrance
 import com.metrolist.music.ui.utils.rememberDiscreteProgress
 import com.metrolist.music.ui.utils.rememberEnterProgress
+import com.metrolist.music.ui.screens.settings.tileSharedBounds
+import com.metrolist.music.ui.theme.FolioShape
 import com.metrolist.music.ui.utils.rememberReducedMotion
-import com.metrolist.music.ui.utils.rememberSectionEnter
-import com.metrolist.music.ui.utils.revealMask
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
+import com.metrolist.music.utils.RecentPlaybackOrder
 import com.metrolist.music.viewmodels.CachePlaylistViewModel
 import com.metrolist.music.viewmodels.LibraryAlbumsViewModel
 import com.metrolist.music.viewmodels.LibraryArtistsViewModel
@@ -277,7 +294,7 @@ enum class LibraryCategory(@StringRes val titleRes: Int) {
     ARTISTS(R.string.artists),
     SONGS(R.string.all_tracks),
     LOCAL_SONGS(R.string.local_songs),
-    CACHE(R.string.offline_ready_songs),
+    CACHE(R.string.temporary_tracks_title),
 }
 
 @Composable
@@ -348,7 +365,7 @@ fun LibraryScreen(
             LibraryCategory.ARTISTS -> if (offline) "library_artists_offline" else "library_artists"
             LibraryCategory.SONGS -> "auto_playlist/all_tracks?offline=$offline"
             LibraryCategory.LOCAL_SONGS -> "auto_playlist/local_songs"
-            LibraryCategory.CACHE -> "cache_playlist/cached"
+            LibraryCategory.CACHE -> AppRoutes.cachePlaylist("cached")
         }
         // Real destinations share the album's NavHost transition and predictive back gesture.
         navController.navigate(route) { launchSingleTop = true }
@@ -436,10 +453,7 @@ fun LibraryAlbumsScreen(
 
     val (sortType, onSortTypeChange) =
         rememberEnumPreference(AlbumSortTypeKey, AlbumSortType.CREATE_DATE)
-    val (favoriteSourcePriority) = rememberEnumPreference(
-        FavoriteSourcePriorityKey,
-        FavoriteSourcePriority.AUTOMATIC,
-    )
+    val importOrder by LocalSyncUtils.current.accountFavorites.importOrder.collectAsState()
 
     val (ytmSync) = rememberPreference(YtmSyncKey, true)
     val hideExplicit by rememberPreference(key = HideExplicitKey, defaultValue = false)
@@ -506,8 +520,8 @@ fun LibraryAlbumsScreen(
     }
     val searchQuery by viewModel.searchQuery.collectAsState()
     val importing = !isOffline && librarySyncing()
-    val spotifyFirst = favoriteSourcePriority != FavoriteSourcePriority.YOUTUBE_MUSIC
-    val descending by rememberPreference(AlbumSortDescendingKey, true)
+    val (descending, onDirectionChange) = rememberPreference(AlbumSortDescendingKey, true)
+    val (recentPlaybackOrder) = rememberPreference(RecentPlaybackOrderKey, "")
     var searchFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(searchQuery))
     }
@@ -519,15 +533,16 @@ fun LibraryAlbumsScreen(
     val searchFocusRequester = remember { FocusRequester() }
     val normalizedQuery = remember(searchQuery) { searchQuery.normalizeForSearch() }
 
-    val filteredAlbums = remember(albums, hideExplicit, normalizedQuery, sortType, spotifyFirst, descending) {
+    val filteredAlbums = remember(albums, hideExplicit, normalizedQuery, sortType, importOrder, descending, recentPlaybackOrder) {
         val visible = if (hideExplicit) albums.filter { !it.album.explicit } else albums
         val matching = visible.filter { album ->
             val artistNames = album.artists.map { it.name }.toTypedArray()
             matchesNormalizedQuery(normalizedQuery, album.album.title, *artistNames)
         }.distinctBy { it.id }
-        if (sortType != AlbumSortType.CREATE_DATE) matching else {
-            matching.sortedBy { (it.album.bookmarkedAt ?: it.album.inLibrary).toJavaLocalDateTime().libraryOrderDate(spotifyFirst) }
-                .reversed(descending)
+        if (sortType == AlbumSortType.RECENTLY_PLAYED) {
+            RecentPlaybackOrder.sort(matching, recentPlaybackOrder, descending) { "album:${it.id}" }
+        } else if (sortType != AlbumSortType.CREATE_DATE) matching else {
+            importOrder.sort(matching, descending) { it.album.bookmarkedAt ?: it.album.inLibrary }
         }
     }
 
@@ -587,10 +602,10 @@ fun LibraryAlbumsScreen(
                 )
             },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
                     Text(text = stringResource(R.string.cancel))
                 }
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         showRemoveDownloadDialog = false
                         viewModel.removeAllFavoriteAlbumsDownloads()
@@ -606,9 +621,11 @@ fun LibraryAlbumsScreen(
         AlbumSortType.CREATE_DATE to stringResource(R.string.sort_by_create_date),
         AlbumSortType.YEAR        to stringResource(R.string.sort_by_year),
         AlbumSortType.NAME        to stringResource(R.string.sort_by_name),
+        AlbumSortType.ARTIST      to stringResource(R.string.sort_by_artist),
         AlbumSortType.SONG_COUNT  to stringResource(R.string.sort_by_song_count),
         AlbumSortType.LENGTH     to stringResource(R.string.sort_by_length),
         AlbumSortType.PLAY_TIME  to stringResource(R.string.sort_by_play_time),
+        AlbumSortType.RECENTLY_PLAYED to stringResource(R.string.sort_by_recently_played),
     )
 
     val itemCountText = pluralStringResource(R.plurals.n_album, filteredAlbums.size, filteredAlbums.size)
@@ -673,7 +690,7 @@ fun LibraryAlbumsScreen(
                         bottomPadding = LocalPlayerAwareWindowInsets.current
                             .asPaddingValues().calculateBottomPadding(),
                         menuSections = listOf(
-                            librarySortMenuActions(sortOptions, sortType, onSortTypeChange),
+                            librarySortMenuActions(sortOptions, sortType, onSortTypeChange, descending, onDirectionChange),
                         ),
                         menuActions = if (filteredAlbums.isNotEmpty()) listOf(
                             LibraryPageMenuAction(
@@ -721,7 +738,7 @@ fun LibraryAlbumsScreen(
                                                 ListQueue(
                                                     title = album.album.title,
                                                     items = queue,
-                                                    sourceRoute = "album/${album.id}?offline=$isOffline",
+                                                    sourceRoute = AppRoutes.album(album.id, offline = isOffline),
                                                 )
                                             )
                                         }
@@ -797,8 +814,8 @@ fun LibraryAlbumsScreen(
                                         isOffline = isOffline,
                                         isActive = album.id == mediaMetadata?.album?.id,
                                         isPlaying = isPlaying,
-                                        modifier = if (importing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                        else Modifier.animateItem(),
+                                        modifier = if (importing) Modifier
+                                        else Modifier.animateItem(fadeInSpec = null, placementSpec = IrideMotion.PlacementSpec),
                                     )
                                 }
                             }
@@ -845,11 +862,7 @@ fun LibraryArtistsScreen(
         ArtistSortTypeKey,
         ArtistSortType.CREATE_DATE
     )
-    val (favoriteSourcePriority) = rememberEnumPreference(
-        FavoriteSourcePriorityKey,
-        FavoriteSourcePriority.AUTOMATIC,
-    )
-    val spotifyFirst = favoriteSourcePriority != FavoriteSourcePriority.YOUTUBE_MUSIC
+    val importOrder by LocalSyncUtils.current.accountFavorites.importOrder.collectAsState()
     val (ytmSync) = rememberPreference(YtmSyncKey, true)
 
     val pureBlack by rememberPreference(PureBlackKey, defaultValue = false)
@@ -859,6 +872,7 @@ fun LibraryArtistsScreen(
         ArtistSortType.NAME        to stringResource(R.string.sort_by_name),
         ArtistSortType.SONG_COUNT  to stringResource(R.string.sort_by_song_count),
         ArtistSortType.PLAY_TIME   to stringResource(R.string.sort_by_play_time),
+        ArtistSortType.RECENTLY_PLAYED to stringResource(R.string.sort_by_recently_played),
     )
 
     LaunchedEffect(Unit) {
@@ -872,7 +886,8 @@ fun LibraryArtistsScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
     val filteredArtistsRaw by viewModel.filteredArtists.collectAsState()
     val importing = !isOffline && librarySyncing()
-    val descending by rememberPreference(ArtistSortDescendingKey, true)
+    val (descending, onDirectionChange) = rememberPreference(ArtistSortDescendingKey, true)
+    val (recentPlaybackOrder) = rememberPreference(RecentPlaybackOrderKey, "")
     var searchFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(searchQuery))
     }
@@ -884,12 +899,13 @@ fun LibraryArtistsScreen(
     val searchFocusRequester = remember { FocusRequester() }
     val allArtistsLoaded by viewModel.allArtistsLoaded.collectAsState()
     val artistsLoaded = isOffline || allArtistsLoaded
-    val filteredArtists = remember(isOffline, filteredArtistsRaw, sortType, spotifyFirst, descending) {
+    val filteredArtists = remember(isOffline, filteredArtistsRaw, sortType, importOrder, descending, recentPlaybackOrder) {
         when {
             isOffline -> emptyList()
+            sortType == ArtistSortType.RECENTLY_PLAYED ->
+                RecentPlaybackOrder.sort(filteredArtistsRaw, recentPlaybackOrder, descending) { "artist:${it.id}" }
             sortType != ArtistSortType.CREATE_DATE -> filteredArtistsRaw
-            else -> filteredArtistsRaw.sortedBy { it.artist.bookmarkedAt.toJavaLocalDateTime().libraryOrderDate(spotifyFirst) }
-                .reversed(descending)
+            else -> importOrder.sort(filteredArtistsRaw, descending) { it.artist.bookmarkedAt }
         }
     }
     val itemCountText = pluralStringResource(R.plurals.n_artist, filteredArtists.size, filteredArtists.size)
@@ -930,7 +946,7 @@ fun LibraryArtistsScreen(
                         .asPaddingValues().calculateBottomPadding(),
                     compactSpacingFrom = 3,
                     menuSections = listOf(
-                        librarySortMenuActions(sortOptions, sortType, onSortTypeChange),
+                        librarySortMenuActions(sortOptions, sortType, onSortTypeChange, descending, onDirectionChange),
                     ),
                 ) {
                     item(key = "library_search_actions", span = { GridItemSpan(maxLineSpan) }) {
@@ -971,7 +987,7 @@ fun LibraryArtistsScreen(
                                                 ListQueue(
                                                     title = artist.artist.name,
                                                     items = queue,
-                                                    sourceRoute = "artist/${artist.id}",
+                                                    sourceRoute = AppRoutes.artist(artist.id),
                                                 )
                                             )
                                         }
@@ -1047,8 +1063,9 @@ fun LibraryArtistsScreen(
                             navController = navController,
                             menuState = menuState,
                             coroutineScope = coroutineScope,
-                            modifier = if (importing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                else Modifier.animateItem(),
+                            modifier = if (importing) Modifier
+                                else Modifier.detailItemEntrance(EntrancePart.Card)
+                                    .animateItem(fadeInSpec = null, placementSpec = IrideMotion.PlacementSpec),
                             artist = artist,
                         )
                     }
@@ -1064,7 +1081,8 @@ fun LibraryArtistsScreen(
                                 artist = artist,
                                 onFollow = { viewModel.followSuggestedArtist(artist.id) },
                                 onDismiss = { viewModel.dismissSuggestedFollowArtist(artist.id) },
-                                modifier = Modifier.animateItem(),
+                                modifier = Modifier.detailItemEntrance(EntrancePart.Card)
+                                    .animateItem(fadeInSpec = null, placementSpec = IrideMotion.PlacementSpec),
                             )
                         }
                     }
@@ -1084,6 +1102,13 @@ private data class VisiblePlaylistItem(
     val autoPlaylist: Boolean,
     val route: String? = null,
 )
+
+private fun recentPlaylistRoute(playlist: Playlist): String = when {
+    playlist.id == PlaylistEntity.LIKED_PLAYLIST_ID -> AppRoutes.autoPlaylist("liked")
+    !playlist.playlist.isEditable && playlist.songCount == 0 ->
+        playlist.playlist.browseId?.let { AppRoutes.onlinePlaylist(it) } ?: AppRoutes.localPlaylist(playlist.id)
+    else -> AppRoutes.localPlaylist(playlist.id)
+}
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -1107,13 +1132,9 @@ fun LibraryPlaylistsScreen(
 
     val (sortType, onSortTypeChange) = rememberEnumPreference(
         PlaylistSortTypeKey,
-        PlaylistSortType.CREATE_DATE,
+        PlaylistSortType.RECENTLY_PLAYED,
     )
-    val (favoriteSourcePriority) = rememberEnumPreference(
-        FavoriteSourcePriorityKey,
-        FavoriteSourcePriority.AUTOMATIC,
-    )
-    val spotifyFirst = favoriteSourcePriority != FavoriteSourcePriority.YOUTUBE_MUSIC
+    val importOrder by LocalSyncUtils.current.accountFavorites.importOrder.collectAsState()
     val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
     val pureBlack by rememberPreference(PureBlackKey, defaultValue = false)
     val betterLibraryBeta by rememberPreference(com.metrolist.music.constants.BetterLibraryBetaKey, defaultValue = false)
@@ -1121,7 +1142,8 @@ fun LibraryPlaylistsScreen(
     val playlists by viewModel.allPlaylists.collectAsState()
     val playlistsLoaded by viewModel.allPlaylistsLoaded.collectAsState()
     val importing = !isOffline && librarySyncing()
-    val descending by rememberPreference(PlaylistSortDescendingKey, true)
+    val (descending, onDirectionChange) = rememberPreference(PlaylistSortDescendingKey, true)
+    val (recentPlaybackOrder) = rememberPreference(RecentPlaybackOrderKey, "")
     val downloadedPlaylistIds by viewModel.downloadedPlaylistIds.collectAsState()
     val likedSongCount by viewModel.likedSongCount.collectAsState()
     val likedSongThumbnails by viewModel.likedSongThumbnails.collectAsState()
@@ -1150,7 +1172,7 @@ fun LibraryPlaylistsScreen(
     }
     val searchFocusRequester = remember { FocusRequester() }
     val normalizedQuery = remember(searchQuery) { searchQuery.normalizeForSearch() }
-    val filteredPlaylists = remember(playlists, normalizedQuery, isOffline, downloadedPlaylistIds, sortType, spotifyFirst, descending) {
+    val filteredPlaylists = remember(playlists, normalizedQuery, isOffline, downloadedPlaylistIds, sortType, importOrder, descending) {
         val base = if (isOffline) playlists.filter { it.id in downloadedPlaylistIds } else playlists
         val matching = if (normalizedQuery.isBlank()) {
             base
@@ -1159,20 +1181,14 @@ fun LibraryPlaylistsScreen(
                 matchesNormalizedQuery(normalizedQuery, playlist.playlist.name)
             }
         }
-        if (sortType != PlaylistSortType.CREATE_DATE) matching else {
-            matching.sortedBy {
-                (it.playlist.bookmarkedAt ?: it.playlist.createdAt)
-                    .toJavaLocalDateTime()
-                    .libraryOrderDate(spotifyFirst)
-            }
-                .reversed(descending)
-        }
+        if (sortType != PlaylistSortType.CREATE_DATE) return@remember matching
+        importOrder.sort(matching, descending) { it.playlist.bookmarkedAt ?: it.playlist.createdAt }
     }
 
     val offlineMode by rememberPreference(OfflineModeKey, false)
-    val visibleResults = remember(filteredPlaylists, normalizedQuery, likedPlaylist, likedSongCount, isOffline, offlineMode) {
-        buildList {
-            if (!offlineMode && ((likedSongCount ?: 0) > 0 || !likedPlaylistLoaded) && matchesNormalizedQuery(normalizedQuery, likedPlaylist.playlist.name)) {
+    val visibleResults = remember(filteredPlaylists, normalizedQuery, likedPlaylist, likedSongCount, isOffline, offlineMode, sortType, descending, recentPlaybackOrder) {
+        val rows = buildList {
+            if (!isOffline && !offlineMode && ((likedSongCount ?: 0) > 0 || !likedPlaylistLoaded) && matchesNormalizedQuery(normalizedQuery, likedPlaylist.playlist.name)) {
                 add(
                     VisiblePlaylistItem(
                         key = likedPlaylist.id,
@@ -1192,6 +1208,22 @@ fun LibraryPlaylistsScreen(
                 },
             )
         }
+        if (sortType == PlaylistSortType.CREATE_DATE) return@remember rows
+        if (sortType == PlaylistSortType.RECENTLY_PLAYED) {
+            return@remember RecentPlaybackOrder.sort(rows, recentPlaybackOrder, descending) {
+                "playlist:${recentPlaylistRoute(it.playlist)}"
+            }
+        }
+        val sorted = when (sortType) {
+            PlaylistSortType.NAME -> {
+                val comparator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+                rows.sortedWith(compareBy(comparator) { it.playlist.playlist.name })
+            }
+            PlaylistSortType.SONG_COUNT -> rows.sortedBy { it.playlist.songCount }
+            PlaylistSortType.LAST_UPDATED -> rows.sortedBy { it.playlist.playlist.libraryUpdateTime }
+            else -> rows
+        }
+        sorted.reversed(descending)
     }
 
     val sortOptions = listOf(
@@ -1199,6 +1231,7 @@ fun LibraryPlaylistsScreen(
         PlaylistSortType.NAME         to stringResource(R.string.sort_by_name),
         PlaylistSortType.SONG_COUNT   to stringResource(R.string.sort_by_song_count),
         PlaylistSortType.LAST_UPDATED to stringResource(R.string.sort_by_last_updated),
+        PlaylistSortType.RECENTLY_PLAYED to stringResource(R.string.sort_by_recently_played),
     )
 
     val itemCountText = pluralStringResource(R.plurals.n_playlist, visibleResults.size, visibleResults.size)
@@ -1241,7 +1274,7 @@ fun LibraryPlaylistsScreen(
             allowSyncing = allowSyncing,
             onPlaylistCreated = { playlistId ->
                 showCreatePlaylistDialog = false
-                navController.navigate("local_playlist/$playlistId")
+                navController.navigate(AppRoutes.localPlaylist(playlistId))
             },
         )
     }
@@ -1260,7 +1293,7 @@ fun LibraryPlaylistsScreen(
                 bottomPadding = LocalPlayerAwareWindowInsets.current
                     .asPaddingValues().calculateBottomPadding(),
                 menuSections = listOf(
-                    librarySortMenuActions(sortOptions, sortType, onSortTypeChange),
+                    librarySortMenuActions(sortOptions, sortType, onSortTypeChange, descending, onDirectionChange),
                 ),
                 menuActions = buildList {
                     if (!isOffline) add(
@@ -1307,7 +1340,7 @@ fun LibraryPlaylistsScreen(
                                                         ListQueue(
                                                             title = chosen.playlist.name,
                                                             items = queue,
-                                                            sourceRoute = "local_playlist/${chosen.id}?offline=$isOffline",
+                                                            sourceRoute = AppRoutes.localPlaylist(chosen.id, offline = isOffline),
                                                         )
                                                     )
                                                 }
@@ -1356,8 +1389,8 @@ fun LibraryPlaylistsScreen(
                     key = { it.key },
                     contentType = { CONTENT_TYPE_PLAYLIST },
                 ) { item ->
-                    val motion = if (importing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                        else Modifier.animateItem()
+                    val motion = if (importing) Modifier
+                        else Modifier.animateItem(fadeInSpec = null, placementSpec = IrideMotion.PlacementSpec)
                     if (item.autoPlaylist) {
                         if (item.key == PlaylistEntity.LIKED_PLAYLIST_ID && !likedPlaylistLoaded) {
                             LibraryGridLoadingItem(modifier = Modifier.animateItem())
@@ -1368,7 +1401,7 @@ fun LibraryPlaylistsScreen(
                                 autoPlaylist = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .irideFolioCombinedClickable(
+                                    .starSoundFolioCombinedClickable(
                                         onClick = {
                                             item.route?.let(navController::navigate)
                                         },
@@ -1436,9 +1469,9 @@ fun LibrarySongsScreen(
     val database = LocalDatabase.current
     val coroutineScope = rememberCoroutineScope()
     val queueAllSongsStr = stringResource(R.string.queue_all_songs)
-    val cachedPlaylistStr = stringResource(R.string.offline_ready_songs)
+    val cachedPlaylistStr = stringResource(R.string.temporary_tracks_heading)
     val sourceRoute = when {
-        isCache -> "cache_playlist/cached"
+        isCache -> AppRoutes.cachePlaylist("cached")
         isLocal -> "library_songs_local"
         isOffline -> "library_songs_offline"
         else -> "library_songs"
@@ -1449,13 +1482,14 @@ fun LibrarySongsScreen(
 
     val (sortType, onSortTypeChange) =
         rememberEnumPreference(SongSortTypeKey, SongSortType.CREATE_DATE)
+    val (recentPlaybackOrder) = rememberPreference(RecentPlaybackOrderKey, "")
 
     val (ytmSync) = rememberPreference(YtmSyncKey, true)
     val pureBlack by rememberPreference(PureBlackKey, defaultValue = false)
     val betterLibraryBeta by rememberPreference(com.metrolist.music.constants.BetterLibraryBetaKey, defaultValue = false)
 
     val viewModel = if (isCache) null else hiltViewModel<LibrarySongsViewModel>()
-    val cacheViewModel = if (isCache || isOffline) hiltViewModel<CachePlaylistViewModel>() else null
+    val cacheViewModel = if (isCache) hiltViewModel<CachePlaylistViewModel>() else null
     val emptySongs = remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<com.metrolist.music.db.entities.Song>()) }
     val cacheSongs by (cacheViewModel?.cachedSongs ?: emptySongs).collectAsState()
     val localSongs by (viewModel?.localSongs ?: emptySongs).collectAsState()
@@ -1468,7 +1502,7 @@ fun LibrarySongsScreen(
     val allSongsLoaded = viewModel?.allSongsLoaded?.collectAsState()?.value ?: true
     val songs = when {
         isCache -> cacheSongs
-        isOffline -> (regularSongs + localSongs + cacheSongs).distinctBy { it.id }
+        isOffline -> regularSongs
         else -> regularSongs
     }
     var searchFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
@@ -1492,14 +1526,17 @@ fun LibrarySongsScreen(
     }
     BackHandler(enabled = isCache && inSelectMode, onBack = onExitSelectionMode)
 
-    val filteredSongs by remember(songs, searchFieldValue.text) {
+    val filteredSongs by remember(songs, searchFieldValue.text, sortType, recentPlaybackOrder) {
         derivedStateOf {
             val visible = songs
-            if (searchFieldValue.text.isBlank()) visible else visible.filter { song ->
+            val matching = if (searchFieldValue.text.isBlank()) visible else visible.filter { song ->
                 song.song.title.contains(searchFieldValue.text, true) ||
                     song.album?.title?.contains(searchFieldValue.text, true) == true ||
                     song.artists.any { it.name.contains(searchFieldValue.text, true) }
             }
+            if (sortType == SongSortType.RECENTLY_PLAYED) {
+                RecentPlaybackOrder.sort(matching, recentPlaybackOrder) { "song:${it.id}" }
+            } else matching
         }
     }
 
@@ -1532,7 +1569,7 @@ fun LibrarySongsScreen(
                 }
             },
             actions = {
-                androidx.compose.material3.Checkbox(
+                IrideCheckbox(
                     checked = selection.size == filteredSongs.size && selection.isNotEmpty(),
                     onCheckedChange = {
                         if (selection.size == filteredSongs.size) selection.clear()
@@ -1560,10 +1597,13 @@ fun LibrarySongsScreen(
         )
     }
 
+    val cacheLoaded = isCache && playerConnection?.queueTitle?.collectAsState()?.value == cachedPlaylistStr
+    val cacheThumbnails = remember(cacheSongs) { cacheSongs.asSequence().mapNotNull { it.thumbnailUrl }.take(4).toList() }
+    val cacheDuration = remember(cacheSongs) { cacheSongs.sumOf { it.song.duration.coerceAtLeast(0) } }
     LibraryTracksPage(
         imagePlaylistId = if (isCache) "cached" else null,
         titleRes = when {
-            isCache -> R.string.offline_ready_songs
+            isCache -> R.string.temporary_tracks_heading
             isLocal -> R.string.local_songs
             else -> R.string.all_tracks
         },
@@ -1595,7 +1635,7 @@ fun LibrarySongsScreen(
             if (queue.isNotEmpty()) {
                 playerConnection?.playQueue(
                     ListQueue(
-                        title = queueAllSongsStr,
+                        title = if (isCache) cachedPlaylistStr else queueAllSongsStr,
                         items = queue,
                         sourceRoute = sourceRoute,
                     )
@@ -1618,14 +1658,19 @@ fun LibrarySongsScreen(
         },
         overlay = { if (isCache && inSelectMode) selectionTopBar() },
         collectionHeader = if (isCache) ({
-            IrideGeneratedPlaylistHeader(
-                title = cachedPlaylistStr,
-                playlistId = "cached",
-                metadataLine = pluralStringResource(R.plurals.n_song, filteredSongs.size, filteredSongs.size),
-                thumbnails = filteredSongs.mapNotNull { it.thumbnailUrl },
-                hasItems = filteredSongs.isNotEmpty(),
-            )
+            PlaylistDetailHeader(cachedPlaylistStr, "cached", cacheThumbnails, cacheSongs.size, cacheDuration)
         }) else null,
+        cacheThumbnails = cacheThumbnails,
+        createAction = if (isCache) rememberCreatePlaylistAction(navController) else null,
+        cachePlaying = cacheLoaded && isPlaying,
+        playCache = {
+            if (cacheLoaded) playerConnection?.togglePlayPause()
+            else if (cacheSongs.isNotEmpty()) playerConnection?.playQueue(ListQueue(
+                title = cachedPlaylistStr,
+                sourceRoute = sourceRoute,
+                items = cacheSongs.map { it.toMediaItem() },
+            ))
+        },
     ) { song, index ->
         val onCheckedChange: (Boolean) -> Unit = { checked ->
             if (checked) selection.add(song.id) else selection.remove(song.id)
@@ -1638,7 +1683,7 @@ fun LibrarySongsScreen(
             isPlaying = isPlaying,
             trailingContent = {
                 if (isCache && inSelectMode) {
-                    androidx.compose.material3.Checkbox(
+                    IrideCheckbox(
                         checked = song.id in selection,
                         onCheckedChange = onCheckedChange,
                     )
@@ -1657,7 +1702,7 @@ fun LibrarySongsScreen(
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth().irideFolioCombinedClickable(
+            modifier = Modifier.fillMaxWidth().starSoundFolioCombinedClickable(
                 explicitTrack = song.song.explicit,
                 onClick = {
                     if (isCache && inSelectMode) {
@@ -1695,7 +1740,7 @@ fun LibrarySongsScreen(
                         }
                     }
                 } else null,
-            ).animateItem(),
+            ).then(if (isCache) playlistRowMotion() else Modifier.animateItem(fadeInSpec = null, placementSpec = IrideMotion.PlacementSpec)),
         )
     }
 }
@@ -1723,6 +1768,10 @@ fun LibraryTracksPage(
     overlay: @Composable BoxScope.() -> Unit = {},
     collectionHeader: (@Composable () -> Unit)? = null,
     imagePlaylistId: String? = null,
+    cacheThumbnails: List<String> = emptyList(),
+    createAction: StarSoundFolioMenuAction? = null,
+    cachePlaying: Boolean = false,
+    playCache: () -> Unit = {},
     rowContent: @Composable LazyItemScope.(Song, Int) -> Unit,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -1731,6 +1780,7 @@ fun LibraryTracksPage(
         SongSortType.CREATE_DATE to stringResource(R.string.sort_by_create_date),
         SongSortType.NAME to stringResource(R.string.sort_by_name),
         SongSortType.PLAY_TIME to stringResource(R.string.sort_by_play_time),
+        SongSortType.RECENTLY_PLAYED to stringResource(R.string.sort_by_recently_played),
     )
 
     CompositionLocalProvider(
@@ -1739,6 +1789,50 @@ fun LibraryTracksPage(
         LocalLibraryTextColor provides Color.White,
         LocalIridePageTitleVisible provides (collectionHeader == null),
     ) {
+        if (imagePlaylistId != null && collectionHeader != null) {
+            val search = rememberPlaylistSearch(query, onQueryChange)
+            BackHandler(enabled = search.active && showNavigationPill, onBack = search.close)
+            PlaylistDetailLayout(
+                title = stringResource(titleRes),
+                playlistId = imagePlaylistId,
+                thumbnails = cacheThumbnails,
+                search = search,
+                state = state,
+                showTopBar = showNavigationPill,
+                navigationIcon = if (gestureNavigationEnabled()) null else ({
+                    IconButton(onClick = if (search.active) search.close else onNavigateUp) {
+                        Icon(painterResource(R.drawable.arrow_back), stringResource(R.string.back))
+                    }
+                }),
+                menuSections = if (search.active) emptyList() else listOf(
+                    listOfNotNull(createAction, StarSoundFolioMenuAction(stringResource(R.string.in_rotation), R.drawable.graphic_eq, onRotation)),
+                    librarySortMenuActions(sortOptions, sortType, onSortTypeChange),
+                    com.metrolist.music.ui.component.playlistImageHeaderActions(imagePlaylistId),
+                ),
+                overlay = overlay,
+            ) {
+                playlistPageSections(
+                    capabilities = PlaylistPageCapabilities(
+                        showHeader = !search.active,
+                        showPlaybackControls = songs.isNotEmpty() || search.active,
+                    ),
+                    header = { collectionHeader() },
+                    playbackControls = { PlaylistControls(search, onShuffle, playCache, cachePlaying, searchEnabled = showNavigationPill) },
+                )
+                if (!search.active) item(key = "temporary_hint") {
+                    Text(stringResource(R.string.temporary_tracks_hint),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (songs.isEmpty()) item(key = "empty_cache") {
+                    if (query.text.isNotBlank()) LibrarySearchEmptyPlaceholder(modifier = Modifier.fillMaxWidth())
+                    else LibraryEmptyState(title = stringResource(R.string.library_empty_songs_title),
+                        text = stringResource(R.string.playlist_is_empty), modifier = Modifier.fillMaxWidth())
+                }
+                itemsIndexed(songs, key = { _, song -> song.id }) { index, song -> rowContent(song, index) }
+            }
+            return@CompositionLocalProvider
+        }
         LibraryListPage(
             titleRes = titleRes,
             state = state,
@@ -1746,8 +1840,7 @@ fun LibraryTracksPage(
             bottomPadding = bottomPadding,
             onNavigateUp = onNavigateUp,
             showNavigationPill = showNavigationPill,
-            menuSections = listOf(librarySortMenuActions(sortOptions, sortType, onSortTypeChange)) +
-                if (imagePlaylistId != null) listOf(com.metrolist.music.ui.component.playlistImageHeaderActions(imagePlaylistId)) else emptyList(),
+            menuSections = listOf(librarySortMenuActions(sortOptions, sortType, onSortTypeChange)),
             overlay = overlay,
         ) {
             if (collectionHeader != null) item(key = "collection_header") { collectionHeader() }
@@ -1796,6 +1889,9 @@ fun LibraryTracksPage(
     }
 }
 
+private const val RecentHeadingStartMs = 235f
+private const val RecentCardsStartMs = RecentHeadingStartMs + WelcomeStepMs
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryMixScreen(
@@ -1810,21 +1906,20 @@ fun LibraryMixScreen(
     val isPlaying = playerConnection?.isEffectivelyPlaying?.collectAsState()?.value == true
     val mediaMetadata = playerConnection?.mediaMetadata?.collectAsState()?.value
 
-    var viewType by rememberEnumPreference(MixViewTypeKey, LibraryViewType.GRID)
-    val isListView = viewType == LibraryViewType.LIST
-    val gridItemSize by rememberEnumPreference(GridItemsSizeKey, GridItemSize.BIG)
-    val contentGutter = if (isListView) 0.dp else 12.dp
+    val contentGutter = 12.dp
     val (sortType, onSortTypeChange) =
         rememberEnumPreference(
             MixSortTypeKey,
             MixSortType.CREATE_DATE,
         )
     val (sortDescending, onSortDescendingChange) = rememberPreference(MixSortDescendingKey, true)
+    val (recentPlaybackOrder) = rememberPreference(RecentPlaybackOrderKey, "")
 
     val sortOptions = listOf(
         MixSortType.CREATE_DATE  to stringResource(R.string.sort_by_create_date),
         MixSortType.NAME         to stringResource(R.string.sort_by_name),
         MixSortType.LAST_UPDATED to stringResource(R.string.sort_by_last_updated),
+        MixSortType.RECENTLY_PLAYED to stringResource(R.string.sort_by_recently_played),
     )
 
     val (ytmSync) = rememberPreference(YtmSyncKey, true)
@@ -1841,8 +1936,30 @@ fun LibraryMixScreen(
         }
     }
     val isOffline = !isLibraryFilter
-    val libraryTabKey = "library_$isLibraryFilter"
-    val revealedSections = remember(isLibraryFilter) { IrideTabEntrance.sectionsFor(libraryTabKey) }
+    val latest by viewModel.overview.collectAsState()
+    if (isLibraryFilter && latest == null) {
+        // Never paint a false empty library while Room and the favorites index are starting up.
+        var showLoading by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            kotlinx.coroutines.delay(160)
+            showLoading = true
+        }
+        if (showLoading) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+    val lazyGridState = rememberLazyGridState()
+    val reducedMotion = rememberReducedMotion()
+    val welcome = rememberTabWelcome(Screens.Library, reducedMotion || LocalPerformance.current.animations) {
+        lazyGridState.firstVisibleItemIndex == 0 && lazyGridState.firstVisibleItemScrollOffset == 0
+    }
+    val overview = if (isLibraryFilter && !welcome.finished.value) remember(welcome) { latest } else latest
+    val albums = overview?.albums.orEmpty()
+    val artists = overview?.artists.orEmpty()
+    val playlists = overview?.playlists.orEmpty()
+    val songs = overview?.tracks?.songs.orEmpty()
+    val localSongs = overview?.tracks?.local.orEmpty()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val debouncedSearchQuery by viewModel.debouncedSearchQuery.collectAsState()
     val normalizedQuery = remember(debouncedSearchQuery) { debouncedSearchQuery.normalizeForSearch() }
@@ -1867,9 +1984,9 @@ fun LibraryMixScreen(
     }
     val topSize by viewModel.topValue.collectAsState(initial = "50")
     val topSizeCount = topSize.toIntOrNull() ?: 50
-    val lastLikedDate by viewModel.lastLikedDate.collectAsState()
-    val likedSongCount by viewModel.likedSongCount.collectAsState()
-    val lastLikedThumbnails by viewModel.lastLikedThumbnails.collectAsState()
+    val lastLikedDate = overview?.likes?.date
+    val likedSongCount = overview?.likes?.count
+    val lastLikedThumbnails = overview?.likes?.covers
     val likedPlaylistName = stringResource(R.string.starred)
     val likedPlaylistLoaded = likedSongCount != null && lastLikedThumbnails != null
     val likedPlaylist = remember(lastLikedDate, likedPlaylistName, likedSongCount, lastLikedThumbnails) {
@@ -1907,10 +2024,11 @@ fun LibraryMixScreen(
             songThumbnails = emptyList(),
         )
 
-    val downloadedSongs by viewModel.downloadedSongs.collectAsState()
-    val downloadedPlaylistIds by viewModel.downloadedPlaylistIds.collectAsState()
-    val cacheViewModel: CachePlaylistViewModel = hiltViewModel()
-    val cachedSongs by cacheViewModel.cachedSongs.collectAsState()
+    val downloadedSongs = if (isOffline) viewModel.downloadedSongs.collectAsState().value else emptyList()
+    val downloadedPlaylistIds = if (isOffline) viewModel.downloadedPlaylistIds.collectAsState().value else emptySet()
+    val cachedSongs = if (isOffline) {
+        hiltViewModel<CachePlaylistViewModel>().cachedSongs.collectAsState().value
+    } else emptyList()
 
     val (showUploaded) = rememberPreference(ShowUploadedPlaylistKey, false)
     val isImportSyncing = !offlineMode && isLibraryFilter && librarySyncing()
@@ -1918,44 +2036,39 @@ fun LibraryMixScreen(
     val showUploadedPlaylists =
         !offlineMode && showUploaded && matchesNormalizedQuery(normalizedQuery, uploadedPlaylist.playlist.name)
 
-    val albums = viewModel.albums.collectAsState()
-    val artist = viewModel.artists.collectAsState()
-    val songs = viewModel.songs.collectAsState()
-    val playlist = viewModel.playlists.collectAsState()
-    val uploadedSongs by viewModel.uploadedSongs.collectAsState()
-    val downloadedAlbums by viewModel.downloadedAlbums.collectAsState()
-    val localSongs by viewModel.localSongs.collectAsState()
-    val libraryPlaylists = playlist.value.filterNot { item ->
-        item.id == PlaylistEntity.LIKED_PLAYLIST_ID ||
-            item.id == PlaylistEntity.WEEKLY_MOST_PLAYLIST_ID ||
-            item.id == PlaylistEntity.MONTHLY_MOST_PLAYLIST_ID
+    val uploadedSongs = if (isOffline && !offlineMode) viewModel.uploadedSongs.collectAsState().value else emptyList()
+    val downloadedAlbums = if (isOffline) viewModel.downloadedAlbums.collectAsState().value else emptyList()
+    val libraryPlaylists = remember(playlists) {
+        playlists.filterNot { it.id == PlaylistEntity.LIKED_PLAYLIST_ID }
     }
-    val downloadedPlaylists = libraryPlaylists.filter { it.id in downloadedPlaylistIds }
-    val libraryTrackItems = (songs.value + localSongs).distinctBy { it.id }
-    val offlineTrackItems = (downloadedSongs + cachedSongs + localSongs).distinctBy { it.id }
+    val downloadedPlaylists = remember(libraryPlaylists, downloadedPlaylistIds) {
+        libraryPlaylists.filter { it.id in downloadedPlaylistIds }
+    }
+    val libraryTrackItems = overview?.tracks?.all.orEmpty()
+    val offlineTrackItems = downloadedSongs
     val categoryArtworks = mapOf(
-        "library_playlists" to (
-            libraryPlaylists.mapNotNull { it.thumbnails.firstOrNull() }
-            ).distinct().take(2),
-        "library_playlists_offline" to downloadedPlaylists.mapNotNull { it.thumbnails.firstOrNull() }.distinct().take(2),
-        "library_albums" to albums.value.map { it.album.thumbnailUrl }.distinct().take(2),
-        "library_artists" to artist.value.map { it.artist.thumbnailUrl }.distinct().take(2),
-        "library_songs" to libraryTrackItems.map { it.song.thumbnailUrl }.distinct().take(2),
-        "library_songs_local" to localSongs.map { it.song.thumbnailUrl }.distinct().take(2),
-        "library_albums_offline" to downloadedAlbums.map { it.album.thumbnailUrl }.distinct().take(2),
-        "library_songs_offline" to offlineTrackItems.map { it.song.thumbnailUrl }.distinct().take(2),
-        "auto_playlist/uploaded" to uploadedSongs.map { it.song.thumbnailUrl }.distinct().take(2),
+        "library_playlists" to libraryPlaylists.asSequence().mapNotNull { it.playlist.thumbnailUrl }.distinct().take(2).toList(),
+        "library_playlists_offline" to downloadedPlaylists.asSequence().mapNotNull { it.playlist.thumbnailUrl }.distinct().take(2).toList(),
+        "library_albums" to albums.asSequence().map { it.album.thumbnailUrl }.distinct().take(2).toList(),
+        "library_artists" to artists.asSequence().map { it.artist.thumbnailUrl }.distinct().take(2).toList(),
+        "library_songs" to libraryTrackItems.asSequence().map { it.song.thumbnailUrl }.distinct().take(2).toList(),
+        "library_songs_local" to localSongs.asSequence().map { it.song.thumbnailUrl }.distinct().take(2).toList(),
+        "library_albums_offline" to downloadedAlbums.asSequence().map { it.album.thumbnailUrl }.distinct().take(2).toList(),
+        "library_songs_offline" to offlineTrackItems.asSequence().map { it.song.thumbnailUrl }.distinct().take(2).toList(),
+        AppRoutes.cachePlaylist("cached") to cachedSongs.asSequence().mapNotNull { it.song.thumbnailUrl }.distinct().take(2).toList(),
+        AppRoutes.autoPlaylist("uploaded") to uploadedSongs.asSequence().map { it.song.thumbnailUrl }.distinct().take(2).toList(),
     )
     val categoryCounts = mapOf(
         "library_playlists" to libraryPlaylists.size,
         "library_playlists_offline" to downloadedPlaylists.size,
-        "library_albums" to albums.value.size,
-        "library_artists" to artist.value.size,
+        "library_albums" to albums.size,
+        "library_artists" to artists.size,
         "library_songs" to maxOf(libraryTrackItems.size, likedSongCount ?: 0),
         "library_songs_local" to localSongs.size,
         "library_albums_offline" to downloadedAlbums.size,
         "library_songs_offline" to offlineTrackItems.size,
-        "auto_playlist/uploaded" to uploadedSongs.size,
+        AppRoutes.cachePlaylist("cached") to cachedSongs.size,
+        AppRoutes.autoPlaylist("uploaded") to uploadedSongs.size,
     )
     val locale = LocalLocale.current.platformLocale
     val collator = remember(locale) {
@@ -1963,52 +2076,59 @@ fun LibraryMixScreen(
             strength = Collator.PRIMARY
         }
     }
-    val base = if (!isLibraryFilter) {
-        downloadedAlbums
-    } else {
-        val likedEntry = if (lastLikedDate != null) listOf(likedPlaylist) else emptyList()
-        albums.value + artist.value + playlist.value.filterNot { playlist ->
-            playlist.id == PlaylistEntity.WEEKLY_MOST_PLAYLIST_ID ||
-                playlist.id == PlaylistEntity.MONTHLY_MOST_PLAYLIST_ID
-        } + likedEntry
+    val base = if (!isLibraryFilter) downloadedAlbums + downloadedPlaylists else remember(albums, artists, playlists, likedPlaylist) {
+        val likedEntry = if ((likedSongCount ?: 0) > 0) listOf(likedPlaylist) else emptyList()
+        albums + artists + playlists + likedEntry
     }
-    var allItems = when (sortType) {
-        MixSortType.CREATE_DATE -> {
-            base.sortedBy { item ->
+    val importOrder by LocalSyncUtils.current.accountFavorites.importOrder.collectAsState()
+    val allItems = remember(base, sortType, sortDescending, collator, importOrder, recentPlaybackOrder) {
+        if (sortType == MixSortType.RECENTLY_PLAYED) {
+            return@remember RecentPlaybackOrder.sort(base, recentPlaybackOrder, sortDescending) { item ->
                 when (item) {
-                    is Album -> item.album.bookmarkedAt.toJavaLocalDateTime()
-                    is Artist -> item.artist.bookmarkedAt.toJavaLocalDateTime()
-                    is Playlist -> item.playlist.createdAt.toJavaLocalDateTime()
-                    is Song -> item.song.dateDownload.toJavaLocalDateTime() ?: item.song.inLibrary.toJavaLocalDateTime() ?: LocalDateTime.now()
+                    is Album -> "album:${item.id}"
+                    is Artist -> "artist:${item.id}"
+                    is Playlist -> "playlist:${recentPlaylistRoute(item)}"
+                    is Song -> "song:${item.id}"
                 }
             }
         }
-        MixSortType.NAME -> {
-            base.sortedWith(
-                compareBy(collator) { item ->
+        when (sortType) {
+            MixSortType.CREATE_DATE -> importOrder.sort(base, descending = false) { item ->
+                when (item) {
+                    is Album -> item.album.bookmarkedAt
+                    is Artist -> item.artist.bookmarkedAt
+                    is Playlist -> item.playlist.bookmarkedAt ?: item.playlist.createdAt
+                    is Song -> item.song.dateDownload ?: item.song.inLibrary
+                }
+            }
+            MixSortType.NAME -> {
+                base.sortedWith(
+                    compareBy(collator) { item ->
+                        when (item) {
+                            is Album -> item.album.title
+                            is Artist -> item.artist.name
+                            is Playlist -> item.playlist.name
+                            is Song -> item.song.title
+                        }
+                    },
+                )
+            }
+            MixSortType.LAST_UPDATED -> {
+                base.sortedBy { item ->
                     when (item) {
-                        is Album -> item.album.title
-                        is Artist -> item.artist.name
-                        is Playlist -> item.playlist.name
-                        is Song -> item.song.title
+                        is Album -> item.album.lastUpdateTime.toJavaLocalDateTime()
+                        is Artist -> item.artist.lastUpdateTime.toJavaLocalDateTime()
+                        is Playlist -> item.playlist.libraryUpdateTime.toJavaLocalDateTime()
+                        is Song -> item.song.dateDownload.toJavaLocalDateTime() ?: item.song.inLibrary.toJavaLocalDateTime() ?: LocalDateTime.now()
                     }
-                },
-            )
-        }
-        MixSortType.LAST_UPDATED -> {
-            base.sortedBy { item ->
-                when (item) {
-                    is Album -> item.album.lastUpdateTime.toJavaLocalDateTime()
-                    is Artist -> item.artist.lastUpdateTime.toJavaLocalDateTime()
-                    is Playlist -> item.playlist.lastUpdateTime.toJavaLocalDateTime()
-                    is Song -> item.song.dateDownload.toJavaLocalDateTime() ?: item.song.inLibrary.toJavaLocalDateTime() ?: LocalDateTime.now()
                 }
             }
-        }
-    }.reversed(sortDescending)
+            MixSortType.RECENTLY_PLAYED -> base
+        }.reversed(sortDescending)
+    }
 
     val searchableItems = if (normalizedQuery.isBlank()) allItems else {
-        allItems + if (isLibraryFilter) songs.value else downloadedSongs
+        allItems + if (isLibraryFilter) songs else downloadedSongs
     }
 
     val filteredItems = remember(searchableItems, normalizedQuery, collator) {
@@ -2080,9 +2200,6 @@ fun LibraryMixScreen(
 
     val coroutineScope = rememberCoroutineScope()
 
-    val lazyGridState = rememberLazyGridState()
-    val lazyListState = rememberLazyListState()
-    val reducedMotion = rememberReducedMotion()
     val backStackEntry = LocalViewModelStoreOwner.current as? NavBackStackEntry
     val scrollToTop =
         backStackEntry?.savedStateHandle?.getStateFlow("scrollToTop", false)?.collectAsState()
@@ -2092,22 +2209,19 @@ fun LibraryMixScreen(
     LaunchedEffect(scrollToTop?.value, scrollLibraryRootToTop?.value) {
         if (scrollToTop?.value == true || scrollLibraryRootToTop?.value == true) {
             if (reducedMotion) {
-                if (isListView) lazyListState.scrollToItem(0) else lazyGridState.scrollToItem(0)
+                lazyGridState.scrollToItem(0)
             } else {
-                if (isListView) lazyListState.animateScrollToItem(0) else lazyGridState.animateScrollToItem(0)
+                lazyGridState.animateScrollToItem(0)
             }
             backStackEntry.savedStateHandle.set("scrollToTop", false)
             backStackEntry.savedStateHandle.set("scrollLibraryRootToTop", false)
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(viewModel, welcome, ytmSync) {
         viewModel.updateSearchQuery("")
-        if (ytmSync) {
-            withContext(Dispatchers.IO) {
-                viewModel.syncAllLibrary()
-            }
-        }
+        snapshotFlow { welcome.finished.value }.first { it }
+        viewModel.onOverviewPresented(ytmSync)
     }
 
     val pageMenuSections = if (offlineMode) emptyList() else listOf(
@@ -2151,177 +2265,18 @@ fun LibraryMixScreen(
         Box(
             modifier = Modifier.fillMaxSize(),
         ) {
-            CompositionLocalProvider(LocalItemHorizontalPadding provides false) {
-                if (isListView) {
-                    IridePageLayout(
-                        titleRes = if (isLibraryFilter) R.string.filter_library else R.string.filter_downloaded,
-                        state = lazyListState,
-                        pageTransitionKey = isLibraryFilter,
-                        menuSections = pageMenuSections,
-                        showTopBar = offlineMode,
-                        actions = { accountAction() },
-                        reducedMotion = reducedMotion,
-                        contentHorizontalPadding = 20.dp,
-                        bottomPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
-                    ) {
-                        item(key = "categories") {
-                            CategoriesContent(
-                                navController = navController,
-                                showLibraryPlaylists = libraryPlaylists.isNotEmpty(),
-                                showLibraryAlbums = albums.value.isNotEmpty(),
-                                showLibraryArtists = artist.value.isNotEmpty(),
-                                showLibrarySongs = songs.value.isNotEmpty() || localSongs.isNotEmpty() || (likedSongCount ?: 0) > 0,
-                                showUploads = !offlineMode && uploadedSongs.isNotEmpty(),
-                                showLocalSongs = localSongs.isNotEmpty(),
-                                showDownloadedPlaylists = downloadedPlaylists.isNotEmpty(),
-                                showDownloadedAlbums = downloadedAlbums.isNotEmpty(),
-                                showDownloadedSongs = downloadedSongs.isNotEmpty() ||
-                                    localSongs.isNotEmpty() || cachedSongs.isNotEmpty(),
-                                isOffline = !isLibraryFilter,
-                                onSelectCategory = onSelectCategory,
-                                useIrideStyle = true,
-                                artworkByRoute = categoryArtworks,
-                                countByRoute = categoryCounts,
-                            )
-                        }
-                        if (normalizedQuery.isBlank() && hasRecentItems) {
-                            item(key = "recently_added_label", contentType = CONTENT_TYPE_HEADER) {
-                                LibrarySectionLabel(
-                                    text = if (isOffline && downloadedSongs.isEmpty() &&
-                                        localSongs.isEmpty() && cachedSongs.isEmpty()
-                                    ) {
-                                        stringResource(R.string.download_songs_to_see_recent)
-                                    } else {
-                                        stringResource(if (isLibraryFilter) R.string.recently_added else R.string.recently_downloaded)
-                                    },
-                                    modifier = Modifier.padding(top = 20.dp),
-                                    useHomeTitleFont = true,
-                                )
-                            }
-                        }
-                        if (isImportSyncing && !hasRecentItems && normalizedQuery.isBlank()) {
-                            item(key = "library_sync_in_progress") { LibrarySyncInProgress() }
-                        } else if (!hasRecentItems && normalizedQuery.isBlank() && searchQuery.isBlank()) {
-                            item(key = "library_empty_state") {
-                                LibraryEmptyState(
-                                    title = stringResource(R.string.library_empty_home_title),
-                                    text = stringResource(R.string.library_empty_home),
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 480.dp),
-                                )
-                            }
-                        }
-                        if (showTopPlaylists) item(key = "TopPlaylist") {
-                            PlaylistListItem(
-                                playlist = topPlaylist,
-                                autoPlaylist = true,
-                                showSubtitle = showItemSubtitles,
-                                modifier = Modifier.fillMaxWidth().clickable { navController.navigate("top_playlist/$topSize") },
-                            )
-                        }
-                        if (showUploadedPlaylists) item(key = "uploadedPlaylist") {
-                            PlaylistListItem(
-                                playlist = uploadedPlaylist,
-                                autoPlaylist = true,
-                                showSubtitle = showItemSubtitles,
-                                modifier = Modifier.fillMaxWidth().clickable { navController.navigate("auto_playlist/uploaded?offline=$isOffline") },
-                            )
-                        }
-                        listItems(filteredItems) { item ->
-                            when (item) {
-                                is Playlist -> {
-                                    if (item.id == PlaylistEntity.LIKED_PLAYLIST_ID) {
-                                        PlaylistListItem(
-                                            playlist = item,
-                                            autoPlaylist = true,
-                                            showSubtitle = showItemSubtitles,
-                                            modifier = Modifier.fillMaxWidth().clickable { navController.navigate("auto_playlist/liked?offline=$isOffline") },
-                                        )
-                                    } else {
-                                        LibraryPlaylistListItem(
-                                            navController = navController,
-                                            menuState = menuState,
-                                            coroutineScope = coroutineScope,
-                                            playlist = item,
-                                            showSubtitle = showItemSubtitles,
-                                        )
-                                    }
-                                }
-                                is Album -> LibraryAlbumListItem(
-                                    navController = navController,
-                                    menuState = menuState,
-                                    album = item,
-                                    isOffline = isOffline,
-                                    isActive = item.id == mediaMetadata?.album?.id,
-                                    isPlaying = isPlaying,
-                                    showSubtitle = showItemSubtitles,
-                                )
-                                is Artist -> LibraryArtistListItem(
-                                    navController = navController,
-                                    menuState = menuState,
-                                    coroutineScope = coroutineScope,
-                                    artist = item,
-                                    showSubtitle = showItemSubtitles,
-                                )
-                                is Song -> {
-                                    val onClick: () -> Unit = {
-                                        if (item.id == mediaMetadata?.id) {
-                                            playerConnection?.togglePlayPause()
-                                        } else {
-                                            val filteredSongs = filteredItems.filterIsInstance<Song>()
-                                            playerConnection?.playQueue(
-                                                ListQueue(
-                                                    sourceRoute = "library",
-                                                    title = queueSearchedSongsStr,
-                                                    items = filteredSongs.map { it.toMediaItem() },
-                                                    startIndex = filteredSongs.indexOfFirst { it.id == item.id },
-                                                ),
-                                            )
-                                        }
-                                    }
-                                    SongListItem(
-                                        song = item,
-                                        isActive = item.id == mediaMetadata?.id,
-                                        isPlaying = isPlaying,
-                                        showSubtitle = showItemSubtitles,
-                                        modifier = Modifier.fillMaxWidth().irideFolioCombinedClickable(
-                                            explicitTrack = item.song.explicit,
-                                            onClick = onClick,
-                                            onLongClick = {
-                                                menuState.show(anchored = true) {
-                                                    SongMenu(
-                                                        originalSong = item,
-                                                        navController = navController,
-                                                        onDismiss = menuState::dismiss,
-                                                    )
-                                                }
-                                            },
-                                        ),
-                                    )
-                                }
-                            }
-                        }
-                        if (filteredItems.isEmpty() && !showTopPlaylists && !showUploadedPlaylists &&
-                            searchQuery.isNotBlank()
-                        ) item(key = "empty_search_result") {
-                            LibrarySearchEmptyPlaceholder()
-                        }
-                    }
-                } else {
+            CompositionLocalProvider(
+                LocalItemHorizontalPadding provides false,
+                LocalTabWelcome provides welcome,
+            ) {
                 IridePageLayout(
                     titleRes = if (isLibraryFilter) R.string.filter_library else R.string.filter_downloaded,
                     state = lazyGridState,
-                    pageTransitionKey = isLibraryFilter,
                     menuSections = pageMenuSections,
                     showTopBar = offlineMode,
                     actions = { accountAction() },
                     reducedMotion = reducedMotion,
-                    columns = when {
-                        !isLibraryFilter -> GridCells.Fixed(2)
-                        viewType == LibraryViewType.GRID_WIDE -> GridCells.Fixed(3)
-                        else -> GridCells.Adaptive(
-                            minSize = GridThumbnailHeight + if (gridItemSize == GridItemSize.BIG) 24.dp else (-24).dp,
-                        )
-                    },
+                    columns = GridCells.Fixed(2),
                     bottomPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -2329,15 +2284,14 @@ fun LibraryMixScreen(
                         CategoriesContent(
                             navController = navController,
                             showLibraryPlaylists = libraryPlaylists.isNotEmpty(),
-                            showLibraryAlbums = albums.value.isNotEmpty(),
-                            showLibraryArtists = artist.value.isNotEmpty(),
-                            showLibrarySongs = songs.value.isNotEmpty() || localSongs.isNotEmpty() || (likedSongCount ?: 0) > 0,
+                            showLibraryAlbums = albums.isNotEmpty(),
+                            showLibraryArtists = artists.isNotEmpty(),
+                            showLibrarySongs = songs.isNotEmpty() || localSongs.isNotEmpty() || (likedSongCount ?: 0) > 0,
                             showUploads = !offlineMode && uploadedSongs.isNotEmpty(),
                             showLocalSongs = localSongs.isNotEmpty(),
                             showDownloadedPlaylists = downloadedPlaylists.isNotEmpty(),
                             showDownloadedAlbums = downloadedAlbums.isNotEmpty(),
-                                showDownloadedSongs = downloadedSongs.isNotEmpty() ||
-                                    localSongs.isNotEmpty() || cachedSongs.isNotEmpty(),
+                            showDownloadedSongs = downloadedSongs.isNotEmpty(),
                             isOffline = !isLibraryFilter,
                             onSelectCategory = onSelectCategory,
                             useIrideStyle = true,
@@ -2372,7 +2326,7 @@ fun LibraryMixScreen(
                                         if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
                                         else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
                                     )
-                                    .revealMask(rememberSectionEnter("recently_added_label", revealedSections)),
+                                    .tabItemEntrance(RecentHeadingStartMs),
                                 useHomeTitleFont = true,
                             )
                         }
@@ -2380,54 +2334,44 @@ fun LibraryMixScreen(
 
                     if (isImportSyncing && !hasRecentItems && normalizedQuery.isBlank()) {
                         item(key = "library_sync_in_progress", span = { GridItemSpan(maxLineSpan) }) {
-                            LibrarySyncInProgress()
+                            Box(Modifier.fillMaxWidth().tabItemEntrance(RecentHeadingStartMs)) {
+                                LibrarySyncInProgress()
+                            }
                         }
                     } else if (!hasRecentItems && normalizedQuery.isBlank() && searchQuery.isBlank()) {
                         item(key = "library_empty_state", span = { GridItemSpan(maxLineSpan) }) {
                             LibraryEmptyState(
                                 title = stringResource(R.string.library_empty_home_title),
                                 text = stringResource(R.string.library_empty_home),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 480.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 480.dp)
+                                    .tabItemEntrance(RecentHeadingStartMs),
                             )
                         }
                     }
+                    val uploadedIndex = if (showTopPlaylists) 1 else 0
+                    val firstItemIndex = uploadedIndex + if (showUploadedPlaylists) 1 else 0
                     if (showTopPlaylists) {
                         item(key = "TopPlaylist", contentType = { CONTENT_TYPE_PLAYLIST }) {
                             Box(
                                 modifier = Modifier
                                     .padding(bottom = contentGutter)
-                                    .irideEnter(rememberSectionEnter("TopPlaylist", revealedSections)),
+                                    .tabItemEntrance(RecentCardsStartMs, cardIndex = 0),
                             ) {
-                                if (isListView) {
-                                    PlaylistListItem(
-                                        playlist = topPlaylist,
-                                        autoPlaylist = true,
-                                        showSubtitle = showItemSubtitles,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { navController.navigate("top_playlist/$topSize") }
-                                            .then(
-                                                if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                                else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
-                                            ),
-                                    )
-                                } else {
-                                    PlaylistGridItem(
-                                        playlist = topPlaylist,
-                                        fillMaxWidth = true,
-                                        autoPlaylist = true,
-                                        showSubtitle = showItemSubtitles,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .irideFolioCombinedClickable(
-                                                onClick = { navController.navigate("top_playlist/$topSize") },
-                                            )
-                                            .then(
-                                                if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                                else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
-                                            ),
-                                    )
-                                }
+                                PlaylistGridItem(
+                                    playlist = topPlaylist,
+                                    fillMaxWidth = true,
+                                    autoPlaylist = true,
+                                    showSubtitle = showItemSubtitles,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .starSoundFolioCombinedClickable(
+                                            onClick = { navController.navigate(AppRoutes.topPlaylist(topSize.toString())) },
+                                        )
+                                        .then(
+                                            if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
+                                            else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
+                                        ),
+                                )
                             }
                         }
                     }
@@ -2437,118 +2381,75 @@ fun LibraryMixScreen(
                             Box(
                                 modifier = Modifier
                                     .padding(bottom = contentGutter)
-                                    .irideEnter(rememberSectionEnter("uploadedPlaylist", revealedSections)),
+                                    .tabItemEntrance(RecentCardsStartMs, cardIndex = uploadedIndex),
                             ) {
-                                if (isListView) {
-                                    PlaylistListItem(
-                                        playlist = uploadedPlaylist,
-                                        autoPlaylist = true,
-                                        showSubtitle = showItemSubtitles,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { navController.navigate("auto_playlist/uploaded?offline=$isOffline") }
-                                            .then(
-                                                if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                                else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
-                                            ),
-                                    )
-                                } else {
-                                    PlaylistGridItem(
-                                        playlist = uploadedPlaylist,
-                                        fillMaxWidth = true,
-                                        autoPlaylist = true,
-                                        showSubtitle = showItemSubtitles,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { navController.navigate("auto_playlist/uploaded?offline=$isOffline") }
-                                            .then(
-                                                if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                                else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
-                                            ),
-                                    )
-                                }
+                                PlaylistGridItem(
+                                    playlist = uploadedPlaylist,
+                                    fillMaxWidth = true,
+                                    autoPlaylist = true,
+                                    showSubtitle = showItemSubtitles,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { navController.navigate(AppRoutes.autoPlaylist("uploaded", offline = isOffline)) }
+                                        .then(
+                                            if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
+                                            else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
+                                        ),
+                                )
                             }
                         }
                     }
 
-                    items(
+                    itemsIndexed(
                         items = filteredItems,
-                        contentType = { CONTENT_TYPE_PLAYLIST },
-                    ) { item ->
-                        Box(modifier = Modifier.padding(bottom = contentGutter)) {
+                        key = { _, item -> "recent_${item.id}" },
+                        contentType = { _, _ -> CONTENT_TYPE_PLAYLIST },
+                    ) { index, item ->
+                        Box(
+                            modifier = Modifier.padding(bottom = contentGutter)
+                                .tabItemEntrance(RecentCardsStartMs, cardIndex = firstItemIndex + index),
+                        ) {
                             when (item) {
                                 is Playlist -> {
-                                    if (isListView) {
-                                        if (item.id == PlaylistEntity.LIKED_PLAYLIST_ID && !likedPlaylistLoaded) {
-                                            LibraryRowLoadingItem()
-                                        } else if (item.id == PlaylistEntity.LIKED_PLAYLIST_ID) {
-                                            PlaylistListItem(
-                                                playlist = item,
-                                                autoPlaylist = true,
-                                                showSubtitle = showItemSubtitles,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable { navController.navigate("auto_playlist/liked?offline=$isOffline") }
-                                                    .then(
-                                                        if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                                        else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
-                                                    ),
-                                            )
-                                        } else {
-                                            LibraryPlaylistListItem(
-                                                navController = navController,
-                                                menuState = menuState,
-                                                coroutineScope = coroutineScope,
-                                                playlist = item,
-                                                showSubtitle = showItemSubtitles,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .then(
-                                                        if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                                        else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
-                                                    ),
-                                            )
-                                        }
-                                    } else {
-                                if (item.id == PlaylistEntity.LIKED_PLAYLIST_ID && !likedPlaylistLoaded) {
-                                    LibraryGridLoadingItem()
-                                } else PlaylistGridItem(
-                                            playlist = item,
-                                            fillMaxWidth = true,
-                                            autoPlaylist = item.id == PlaylistEntity.LIKED_PLAYLIST_ID,
-                                            showSubtitle = showItemSubtitles,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .irideFolioCombinedClickable(
-                                                    onClick = {
-                                                        if (item.id == PlaylistEntity.LIKED_PLAYLIST_ID) {
-                                                            navController.navigate("auto_playlist/liked?offline=$isOffline")
-                                                        } else if (!item.playlist.isEditable && item.songCount == 0 &&
-                                                            item.playlist.browseId != null
-                                                        ) {
-                                                            navController.navigate("online_playlist/${item.playlist.browseId}?offline=$isOffline")
-                                                        } else {
-                                                            navController.navigate("local_playlist/${item.id}?offline=$isOffline")
+                                    if (item.id == PlaylistEntity.LIKED_PLAYLIST_ID && !likedPlaylistLoaded) {
+                                        LibraryGridLoadingItem()
+                                    } else PlaylistGridItem(
+                                        playlist = item,
+                                        fillMaxWidth = true,
+                                        autoPlaylist = item.id == PlaylistEntity.LIKED_PLAYLIST_ID,
+                                        showSubtitle = showItemSubtitles,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .starSoundFolioCombinedClickable(
+                                                onClick = {
+                                                    val browseId = item.playlist.browseId
+                                                    if (item.id == PlaylistEntity.LIKED_PLAYLIST_ID) {
+                                                        navController.navigate(AppRoutes.autoPlaylist("liked", offline = isOffline))
+                                                    } else if (!item.playlist.isEditable && item.songCount == 0 &&
+                                                        browseId != null
+                                                    ) {
+                                                        navController.navigate(AppRoutes.onlinePlaylist(browseId, offline = isOffline))
+                                                    } else {
+                                                        navController.navigate(AppRoutes.localPlaylist(item.id, offline = isOffline))
+                                                    }
+                                                },
+                                                onLongClick = {
+                                                    if (item.id != PlaylistEntity.LIKED_PLAYLIST_ID) {
+                                                        menuState.show(anchored = true) {
+                                                            PlaylistMenu(
+                                                                playlist = item,
+                                                                coroutineScope = coroutineScope,
+                                                                onDismiss = menuState::dismiss,
+                                                            )
                                                         }
-                                                    },
-                                                    onLongClick = {
-                                                        if (item.id != PlaylistEntity.LIKED_PLAYLIST_ID) {
-                                                            menuState.show(anchored = true) {
-                                                                PlaylistMenu(
-                                                                    playlist = item,
-                                                                    coroutineScope = coroutineScope,
-                                                                    onDismiss = menuState::dismiss,
-                                                                )
-                                                            }
-                                                        }
-                                                    },
-                                                )
-                                                .then(
-                                                    if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                                    else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
-                                                ),
-                                        )
-                                    }
+                                                    }
+                                                },
+                                            )
+                                            .then(
+                                                if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
+                                                else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
+                                            ),
+                                    )
                                 }
 
                                 is Song -> {
@@ -2576,119 +2477,77 @@ fun LibraryMixScreen(
                                             )
                                         }
                                     }
-                                    if (isListView) {
-                                        CompositionLocalProvider(LocalItemHorizontalPadding provides true) {
-                                            SongListItem(
-                                                song = item,
-                                                isActive = item.id == mediaMetadata?.id,
-                                                isPlaying = isPlaying,
-                                                showSubtitle = showItemSubtitles,
-                                                showLikedIcon = true,
-                                                showDivider = true,
-                                                hairlineBorder = false,
-                                                softBorder = true,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .irideFolioCombinedClickable(explicitTrack = item.song.explicit, onClick = onClick, onLongClick = onLongClick)
-                                                    .then(
-                                                        if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                                        else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
-                                                    ),
-                                            )
-                                        }
-                                    } else {
-                                        SongGridItem(
-                                            song = item,
-                                            isActive = item.id == mediaMetadata?.id,
-                                            isPlaying = isPlaying,
-                                            showLikedIcon = false,
-                                            fillMaxWidth = true,
-                                            showSubtitle = showItemSubtitles,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .irideFolioCombinedClickable(explicitTrack = item.song.explicit, onClick = onClick, onLongClick = onLongClick)
-                                                .then(
-                                                    if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                                    else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
-                                                ),
-                                        )
-                                    }
+                                    SongGridItem(
+                                        song = item,
+                                        isActive = item.id == mediaMetadata?.id,
+                                        isPlaying = isPlaying,
+                                        fillMaxWidth = true,
+                                        showSubtitle = showItemSubtitles,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .starSoundFolioCombinedClickable(explicitTrack = item.song.explicit, onClick = onClick, onLongClick = onLongClick)
+                                            .then(
+                                                if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
+                                                else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
+                                            ),
+                                    )
                                 }
 
                                 is Album -> {
-                                    if (isListView) {
-                                        LibraryAlbumListItem(
-                                            navController = navController,
-                                            menuState = menuState,
-                                            album = item,
-                                            isActive = item.id == mediaMetadata?.album?.id,
-                                            isPlaying = isPlaying,
-                                            showSubtitle = showItemSubtitles,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .then(
-                                                    if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                                    else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
-                                                ),
-                                        )
-                                    } else {
-                                        AlbumGridItem(
-                                            album = item,
-                                            showLikedIcon = false,
-                                            isActive = item.id == mediaMetadata?.album?.id,
-                                            isPlaying = isPlaying,
-                                            coroutineScope = coroutineScope,
-                                            fillMaxWidth = true,
-                                            showSubtitle = showItemSubtitles,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .irideFolioCombinedClickable(
-                                                    onClick = { navController.navigate("album/${item.id}?offline=$isOffline") },
-                                                    onLongClick = {
-                                                        menuState.show(anchored = true) {
-                                                            AlbumMenu(
-                                                                originalAlbum = item,
-                                                                navController = navController,
-                                                                onDismiss = menuState::dismiss,
-                                                            )
-                                                        }
-                                                    },
-                                                )
-                                                .then(
-                                                    if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                                    else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
-                                                ),
-                                        )
-                                    }
+                                    AlbumGridItem(
+                                        album = item,
+                                        showLikedIcon = false,
+                                        isActive = item.id == mediaMetadata?.album?.id,
+                                        isPlaying = isPlaying,
+                                        coroutineScope = coroutineScope,
+                                        fillMaxWidth = true,
+                                        showSubtitle = showItemSubtitles,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .starSoundFolioCombinedClickable(
+                                                onClick = { navController.navigate(AppRoutes.album(item.id, offline = isOffline)) },
+                                                onLongClick = {
+                                                    menuState.show(anchored = true) {
+                                                        AlbumMenu(
+                                                            originalAlbum = item,
+                                                            navController = navController,
+                                                            onDismiss = menuState::dismiss,
+                                                        )
+                                                    }
+                                                },
+                                            )
+                                            .then(
+                                                if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
+                                                else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
+                                            ),
+                                    )
                                 }
 
                                 is Artist -> {
-                                    if (!isListView) {
-                                        ArtistGridItem(
-                                            artist = item,
-                                            showLikedIcon = false,
-                                            fillMaxWidth = true,
-                                            showSubtitle = showItemSubtitles,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .irideFolioCombinedClickable(
-                                                    onClick = { navController.navigate("artist/${item.id}") },
-                                                    onLongClick = {
-                                                        menuState.show(anchored = true) {
-                                                            ArtistMenu(
-                                                                originalArtist = item,
-                                                                coroutineScope = coroutineScope,
-                                                                onDismiss = menuState::dismiss,
-                                                            )
-                                                        }
-                                                    },
-                                                )
-                                                .then(
-                                                    if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
-                                                    else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
-                                                ),
-                                        )
-                                    }
+                                    ArtistGridItem(
+                                        artist = item,
+                                        showLikedIcon = false,
+                                        fillMaxWidth = true,
+                                        showSubtitle = showItemSubtitles,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .starSoundFolioCombinedClickable(
+                                                onClick = { navController.navigate(AppRoutes.artist(item.id)) },
+                                                onLongClick = {
+                                                    menuState.show(anchored = true) {
+                                                        ArtistMenu(
+                                                            originalArtist = item,
+                                                            coroutineScope = coroutineScope,
+                                                            onDismiss = menuState::dismiss,
+                                                        )
+                                                    }
+                                                },
+                                            )
+                                            .then(
+                                                if (isImportSyncing) Modifier.animateItem(fadeOutSpec = null, placementSpec = null)
+                                                else Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec),
+                                            ),
+                                    )
                                 }
                             }
                         }
@@ -2714,7 +2573,6 @@ fun LibraryMixScreen(
                             )
                         }
                     }
-                }
                 }
             }
         }
@@ -2754,8 +2612,9 @@ private fun CategoriesContent(
     val albumsStr = stringResource(R.string.albums)
     val artistsStr = stringResource(R.string.artists)
     val playlistsStr = stringResource(R.string.playlists)
-    val allTracksStr = stringResource(R.string.all_tracks)
+    val allTracksStr = stringResource(if (isOffline) R.string.downloaded_songs else R.string.all_tracks)
     val localSongsStr = stringResource(R.string.local_songs)
+    val temporaryStr = stringResource(LibraryCategory.CACHE.titleRes)
     val uploadedStr = stringResource(R.string.filter_uploaded)
 
     val categoryItem: (String, Int, String) -> CategoryItem = { label, icon, route ->
@@ -2768,7 +2627,7 @@ private fun CategoriesContent(
             roundCovers = route == "library_artists",
         )
     }
-    val items = remember(isOffline, showLibraryPlaylists, showLibraryAlbums, showLibraryArtists, showLibrarySongs, showUploads, showLocalSongs, showDownloadedPlaylists, showDownloadedAlbums, showDownloadedSongs, albumsStr, artistsStr, playlistsStr, allTracksStr, localSongsStr, uploadedStr, artworkByRoute, countByRoute) {
+    val items = remember(isOffline, showLibraryPlaylists, showLibraryAlbums, showLibraryArtists, showLibrarySongs, showUploads, showLocalSongs, showDownloadedPlaylists, showDownloadedAlbums, showDownloadedSongs, albumsStr, artistsStr, playlistsStr, allTracksStr, localSongsStr, temporaryStr, uploadedStr, artworkByRoute, countByRoute) {
         buildList {
             val playlistsRoute = if (isOffline) "library_playlists_offline" else "library_playlists"
             val albumsRoute = if (isOffline) "library_albums_offline" else "library_albums"
@@ -2782,14 +2641,17 @@ private fun CategoriesContent(
             if (!isOffline && showLibraryArtists) {
                 add(categoryItem(artistsStr, R.drawable.artist, "library_artists"))
             }
-            if (if (isOffline) showDownloadedSongs || showLocalSongs else showLibrarySongs) {
+            if (if (isOffline) showDownloadedSongs else showLibrarySongs) {
                 add(categoryItem(allTracksStr, if (isOffline) R.drawable.track_downloaded else R.drawable.music_note, songsRoute))
+            }
+            if (isOffline && (countByRoute[AppRoutes.cachePlaylist("cached")] ?: 0) > 0) {
+                add(categoryItem(temporaryStr, R.drawable.cached, AppRoutes.cachePlaylist("cached")))
             }
             if (!isOffline && showLocalSongs) {
                 add(categoryItem(localSongsStr, R.drawable.library_music_outlined, "library_songs_local"))
             }
             if (isOffline && showUploads) {
-                add(categoryItem(uploadedStr, R.drawable.upload, "auto_playlist/uploaded"))
+                add(categoryItem(uploadedStr, R.drawable.upload, AppRoutes.autoPlaylist("uploaded")))
             }
         }
     }
@@ -2801,7 +2663,7 @@ private fun CategoriesContent(
             "library_artists", "library_artists_offline" -> LibraryCategory.ARTISTS
             "library_songs", "library_songs_offline" -> LibraryCategory.SONGS
             "library_songs_local" -> LibraryCategory.LOCAL_SONGS
-            "cache_playlist/cached" -> LibraryCategory.CACHE
+            AppRoutes.cachePlaylist("cached") -> LibraryCategory.CACHE
             else -> null
         }
         if (destination != null && onSelectCategory != null) {
@@ -2812,16 +2674,16 @@ private fun CategoriesContent(
     }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        items.chunked(2).forEach { rowItems ->
+        items.chunked(2).forEachIndexed { row, rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                rowItems.forEach { item ->
+                rowItems.forEachIndexed { column, item ->
                     LibraryCategoryCard(
                         item = item,
                         useIrideStyle = useIrideStyle,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).tabItemEntrance(WelcomeStepMs, cardIndex = row * 2 + column),
                         onClick = { openCategory(item) },
                     )
                 }
@@ -2838,13 +2700,16 @@ private fun LibraryCategoryCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    val reducedMotion = rememberReducedMotion()
+    val presses = remember(item.route) { MutableInteractionSource() }
     Box(
         modifier = modifier
             .height(92.dp)
-            .clip(shape)
+            .pressScale(presses, 0.965f)
+            .then(tileSharedBounds(item.route, reducedMotion))
+            .clip(FolioShape(18.dp))
             .background(MaterialTheme.colorScheme.fillSubtle)
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = presses, indication = null, onClick = onClick),
     ) {
         LibraryCategoryCoverStack(
             covers = item.artworkUrls,
@@ -2854,42 +2719,46 @@ private fun LibraryCategoryCard(
                 .align(Alignment.BottomEnd)
                 .offset(x = 8.dp, y = 8.dp),
         )
-        Column(
+        Text(
+            text = item.label,
             modifier = Modifier
-                .align(Alignment.CenterStart)
+                .align(Alignment.TopStart)
+                .padding(start = 12.dp, top = 13.dp, end = 30.dp)
+                .then(tileSharedBounds(item.route, reducedMotion, title = true)),
+            style = if (useIrideStyle) {
+                MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = IBMPlexMonoFontFamily,
+                    fontSize = 16.sp,
+                    letterSpacing = 0.2.sp,
+                )
+            } else {
+                MaterialTheme.typography.bodyLarge
+            },
+            fontWeight = if (useIrideStyle) FontWeight.SemiBold else FontWeight.Normal,
+            color = MaterialTheme.colorScheme.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        // Let the card crop the baseline and long counts without shrinking the type.
+        Text(
+            text = item.count.toString(),
+            modifier = Modifier
+                .align(Alignment.BottomStart)
                 .fillMaxWidth(0.66f)
-                .padding(start = 12.dp, top = 9.dp, end = 8.dp),
-        ) {
-            Text(
-                text = item.label,
-                style = if (useIrideStyle) {
-                    MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = IBMPlexMonoFontFamily,
-                        fontSize = 16.sp,
-                        letterSpacing = 0.2.sp,
-                    )
-                } else {
-                    MaterialTheme.typography.bodyLarge
-                },
-                fontWeight = if (useIrideStyle) FontWeight.SemiBold else FontWeight.Normal,
-                color = MaterialTheme.colorScheme.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = item.count.toString(),
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontFamily = if (useIrideStyle) IBMPlexMonoFontFamily else MaterialTheme.typography.headlineMedium.fontFamily,
-                    fontSize = 37.sp,
-                    lineHeight = 39.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-1.2).sp,
-                ),
-                color = MaterialTheme.colorScheme.textTertiary,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-            )
-        }
+                .padding(start = 12.dp)
+                .offset(y = 11.dp),
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontFamily = if (useIrideStyle) IBMPlexMonoFontFamily else MaterialTheme.typography.headlineMedium.fontFamily,
+                fontSize = 37.sp,
+                lineHeight = 39.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-1.2).sp,
+            ),
+            color = MaterialTheme.colorScheme.textTertiary.copy(alpha = 0.38f),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+        )
         IrideCategoryArrow(Modifier.align(Alignment.TopEnd).padding(8.dp))
     }
 }

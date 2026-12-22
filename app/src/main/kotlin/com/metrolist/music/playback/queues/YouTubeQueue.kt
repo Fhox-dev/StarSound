@@ -10,6 +10,7 @@ import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.WatchEndpoint
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.MediaMetadata
+import com.metrolist.music.navigation.AppRoutes
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.withContext
 
@@ -18,7 +19,7 @@ class YouTubeQueue(
     override val preloadItem: MediaMetadata? = null,
     override val sourceRoute: String? = endpoint.playlistId
         ?.takeUnless { it.startsWith("RD") }
-        ?.let { "online_playlist/$it" },
+        ?.let { AppRoutes.onlinePlaylist(it) },
 ) : Queue {
     private var continuation: String? = null
     private var retryCount = 0
@@ -35,10 +36,7 @@ class YouTubeQueue(
             var lastException: Throwable? = null
 
             if (endpoint.videoId != null && endpoint.playlistId == null) {
-                endpoint = WatchEndpoint(
-                    videoId = endpoint.videoId,
-                    playlistId = "RDAMVM${endpoint.videoId}"
-                )
+                endpoint = radioEndpoint(requireNotNull(endpoint.videoId))
             }
 
             val isRadioRequest =
@@ -115,14 +113,9 @@ class YouTubeQueue(
          * Creates a radio queue based on a song.
          * Explicitly requests the RDAMVM playlist to trigger automotive/radio mixing.
          */
-        fun radio(song: MediaMetadata): YouTubeQueue {
-            return YouTubeQueue(
-                WatchEndpoint(
-                    videoId = song.id,
-                    playlistId = "RDAMVM${song.id}"
-                ),
-                song
-            )
-        }
+        fun radio(song: MediaMetadata): YouTubeQueue = YouTubeQueue(radioEndpoint(song.id), song)
+
+        internal fun radioEndpoint(videoId: String) =
+            WatchEndpoint(videoId = videoId, playlistId = "RDAMVM$videoId")
     }
 }

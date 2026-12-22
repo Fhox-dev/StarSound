@@ -15,9 +15,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import org.json.JSONArray
 import org.json.JSONObject
 
+@Serializable
 data class ReleaseInfo(
     val tagName: String,
     val versionName: String,
@@ -27,6 +30,7 @@ data class ReleaseInfo(
     val preRelease: Boolean = false,
 )
 
+@Serializable
 data class ReleaseAsset(
     val name: String,
     val downloadUrl: String,
@@ -39,6 +43,14 @@ object Updater {
     private val client = HttpClient(OfflineAwareOkHttp)
     private val _availableUpdate = MutableStateFlow<ReleaseInfo?>(null)
     val availableUpdate = _availableUpdate.asStateFlow()
+
+    fun restoreUpdate(saved: String) {
+        val release = runCatching { Json.decodeFromString(ReleaseInfo.serializer(), saved) }.getOrNull() ?: return
+        if (isUpdateAvailable(BuildConfig.VERSION_NAME, release.tagName) && getDownloadUrlForCurrentVariant(release) != null) {
+            _availableUpdate.compareAndSet(null, release)
+        }
+    }
+
     var lastCheckTime = -1L
         private set
     private var cachedReleaseInfo: ReleaseInfo? = null
@@ -124,8 +136,8 @@ object Updater {
             val downloadUrl = asset.getString("browser_download_url")
             val size = asset.getLong("size")
             val (arch, variant) = when {
-                name == "Iride.apk" -> "universal" to "foss"
-                name == "Iride-GMS.apk" -> "universal" to "gms"
+                name == "StarSound.apk" || name == "Iride.apk" -> "universal" to "foss"
+                name == "StarSound-GMS.apk" || name == "Iride-GMS.apk" -> "universal" to "gms"
                 name.startsWith("app-foss") && name.endsWith("-release.apk") -> "universal" to "foss"
                 name.startsWith("app-gms") && name.endsWith("-release.apk") -> "universal" to "gms"
                 else -> null to null
@@ -266,7 +278,7 @@ object Updater {
                 releases
                     .filter { getDownloadUrlForCurrentVariant(it) != null }
                     .maxWithOrNull { a, b -> compareVersions(a.tagName, b.tagName) }
-                    ?: throw IllegalStateException("No compatible Iride APK found")
+                    ?: throw IllegalStateException("No compatible StarSound APK found")
             }
         }
 

@@ -1,0 +1,25 @@
+<resources>
+    <string name="saver_modes">Modalità</string>
+    <string name="saver_battery_active">Il risparmio energetico di Android è attivo. La grafica resta invariata.</string>
+    <string name="saver_low_only">Semplifica con Basse prestazioni</string>
+    <string name="saver_any">Quando è attiva almeno una modalità</string>
+    <string name="saver_battery_or_data">Con risparmio energetico o dati</string>
+    <string name="saver_data_active">Risparmio dati di Android attivo</string>
+    <string name="saver_data_inactive">Risparmio dati di Android disattivato</string>
+    <string name="saver_glass">Effetto vetro</string>
+    <string name="saver_glass_desc">Rimuove le sfocature da barre, pulsanti e menu.</string>
+    <string name="saver_animations">Animazioni dell’app</string>
+    <string name="saver_animations_desc">Semplifica le animazioni di avvio, navigazione e ricerca.</string>
+    <string name="saver_cards">Effetti delle schede</string>
+    <string name="saver_cards_desc">Semplifica l’apertura di album, playlist e artisti.</string>
+    <string name="saver_images">Immagini e anteprime</string>
+    <string name="saver_images_desc">Carica meno immagini in anticipo e disattiva le anteprime automatiche.</string>
+    <string name="saver_background">Attività in background</string>
+    <string name="saver_background_desc">Carica meno musica in anticipo e aggiorna la Libreria meno spesso.</string>
+    <string name="saver_quality">Qualità online</string>
+    <string name="saver_quality_desc">Riduce la qualità delle immagini e della musica online. La copertina del lettore ha una scelta separata.</string>
+    <string name="saver_cover">Copertina del lettore</string>
+    <string name="saver_cover_desc">Riduce la qualità della copertina solo quando il risparmio dati di Android è attivo. Altrimenti usa sempre la qualità massima.</string>
+    <string name="saver_downloads">Download automatici</string>
+    <string name="saver_downloads_desc">Aspetta il Wi-Fi per i download automatici. Puoi sempre avviare un download tu.</string>
+</resources>

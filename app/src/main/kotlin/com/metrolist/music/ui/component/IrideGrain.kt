@@ -72,7 +72,7 @@ internal fun irideGrainBrush(
     fadeHeight: Float? = null,
     soft: Boolean = true,
 ): ShaderBrush {
-    val scale = (IrideFolio.GrainSize.value * density).coerceAtLeast(1f)
+    val scale = (StarSoundFolio.GrainSize.value * density).coerceAtLeast(1f)
     val noise = BitmapShader(if (soft) softGrainTile else grainTile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT).apply {
         setLocalMatrix(Matrix().apply { setScale(scale, scale) })
         if (soft && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -94,7 +94,7 @@ internal fun irideGrainBrush(
 
 /** Background-only overlay: apply to gradient renderers, never to a container with text/artwork. */
 internal fun Modifier.irideBackgroundGrain(
-    opacity: Float = IrideFolio.BackgroundGrainOpacity,
+    opacity: Float = StarSoundFolio.BackgroundGrainOpacity,
     fadeOut: Boolean = false,
 ): Modifier = if (opacity <= 0f) this else drawWithCache {
     val grain = irideGrainBrush(density, if (fadeOut) size.height else null)

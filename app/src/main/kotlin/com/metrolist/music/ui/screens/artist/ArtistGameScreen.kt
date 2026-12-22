@@ -4,7 +4,7 @@ package com.metrolist.music.ui.screens.artist
 import androidx.compose.foundation.shape.CircleShape
 
 
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
 import com.metrolist.music.ui.component.SHOW_FOLIO_TOP_END_EXTRAS
 
 import android.content.Intent
@@ -351,7 +351,7 @@ private fun ReadyContent(
             )
         }
         Spacer(Modifier.height(20.dp))
-        IrideFolioPrimaryButton(
+        StarSoundFolioPrimaryButton(
             onClick = onPlayNow,
             enabled = !state.preparing,
             modifier = Modifier.fillMaxWidth(),
@@ -612,7 +612,7 @@ private fun FinishedContent(
             }
         }
         Spacer(Modifier.height(28.dp))
-        IrideFolioPrimaryButton(
+        StarSoundFolioPrimaryButton(
             onClick = onShare,
             modifier = Modifier.fillMaxWidth(),
         ) {

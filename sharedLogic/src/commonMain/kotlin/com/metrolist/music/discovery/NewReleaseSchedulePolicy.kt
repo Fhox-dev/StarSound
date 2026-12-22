@@ -8,6 +8,7 @@ import kotlinx.datetime.minus
 /** Time-zone-independent release week and refresh decisions shared by repository adapters. */
 object NewReleaseSchedulePolicy {
     private const val HOUR_MILLIS = 3_600_000L
+    private const val MAX_CHECK_DELAY_MILLIS = 15 * 60_000L
 
     fun weekStart(today: String): String {
         val date = LocalDate.parse(today)
@@ -35,4 +36,7 @@ object NewReleaseSchedulePolicy {
         val interval = if (isFriday) minOf(ttl, HOUR_MILLIS) else ttl
         return checkedDate < weekStart(today) || now - checkedAt >= interval
     }
+
+    fun nextCheckDelayMillis(millisecondsUntilNextLocalDay: Long): Long =
+        minOf(MAX_CHECK_DELAY_MILLIS, millisecondsUntilNextLocalDay).coerceAtLeast(1L)
 }

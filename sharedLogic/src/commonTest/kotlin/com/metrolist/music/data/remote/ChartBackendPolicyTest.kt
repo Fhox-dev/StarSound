@@ -22,10 +22,13 @@ class ChartBackendPolicyTest {
     }
 
     @Test
-    fun refreshPolicyKeepsUtcDayBoundaryAndFourHourThreshold() {
+    fun freshChartIsReusedUntilTheNextUtcDay() {
         val noonUtc = 12L * 60 * 60 * 1000
         assertFalse(ChartBackendPolicy.needsRefresh(noonUtc, noonUtc + 3 * 60 * 60 * 1000))
-        assertTrue(ChartBackendPolicy.needsRefresh(noonUtc, noonUtc + 4 * 60 * 60 * 1000))
+        assertFalse(ChartBackendPolicy.needsRefresh(noonUtc, noonUtc + 4 * 60 * 60 * 1000))
+        assertFalse(ChartBackendPolicy.needsRefresh(noonUtc, 86_399_999L))
+        assertTrue(ChartBackendPolicy.needsRefresh(noonUtc, 86_400_000L))
+        assertEquals(1L, ChartBackendPolicy.millisUntilNextDay(86_399_999L))
         assertTrue(ChartBackendPolicy.needsRefresh(86_399_000L, 86_401_000L))
         assertTrue(ChartBackendPolicy.needsRefresh(1_000L, 999L))
         assertFalse(ChartBackendPolicy.needsRefresh(-1L, -1L))

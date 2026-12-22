@@ -4,7 +4,13 @@
  */
 package com.metrolist.music.ui.screens
 
+import com.metrolist.music.navigation.AppRoutes
 import android.app.Activity
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import java.util.Locale
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -19,6 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
 import com.metrolist.music.ui.component.LocalAnimatedVisibilityScope
 import com.metrolist.music.ui.component.CollectionExpansionPage
+import com.metrolist.music.ui.component.LocalDetailMotion
+import com.metrolist.music.ui.component.isIrideArtworkDetailPage
+import com.metrolist.music.ui.component.isIrideLibrarySectionPage
+import com.metrolist.music.ui.component.rememberDetailMotion
 import com.metrolist.music.ui.component.LocalCollectionSourceEntry
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +44,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.navArgument
 import com.metrolist.music.constants.DarkModeKey
 import com.metrolist.music.constants.PureBlackKey
-import com.metrolist.music.repository.ChartPlaylistIdentity
+import com.metrolist.music.db.entities.GeneratedPlaylist
 import com.metrolist.music.ui.component.IrideArtistPageSurface
 import com.metrolist.music.ui.screens.artist.ArtistAlbumsScreen
 import com.metrolist.music.ui.screens.artist.ArtistDiscographyScreen
@@ -76,7 +86,7 @@ import com.metrolist.music.ui.screens.settings.NotesScreen
 import com.metrolist.music.ui.screens.settings.PrivacySettings
 import com.metrolist.music.ui.screens.settings.RomanizationSettings
 import com.metrolist.music.ui.screens.settings.SettingsScreen
-import com.metrolist.music.ui.screens.settings.SettingsNavigationPanel
+import com.metrolist.music.ui.screens.settings.TileNavigationPanel
 import com.metrolist.music.ui.screens.settings.isSettingsRoute
 import com.metrolist.music.ui.screens.settings.ProfilePhotoScreen
 import com.metrolist.music.ui.screens.settings.StorageSettings
@@ -103,66 +113,32 @@ fun NavGraphBuilder.NavigationBuilder(
     libraryFilter: MutableState<Boolean>,
     homeViewModel: HomeViewModel,
 ) {
-    portraitComposable("onboarding") {
+    portraitComposable(AppRoutes.Onboarding) {
         OnboardingScreen(navController = navController, homeViewModel = homeViewModel)
-    }
-
-    portraitComposable(Screens.Home.route) {
-        HomeScreen(
-            navController = navController,
-            snackbarHostState = snackbarHostState,
-            viewModel = homeViewModel,
-        )
-    }
-
-    portraitComposable(
-        route = Screens.Search.route,
-    ) { backStackEntry ->
-        val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
-        val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
-        val isSystemInDarkTheme = isSystemInDarkTheme()
-
-        val useDarkTheme = remember(darkTheme, isSystemInDarkTheme) {
-            ForceDarkTheme ||
-                if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
-        }
-        val pureBlack = remember(pureBlackEnabled, useDarkTheme) {
-            pureBlackEnabled && useDarkTheme
-        }
-
-        SearchScreen(
-            navController = navController,
-            pureBlack = pureBlack,
-            savedStateHandle = backStackEntry.savedStateHandle
-        )
-    }
-
-    portraitComposable(Screens.Library.route) {
-        LibraryScreen(navController, libraryFilter = libraryFilter)
     }
 
     portraitComposable(Screens.ListenTogether.route) {
         ListenTogetherScreen(navController, showTopBar = false)
     }
 
-    portraitComposable(route = "listen_together_from_topbar") {
+    portraitComposable(route = AppRoutes.ListenTogetherFromTopbar) {
         ListenTogetherScreen(navController, showTopBar = true)
     }
 
-    portraitComposable("history") { HistoryScreen(navController) }
+    portraitComposable(AppRoutes.History) { HistoryScreen(navController) }
     // Redirect restored navigation state from the retired News tab.
-    portraitComposable("new_releases") {
+    portraitComposable(AppRoutes.NewReleases) {
         LaunchedEffect(Unit) {
             navController.navigate(Screens.Home.route) {
-                popUpTo("new_releases") { inclusive = true }
+                popUpTo(AppRoutes.NewReleases) { inclusive = true }
                 launchSingleTop = true
             }
         }
     }
-    portraitComposable("all_charts") { com.metrolist.music.ui.screens.playlist.AllChartsScreen(navController) }
-    portraitComposable("stats") { StatsScreen(navController) }
+    portraitComposable(AppRoutes.AllCharts) { com.metrolist.music.ui.screens.playlist.AllChartsScreen(navController) }
+    portraitComposable(AppRoutes.Stats) { StatsScreen(navController) }
     dialog(
-        route = "reverie/{month}",
+        route = AppRoutes.Reverie,
         arguments = listOf(navArgument("month") { type = NavType.StringType }),
         dialogProperties = DialogProperties(
             usePlatformDefaultWidth = false,
@@ -179,14 +155,14 @@ fun NavGraphBuilder.NavigationBuilder(
             LaunchedEffect(Unit) { navController.navigateUp() }
         }
     }
-    portraitComposable("notes") { NotesScreen(navController) }
-    portraitComposable("iride") {
+    portraitComposable(AppRoutes.Notes) { NotesScreen(navController) }
+    portraitComposable(AppRoutes.Iride) {
         var readyToAnimate by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { delay(320); readyToAnimate = true }
         IrideScreen(navController, readyToAnimate = readyToAnimate)
     }
     portraitComposable(
-        route = "video_player/{videoId}?title={title}",
+        route = AppRoutes.VideoPlayer,
         arguments = listOf(
             navArgument("videoId") { type = NavType.StringType },
             navArgument("title") { type = NavType.StringType; nullable = true },
@@ -198,13 +174,13 @@ fun NavGraphBuilder.NavigationBuilder(
             initialTitle = it.arguments?.getString("title"),
         )
     }
-    portraitComposable("mood_and_genres") { MoodAndGenresScreen(navController) }
-    portraitComposable("genres_screen") { GenresScreen(navController = navController) }
-    portraitComposable("rock_module") { RockModuleScreen(navController = navController) }
-    portraitComposable("account") { AccountScreen(navController) }
+    portraitComposable(AppRoutes.MoodAndGenres) { MoodAndGenresScreen(navController) }
+    portraitComposable(AppRoutes.Genres) { GenresScreen(navController = navController) }
+    portraitComposable(AppRoutes.RockModule) { RockModuleScreen(navController = navController) }
+    portraitComposable(AppRoutes.AccountProfile) { AccountScreen(navController) }
 
     portraitComposable(
-        route = "browse/{browseId}",
+        route = AppRoutes.Browse,
         arguments = listOf(navArgument("browseId") { type = NavType.StringType })
     ) {
         BrowseScreen(
@@ -214,7 +190,7 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(
-        route = "search/{query}",
+        route = AppRoutes.SearchQuery,
         arguments = listOf(navArgument("query") { type = NavType.StringType }),
     ) { backStackEntry ->
         OnlineSearchResult(
@@ -224,7 +200,7 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(
-        route = "album/{albumId}?offline={offline}",
+        route = AppRoutes.AlbumDetailOffline,
         arguments = listOf(
             navArgument("albumId") { type = NavType.StringType },
             navArgument("offline") { type = NavType.BoolType; defaultValue = false },
@@ -234,7 +210,7 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(
-        route = "artist/{artistId}?isPodcastChannel={isPodcastChannel}&portraitSource={portraitSource}",
+        route = AppRoutes.ArtistDetail,
         arguments = listOf(
             navArgument("artistId") { type = NavType.StringType },
             navArgument("isPodcastChannel") { type = NavType.BoolType; defaultValue = false },
@@ -247,7 +223,7 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(
-        route = "artist/{artistId}/songs",
+        route = AppRoutes.ArtistSongs,
         arguments = listOf(navArgument("artistId") { type = NavType.StringType })
     ) { entry ->
         IrideArtistPageSurface(requireNotNull(entry.arguments?.getString("artistId"))) {
@@ -256,7 +232,7 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(
-        route = "artist/{artistId}/game",
+        route = AppRoutes.ArtistGame,
         arguments = listOf(navArgument("artistId") { type = NavType.StringType })
     ) { entry ->
         IrideArtistPageSurface(requireNotNull(entry.arguments?.getString("artistId"))) {
@@ -265,7 +241,7 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(
-        route = "artist/{artistId}/albums",
+        route = AppRoutes.ArtistAlbums,
         arguments = listOf(navArgument("artistId") { type = NavType.StringType })
     ) { entry ->
         IrideArtistPageSurface(requireNotNull(entry.arguments?.getString("artistId"))) {
@@ -274,7 +250,7 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(
-        route = "artist/{artistId}/discography",
+        route = AppRoutes.ArtistDiscography,
         arguments = listOf(navArgument("artistId") { type = NavType.StringType })
     ) { entry ->
         IrideArtistPageSurface(requireNotNull(entry.arguments?.getString("artistId"))) {
@@ -283,7 +259,7 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(
-        route = "artist/{artistId}/items?browseId={browseId}?params={params}",
+        route = AppRoutes.ArtistItems,
         arguments = listOf(
             navArgument("artistId") { type = NavType.StringType },
             navArgument("browseId") { type = NavType.StringType; nullable = true },
@@ -295,26 +271,35 @@ fun NavGraphBuilder.NavigationBuilder(
         }
     }
 
-    portraitComposable("daily_charts") {
+    portraitComposable(
+        route = AppRoutes.ArtistMix,
+        arguments = listOf(navArgument("playlistId") { type = NavType.StringType }),
+    ) { entry ->
+        com.metrolist.music.ui.screens.playlist.ArtistMixScreen(
+            navController, entry.arguments?.getString("playlistId").orEmpty(),
+        )
+    }
+
+    portraitComposable(AppRoutes.DailyCharts) {
         DailyChartsWorldScreen(navController)
     }
 
     portraitComposable(
-        route = "new_releases_chart/{market}",
+        route = AppRoutes.NewReleasesChart,
         arguments = listOf(navArgument("market") { type = NavType.StringType }),
     ) {
         DailyChartScreen(navController, englishTitle = true)
     }
 
     portraitComposable(
-        route = "daily_chart/{market}",
+        route = AppRoutes.DailyChart,
         arguments = listOf(navArgument("market") { type = NavType.StringType }),
     ) {
         DailyChartScreen(navController)
     }
 
     portraitComposable(
-        route = "online_playlist/{playlistId}?offline={offline}",
+        route = AppRoutes.OnlinePlaylist,
         arguments = listOf(
             navArgument("playlistId") { type = NavType.StringType },
             navArgument("offline") { type = NavType.BoolType; defaultValue = false },
@@ -324,30 +309,44 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(
-        route = "online_podcast/{podcastId}",
+        route = AppRoutes.OnlinePodcast,
         arguments = listOf(navArgument("podcastId") { type = NavType.StringType })
     ) {
         OnlinePodcastScreen(navController, scrollBehavior)
     }
 
     portraitComposable(
-        route = "local_playlist/{playlistId}?offline={offline}",
+        route = AppRoutes.LocalPlaylist,
         arguments = listOf(
             navArgument("playlistId") { type = NavType.StringType },
             navArgument("offline") { type = NavType.BoolType; defaultValue = false },
         )
     ) { backStackEntry ->
-        val market = ChartPlaylistIdentity.market(backStackEntry.arguments?.getString("playlistId").orEmpty())
-        if (market == null) {
-            LocalPlaylistScreen(navController, isOffline = backStackEntry.arguments?.getBoolean("offline") == true)
-        } else {
-            // Keep the same back-stack entry that owns the selected playlist artwork.
-            DailyChartScreen(navController, englishTitle = true)
+        val id = backStackEntry.arguments?.getString("playlistId").orEmpty()
+        val offline = backStackEntry.arguments?.getBoolean("offline") == true
+        // Keep the entry that owns the artwork and reopen the playlist's live source.
+        when (GeneratedPlaylist.fromId(id)) {
+            GeneratedPlaylist.DISCOVER_WEEKLY,
+            GeneratedPlaylist.WEEKLY_MOST,
+            GeneratedPlaylist.MONTHLY_MOST ->
+                LaunchedEffect(id) { navController.navigateUp() }
+            GeneratedPlaylist.GENRE_DISCOVERY -> when {
+                !GeneratedPlaylist.GENRE_DISCOVERY_ENABLED -> LaunchedEffect(id) { navController.navigateUp() }
+                offline -> LocalPlaylistScreen(navController, isOffline = true)
+                else -> com.metrolist.music.ui.screens.playlist.RapDiscoveryScreen(navController, id)
+            }
+            GeneratedPlaylist.WELCOME -> com.metrolist.music.ui.screens.playlist.WelcomePlaylistScreen(navController, id)
+            GeneratedPlaylist.CHART -> DailyChartScreen(navController, englishTitle = true)
+            GeneratedPlaylist.MY_TOP -> TopPlaylistScreen(navController)
+            GeneratedPlaylist.ARTIST_RADIO, GeneratedPlaylist.ARTIST_TOP_TRACKS ->
+                if (offline) LocalPlaylistScreen(navController, isOffline = true)
+                else com.metrolist.music.ui.screens.playlist.ArtistMixScreen(navController, id)
+            else -> LocalPlaylistScreen(navController, isOffline = offline)
         }
     }
 
     portraitComposable(
-        route = "auto_playlist/{playlist}?offline={offline}",
+        route = AppRoutes.AutoPlaylist,
         arguments = listOf(
             navArgument("playlist") { type = NavType.StringType },
             navArgument("offline") { type = NavType.BoolType; defaultValue = false },
@@ -357,21 +356,21 @@ fun NavGraphBuilder.NavigationBuilder(
     }
 
     portraitComposable(
-        route = "cache_playlist/{playlist}",
+        route = AppRoutes.CachePlaylist,
         arguments = listOf(navArgument("playlist") { type = NavType.StringType })
     ) {
         LibraryScreen(navController = navController, initialCategory = LibraryCategory.CACHE, initialCache = true)
     }
 
     portraitComposable(
-        route = "top_playlist/{top}",
+        route = AppRoutes.TopPlaylist,
         arguments = listOf(navArgument("top") { type = NavType.StringType })
     ) {
         TopPlaylistScreen(navController)
     }
 
     portraitComposable(
-        route = "youtube_browse/{browseId}?params={params}",
+        route = AppRoutes.YouTubeBrowse,
         arguments = listOf(
             navArgument("browseId") { type = NavType.StringType; nullable = true },
             navArgument("params") { type = NavType.StringType; nullable = true }
@@ -380,15 +379,11 @@ fun NavGraphBuilder.NavigationBuilder(
         YouTubeBrowseScreen(navController)
     }
 
-    portraitComposable("settings") {
-        SettingsScreen(navController)
-    }
-
-    portraitComposable("settings/profile_photo") {
+    portraitComposable(AppRoutes.SettingsProfilePhoto) {
         ProfilePhotoScreen(navController)
     }
 
-    portraitComposable("settings/my_account") {
+    portraitComposable(AppRoutes.SettingsMyAccount) {
         MyAccountScreen(navController)
     }
 
@@ -401,11 +396,11 @@ fun NavGraphBuilder.NavigationBuilder(
         )
     }
 
-    portraitComposable("music_import") {
+    portraitComposable(AppRoutes.MusicImport) {
         MusicImportScreen(navController)
     }
 
-    portraitComposable("apple_music_import") {
+    portraitComposable(AppRoutes.AppleMusicImport) {
         AppleMusicImportScreen(navController)
     }
 
@@ -416,63 +411,63 @@ fun NavGraphBuilder.NavigationBuilder(
         VisualPerformanceSettings(navController)
     }
 
-    portraitComposable("settings/content") {
+    portraitComposable(AppRoutes.SettingsContent) {
         ContentSettings(navController)
     }
 
-    portraitComposable("settings/content/design-test") {
+    portraitComposable(AppRoutes.SettingsContentDesignTest) {
         DesignTestScreen(navController)
     }
 
-    portraitComposable("settings/content/romanization") {
+    portraitComposable(AppRoutes.SettingsContentRomanization) {
         RomanizationSettings(navController)
     }
 
-    portraitComposable("settings/ai") {
+    portraitComposable(AppRoutes.SettingsAi) {
         AiSettings(navController)
     }
 
-    portraitComposable("settings/player") {
+    portraitComposable(AppRoutes.SettingsPlayer) {
         PlayerSettings(navController)
     }
 
-    portraitComposable("settings/storage") {
+    portraitComposable(AppRoutes.SettingsStorage) {
         StorageSettings(navController)
     }
 
-    portraitComposable("settings/privacy") {
+    portraitComposable(AppRoutes.SettingsPrivacy) {
         PrivacySettings(navController)
     }
 
-    portraitComposable("settings/backup_restore") {
+    portraitComposable(AppRoutes.SettingsBackupRestore) {
         BackupAndRestore(navController)
     }
 
-    portraitComposable("settings/integrations") {
+    portraitComposable(AppRoutes.SettingsIntegrations) {
         IntegrationScreen(navController)
     }
 
-    portraitComposable("settings/integrations/discord") {
+    portraitComposable(AppRoutes.SettingsDiscord) {
         DiscordSettings(navController, snackbarHostState)
     }
 
-    portraitComposable("settings/integrations/lastfm") {
+    portraitComposable(AppRoutes.SettingsLastFm) {
         LastFMSettings(navController)
     }
 
-    portraitComposable(route = "settings/integrations/listen_together") {
+    portraitComposable(route = AppRoutes.SettingsListenTogether) {
         ListenTogetherSettings(navController)
     }
 
-    portraitComposable("settings/discord/login") {
+    portraitComposable(AppRoutes.SettingsDiscordLogin) {
         DiscordLoginScreen(navController)
     }
 
-    portraitComposable("settings/updater") {
+    portraitComposable(AppRoutes.SettingsUpdater) {
         UpdaterScreen(navController)
     }
 
-    portraitComposable("settings/about") {
+    portraitComposable(AppRoutes.SettingsAbout) {
         AboutScreen(navController)
     }
 
@@ -480,63 +475,78 @@ fun NavGraphBuilder.NavigationBuilder(
         IrideMonthlyDropScreen(navController)
     }
 
-    portraitComposable("settings/equalizer") {
+    portraitComposable(AppRoutes.SettingsEqualizer) {
         EqEditorScreen(navController)
     }
 
-    portraitComposable("login") {
+    portraitComposable(AppRoutes.Login) {
         LoginScreen(navController)
     }
 
-    portraitComposable("wrapped") {
+    portraitComposable(AppRoutes.Wrapped) {
         WrappedScreen(navController)
     }
 
     portraitComposable(
-        route = "recognition?autoStart={autoStart}",
+        route = AppRoutes.Recognition,
         arguments = listOf(navArgument("autoStart") { type = NavType.BoolType; defaultValue = false })
     ) {
         RecognitionScreen(navController, it.arguments?.getBoolean("autoStart") ?: false)
     }
 
-    portraitComposable("recognition_history") {
+    portraitComposable(AppRoutes.RecognitionHistory) {
         RecognitionHistoryScreen(navController)
     }
 
-    portraitComposable("settings/android_auto") {
+    portraitComposable(AppRoutes.SettingsAndroidAuto) {
         AndroidAutoSettings(navController, scrollBehavior)
     }
 
-    portraitComposable("spotify_import") {
+    portraitComposable(AppRoutes.SpotifyImport) {
         SpotifyImportScreen(navController = navController)
     }
 
-    portraitComposable("library_playlists") {
+    portraitComposable(AppRoutes.LibraryPlaylists) {
         LibraryScreen(navController = navController, initialCategory = LibraryCategory.PLAYLISTS)
     }
-    portraitComposable("library_songs") {
+    portraitComposable(AppRoutes.LibrarySongs) {
         LibraryScreen(navController = navController, initialCategory = LibraryCategory.SONGS)
     }
-    portraitComposable("library_songs_local") {
+    portraitComposable(AppRoutes.LibrarySongsLocal) {
         LibraryScreen(navController = navController, initialCategory = LibraryCategory.LOCAL_SONGS)
     }
-    portraitComposable("library_albums") {
+    portraitComposable(AppRoutes.LibraryAlbums) {
         LibraryScreen(navController = navController, initialCategory = LibraryCategory.ALBUMS)
     }
-    portraitComposable("library_artists") {
+    portraitComposable(AppRoutes.LibraryArtists) {
         LibraryScreen(navController = navController, initialCategory = LibraryCategory.ARTISTS)
     }
-    portraitComposable("library_playlists_offline") {
+    portraitComposable(AppRoutes.LibraryPlaylistsOffline) {
         LibraryScreen(navController = navController, initialCategory = LibraryCategory.PLAYLISTS, initialOffline = true)
     }
-    portraitComposable("library_songs_offline") {
+    portraitComposable(AppRoutes.LibrarySongsOffline) {
         LibraryScreen(navController = navController, initialCategory = LibraryCategory.SONGS, initialOffline = true)
     }
-    portraitComposable("library_albums_offline") {
+    portraitComposable(AppRoutes.LibraryAlbumsOffline) {
         LibraryScreen(navController = navController, initialCategory = LibraryCategory.ALBUMS, initialOffline = true)
     }
-    portraitComposable("library_artists_offline") {
+    portraitComposable(AppRoutes.LibraryArtistsOffline) {
         LibraryScreen(navController = navController, initialCategory = LibraryCategory.ARTISTS, initialOffline = true)
+    }
+}
+
+// The song cards open automatic playlists, but their shared bounds use the library card keys.
+internal fun NavBackStackEntry.libraryTileRoute(): String? {
+    if (destination.route == AppRoutes.CachePlaylist && arguments?.getString("playlist") == "cached") {
+        return AppRoutes.cachePlaylist("cached")
+    }
+    if (isIrideLibrarySectionPage()) return destination.route
+    if (destination.route?.substringBefore('?') != AppRoutes.AutoPlaylist.substringBefore('?')) return null
+    return when (arguments?.getString("playlist")) {
+        "all_tracks" -> if (arguments?.getBoolean("offline") == true) AppRoutes.LibrarySongsOffline else AppRoutes.LibrarySongs
+        "local_songs" -> AppRoutes.LibrarySongsLocal
+        "uploaded" -> AppRoutes.autoPlaylist("uploaded")
+        else -> null
     }
 }
 
@@ -546,14 +556,54 @@ private fun NavGraphBuilder.portraitComposable(
     content: @Composable AnimatedVisibilityScope.(NavBackStackEntry) -> Unit,
 ) {
     composable(route = route, arguments = arguments) { entry ->
-        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this, LocalCollectionSourceEntry provides entry.id) {
-            CollectionExpansionPage(entry) {
-                if (entry.destination.route.isSettingsRoute()) {
-                    SettingsNavigationPanel { content(entry) }
-                } else {
-                    content(entry)
-                }
+        val animatedScope = this
+        PortraitNavigationContent(route, entry, animatedScope) {
+            content(animatedScope, entry)
+        }
+    }
+}
+
+@Composable
+internal fun PortraitNavigationContent(
+    route: String,
+    entry: NavBackStackEntry,
+    animatedScope: AnimatedVisibilityScope,
+    content: @Composable () -> Unit,
+) {
+    val libraryTile = entry.libraryTileRoute()
+    val english = route == AppRoutes.Library || route == AppRoutes.SettingsStorage ||
+        route == AppRoutes.Onboarding || libraryTile != null
+    val resources = if (english) englishResources() else LocalResources.current
+    val musicPage = entry.isIrideArtworkDetailPage() || entry.isIrideLibrarySectionPage() ||
+        AppRoutes.isMusicDetailRoute(route) || route in AppRoutes.MusicSectionRoutes
+    CompositionLocalProvider(
+        LocalResources provides resources,
+        LocalAnimatedVisibilityScope provides animatedScope,
+        LocalCollectionSourceEntry provides entry.id,
+        LocalDetailMotion provides if (musicPage) rememberDetailMotion() else null,
+    ) {
+        CollectionExpansionPage(entry) {
+            when {
+                libraryTile != null -> animatedScope.TileNavigationPanel(
+                    libraryTile,
+                    tile = true,
+                    content = content,
+                )
+                entry.destination.route.isSettingsRoute() -> animatedScope.TileNavigationPanel(
+                    route,
+                    content = content,
+                )
+                else -> content()
             }
         }
+    }
+}
+
+@Composable
+internal fun englishResources(): android.content.res.Resources {
+    val context = LocalContext.current
+    val config = LocalConfiguration.current
+    return remember(context, config) {
+        context.createConfigurationContext(Configuration(config).apply { setLocale(Locale.ENGLISH) }).resources
     }
 }

@@ -5,13 +5,13 @@
 
 package com.metrolist.music.db.daos
 
-import androidx.room.Dao
-import androidx.room.Delete
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
-import androidx.room.Transaction
-import androidx.room.Update
+import androidx.room3.Dao
+import androidx.room3.Delete
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
+import androidx.room3.Query
+import androidx.room3.Transaction
+import androidx.room3.Update
 import com.metrolist.music.db.entities.PlaylistCategoryEntity
 import com.metrolist.music.db.entities.PlaylistCategorySongMap
 import com.metrolist.music.db.entities.PlaylistCategoryWithCount
@@ -44,23 +44,23 @@ interface PlaylistCategoryDao {
     fun categorySongMapsForPlaylist(playlistId: String): Flow<List<PlaylistCategorySongMap>>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insert(category: PlaylistCategoryEntity)
+    suspend fun insert(category: PlaylistCategoryEntity)
 
     @Update
-    fun update(category: PlaylistCategoryEntity)
+    suspend fun update(category: PlaylistCategoryEntity)
 
     @Delete
-    fun delete(category: PlaylistCategoryEntity)
+    suspend fun delete(category: PlaylistCategoryEntity)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insertCategorySongMaps(maps: List<PlaylistCategorySongMap>)
+    suspend fun insertCategorySongMaps(maps: List<PlaylistCategorySongMap>)
 
     @Query("DELETE FROM playlist_category_song_map WHERE categoryId = :categoryId")
-    fun deleteCategorySongMaps(categoryId: String)
+    suspend fun deleteCategorySongMaps(categoryId: String)
 
     @Query("UPDATE playlist_category SET position = :position WHERE id = :categoryId")
-    fun updateCategoryPosition(categoryId: String, position: Int)
+    suspend fun updateCategoryPosition(categoryId: String, position: Int)
 
     @Query("DELETE FROM playlist_category WHERE playlistId = :playlistId")
-    fun deleteCategoriesForPlaylist(playlistId: String)
+    suspend fun deleteCategoriesForPlaylist(playlistId: String)
 }

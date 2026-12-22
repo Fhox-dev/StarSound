@@ -5,9 +5,9 @@
 
 package com.metrolist.music
 
-import com.metrolist.music.ui.component.IrideFolioDialog
-import com.metrolist.music.ui.component.IrideFolioToastHost
-import com.metrolist.music.ui.component.IrideFolioToast
+import com.metrolist.music.ui.component.StarSoundFolioDialog
+import com.metrolist.music.ui.component.StarSoundFolioToastHost
+import com.metrolist.music.ui.component.StarSoundFolioToast
 
 import android.annotation.SuppressLint
 import android.content.ComponentName
@@ -30,25 +30,22 @@ import androidx.compose.animation.ExitTransition
 import com.metrolist.music.ui.component.IrideArtistNavigationTransitions
 import com.metrolist.music.ui.component.IrideExpansionMotion
 import com.metrolist.music.ui.component.isIrideArtworkDetailPage
+import com.metrolist.music.ui.component.ObserveHomeContent
 import com.metrolist.music.ui.component.isIrideLibrarySectionPage
-import com.metrolist.music.ui.component.FolioEffect
-import com.metrolist.music.ui.component.simplifyKey
-import com.metrolist.music.ui.component.LocalFolioLowPowerMode
-import com.metrolist.music.ui.component.rememberSimplifiedFolioEffect
-import com.metrolist.music.ui.component.rememberLightweightFolioMode
+import com.metrolist.music.ui.component.isRouteSelected
+import com.metrolist.music.ui.screens.libraryTileRoute
+import com.metrolist.music.ui.component.LocalPerformance
+import com.metrolist.music.utils.PerformanceModes
 import com.metrolist.music.ui.component.LocalArtistPortraitNavigation
 import com.metrolist.music.ui.component.usesSimpleSearchSectionMotion
 import com.metrolist.music.ui.component.LocalCollectionExpansionNavigation
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.EaseInOut
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -107,19 +104,20 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Spring
@@ -159,7 +157,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavBackStackEntry
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -176,7 +173,6 @@ import com.metrolist.innertube.OfflineNetwork
 import com.metrolist.music.constants.OfflineModeKey
 import com.metrolist.music.constants.AppBarHeight
 import com.metrolist.music.constants.AppLanguageKey
-import com.metrolist.music.constants.AutoReducedFolioModeKey
 import com.metrolist.music.constants.FullyTranslatedAppLanguageNames
 import com.metrolist.music.constants.DarkModeKey
 import com.metrolist.music.constants.DefaultOpenTabKey
@@ -190,6 +186,11 @@ import com.metrolist.music.constants.OnboardingCompletedKey
 import com.metrolist.music.constants.LastUpdateCheckKey
 import com.metrolist.music.constants.OpeningRevealDateKey
 import com.metrolist.music.constants.PendingUpdateNotesKey
+import com.metrolist.music.constants.PendingUpdateReleaseKey
+import com.metrolist.music.constants.UpdateAnnouncementDismissedTagKey
+import com.metrolist.music.ui.component.AppUpdateDialog
+import com.metrolist.music.utils.ReleaseInfo
+import kotlinx.serialization.json.Json
 import com.metrolist.music.constants.PendingUpdateTagKey
 import com.metrolist.music.constants.PendingUpdateVersionNameKey
 import com.metrolist.music.constants.PlayerAnchorKey
@@ -201,9 +202,7 @@ import com.metrolist.music.constants.NavigationBarHeight
 import com.metrolist.music.constants.PauseListenHistoryKey
 import com.metrolist.music.constants.PreferredLyricsProvider
 import com.metrolist.music.constants.PreferredLyricsProviderKey
-import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.constants.PureBlackKey
-import com.metrolist.music.constants.ReducedFolioModeKey
 import com.metrolist.music.constants.SYSTEM_DEFAULT
 import com.metrolist.music.constants.SelectedThemeColorKey
 import com.metrolist.music.constants.SimpMusicMigrationDoneKey
@@ -224,10 +223,7 @@ import com.metrolist.music.playback.queues.YouTubeQueue
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.AppNavigationRail
 import com.metrolist.music.ui.component.TopNavigationBar
-import com.metrolist.music.ui.component.SharedTopScreenGradient
-import com.metrolist.music.ui.component.rememberTopScreenGradientColor
-import com.metrolist.music.ui.component.LocalIrideFolioScrimColor
-import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.StarSoundFolio
 import com.metrolist.music.ui.component.LocalPageNavigationAppearance
 import com.metrolist.music.ui.component.LocalFloatingPanelAppearance
 import com.metrolist.music.ui.component.rememberFloatingPanelAppearance
@@ -239,8 +235,9 @@ import com.metrolist.music.ui.component.FloatingBottomNavigationHeight
 import com.metrolist.music.ui.component.FrostedPlayerNavigationBackdrop
 import com.metrolist.music.ui.component.iridePlayerExpansionPhase
 import com.metrolist.music.ui.component.iridePlayerDockBottomSpacing
-import com.metrolist.music.ui.component.LocalIrideBottomDockMotion
-import com.metrolist.music.ui.component.rememberIrideBottomDockMotion
+import com.metrolist.music.ui.component.LocalDockEntrance
+import com.metrolist.music.ui.component.dockEntry
+import com.metrolist.music.ui.component.rememberDockEntrance
 import com.metrolist.music.ui.component.irideBottomDockBottomInset
 import com.metrolist.music.ui.component.irideBottomDockHorizontalInset
 import com.metrolist.music.ui.component.IrideMp3TopPeekFraction
@@ -269,12 +266,20 @@ import com.metrolist.music.ui.player.IrideBridgeState
 import com.metrolist.music.ui.screens.Screens
 import com.metrolist.music.ui.screens.ACCOUNT_SIGN_IN_ROUTE
 import com.metrolist.music.ui.screens.NavigationBuilder
+import com.metrolist.music.ui.screens.PortraitNavigationContent
+import com.metrolist.music.ui.screens.HomeScreen
+import com.metrolist.music.ui.screens.library.LibraryScreen
+import com.metrolist.music.ui.screens.search.SearchScreen
+import com.metrolist.music.ui.screens.settings.SettingsScreen
+import com.metrolist.music.ui.navigation.IrideMainNavigationHost
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.ui.screens.LocalHomeScrollSample
 import com.metrolist.music.ui.screens.rememberHomeScrollPerformance
 import com.metrolist.music.ui.screens.settings.DarkMode
 import com.metrolist.music.ui.screens.settings.INTERFACE_SETTINGS_ROUTE
 import com.metrolist.music.ui.screens.settings.NavigationTab
 import com.metrolist.music.ui.screens.settings.isSettingsRoute
+import com.metrolist.music.ui.screens.settings.isSettingsTileRoute
 import com.metrolist.music.ui.screens.settings.settingsPageEnter
 import com.metrolist.music.ui.screens.settings.settingsPageExit
 import com.metrolist.music.ui.theme.ColorSaver
@@ -315,7 +320,6 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.IOException
 import java.net.URLDecoder
-import java.net.URLEncoder
 import java.util.Locale
 import javax.inject.Inject
 
@@ -578,12 +582,7 @@ class MainActivity : ComponentActivity() {
             )
         }
         // A task can restore saved state on the first launch of a new process.
-        val lowPowerMode = dataStore[ReducedFolioModeKey] == true ||
-            ((dataStore[AutoReducedFolioModeKey] ?: true) &&
-                getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true)
-        val skipOpeningReveal =
-            (lowPowerMode && dataStore[FolioEffect.HomeOpening.simplifyKey] != false) ||
-                getSystemService(android.app.ActivityManager::class.java)?.isLowRamDevice == true
+        val skipOpeningReveal = PerformanceModes.value.animations
         val today = LocalDate.now().toString()
         if (!skipOpeningReveal &&
             dataStore[OpeningRevealDateKey] != today &&
@@ -645,13 +644,17 @@ class MainActivity : ComponentActivity() {
         val onboardingCompleted by rememberPreference(OnboardingCompletedKey, defaultValue = false)
         if (BuildConfig.UPDATER_AVAILABLE) {
             LaunchedEffect(Unit) {
+                dataStore.data.first()[PendingUpdateReleaseKey]?.let(Updater::restoreUpdate)
                 lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                     delay(5_000)
                     Updater.checkForAnyUpdate()
-                        .onSuccess { (_, hasUpdate) ->
+                        .onSuccess { (release, hasUpdate) ->
                             dataStore.edit { prefs ->
                                 prefs[LastUpdateCheckKey] = System.currentTimeMillis()
-                                if (!hasUpdate) {
+                                if (hasUpdate && release != null) {
+                                    prefs[PendingUpdateReleaseKey] = Json.encodeToString(ReleaseInfo.serializer(), release)
+                                } else {
+                                    prefs.remove(PendingUpdateReleaseKey)
                                     prefs.remove(PendingUpdateTagKey)
                                     prefs.remove(PendingUpdateVersionNameKey)
                                     prefs.remove(PendingUpdateNotesKey)
@@ -724,8 +727,7 @@ class MainActivity : ComponentActivity() {
                 pureBlackEnabled && useDarkTheme
             }
 
-        val mainTopGradientEnabled by rememberPreference(MainTopGradientKey, defaultValue = true)
-        val topGradientMediaMetadata by remember(playerConnection) {
+        val playbackMetadata by remember(playerConnection) {
             playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
         }.collectAsStateWithLifecycle()
 
@@ -807,6 +809,13 @@ class MainActivity : ComponentActivity() {
             pureBlack = pureBlack,
             themeColor = themeColor,
         ) {
+            if (BuildConfig.UPDATER_AVAILABLE && onboardingCompleted) {
+                val update by Updater.availableUpdate.collectAsStateWithLifecycle()
+                var dismissed by rememberPreference(UpdateAnnouncementDismissedTagKey, "")
+                update?.takeUnless { it.tagName == dismissed }?.let { release ->
+                    AppUpdateDialog(release, downloadOnOpen = false) { dismissed = release.tagName }
+                }
+            }
             val systemNavigationMode by com.metrolist.music.utils.rememberSystemNavigationMode()
             val homeScrollPerformance = rememberHomeScrollPerformance(window)
             BoxWithConstraints(
@@ -816,10 +825,9 @@ class MainActivity : ComponentActivity() {
                         .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface),
             ) {
                 val density = LocalDensity.current
-                val lowPowerMode by rememberLightweightFolioMode()
-                val simplifiedPlayerOpening by rememberSimplifiedFolioEffect(FolioEffect.PlayerOpening, lowPowerMode)
-                val simplifiedDetailOpening by rememberSimplifiedFolioEffect(FolioEffect.DetailOpening, lowPowerMode)
-                val simplifiedDock by rememberSimplifiedFolioEffect(FolioEffect.FloatingBar, lowPowerMode)
+                val performance by PerformanceModes.state.collectAsState()
+                val simplifiedDetailOpening = performance.cards
+                val playerPerformance = remember(performance) { performance.copyForPlayer() }
                 val configuration = LocalWindowInfo.current
                 val cutoutInsets = WindowInsets.displayCutout
                 val windowsInsets = WindowInsets.systemBars
@@ -867,9 +875,7 @@ class MainActivity : ComponentActivity() {
 
                 val homeViewModel: HomeViewModel = hiltViewModel()
                 LaunchedEffect(homeViewModel) {
-                    if (onboardingCompleted) return@LaunchedEffect
-
-                    homeViewModel.warmOnboardingHome()
+                    if (!onboardingCompleted) homeViewModel.warmOnboardingHome()
                     val initialHomePage = homeViewModel.homePage.first { it != null }
                         ?: return@LaunchedEffect
                     val initialArtworkUrls = initialHomePage.sections
@@ -889,7 +895,9 @@ class MainActivity : ComponentActivity() {
                 val sharedContentViewModel: SharedContentViewModel = hiltViewModel()
                 val accountImageUrl by homeViewModel.accountImageUrl.collectAsState()
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
-                val (previousTab, setPreviousTab) = rememberSaveable { mutableStateOf("home") }
+                val visibleNavigationEntries by navController.visibleEntries.collectAsState()
+                var navigationTransitionFrame by remember(navController) { mutableIntStateOf(0) }
+                val (previousTab, setPreviousTab) = rememberSaveable { mutableStateOf(AppRoutes.Home) }
 
                 val (listenTogetherInTopBar) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
                 val (compactTopNavigationBar) = rememberPreference(CompactTopNavigationBarKey, defaultValue = true)
@@ -925,22 +933,23 @@ class MainActivity : ComponentActivity() {
                 } else {
                     emptyList()
                 }
+                ObserveHomeContent(homeViewModel.contentSnapshot, navigationBackStack)
                 LaunchedEffect(offlineMode, navBackStackEntry) {
                     if (!offlineMode || !composeNavigator.isAttached) return@LaunchedEffect
                     val entry = navBackStackEntry ?: return@LaunchedEffect
                     val route = entry.destination.route
                     // Keep settings open while switching modes. Rebase the stack after leaving them.
-                    if (route == "settings" || route?.startsWith("settings/") == true) {
+                    if (AppRoutes.belongsToSettings(route)) {
                         return@LaunchedEffect
                     }
                     val allowedOffline = when (route) {
                         Screens.Library.route, Screens.Account.route,
-                        "library_albums_offline", "library_playlists_offline", "library_songs_offline" -> true
-                        "album/{albumId}?offline={offline}",
-                        "local_playlist/{playlistId}?offline={offline}",
-                        "online_playlist/{playlistId}?offline={offline}" ->
+                        AppRoutes.LibraryAlbumsOffline, AppRoutes.LibraryPlaylistsOffline, AppRoutes.LibrarySongsOffline -> true
+                        AppRoutes.AlbumDetailOffline,
+                        AppRoutes.LocalPlaylist,
+                        AppRoutes.OnlinePlaylist ->
                             entry.arguments?.getBoolean("offline") == true
-                        "auto_playlist/{playlist}?offline={offline}" ->
+                        AppRoutes.AutoPlaylist ->
                             entry.arguments?.getString("playlist") == "all_tracks" &&
                                 entry.arguments?.getBoolean("offline") == true
                         else -> false
@@ -954,9 +963,18 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                val activeNavigationRoute = navigationBackStack.lastOrNull { entry ->
-                    navigationItems.any { it.route == entry.destination.route }
-                }?.destination?.route
+                // Resolve direct links as well as root tabs. Details inherit the nearest owning tab.
+                val activeNavigationRoute = remember(navigationBackStack, navigationItems) {
+                    navigationBackStack.asReversed().firstNotNullOfOrNull { entry ->
+                        if (entry.isIrideLibrarySectionPage()) {
+                            Screens.Library.route
+                        } else {
+                            navigationItems.firstOrNull { screen ->
+                                isRouteSelected(entry.destination.route, screen.route, navigationItems)
+                            }?.route
+                        }
+                    }
+                }
                 val defaultOpenTab =
                     remember {
                         dataStore[DefaultOpenTabKey].toEnum(defaultValue = NavigationTab.HOME)
@@ -976,7 +994,7 @@ class MainActivity : ComponentActivity() {
                             Screens.Home.route,
                             Screens.Library.route,
                             Screens.ListenTogether.route,
-                            "settings",
+                            AppRoutes.Account,
                         )
                     }
 
@@ -989,7 +1007,7 @@ class MainActivity : ComponentActivity() {
                     remember {
                         { searchQuery ->
                             if (searchQuery.isNotEmpty()) {
-                                navController.navigate("search/${URLEncoder.encode(searchQuery, "UTF-8")}")
+                            navController.navigate(AppRoutes.search(searchQuery))
 
                             }
                         }
@@ -997,21 +1015,22 @@ class MainActivity : ComponentActivity() {
 
                 val onboardingCompleted = remember { dataStore[OnboardingCompletedKey] ?: false }
                 val currentRoute by remember {
-                    derivedStateOf { navBackStackEntry?.destination?.route ?: "onboarding".takeUnless { onboardingCompleted } }
+                    derivedStateOf { navBackStackEntry?.destination?.route ?: AppRoutes.Onboarding.takeUnless { onboardingCompleted } }
                 }
 
-                val isFullscreenStory = currentRoute == "wrapped" || currentRoute?.startsWith("reverie/") == true
+                val isFullscreenStory = currentRoute == AppRoutes.Wrapped ||
+                    currentRoute?.startsWith(AppRoutes.Reverie.substringBefore('{')) == true
                 val isAccountSignIn = currentRoute == ACCOUNT_SIGN_IN_ROUTE
-                val showPlayerAndNavigation = !isFullscreenStory && currentRoute != "onboarding" && !isAccountSignIn
+                val showPlayerAndNavigation = currentRoute != AppRoutes.SettingsProfilePhoto && !isFullscreenStory && currentRoute != AppRoutes.Onboarding && !isAccountSignIn
                 val inSearchScreen by remember {
-                    derivedStateOf { currentRoute?.startsWith("search/") == true }
+                    derivedStateOf { currentRoute?.startsWith(AppRoutes.SearchQuery.substringBefore('{')) == true }
                 }
                 val hideSearchDockForIme = WindowInsets.ime.getBottom(density) > 0
                 val isTopLevelRoute by remember {
                     derivedStateOf {
                         currentRoute == null ||
                             navigationItems.any { it.route == currentRoute } ||
-                            currentRoute?.startsWith("search/") == true
+                            currentRoute?.startsWith(AppRoutes.SearchQuery.substringBefore('{')) == true
                     }
                 }
                 val isLandscape = configuration.containerDpSize.width > configuration.containerDpSize.height
@@ -1021,8 +1040,6 @@ class MainActivity : ComponentActivity() {
                 val curtainMode = !showRail
                 val legacyPlayer = false
 
-                val topGradientAlpha = if (mainTopGradientEnabled) 1f else 0f
-
                 val classicTopPeek = if (curtainMode) playerViewportHeight * IrideMp3TopPeekFraction else 0.dp
                 val playerTopPeek = if (legacyPlayer) classicTopPeek else 0.dp
                 val playerScreenHeight = maxHeight
@@ -1030,10 +1047,11 @@ class MainActivity : ComponentActivity() {
                     irideBottomDockBottomInset(),
                     with(density) { WindowInsets.navigationBarsIgnoringVisibility.getBottom(this).toDp() },
                 )
-                val playerReady = topGradientMediaMetadata != null
+                val playerReady = playbackMetadata != null
+                val dockReducedMotion = rememberReducedMotion()
                 val playerDockFraction by animateFloatAsState(
                     targetValue = if (playerReady) 1f else 0f,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = if (dockReducedMotion) snap() else spring(dampingRatio = 1f, stiffness = 450f),
                     label = "playerDockVisibility",
                 )
                 val collapsedDockHeight = FloatingBottomNavigationHeight + IrideMiniPlayerNavigationSpacing +
@@ -1092,7 +1110,7 @@ class MainActivity : ComponentActivity() {
                 val irideBridgeState = remember { IrideBridgeState() }
 
                 val playerAwareWindowInsets =
-                    remember(bottomInset, bottomDockInset, showRail, isTopLevelRoute, curtainActive, playerBottomSheetState.isDismissed, isAccountSignIn) {
+                    remember(bottomInset, bottomDockInset, showRail, isTopLevelRoute, curtainActive, playerBottomSheetState.isDismissed, playerBottomSheetState.collapsedBound, isAccountSignIn) {
                         val bottom = when {
                             isAccountSignIn -> bottomInset
                             curtainActive -> playerBottomSheetState.collapsedBound + 6.dp
@@ -1254,6 +1272,24 @@ class MainActivity : ComponentActivity() {
                     blurredScale = 0.5f,
                     stableBlur = true,
                 )
+                LaunchedEffect(
+                    navController,
+                    visibleNavigationEntries.size,
+                    navigationBackdrop?.recordingRequests,
+                ) {
+                    if (visibleNavigationEntries.size > 1 && (navigationBackdrop?.recordingRequests ?: 0) > 0) {
+                        var firstFrameNanos = 0L
+                        var elapsedNanos = 0L
+                        while (navController.visibleEntries.value.size > 1 && elapsedNanos < 450_000_000L) {
+                            val frameNanos = withFrameNanos { it }
+                            if (firstFrameNanos == 0L) firstFrameNanos = frameNanos
+                            navigationTransitionFrame++
+                            elapsedNanos = frameNanos - firstFrameNanos
+                        }
+                    }
+                    // Capture the settled destination after the last animated frame too.
+                    navigationTransitionFrame++
+                }
                 val songMenuState = LocalMenuState.current
                 val songMenuBackdrop = rememberFrostBackdrop(
                     blurredScale = 0.5f,
@@ -1263,14 +1299,19 @@ class MainActivity : ComponentActivity() {
                 val pageNavigationAppearance = remember(navBackStackEntry) {
                     PageNavigationAppearance(navBackStackEntry?.id)
                 }
-                val floatingPanelAppearance = rememberFloatingPanelAppearance(pageNavigationAppearance, navigationBackdrop)
+                val floatingPanelAppearance = rememberFloatingPanelAppearance(
+                    pageNavigationAppearance,
+                    navigationBackdrop,
+                    simplifyGlass = performance.glass,
+                    simplifyAnimations = performance.animations,
+                )
                 val pageBackgroundBackdrop = rememberFrostBackdrop(
                     backgroundColor = MaterialTheme.colorScheme.surface,
                     captureOnly = true,
                 )
                 // Cache the small blur steps instead of allocating a native effect on each animation frame.
-                val playerPageBlurEffects = remember(density.density, simplifiedPlayerOpening) {
-                    if (!simplifiedPlayerOpening && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val playerPageBlurEffects = remember(density.density) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         List(21) { step ->
                             if (step == 0) null else {
                                 val radius = with(density) { 5.dp.toPx() } * step / 20f
@@ -1281,15 +1322,19 @@ class MainActivity : ComponentActivity() {
                         }
                     } else emptyList()
                 }
-                val folioDragOverlay = remember { com.metrolist.music.ui.component.IrideFolioDragOverlayState() }
+                val dockEntrance = rememberDockEntrance(
+                    visible = currentRoute != null && currentRoute != AppRoutes.Onboarding && showPlayerAndNavigation,
+                    playerReady = playerReady,
+                    simplifyNavigation = performance.animations,
+                )
+                val folioDragOverlay = remember { com.metrolist.music.ui.component.StarSoundFolioDragOverlayState() }
                 val onboardingLaunchReveal = remember { com.metrolist.music.ui.screens.OnboardingLaunchReveal() }
                 var artistTransitionTouchLocked by remember { mutableStateOf(false) }
                 var artistTransitionBackLocked by remember { mutableStateOf(false) }
 
-                val topGradientScrimColor = rememberTopScreenGradientColor(topGradientMediaMetadata)
                 CompositionLocalProvider(
                     com.metrolist.music.ui.screens.LocalSystemNavigationMode provides systemNavigationMode,
-                    LocalFolioLowPowerMode provides lowPowerMode,
+                    LocalPerformance provides performance,
                     LocalHomeScrollSample provides homeScrollPerformance.sample,
                     com.metrolist.music.ui.screens.LocalOnboardingLaunchReveal provides onboardingLaunchReveal,
                     androidx.compose.foundation.LocalOverscrollFactory provides null,
@@ -1302,12 +1347,10 @@ class MainActivity : ComponentActivity() {
                     LocalSyncUtils provides syncUtils,
                     LocalListenTogetherManager provides listenTogetherManager,
                     LocalTopNavBarController provides topNavBarController,
-                    LocalIrideFolioScrimColor provides lerp(Color.Black, topGradientScrimColor, topGradientAlpha),
-                    com.metrolist.music.ui.component.LocalSharedTopGradient provides mainTopGradientEnabled,
                     LocalScreenFrostBackground provides pageBackgroundBackdrop,
                     LocalPageNavigationAppearance provides pageNavigationAppearance,
                     LocalFloatingPanelAppearance provides floatingPanelAppearance,
-                    LocalIrideBottomDockMotion provides rememberIrideBottomDockMotion(),
+                    LocalDockEntrance provides dockEntrance,
                 ) {
                     val safeDrawing = WindowInsets.safeDrawing.asPaddingValues()
                     val playerSafeBottom = safeDrawing.calculateBottomPadding()
@@ -1355,11 +1398,11 @@ class MainActivity : ComponentActivity() {
                     } else movingSheetHeight
                     val dockContentColor = floatingPanelAppearance.contentColor
                     val showBottomDock = showPlayerAndNavigation && !hideSearchDockForIme
-                    val navAnimationsEnabled = !rememberReducedMotion()
+                    val navAnimationsEnabled = !dockReducedMotion
                     val navEnterDuration = if (navAnimationsEnabled) IrideMotion.Short else 0
                     val navExitDuration = if (navAnimationsEnabled) 100 else 0
                     val onboardingDockEntryAlpha by animateFloatAsState(
-                        targetValue = if (currentRoute == "onboarding") 0f else 1f,
+                        targetValue = if (currentRoute == AppRoutes.Onboarding) 0f else 1f,
                         animationSpec = tween(
                             durationMillis = navEnterDuration - navExitDuration,
                             delayMillis = navExitDuration,
@@ -1383,18 +1426,12 @@ class MainActivity : ComponentActivity() {
                         // Blur the page itself so its rounded edges and every exposed area stay continuous.
                         Box(
                             Modifier.fillMaxSize()
-                                .invalidateFrostOnChanges {
-                                    playerBottomSheetState.progress
-                                    folioDragOverlay.progress
-                                }
                                 .graphicsLayer {
                                     val playerProgress = if (curtainActive && showPlayerAndNavigation) {
                                         iridePlayerExpansionPhase(playerBottomSheetState.progress)
                                     } else 0f
                                     val progress = maxOf(playerProgress, folioDragOverlay.progress)
-                                    renderEffect = if (simplifiedPlayerOpening) null else {
-                                        playerPageBlurEffects.getOrNull((progress * 20f).toInt())
-                                    }
+                                    renderEffect = playerPageBlurEffects.getOrNull((progress * 20f).toInt())
                                     alpha = 1f - 0.14f * progress
                                 }
                                 .recordFrostBackdrop(
@@ -1403,29 +1440,38 @@ class MainActivity : ComponentActivity() {
                                     trackScroll = true,
                                 )
                         ) {
-                            Scaffold(
-                                snackbarHost = { SnackbarHost(snackbarHostState) },
-                                // Folio pages own their transparent title and controls.
-                                topBar = {},
-                                bottomBar = {
-                                    if (!curtainMode && showBottomDock && !playerBottomSheetState.isDismissed) {
-                                        BottomSheetPlayer(
-                                            minimalPlayer = !legacyPlayer,
-                                            state = playerBottomSheetState,
-                                            navController = navController,
-                                            pureBlack = pureBlack,
-                                            showPeekContent = showRail,
-                                        )
-                                    }
+                            Box(
+                                Modifier.fillMaxSize().invalidateFrostOnChanges {
+                                    playerBottomSheetState.progress
+                                    folioDragOverlay.progress
+                                    navigationTransitionFrame
                                 },
-                                modifier = Modifier
-                                    .fillMaxSize(),
                             ) {
+                                Scaffold(
+                                    snackbarHost = { SnackbarHost(snackbarHostState) },
+                                    // Folio pages own their transparent title and controls.
+                                    topBar = {},
+                                    bottomBar = {
+                                        if (!curtainMode && showBottomDock && !playerBottomSheetState.isDismissed) {
+                                            CompositionLocalProvider(LocalPerformance provides playerPerformance) {
+                                                BottomSheetPlayer(
+                                                    minimalPlayer = !legacyPlayer,
+                                                    state = playerBottomSheetState,
+                                                    navController = navController,
+                                                    pureBlack = pureBlack,
+                                                    showPeekContent = showRail,
+                                                )
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxSize(),
+                                ) {
                                 Row(Modifier.fillMaxSize()) {
                                     val onRailSearchLongClick: () -> Unit =
                                         remember(navController) {
                                             {
-                                                navController.navigate("recognition") {
+                                                navController.navigate(AppRoutes.Recognition.substringBefore('?')) {
                                                     launchSingleTop = true
                                                 }
                                             }
@@ -1447,25 +1493,18 @@ class MainActivity : ComponentActivity() {
                                     ) {
                                         Box(
                                             Modifier.fillMaxSize()
-                                                .background(Color.Black)
                                                 // A completed predictive-back pop can leave this retained
                                                 // capture displaying its pre-gesture frame until scroll invalidates it.
                                                 .invalidateFrostOnChanges { navBackStackEntry?.id }
-                                                .recordFrostBackdrop(pageBackgroundBackdrop),
-                                        ) {
-                                            SharedTopScreenGradient(
-                                                topColor = topGradientScrimColor,
-                                                modifier = Modifier
-                                                    .align(Alignment.TopStart)
-                                                    .graphicsLayer { alpha = topGradientAlpha },
-                                            )
-                                        }
+                                                .recordFrostBackdrop(pageBackgroundBackdrop)
+                                                .background(Color.Black),
+                                        )
 
                                         fun topLevelIndex(route: String?) = navigationItems.indexOfFirst { it.route == route }
-                                        val topLevelFadeDuration = if (navAnimationsEnabled) 180 else 0
+                                        val topLevelFadeDuration = if (navAnimationsEnabled) 210 else 0
+                                        val tabOffset = with(density) { 18.dp.roundToPx() } *
+                                            if (playerLayoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) -1 else 1
                                         val navForwardOffset = with(density) { 40.dp.roundToPx() }
-                                        val lightweightDetailEnterEasing = remember { CubicBezierEasing(0.33f, 0f, 0.25f, 1f) }
-                                        val lightweightDetailExitEasing = remember { CubicBezierEasing(0.34f, 0f, 0.46f, 1f) }
 
                                         IrideArtistNavigationTransitions(
                                             navController,
@@ -1485,44 +1524,73 @@ class MainActivity : ComponentActivity() {
 
                                             fun AnimatedContentTransitionScope<NavBackStackEntry>.isDetailTransition(): Boolean =
                                                 navAnimationsEnabled &&
-                                                    initialState.destination.route != "onboarding" &&
-                                                    targetState.destination.route != "onboarding" &&
+                                                    initialState.destination.route != AppRoutes.Onboarding &&
+                                                    targetState.destination.route != AppRoutes.Onboarding &&
                                                     (initialState.isIrideArtworkDetailPage() || targetState.isIrideArtworkDetailPage())
+
+                                            fun AnimatedContentTransitionScope<NavBackStackEntry>.isMainTabArtworkTransition(): Boolean =
+                                                (initialState.destination.route in AppRoutes.MainTabs && targetState.isIrideArtworkDetailPage()) ||
+                                                    (targetState.destination.route in AppRoutes.MainTabs && initialState.isIrideArtworkDetailPage())
 
                                             fun AnimatedContentTransitionScope<NavBackStackEntry>.isLibrarySectionTransition(): Boolean =
                                                 navAnimationsEnabled &&
-                                                    initialState.destination.route != "onboarding" &&
-                                                    targetState.destination.route != "onboarding" &&
+                                                    initialState.destination.route != AppRoutes.Onboarding &&
+                                                    targetState.destination.route != AppRoutes.Onboarding &&
                                                     (initialState.isIrideLibrarySectionPage() || targetState.isIrideLibrarySectionPage())
 
-                                            fun AnimatedContentTransitionScope<NavBackStackEntry>.isSettingsTransition(): Boolean =
+                                            fun NavBackStackEntry.isTileParentOf(child: NavBackStackEntry): Boolean =
+                                                when (destination.route) {
+                                                    Screens.Library.route -> child.libraryTileRoute() != null
+                                                    Screens.Account.route -> child.destination.route.isSettingsTileRoute()
+                                                    else -> false
+                                                }
+
+                                            fun AnimatedContentTransitionScope<NavBackStackEntry>.isTilePageTransition(): Boolean =
                                                 initialState.destination.route.isSettingsRoute() ||
-                                                    targetState.destination.route.isSettingsRoute()
+                                                    targetState.destination.route.isSettingsRoute() ||
+                                                    initialState.isTileParentOf(targetState) || targetState.isTileParentOf(initialState)
+
+                                            fun AnimatedContentTransitionScope<NavBackStackEntry>.useSimpleFade(): Boolean =
+                                                navAnimationsEnabled && !hasArtworkTransition() && !isMainTabArtworkTransition() &&
+                                                    (if (isTilePageTransition()) {
+                                                        collectionNavigation == null || performance.animations
+                                                    } else if (isDetailTransition()) simplifiedDetailOpening else performance.animations)
 
                                             fun AnimatedContentTransitionScope<NavBackStackEntry>.pageEnter(pop: Boolean): EnterTransition {
+                                                if (useSimpleFade()) return fadeIn(tween(140))
                                                 val outgoing = initialState
                                                 val incoming = targetState
-                                                if (isSettingsTransition()) {
-                                                    return if (navAnimationsEnabled) settingsPageEnter() else EnterTransition.None
+                                                if (isTilePageTransition()) {
+                                                    if (!navAnimationsEnabled) return EnterTransition.None
+                                                    return settingsPageEnter(
+                                                        showMosaic = incoming.isTileParentOf(outgoing),
+                                                    )
                                                 }
                                                 if (hasArtworkTransition()) {
-                                                    if (hasCollectionTransition() && pop) {
-                                                        val spec = IrideExpansionMotion.flightSpec<Float>(opening = false)
-                                                        return scaleIn(animationSpec = spec, initialScale = 0.92f) +
-                                                            fadeIn(animationSpec = spec, initialAlpha = 0.45f)
-                                                    }
                                                     return EnterTransition.None
+                                                }
+                                                if (isMainTabArtworkTransition()) {
+                                                    if (!navAnimationsEnabled) return fadeIn(tween(0))
+                                                    val duration = topLevelFadeDuration
+                                                    val offset = if (pop) -navForwardOffset else navForwardOffset
+                                                    return fadeIn(tween(duration, easing = IrideMotion.EaseOutQuart)) +
+                                                        slideInHorizontally(
+                                                            tween(duration, easing = IrideMotion.EaseOutQuart),
+                                                        ) { offset }
                                                 }
 
                                                 val currentRouteIndex = topLevelIndex(incoming.destination.route)
                                                 val previousRouteIndex = topLevelIndex(outgoing.destination.route)
                                                 if (currentRouteIndex != -1 && previousRouteIndex != -1) {
-                                                    return fadeIn(
-                                                        tween(
-                                                            topLevelFadeDuration,
-                                                            easing = IrideMotion.EaseOutQuart,
-                                                        ),
-                                                    )
+                                                    val fade = fadeIn(tween(topLevelFadeDuration, easing = IrideMotion.EaseOutQuart))
+                                                    if (!navAnimationsEnabled || currentRouteIndex == previousRouteIndex ||
+                                                        navigationItems[currentRouteIndex] !in navigationBarItems ||
+                                                        navigationItems[previousRouteIndex] !in navigationBarItems
+                                                    ) return fade
+                                                    val direction = currentRouteIndex.compareTo(previousRouteIndex)
+                                                    return fade + slideInHorizontally(
+                                                        tween(topLevelFadeDuration, easing = IrideMotion.EaseOutQuart),
+                                                    ) { direction * tabOffset }
                                                 }
                                                 val librarySectionTransition = isLibrarySectionTransition()
                                                 val crossfade = isDetailTransition() || librarySectionTransition
@@ -1530,15 +1598,14 @@ class MainActivity : ComponentActivity() {
                                                 val duration = if (crossfade) 225 else navEnterDuration - navExitDuration
                                                 val delay = if (crossfade) 0 else navExitDuration
                                                 val easing = when {
-                                                    crossfade && simplifiedDetailOpening -> lightweightDetailEnterEasing
                                                     crossfade -> IrideExpansionMotion.OpeningEasing
                                                     else -> IrideMotion.EaseOutExpo
                                                 }
                                                 val fade = fadeIn(tween(duration, delayMillis = delay, easing = easing))
                                                 if (!navAnimationsEnabled ||
-                                                    incoming.destination.route == "onboarding" ||
-                                                    outgoing.destination.route == "onboarding" ||
-                                                    (crossfade && ((!simplifiedDetailOpening && !simpleSearch) || librarySectionTransition))
+                                                    incoming.destination.route == AppRoutes.Onboarding ||
+                                                    outgoing.destination.route == AppRoutes.Onboarding ||
+                                                    (crossfade && (!simpleSearch || librarySectionTransition))
                                                 ) return fade
 
                                                 val offset = if (simpleSearch) {
@@ -1564,44 +1631,54 @@ class MainActivity : ComponentActivity() {
                                             }
 
                                             fun AnimatedContentTransitionScope<NavBackStackEntry>.pageExit(pop: Boolean): ExitTransition {
+                                                if (useSimpleFade()) return fadeOut(tween(140))
                                                 val outgoing = initialState
                                                 val incoming = targetState
-                                                if (isSettingsTransition()) {
-                                                    return if (navAnimationsEnabled) settingsPageExit() else ExitTransition.None
+                                                if (isTilePageTransition()) {
+                                                    if (!navAnimationsEnabled) return ExitTransition.None
+                                                    return settingsPageExit(
+                                                        keepMosaic = outgoing.isTileParentOf(incoming),
+                                                    )
                                                 }
                                                 if (hasArtworkTransition()) {
-                                                    if (hasCollectionTransition() && !pop) {
-                                                        val spec = IrideExpansionMotion.flightSpec<Float>(opening = true)
-                                                        return scaleOut(animationSpec = spec, targetScale = 0.92f) +
-                                                            fadeOut(animationSpec = spec, targetAlpha = 0.45f)
-                                                    }
                                                     return ExitTransition.None
+                                                }
+                                                if (isMainTabArtworkTransition()) {
+                                                    if (!navAnimationsEnabled) return fadeOut(tween(0))
+                                                    val duration = topLevelFadeDuration
+                                                    val offset = if (pop) navForwardOffset else -navForwardOffset
+                                                    return fadeOut(tween(duration, easing = IrideMotion.EaseOutQuart)) +
+                                                        slideOutHorizontally(
+                                                            tween(duration, easing = IrideMotion.EaseOutQuart),
+                                                        ) { offset }
                                                 }
 
                                                 val currentRouteIndex = topLevelIndex(outgoing.destination.route)
                                                 val targetRouteIndex = topLevelIndex(incoming.destination.route)
                                                 if (currentRouteIndex != -1 && targetRouteIndex != -1) {
-                                                    return fadeOut(
-                                                        tween(
-                                                            topLevelFadeDuration,
-                                                            easing = IrideMotion.EaseOutQuart,
-                                                        ),
-                                                    )
+                                                    val fade = fadeOut(tween(topLevelFadeDuration, easing = IrideMotion.EaseOutQuart))
+                                                    if (!navAnimationsEnabled || targetRouteIndex == currentRouteIndex ||
+                                                        navigationItems[targetRouteIndex] !in navigationBarItems ||
+                                                        navigationItems[currentRouteIndex] !in navigationBarItems
+                                                    ) return fade
+                                                    val direction = targetRouteIndex.compareTo(currentRouteIndex)
+                                                    return fade + slideOutHorizontally(
+                                                        tween(topLevelFadeDuration, easing = IrideMotion.EaseOutQuart),
+                                                    ) { -direction * tabOffset }
                                                 }
                                                 val librarySectionTransition = isLibrarySectionTransition()
                                                 val crossfade = isDetailTransition() || librarySectionTransition
                                                 val simpleSearch = usesSimpleSearchSectionMotion(initialState, targetState)
                                                 val duration = if (crossfade) 190 else navExitDuration
                                                 val easing = when {
-                                                    crossfade && simplifiedDetailOpening -> lightweightDetailExitEasing
                                                     crossfade -> IrideExpansionMotion.ClosingEasing
                                                     else -> IrideMotion.EaseOutQuart
                                                 }
                                                 val fade = fadeOut(tween(duration, easing = easing))
                                                 if (!navAnimationsEnabled ||
-                                                    outgoing.destination.route == "onboarding" ||
-                                                    incoming.destination.route == "onboarding" ||
-                                                    (crossfade && ((!simplifiedDetailOpening && !simpleSearch) || librarySectionTransition))
+                                                    outgoing.destination.route == AppRoutes.Onboarding ||
+                                                    incoming.destination.route == AppRoutes.Onboarding ||
+                                                    (crossfade && (!simpleSearch || librarySectionTransition))
                                                 ) return fade
 
                                                 val offset = if (simpleSearch) {
@@ -1621,11 +1698,11 @@ class MainActivity : ComponentActivity() {
                                                     tween(duration, easing = easing),
                                                 ) { offset }
                                             }
-                                            NavHost(
+                                            IrideMainNavigationHost(
                                                 navController = navController,
                                                 startDestination =
                                                     if (!onboardingCompleted) {
-                                                        "onboarding"
+                                                        AppRoutes.Onboarding
                                                     } else if (initiallyOffline) {
                                                         Screens.Library.route
                                                     } else {
@@ -1640,7 +1717,28 @@ class MainActivity : ComponentActivity() {
                                                 popEnterTransition = { pageEnter(pop = true) },
                                                 popExitTransition = { pageExit(pop = true) },
                                                 modifier = Modifier.nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
-                                            ) {
+                                                home = { controller, _ ->
+                                                    HomeScreen(
+                                                        navController = controller,
+                                                        snackbarHostState = snackbarHostState,
+                                                        viewModel = homeViewModel,
+                                                    )
+                                                },
+                                                library = { controller, _ ->
+                                                    LibraryScreen(controller, libraryFilter = libraryFilter)
+                                                },
+                                                account = { controller, _ -> SettingsScreen(controller) },
+                                                search = { controller, entry ->
+                                                    SearchScreen(
+                                                        navController = controller,
+                                                        pureBlack = pureBlack,
+                                                        savedStateHandle = entry.savedStateHandle,
+                                                    )
+                                                },
+                                                screenContent = { animatedScope, route, entry, content ->
+                                                    PortraitNavigationContent(route, entry, animatedScope, content)
+                                                },
+                                                additionalDestinations = {
                                                 NavigationBuilder(
                                                     navController = navController,
                                                     scrollBehavior = topAppBarScrollBehavior,
@@ -1649,19 +1747,12 @@ class MainActivity : ComponentActivity() {
                                                     libraryFilter = libraryFilter,
                                                     homeViewModel = homeViewModel,
                                                 )
-                                            }
+                                                },
+                                            )
                                         }
                                     }
                                 }
-                            }
-                            if (simplifiedDock && curtainActive && showBottomDock) {
-                                Box(
-                                    Modifier.fillMaxSize()
-                                        .graphicsLayer {
-                                            alpha = iridePlayerExpansionPhase(playerBottomSheetState.progress)
-                                        }
-                                        .background(Color.Black),
-                                )
+                                }
                             }
                         }
 
@@ -1681,6 +1772,7 @@ class MainActivity : ComponentActivity() {
                                 minimalPlayer = !legacyPlayer,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
+                                    .dockEntry(dockEntrance.navigation, 0f)
                                     .graphicsLayer { alpha = onboardingDockEntryAlpha },
                             )
                         }
@@ -1705,24 +1797,26 @@ class MainActivity : ComponentActivity() {
                                 ) {}
                             }
                             if (playerDockFraction > 0f) {
-                                BottomSheetPlayer(
-                                    minimalPlayer = !legacyPlayer,
-                                    state = playerBottomSheetState,
-                                    navController = navController,
-                                    pureBlack = pureBlack,
-                                    showPeekContent = showRail,
-                                    bridgeState = irideBridgeState,
-                                    expandedTopInset = playerTopPeek,
-                                    dockNavigationClearance = if (legacyPlayer) dockNavigationHeight - navigationOffset else dockClearance,
-                                    dockNavigationAlpha = floatingNavigationAlpha,
-                                    modifier = Modifier.graphicsLayer { alpha = playerDockFraction },
-                                )
+                                CompositionLocalProvider(LocalPerformance provides playerPerformance) {
+                                    BottomSheetPlayer(
+                                        minimalPlayer = !legacyPlayer,
+                                        state = playerBottomSheetState,
+                                        navController = navController,
+                                        pureBlack = pureBlack,
+                                        showPeekContent = showRail,
+                                        bridgeState = irideBridgeState,
+                                        expandedTopInset = playerTopPeek,
+                                        dockNavigationClearance = if (legacyPlayer) dockNavigationHeight - navigationOffset else dockClearance,
+                                        dockNavigationAlpha = floatingNavigationAlpha,
+                                        modifier = Modifier.graphicsLayer { alpha = playerDockFraction },
+                                    )
+                                }
                             }
                             if (legacyPlayer && !irideBridgeState.mp3FullscreenActive) {
                                 IrideMp3PlayerHandle(
                                     state = playerBottomSheetState,
                                     screenHeight = playerScreenHeight + (playerBottomSheetState.value - movingSheetHeight),
-                                    isExpandable = topGradientMediaMetadata != null,
+                                    isExpandable = playbackMetadata != null,
                                     contentColor = floatingPanelAppearance.contentColor,
                                     handleAlpha = ((playerBottomSheetState.progress - 0.65f) / 0.3f).coerceIn(0f, 1f),
                                 )
@@ -1730,7 +1824,7 @@ class MainActivity : ComponentActivity() {
                         }
 
                         // Navigation stays above the collapsed player's touch layer; menus stay above both.
-                        if (currentRoute != "onboarding") {
+                        if (currentRoute != AppRoutes.Onboarding) {
                             FloatingBottomNavigation(
                                 navigationItems = navigationBarItems,
                                 currentRoute = activeNavigationRoute ?: currentRoute,
@@ -1778,7 +1872,7 @@ class MainActivity : ComponentActivity() {
 
                     sharedSong?.let { song ->
                         playerConnection?.let {
-                            IrideFolioDialog(onDismissRequest = { sharedSong = null }) {
+                            StarSoundFolioDialog(onDismissRequest = { sharedSong = null }) {
 
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1826,8 +1920,8 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
-                        if (currentRoute != "onboarding" && !isFullscreenStory) {
-                            IrideFolioToastHost(
+                        if (currentRoute != AppRoutes.Onboarding && !isFullscreenStory) {
+                            StarSoundFolioToastHost(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .padding(bottom = bottomDockInset + collapsedDockHeight + 16.dp),
@@ -1848,11 +1942,11 @@ class MainActivity : ComponentActivity() {
             val pendingIcon = dataStore.data.first()[LauncherIconReturnKey] ?: return
             val currentRoute = navController.currentBackStackEntryFlow.first().destination.route
             val alreadyShowingInterface = currentRoute == INTERFACE_SETTINGS_ROUTE
-            if (!alreadyShowingInterface && (!openedFromLauncher || currentRoute == "onboarding")) return
+            if (!alreadyShowingInterface && (!openedFromLauncher || currentRoute == AppRoutes.Onboarding)) return
 
             val icon = LauncherIcon.fromSavedName(pendingIcon)
             if (!alreadyShowingInterface && icon != null && IconUtils.isActive(this, icon)) {
-                navController.navigate("settings") { launchSingleTop = true }
+                navController.navigate(AppRoutes.Account) { launchSingleTop = true }
                 navController.navigate(INTERFACE_SETTINGS_ROUTE)
             }
             dataStore.edit { preferences ->
@@ -1877,7 +1971,7 @@ class MainActivity : ComponentActivity() {
         val autoStart = intent.getBooleanExtra(EXTRA_AUTO_START_RECOGNITION, false)
         intent.action = null
         intent.removeExtra(EXTRA_AUTO_START_RECOGNITION)
-        navController.navigate(if (autoStart) "recognition?autoStart=true" else "recognition") {
+        navController.navigate(AppRoutes.recognition(autoStart)) {
             launchSingleTop = true
         }
     }
@@ -1913,32 +2007,32 @@ class MainActivity : ComponentActivity() {
                                 .onSuccess { songs ->
                                     songs.firstOrNull()?.album?.id?.let { browseId ->
                                         withContext(Dispatchers.Main) {
-                                            navController.navigate("album/$browseId")
+                                            navController.navigate(AppRoutes.album(browseId))
                                         }
                                     }
                                 }.onFailure { reportException(it) }
                         }
                     } else {
-                        navController.navigate("online_playlist/$playlistId")
+                        navController.navigate(AppRoutes.onlinePlaylist(playlistId))
                     }
                 }
             }
 
             "browse" -> {
                 uri.lastPathSegment?.let { browseId ->
-                    navController.navigate("album/$browseId")
+                    navController.navigate(AppRoutes.album(browseId))
                 }
             }
 
             "channel", "c" -> {
                 uri.lastPathSegment?.let { artistId ->
-                    navController.navigate("artist/$artistId")
+                    navController.navigate(AppRoutes.artist(artistId))
                 }
             }
 
             "search" -> {
                 uri.getQueryParameter("q")?.let {
-                    navController.navigate("search/${URLEncoder.encode(it, "UTF-8")}")
+                    navController.navigate(AppRoutes.search(it))
                 }
             }
 

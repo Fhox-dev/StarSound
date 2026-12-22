@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="by-title">
+<title id="by-title">Bielorussia</title>
+<path fill="#CF2945" d="M0 0h240v240h-240Z"/>
+<path fill="#007D65" d="M0 185.2 240 134.8V240H0Z"/>
+<path fill="none" d="M0 178.2 240 127.8" stroke="#F97074" stroke-width="3"/>
+<path fill="#F4F2E9" d="M17 0h33v240h-33Z"/>
+<g transform="translate(33.5 15) scale(1)">
+<path fill="#C52248" d="M0-15 14 0 0 15-14 0Z"/>
+<path fill="#F4F2E9" d="M-5 -5h10v10h-10Z"/>
+<path fill="#C52248" d="M-2 -2h4v4h-4Z"/>
+</g>
+<g transform="translate(33.5 45) scale(1)">
+<path fill="#C52248" d="M0-15 14 0 0 15-14 0Z"/>
+<path fill="#F4F2E9" d="M-5 -5h10v10h-10Z"/>
+<path fill="#C52248" d="M-2 -2h4v4h-4Z"/>
+</g>
+<g transform="translate(33.5 75) scale(1)">
+<path fill="#C52248" d="M0-15 14 0 0 15-14 0Z"/>
+<path fill="#F4F2E9" d="M-5 -5h10v10h-10Z"/>
+<path fill="#C52248" d="M-2 -2h4v4h-4Z"/>
+</g>
+<g transform="translate(33.5 105) scale(1)">
+<path fill="#C52248" d="M0-15 14 0 0 15-14 0Z"/>
+<path fill="#F4F2E9" d="M-5 -5h10v10h-10Z"/>
+<path fill="#C52248" d="M-2 -2h4v4h-4Z"/>
+</g>
+<g transform="translate(33.5 135) scale(1)">
+<path fill="#C52248" d="M0-15 14 0 0 15-14 0Z"/>
+<path fill="#F4F2E9" d="M-5 -5h10v10h-10Z"/>
+<path fill="#C52248" d="M-2 -2h4v4h-4Z"/>
+</g>
+<g transform="translate(33.5 165) scale(1)">
+<path fill="#C52248" d="M0-15 14 0 0 15-14 0Z"/>
+<path fill="#F4F2E9" d="M-5 -5h10v10h-10Z"/>
+<path fill="#C52248" d="M-2 -2h4v4h-4Z"/>
+</g>
+<g transform="translate(33.5 195) scale(1)">
+<path fill="#C52248" d="M0-15 14 0 0 15-14 0Z"/>
+<path fill="#F4F2E9" d="M-5 -5h10v10h-10Z"/>
+<path fill="#C52248" d="M-2 -2h4v4h-4Z"/>
+</g>
+<g transform="translate(33.5 225) scale(1)">
+<path fill="#C52248" d="M0-15 14 0 0 15-14 0Z"/>
+<path fill="#F4F2E9" d="M-5 -5h10v10h-10Z"/>
+<path fill="#C52248" d="M-2 -2h4v4h-4Z"/>
+</g>
+<path fill="none" d="M56 0V240" stroke="#F4F2E9" stroke-width="1.5" stroke-opacity="0.75"/>
+</svg>

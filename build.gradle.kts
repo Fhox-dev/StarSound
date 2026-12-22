@@ -1,4 +1,5 @@
 plugins {
+    id("base")
     alias(libs.plugins.android.kotlin.multiplatform.library) apply false
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.hilt) apply (false)
@@ -20,7 +21,7 @@ buildscript {
     }
 }
 
-tasks.register<Delete>("clean") {
+tasks.named<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
 

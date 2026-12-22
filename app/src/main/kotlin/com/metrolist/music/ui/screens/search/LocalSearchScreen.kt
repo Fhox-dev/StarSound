@@ -1,10 +1,11 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.search
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -40,7 +41,6 @@ import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.CONTENT_TYPE_LIST
-import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.Artist
 import com.metrolist.music.db.entities.Playlist
@@ -54,7 +54,7 @@ import com.metrolist.music.ui.component.ArtistListItem
 import com.metrolist.music.ui.component.ChipsRow
 import com.metrolist.music.ui.component.EmptyPlaceholder
 import com.metrolist.music.ui.component.IridePageLayout
-import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.StarSoundFolio
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import androidx.compose.foundation.layout.statusBars
 import com.metrolist.music.ui.component.LibraryListPage
@@ -71,7 +71,6 @@ import com.metrolist.music.ui.menu.AlbumMenu
 import com.metrolist.music.ui.menu.ArtistMenu
 import com.metrolist.music.ui.menu.PlaylistMenu
 import com.metrolist.music.ui.menu.SongMenu
-import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.LocalFilter
 import com.metrolist.music.viewmodels.LocalSearchViewModel
 import kotlinx.coroutines.flow.collect
@@ -103,8 +102,6 @@ fun LocalSearchScreen(
 
     val searchFilter by viewModel.filter.collectAsState()
     val result by viewModel.result.collectAsState()
-
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
 
     LaunchedEffect(lazyListState) {
         snapshotFlow { lazyListState.firstVisibleItemIndex > 0 }.collect(onScrollChanged)
@@ -148,22 +145,18 @@ fun LocalSearchScreen(
         IridePageLayout(
             titleRes = R.string.search,
             state = lazyListState,
-            showTopScrim = false,
+            showTopScrim = true,
             bottomPadding =
                 LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
             showTopBar = true,
             contentTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
-                if (gestureNavigationEnabled()) IrideFolio.TitleTopSpacing else IrideFolio.TitleAfterControls,
+                if (gestureNavigationEnabled()) StarSoundFolio.TitleTopSpacing else StarSoundFolio.TitleAfterControls,
             contentHorizontalPadding = 0.dp,
             menuSections = pageMenuSections,
             modifier =
                 Modifier.fillMaxSize()
                     .background(
-                        when {
-                            pureBlack -> Color.Black
-                            mainTopGradient -> Color.Transparent
-                            else -> MaterialTheme.colorScheme.background
-                        }
+                        if (pureBlack) Color.Black else MaterialTheme.colorScheme.background
                     )
                     .let { base ->
                         if (isLandscape) {
@@ -199,15 +192,11 @@ fun LocalSearchScreen(
     IridePageLayout(
         titleRes = R.string.search,
         state = lazyListState,
-        showTopScrim = false,
+        showTopScrim = true,
         modifier =
             Modifier.fillMaxSize()
                 .background(
-                    when {
-                        pureBlack -> Color.Black
-                        mainTopGradient -> Color.Transparent
-                        else -> MaterialTheme.colorScheme.background
-                    }
+                    if (pureBlack) Color.Black else MaterialTheme.colorScheme.background
                 )
                 .let { base ->
                     if (isLandscape) {
@@ -276,7 +265,8 @@ private fun LazyListScope.localSearchResultItems(
                 )
             }
 
-            item(key = "row_$filter") {
+            item(key = "row_${result.query}:$filter") {
+                val orderedItems = rememberSearchRowItems(items) { it.id }
                 LazyRow(
                     contentPadding =
                         PaddingValues(
@@ -285,7 +275,7 @@ private fun LazyListScope.localSearchResultItems(
                         )
                 ) {
                     items(
-                        items = items.distinctBy { it.id },
+                        items = orderedItems,
                         key = { "search_local_grid_${it.id}" },
                     ) { item ->
                         when (item) {
@@ -295,18 +285,14 @@ private fun LazyListScope.localSearchResultItems(
                                     isActive = item.id == mediaMetadata?.id,
                                     isPlaying = isPlaying,
                                     modifier =
-                                        Modifier.irideFolioCombinedClickable(
+                                        Modifier.starSoundFolioCombinedClickable(
                                             explicitTrack = item.song.explicit,
                                             onClick = {
                                                 if (item.id == mediaMetadata?.id) {
                                                     playerConnection.togglePlayPause()
                                                 } else {
                                                     val songs =
-                                                        result.map
-                                                            .getOrDefault(
-                                                                LocalFilter.SONG,
-                                                                emptyList(),
-                                                            )
+                                                        orderedItems
                                                             .filterIsInstance<Song>()
                                                             .map { it.toMediaItem() }
                                                     playerConnection.playQueue(
@@ -344,10 +330,10 @@ private fun LazyListScope.localSearchResultItems(
                                     isPlaying = isPlaying,
                                     coroutineScope = coroutineScope,
                                     modifier =
-                                        Modifier.irideFolioCombinedClickable(
+                                        Modifier.starSoundFolioCombinedClickable(
                                             onClick = {
                                                 onDismiss()
-                                                navController.navigate("album/${item.id}")
+                                                navController.navigate(AppRoutes.album(item.id))
                                             },
                                             onLongClick = {
                                                 menuState.show(anchored = true) {
@@ -365,10 +351,10 @@ private fun LazyListScope.localSearchResultItems(
                                 ArtistGridItem(
                                     artist = item,
                                     modifier =
-                                        Modifier.irideFolioCombinedClickable(
+                                        Modifier.starSoundFolioCombinedClickable(
                                             onClick = {
                                                 onDismiss()
-                                                navController.navigate("artist/${item.id}")
+                                                navController.navigate(AppRoutes.artist(item.id))
                                             },
                                             onLongClick = {
                                                 menuState.show(anchored = true) {
@@ -386,10 +372,10 @@ private fun LazyListScope.localSearchResultItems(
                                 PlaylistGridItem(
                                     playlist = item,
                                     modifier =
-                                        Modifier.irideFolioCombinedClickable(
+                                        Modifier.starSoundFolioCombinedClickable(
                                             onClick = {
                                                 onDismiss()
-                                                navController.navigate("local_playlist/${item.id}")
+                                                navController.navigate(AppRoutes.localPlaylist(item.id))
                                             },
                                             onLongClick = {
                                                 menuState.show(anchored = true) {
@@ -451,7 +437,7 @@ private fun LazyListScope.localSearchResultItems(
                             }
                         },
                         modifier =
-                            Modifier.irideFolioCombinedClickable(
+                            Modifier.starSoundFolioCombinedClickable(
                                     explicitTrack = item.song.explicit,
                                     onClick = {
                                         if (item.id == mediaMetadata?.id) {
@@ -500,7 +486,7 @@ private fun LazyListScope.localSearchResultItems(
                         modifier =
                             Modifier.clickable {
                                     onDismiss()
-                                    navController.navigate("album/${item.id}")
+                                    navController.navigate(AppRoutes.album(item.id))
                                 }
                                 .animateItem(),
                     )
@@ -512,7 +498,7 @@ private fun LazyListScope.localSearchResultItems(
                         modifier =
                             Modifier.clickable {
                                     onDismiss()
-                                    navController.navigate("artist/${item.id}")
+                                    navController.navigate(AppRoutes.artist(item.id))
                                 }
                                 .animateItem(),
                     )
@@ -524,7 +510,7 @@ private fun LazyListScope.localSearchResultItems(
                         modifier =
                             Modifier.clickable {
                                     onDismiss()
-                                    navController.navigate("local_playlist/${item.id}")
+                                    navController.navigate(AppRoutes.localPlaylist(item.id))
                                 }
                                 .animateItem(),
                     )

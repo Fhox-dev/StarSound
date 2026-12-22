@@ -5,7 +5,7 @@ param(
     [ValidateRange(26, 36)]
     [int]$DeviceApi = 36,
     [ValidateRange(1, 64)]
-    [int]$Workers = 2
+    [int]$Workers = 6
 )
 
 $ErrorActionPreference = 'Stop'

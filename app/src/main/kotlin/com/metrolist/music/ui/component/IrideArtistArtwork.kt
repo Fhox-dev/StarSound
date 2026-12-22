@@ -45,6 +45,7 @@ internal fun rememberIrideArtistArtwork(
     channelId: String? = null,
     externalEnabled: Boolean = true,
     highResolution: Boolean = true,
+    detailResolutionOverride: Int? = null,
 ): State<IrideArtistArtwork?> {
     val loader = rememberArtistArtworkLoader()
     val request = remember(artistId, artistName, url, channelId, externalEnabled) {
@@ -67,7 +68,7 @@ internal fun rememberIrideArtistArtwork(
         if (selectedUrl != null) loader.retainPresentation(request, selectedUrl)
         onDispose { if (selectedUrl != null) loader.releasePresentation(request, selectedUrl) }
     }
-    LaunchedEffect(request, highResolution, resumeGeneration) {
+    LaunchedEffect(request, highResolution, detailResolutionOverride, resumeGeneration) {
         coroutineScope {
             launch(start = CoroutineStart.UNDISPATCHED) {
                 loader.selectionUpdates.collect { key ->
@@ -81,7 +82,8 @@ internal fun rememberIrideArtistArtwork(
             }
             if (highResolution) launch {
                 snapshotFlow { selected.value }.filterNotNull().collectLatest { displayed ->
-                    val detailed = loader.loadHighResolution(displayed) ?: return@collectLatest
+                    val detailed = loader.loadHighResolution(displayed, detailResolutionOverride)
+                        ?: return@collectLatest
                     // Upgrade definition without replacing the photo, including late cache updates.
                     if (selected.value?.url == displayed.url && detailed.artwork.bitmap.width > displayed.artwork.bitmap.width) {
                         selected.value = detailed
@@ -142,7 +144,7 @@ internal fun artistArtworkMotionModifier(
     pullOffset: () -> Float,
     pagePullOffset: () -> Float,
 ): Modifier {
-    val maximumBlur = with(LocalDensity.current) { IrideFolio.ArtistPhotoBlurRadius.toPx() }
+    val maximumBlur = with(LocalDensity.current) { StarSoundFolio.ArtistPhotoBlurRadius.toPx() }
     val effects = remember(maximumBlur) { ArtistPhotoBlurEffects(maximumBlur) }
     return Modifier.fillMaxSize().graphicsLayer {
         // Keep the photo anchored while the page follows the same pull that drives its zoom.

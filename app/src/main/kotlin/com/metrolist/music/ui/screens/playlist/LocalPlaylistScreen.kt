@@ -1,29 +1,29 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.playlist
 
+import com.metrolist.music.models.toMediaMetadata
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.ui.component.LibrarySyncMessage
 import com.metrolist.music.ui.component.LibraryFooterCount
-import com.metrolist.music.ui.component.PlaylistArtwork
 import com.metrolist.music.ui.component.SongMenuIconButton
+import com.metrolist.music.ui.component.ArtistMixArtwork
+import com.metrolist.music.ui.component.rememberHomeArtistMix
+import com.metrolist.music.ui.component.playlistExpansionTarget
 
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
-import androidx.compose.foundation.layout.Arrangement
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,7 +37,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -52,32 +51,20 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastAny
-import androidx.compose.ui.util.fastForEachReversed
 import androidx.compose.ui.util.fastSumBy
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -89,72 +76,57 @@ import androidx.navigation.NavController
 import com.metrolist.innertube.YouTube
 import com.metrolist.music.LocalDatabase
 import com.metrolist.music.LocalDownloadUtil
+import com.metrolist.music.LocalListenTogetherManager
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
 import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.ui.component.gestureNavigationEnabled
-import com.metrolist.music.constants.AlbumTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.constants.PlaylistSongSortDescendingKey
 import com.metrolist.music.constants.PlaylistSongSortType
 import com.metrolist.music.constants.PlaylistSongSortTypeKey
 import com.metrolist.music.constants.SwipeToRemoveSongKey
-import com.metrolist.music.db.entities.Playlist
 import com.metrolist.music.db.entities.PlaylistSong
+import com.metrolist.music.db.entities.GeneratedPlaylist
 import com.metrolist.music.db.entities.toggleLike
 import com.metrolist.music.extensions.move
 import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.playback.queues.ListQueue
 import com.metrolist.music.ui.component.CategoryFilterState
 import com.metrolist.music.ui.component.CategoryPillsRow
 import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.CreatePlaylistDialog
-import com.metrolist.music.ui.component.GenreSongInfo
 import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.IrideOutlineIconButton
-import com.metrolist.music.ui.component.IrideCollectionTitle
-import com.metrolist.music.ui.component.EditableCollectionTitle
-import com.metrolist.music.ui.component.IrideCollectionPageLayout
+import com.metrolist.music.ui.component.EntrancePart
+import com.metrolist.music.ui.component.IrideEntrance
+import com.metrolist.music.ui.component.detailItemEntrance
 import com.metrolist.music.ui.component.LocalCollectionExpansionProgress
-import com.metrolist.music.ui.component.IridePlaylistControlPanel
 import com.metrolist.music.ui.component.PlaylistPageCapabilities
 import com.metrolist.music.ui.component.playlistPageSections
-import com.metrolist.music.ui.component.IridePressEffect
-import com.metrolist.music.ui.component.IrideFolioCollectionSearchBox
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.SelectionIndicator
 import com.metrolist.music.ui.component.SongListItem
 import com.metrolist.music.ui.component.SongRowReorderButton
-import com.metrolist.music.ui.theme.FolioShape
-import com.metrolist.music.ui.component.rememberGenreFilter
 import com.metrolist.music.ui.menu.LocalPlaylistMenu
 import com.metrolist.music.ui.menu.SelectionSongMenu
 import com.metrolist.music.ui.menu.SongMenu
-import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.ui.utils.headerEnter
-import com.metrolist.music.ui.utils.irideEnter
-import com.metrolist.music.ui.utils.irideEnterScale
 import com.metrolist.music.ui.utils.prefetchThumbnails
 import com.metrolist.music.ui.utils.rememberEnterProgress
-import com.metrolist.music.ui.utils.rememberSectionEnter
-import com.metrolist.music.ui.utils.revealMask
-import com.metrolist.music.utils.makeTimeString
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
+import com.metrolist.music.utils.spotify.account.isSpotifyPlaylistId
 import com.metrolist.music.viewmodels.LocalPlaylistViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import com.metrolist.music.ui.component.IrideFolio
 
 @SuppressLint("RememberReturnType")
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -173,13 +145,14 @@ fun LocalPlaylistScreen(
     val queueTitle by playerConnection.queueTitle.collectAsState()
 
     val playlist by viewModel.playlist.collectAsState()
+    val artistMix = rememberHomeArtistMix(viewModel.playlistId)
     val songs by viewModel.playlistSongs.collectAsState()
     val isThisPlaylistQueueLoaded = playlist != null && queueTitle == playlist?.playlist?.name
     val isThisPlaylistPlaying = isPlaying && isThisPlaylistQueueLoaded
     val mutableSongs = remember { mutableStateListOf<PlaylistSong>() }
     val playlistLength =
         remember(songs) {
-            songs.fastSumBy { it.song.song.duration }
+            songs.fastSumBy { it.song.song.duration.coerceAtLeast(0) }
         }
     val (sortType, onSortTypeChange) =
         rememberEnumPreference(
@@ -194,47 +167,17 @@ fun LocalPlaylistScreen(
     var locked by rememberSaveable { mutableStateOf(true) }
     val swipeRemoveEnabled by rememberPreference(SwipeToRemoveSongKey, defaultValue = true)
 
-    var headerRevealed by rememberSaveable { mutableStateOf(false) }
-    val revealedSections = remember { mutableSetOf<String>() }
     val playlistTitle = playlist?.playlist?.name
-    val titleTypingMs = 0
-    LaunchedEffect(playlistTitle) {
-        if (playlistTitle != null && !headerRevealed) {
-            headerRevealed = true
-        }
-    }
     val collectionExpansion = LocalCollectionExpansionProgress.current
     val screenProgress =
         rememberEnterProgress(
             play = true,
             durationMillis = IrideMotion.Short,
-            easing = IrideMotion.EaseOutQuart,
+            easing = IrideEntrance.easing,
         )
-    val genrePillsProgress = rememberSectionEnter("playlist_genre_pills", revealedSections)
-    val controlPanelProgress = rememberSectionEnter("playlist_control_panel", revealedSections)
-    val songsSectionProgress = rememberSectionEnter("playlist_songs", revealedSections)
-    val albumTopGradientEnabled by rememberPreference(AlbumTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
-    val playlistGradientMediaMetadata =
-        remember(playlist?.playlist?.id, playlist?.thumbnails?.firstOrNull()) {
-            playlist?.let {
-                MediaMetadata(
-                    id = it.playlist.id,
-                    title = it.playlist.name,
-                    artists = emptyList(),
-                    duration = 0,
-                    thumbnailUrl = it.thumbnails.firstOrNull(),
-                )
-            }
-        }
-
     val syncUtils = LocalSyncUtils.current
     val loadingSpotifyPlaylists by syncUtils.accountFavorites.loadingPlaylists.collectAsState()
-    val spotifyPlaylist = viewModel.playlistId.startsWith("SPP_")
+    val spotifyPlaylist = isSpotifyPlaylistId(viewModel.playlistId)
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(playlist?.playlist?.browseId, syncUtils) {
@@ -243,15 +186,13 @@ fun LocalPlaylistScreen(
         }
     }
 
-    var isSearching by rememberSaveable { mutableStateOf(false) }
-
-    var query by
-        rememberSaveable(stateSaver = TextFieldValue.Saver) {
-            mutableStateOf(TextFieldValue())
-        }
+    val search = rememberPlaylistSearch()
+    val isSearching = search.active
+    val query = search.query
+    val createPlaylist = rememberCreatePlaylistAction(navController)
 
     val filteredSongs =
-        remember(songs, query) {
+        remember(songs, query.text) {
             if (query.text.isEmpty()) {
                 songs
             } else {
@@ -264,20 +205,6 @@ fun LocalPlaylistScreen(
             }
         }
 
-    val genreFilter =
-        rememberGenreFilter(
-            remember(songs) {
-                songs.map {
-                    GenreSongInfo(
-                        it.song.id,
-                        it.song.song.title,
-                        it.song.artists.firstOrNull()?.name,
-                    )
-                }
-            },
-            cacheKey = viewModel.playlistId,
-        )
-
     val categories by viewModel.categories.collectAsState()
     val songCategoryIds by viewModel.songCategoryIds.collectAsState()
     var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -285,13 +212,10 @@ fun LocalPlaylistScreen(
         CategoryFilterState(
             categories = categories,
             songCategoryIds = songCategoryIds,
-            selectedCategoryId = selectedCategoryId,
+            selectedCategoryId = selectedCategoryId?.takeIf { id -> categories.any { it.category.id == id } },
             onSelect = { id -> selectedCategoryId = if (selectedCategoryId == id) null else id },
         )
 
-    val focusRequester = remember { FocusRequester() }
-    val keyboardController = LocalSoftwareKeyboardController.current
-    val focusManager = LocalFocusManager.current
 
     var inSelectMode by rememberSaveable { mutableStateOf(false) }
     val selection =
@@ -313,10 +237,7 @@ fun LocalPlaylistScreen(
 
     if (isSearching) {
         BackHandler {
-            isSearching = false
-            query = TextFieldValue()
-            focusManager.clearFocus()
-            keyboardController?.hide()
+            search.close()
         }
     } else if (inSelectMode) {
         BackHandler(onBack = onExitSelectionMode)
@@ -329,26 +250,29 @@ fun LocalPlaylistScreen(
         mutableIntStateOf(Download.STATE_STOPPED)
     }
 
-    val editable: Boolean = playlist?.playlist?.isEditable == true
-
-    LaunchedEffect(songs) {
-        selection.fastForEachReversed { mapId ->
-            if (songs.find { it.map.id == mapId } == null) {
-                selection.remove(Integer.valueOf(mapId))
+    val generated = playlist?.playlist?.generated
+    val room = LocalListenTogetherManager.current
+    val guest = room?.isInRoom == true && !room.isHost
+    val editable = generated == null && playlist?.playlist?.isEditable == true && !guest
+    val canDeletePlaylist = editable || (spotifyPlaylist && !guest)
+    val generatedActions = if (generated == null) null else generatedPlaylistActions(
+        navController = navController,
+        songs = remember(songs) { songs.map { it.song.toMediaMetadata() } },
+        bookmarked = playlist?.playlist?.bookmarkedAt != null,
+        saving = false,
+        onToggleBookmark = {
+            database.transaction {
+                playlistBlocking(viewModel.playlistId)?.playlist?.let { update(it.localToggleLike()) }
             }
-        }
-
-        if (selectionAnchorMapId != null && songs.none { it.map.id == selectionAnchorMapId }) {
-            selectionAnchorMapId = songs.firstOrNull { it.map.id in selection }?.map?.id
-        }
-    }
+        },
+    )
 
     LaunchedEffect(songs) {
         mutableSongs.apply {
             clear()
             addAll(songs)
         }
-        if (songs.isEmpty()) return@LaunchedEffect
+        if (songs.isEmpty() || generated != null) return@LaunchedEffect
         downloadUtil.downloads.collect { downloads ->
             downloadState =
                 if (songs.all { downloads[it.song.id]?.state == Download.STATE_COMPLETED }) {
@@ -368,7 +292,7 @@ fun LocalPlaylistScreen(
     }
 
     var showAddMusic by rememberSaveable { mutableStateOf(false) }
-    if (showAddMusic) {
+    if (showAddMusic && editable) {
         playlist?.playlist?.let { target ->
             CreatePlaylistDialog(
                 onDismiss = { showAddMusic = false },
@@ -376,22 +300,11 @@ fun LocalPlaylistScreen(
             )
         }
     }
-    var showCreatePlaylist by rememberSaveable { mutableStateOf(false) }
-    if (showCreatePlaylist) {
-        CreatePlaylistDialog(
-            onDismiss = { showCreatePlaylist = false },
-            onPlaylistCreated = { playlistId ->
-                showCreatePlaylist = false
-                navController.navigate("local_playlist/$playlistId")
-            },
-        )
-    }
-
     var showRemoveDownloadDialog by remember {
         mutableStateOf(false)
     }
 
-    if (showRemoveDownloadDialog) {
+    if (showRemoveDownloadDialog && playlist != null) {
         DefaultDialog(
             onDismiss = { showRemoveDownloadDialog = false },
             content = {
@@ -399,25 +312,20 @@ fun LocalPlaylistScreen(
                     text =
                         stringResource(
                             R.string.remove_download_playlist_confirm,
-                            playlist?.playlist!!.name,
+                            playlistTitle.orEmpty(),
                         ),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
             },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
                     Text(text = stringResource(android.R.string.cancel))
                 }
 
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         showRemoveDownloadDialog = false
-                        if (!editable) {
-                            database.transaction {
-                                playlist?.id?.let { clearPlaylist(it) }
-                            }
-                        }
                         songs.forEach { song ->
                             DownloadService.sendRemoveDownload(
                                 context,
@@ -437,38 +345,53 @@ fun LocalPlaylistScreen(
     var showDeletePlaylistDialog by remember {
         mutableStateOf(false)
     }
-    if (showDeletePlaylistDialog) {
+    if (showDeletePlaylistDialog && canDeletePlaylist) {
         DefaultDialog(
             onDismiss = { showDeletePlaylistDialog = false },
             content = {
                 Text(
                     text =
                         stringResource(
-                            R.string.delete_playlist_confirm,
-                            playlist?.playlist!!.name,
+                            if (spotifyPlaylist) R.string.delete_spotify_playlist_confirm
+                            else R.string.delete_playlist_confirm,
+                            playlistTitle.orEmpty(),
                         ),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
             },
             buttons = {
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = {
                         showDeletePlaylistDialog = false
                     }
                 ) {
                     Text(text = stringResource(android.R.string.cancel))
                 }
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         showDeletePlaylistDialog = false
-                        database.query {
-                            playlist?.let { delete(it.playlist) }
-                        }
                         viewModel.viewModelScope.launch(Dispatchers.IO) {
-                            playlist?.playlist?.browseId?.let { YouTube.deletePlaylist(it) }
+                            if (
+                                spotifyPlaylist &&
+                                    !syncUtils.accountFavorites.unfollowSpotifyPlaylist(viewModel.playlistId)
+                            ) {
+                                withContext(Dispatchers.Main) {
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(R.string.spotify_playlist_remove_failed)
+                                    )
+                                }
+                                return@launch
+                            }
+                            database.withTransaction {
+                                deleteCategoriesForPlaylist(viewModel.playlistId)
+                                playlist?.let { delete(it.playlist) }
+                            }
+                            if (!spotifyPlaylist) {
+                                playlist?.playlist?.browseId?.let { YouTube.deletePlaylist(it) }
+                            }
+                            withContext(Dispatchers.Main) { navController.popBackStack() }
                         }
-                        navController.popBackStack()
                     }
                 ) {
                     Text(text = stringResource(android.R.string.ok))
@@ -477,12 +400,6 @@ fun LocalPlaylistScreen(
         )
     }
 
-    val headerItems =
-        when {
-            playlist?.let { it.songCount == 0 && it.playlist.remoteSongCount == 0 } == true -> 3
-            isSearching -> 3
-            else -> 5
-        }
     val lazyListState = rememberLazyListState()
 
     var dragInfo by remember {
@@ -493,44 +410,38 @@ fun LocalPlaylistScreen(
             lazyListState = lazyListState,
             scrollThresholdPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
         ) { from, to ->
-            if (to.index >= headerItems && from.index >= headerItems) {
-                val currentDragInfo = dragInfo
-                dragInfo =
-                    if (currentDragInfo == null) {
-                        (from.index - headerItems) to (to.index - headerItems)
-                    } else {
-                        currentDragInfo.first to (to.index - headerItems)
-                    }
-
-                mutableSongs.move(from.index - headerItems, to.index - headerItems)
+            // Use map IDs so header animation and category filtering cannot offset the move.
+            val start = mutableSongs.indexOfFirst { it.map.id == from.key }
+            val end = mutableSongs.indexOfFirst { it.map.id == to.key }
+            if (editable && sortType == PlaylistSongSortType.CUSTOM && start >= 0 && end >= 0 && start != end) {
+                dragInfo = (dragInfo?.first ?: start) to end
+                mutableSongs.move(start, end)
             }
         }
 
     LaunchedEffect(reorderableState.isAnyItemDragging) {
         if (!reorderableState.isAnyItemDragging) {
             dragInfo?.let { (from, to) ->
-                database.transaction {
-                    move(viewModel.playlistId, from, to)
-                }
-
-                if (viewModel.playlist.value?.playlist?.browseId != null) {
-                    viewModel.viewModelScope.launch(Dispatchers.IO) {
-                        val playlistSongMap = database.playlistSongMaps(viewModel.playlistId, 0)
-                        val successorIndex = if (from > to) to else to + 1
-                        val successorSetVideoId =
-                            playlistSongMap.getOrNull(successorIndex)?.setVideoId
-
-                        playlistSongMap.getOrNull(from)?.setVideoId?.let { setVideoId ->
-                            YouTube.moveSongPlaylist(
-                                viewModel.playlist.value?.playlist?.browseId!!,
-                                setVideoId,
-                                successorSetVideoId,
-                            )
-                        }
+                dragInfo = null
+                if (!editable || from == to) return@let
+                val moved = songs.getOrNull(from)?.map ?: return@let
+                val target = songs.getOrNull(to)?.map ?: return@let
+                val browseId = playlist?.playlist?.browseId
+                database.query {
+                    // Resolve positions and the remote successor before changing the same rows.
+                    val remoteMove = withTransaction {
+                        val maps = playlistSongMaps(viewModel.playlistId, 0)
+                        val start = maps.indexOfFirst { it.id == moved.id }
+                        val end = maps.indexOfFirst { it.id == target.id }
+                        if (start < 0 || end < 0) return@withTransaction null
+                        val successor = maps.getOrNull(if (start > end) end else end + 1)
+                        move(viewModel.playlistId, maps[start].position, maps[end].position)
+                        maps[start].setVideoId?.let { it to successor?.setVideoId }
+                    }
+                    if (browseId != null && remoteMove != null) {
+                        YouTube.moveSongPlaylist(browseId, remoteMove.first, remoteMove.second)
                     }
                 }
-
-                dragInfo = null
             }
         }
     }
@@ -547,7 +458,12 @@ fun LocalPlaylistScreen(
         }
 
     LaunchedEffect(displayedSongs) {
-        prefetchThumbnails(context, displayedSongs.map { it.song.thumbnailUrl })
+        if (selection.isNotEmpty()) {
+            val visibleIds = displayedSongs.mapTo(mutableSetOf()) { it.map.id }
+            selection.retainAll(visibleIds)
+            if (selectionAnchorMapId !in visibleIds) selectionAnchorMapId = selection.firstOrNull()
+        }
+        prefetchThumbnails(context, displayedSongs.take(20).map { it.song.thumbnailUrl })
     }
 
     val onTopBarPlaylistDownloadClick: () -> Unit = {
@@ -556,14 +472,7 @@ fun LocalPlaylistScreen(
                 showRemoveDownloadDialog = true
             Download.STATE_DOWNLOADING,
             Download.STATE_QUEUED -> {
-                songs.forEach { song ->
-                    DownloadService.sendRemoveDownload(
-                        context,
-                        ExoDownloadService::class.java,
-                        song.song.id,
-                        false,
-                    )
-                }
+                downloadUtil.cancelPendingDownloads(songs.map { it.song.id })
             }
             else -> {
                 songs.forEach { song ->
@@ -593,7 +502,7 @@ fun LocalPlaylistScreen(
         playlist?.let { current ->
             playerConnection.playQueue(
                 ListQueue(
-                    sourceRoute = "local_playlist/${current.playlist.id}",
+                    sourceRoute = AppRoutes.localPlaylist(current.playlist.id, offline = isOffline),
                     title = current.playlist.name,
                     items = songs.shuffled().map { it.song.toMediaItem() },
                 )
@@ -607,7 +516,7 @@ fun LocalPlaylistScreen(
             playlist?.let { current ->
                 playerConnection.playQueue(
                     ListQueue(
-                        sourceRoute = "local_playlist/${current.playlist.id}",
+                        sourceRoute = AppRoutes.localPlaylist(current.playlist.id, offline = isOffline),
                         title = current.playlist.name,
                         items = songs.map { it.song.toMediaItem() },
                     )
@@ -645,10 +554,7 @@ fun LocalPlaylistScreen(
                     IconButton(
                         onClick = {
                             if (isSearching) {
-                                isSearching = false
-                                query = TextFieldValue()
-                                focusManager.clearFocus()
-                                keyboardController?.hide()
+                                search.close()
                             } else {
                                 navController.navigateUp()
                             }
@@ -679,10 +585,11 @@ fun LocalPlaylistScreen(
                                             .map { it.song },
                                     onDismiss = menuState::dismiss,
                                     clearAction = onExitSelectionMode,
-                                    songPosition =
+                                    songPosition = if (!editable) null else
                                         displayedSongs
                                             .filter { it.map.id in selection }
-                                            .map { it.map },
+                                            .map { it.map }
+                                            .sortedBy { it.position },
                                 )
                             }
                         },
@@ -699,6 +606,7 @@ fun LocalPlaylistScreen(
                                 menuState.show(anchored = true) {
                                     LocalPlaylistMenu(
                                         playlist = currentPlaylist,
+                                        onCreatePlaylist = createPlaylist.onClick,
                                         songs = songs,
                                         context = context,
                                         downloadState = downloadState,
@@ -734,27 +642,21 @@ fun LocalPlaylistScreen(
                     }
                 }
             }
-            IrideCollectionPageLayout(
-                mediaMetadata = playlistGradientMediaMetadata,
-                playerBackground = playerBackgroundStyle,
-                gradientEnabled = albumTopGradientEnabled,
-                title = playlistTitle ?: playlist?.playlist?.name.orEmpty(),
+            val coverThumbnails = remember(songs, playlist) {
+                songs.asSequence().mapNotNull { it.song.thumbnailUrl }.take(4).toList()
+                    .ifEmpty { playlist?.songThumbnails.orEmpty().filterNotNull().take(4) }
+            }
+            PlaylistDetailLayout(
+                playlistId = playlist?.playlist?.browseId ?: viewModel.playlistId,
+                artworkUrl = playlist?.playlist?.thumbnailUrl,
+                thumbnails = coverThumbnails,
+                search = search,
+                title = playlistTitle.orEmpty(),
                 state = lazyListState,
-                showTopBar = true,
-                showPageTitle = false,
-                bottomPadding =
-                    LocalPlayerAwareWindowInsets.current
-                        .union(WindowInsets.ime)
-                        .asPaddingValues()
-                        .calculateBottomPadding(),
-                navigationIcon = if (gestureNavigationEnabled() && (!locked || !(inSelectMode || isSearching))) null else topBarNavigationIcon,
+                navigationIcon = if (gestureNavigationEnabled() && (!locked || !inSelectMode)) null else topBarNavigationIcon,
+                menuSections = if (inSelectMode || isSearching) emptyList() else generatedActions?.menuSections.orEmpty(),
                 actions = {
-                    if (
-                        !inSelectMode &&
-                            locked &&
-                            !isSearching &&
-                            playlist?.playlist?.isEditable == true
-                    ) {
+                    if (!inSelectMode && locked && !isSearching && editable) {
                         IrideOutlineIconButton(
                             onClick = { showAddMusic = true },
                             icon = R.drawable.add_bold,
@@ -763,42 +665,18 @@ fun LocalPlaylistScreen(
                             iconSize = 20.dp,
                         )
                     }
-                    if (!inSelectMode && locked && !isSearching && playlist != null) {
-                        IrideOutlineIconButton(
-                            onClick = { showCreatePlaylist = true },
-                            icon = R.drawable.playlist_add,
-                            contentDescription = stringResource(R.string.create_playlist),
-                            size = 40.dp,
-                            iconSize = 20.dp,
-                        )
-                    }
                     if (!inSelectMode && locked && !isSearching) {
-                        playlist?.let { current ->
-                            IrideOutlineIconButton(
-                                onClick = onTopBarLikeClick,
-                                icon =
-                                    if (current.playlist.bookmarkedAt != null) R.drawable.favorite
-                                    else R.drawable.favorite_border,
-                                contentDescription =
-                                    stringResource(
-                                        if (current.playlist.bookmarkedAt != null)
-                                            R.string.iride_remove_star
-                                        else R.string.iride_star
-                                    ),
-                                size = 40.dp,
-                                iconSize = 20.dp,
-                                pressEffect = IridePressEffect.Punch,
-                                modifier =
-                                    Modifier.irideEnterScale(
-                                        rememberEnterProgress(
-                                            play = true,
-                                            durationMillis = IrideMotion.Short,
-                                        )
-                                    ),
+                        if (generatedActions != null) {
+                            generatedActions.bookmark()
+                        } else if (playlist != null) {
+                            PlaylistBookmarkButton(
+                                bookmarked = playlist?.playlist?.bookmarkedAt != null,
+                                onToggleBookmark = onTopBarLikeClick,
+                                enabled = true,
                             )
                         }
                     }
-                    topBarActions()
+                    if (generatedActions == null || inSelectMode) topBarActions()
                 },
                 topBarContent =
                     if (inSelectMode || (!locked && !gestureNavigationEnabled()))
@@ -824,67 +702,64 @@ fun LocalPlaylistScreen(
                     playlistPageSections(
                         capabilities = PlaylistPageCapabilities(
                             showHeader = !isSearching,
-                            showPlaybackControls = !isSearching && !isEmptyPlaylist,
-                            showSearch = true,
-                            showFilters = !isEmptyPlaylist,
+                            showPlaybackControls = !isEmptyPlaylist || isSearching,
+                            showFilters = !isEmptyPlaylist && !isSearching && categories.isNotEmpty(),
                         ),
                         header = {
-                            LocalPlaylistHeader(
-                                playlist = playlist,
-                                songs = songs,
-                                isOffline = isOffline,
-                                onRename = { name ->
+                            PlaylistDetailHeader(
+                                personal = playlist.playlist.run {
+                                    generated == null && isEditable && (isLocal || isAutoSync || browseId == null)
+                                },
+                                title = playlist.title,
+                                playlistId = playlist.playlist.browseId ?: playlist.id,
+                                generated = playlist.playlist.generated,
+                                thumbnailUrl = playlist.playlist.thumbnailUrl,
+                                thumbnails = coverThumbnails,
+                                count = if (playlist.songCount == 0) playlist.playlist.remoteSongCount ?: 0 else playlist.songCount,
+                                totalDuration = playlistLength,
+                                onRefresh = if (playlist.playlist.generated == GeneratedPlaylist.DISCOVER_WEEKLY) {
+                                    viewModel::refreshDiscoveryWeekly
+                                } else null,
+                                artwork = if (artistMix == null) null else { artworkModifier ->
+                                    ArtistMixArtwork(
+                                        artistMix,
+                                        artworkModifier.playlistExpansionTarget(
+                                            artworkKey = viewModel.playlistId,
+                                            branded = true,
+                                        ),
+                                    )
+                                },
+                                onRename = if (!editable) null else { name ->
                                     val entity = playlist.playlist
                                     database.query { update(entity.copy(name = name, lastUpdateTime = currentLocalDateTime())) }
                                     viewModel.viewModelScope.launch(Dispatchers.IO) {
                                         entity.browseId?.let { YouTube.renamePlaylist(it, name) }
                                     }
                                 },
-                                onShowRemoveDownloadDialog = {
-                                    showRemoveDownloadDialog = true
-                                },
-                                onshowDeletePlaylistDialog = {
-                                    showDeletePlaylistDialog = true
-                                },
-                                onStartSearch = { isSearching = true },
-                                snackbarHostState = snackbarHostState,
-                                headerRevealed = headerRevealed,
-                                titleTypingMs = titleTypingMs,
                             )
                         },
                         playbackControls = {
-                            IridePlaylistControlPanel(
+                            PlaylistControls(
+                                search = search,
+                                searchEnabled = locked && !inSelectMode,
                                 onShuffleClick = onTopBarShuffleClick,
                                 onPlayClick = onTopBarPlaylistPlayClick,
                                 isPlaying = isThisPlaylistPlaying,
-                                modifier =
-                                    Modifier.padding(bottom = 12.dp)
-                                        .irideEnterScale(controlPanelProgress),
-                            )
-                        },
-                        search = {
-                            IrideFolioCollectionSearchBox(
-                                query = query,
-                                onQueryChange = { query = it },
-                                placeholderText = stringResource(R.string.search_in_playlist),
-                                focusRequester = focusRequester,
-                                onFocusChanged = { if (it.isFocused) isSearching = true },
-                                onSearch = {},
-                                onClear = { query = TextFieldValue() },
                             )
                         },
                         filters = {
-                            CategoryPillsRow(
-                                state = categoryFilter,
-                                modifier = Modifier.irideEnter(genrePillsProgress, 6.dp),
-                            )
+                            if (categories.isNotEmpty()) {
+                                CategoryPillsRow(
+                                    state = categoryFilter,
+                                    modifier = Modifier.detailItemEntrance(EntrancePart.Controls),
+                                )
+                            }
                         },
-                        filterKey = "category_pills",
                     )
 
-                    if (isEmptyPlaylist && playlist.playlist.isEditable) {
+                    if (isEmptyPlaylist && editable) {
                         item(key = "empty_playlist_add") {
-                            IrideFolioPrimaryButton(
+                            StarSoundFolioPrimaryButton(
                                 onClick = { showAddMusic = true },
                                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
                             ) {
@@ -895,20 +770,8 @@ fun LocalPlaylistScreen(
                         }
                     }
                 }
-                    ?: run {
-                        item(key = "search_bar") {
-                            IrideFolioCollectionSearchBox(
-                                query = query,
-                                onQueryChange = { query = it },
-                                placeholderText = stringResource(R.string.search_in_playlist),
-                                focusRequester = focusRequester,
-                                onFocusChanged = { if (it.isFocused) isSearching = true },
-                                onSearch = {},
-                                onClear = { query = TextFieldValue() },
-                            )
-                        }
-                    }
 
+                playlistSearchEmpty(search, displayedSongs.isEmpty() && songs.isNotEmpty())
                 itemsIndexed(
                     items = displayedSongs,
                     key = { _, song -> song.map.id },
@@ -925,26 +788,28 @@ fun LocalPlaylistScreen(
                             val songId = currentItem.map.songId
                             val playlistId = currentItem.map.playlistId
 
-                            database.transaction {
-                                move(playlistId, currentItem.map.position, Int.MAX_VALUE)
-                                delete(currentItem.map.copy(position = Int.MAX_VALUE))
-                            }
+                            viewModel.viewModelScope.launch(Dispatchers.IO) {
+                                database.withTransaction {
+                                    move(playlistId, currentItem.map.position, Int.MAX_VALUE)
+                                    delete(currentItem.map.copy(position = Int.MAX_VALUE))
+                                }
 
-                            if (browseId != null) {
-                                syncUtils.scheduleRemoveFromPlaylist(
-                                    browseId,
-                                    songId,
-                                    playlistId,
-                                ) {
-                                    var setVideoId: String? = setVideoId
-                                    if (setVideoId == null) {
-                                        for (attempt in 0 until 10) {
-                                            setVideoId = database.getSetVideoId(songId)?.setVideoId
-                                            if (setVideoId != null) break
-                                            delay(3_000L)
+                                if (browseId != null) {
+                                    syncUtils.scheduleRemoveFromPlaylist(
+                                        browseId,
+                                        songId,
+                                        playlistId,
+                                    ) {
+                                        var resolvedSetVideoId: String? = setVideoId
+                                        if (resolvedSetVideoId == null) {
+                                            for (attempt in 0 until 10) {
+                                                resolvedSetVideoId = database.getSetVideoId(songId)?.setVideoId
+                                                if (resolvedSetVideoId != null) break
+                                                delay(3_000L)
+                                            }
                                         }
+                                        resolvedSetVideoId
                                     }
-                                    setVideoId
                                 }
                             }
                         }
@@ -957,7 +822,7 @@ fun LocalPlaylistScreen(
                         LaunchedEffect(dismissBoxState.currentValue) {
                             val dv = dismissBoxState.currentValue
                             if (
-                                swipeRemoveEnabled &&
+                                editable && !locked && !inSelectMode && swipeRemoveEnabled &&
                                     !processedDismiss &&
                                     (dv == SwipeToDismissBoxValue.StartToEnd ||
                                         dv == SwipeToDismissBoxValue.EndToStart)
@@ -1005,7 +870,7 @@ fun LocalPlaylistScreen(
                                                 menuState.show(anchored = true) {
                                                     SongMenu(
                                                         originalSong = song.song,
-                                                        playlistSong = song,
+                                                        playlistSong = song.takeIf { editable },
                                                         playlistBrowseId =
                                                             playlist?.playlist?.browseId,
                                                         navController = navController,
@@ -1018,7 +883,7 @@ fun LocalPlaylistScreen(
                                 },
                                 modifier =
                                     Modifier.fillMaxWidth()
-                                        .irideFolioCombinedClickable(
+                                        .starSoundFolioCombinedClickable(
                                             explicitTrack = !inSelectMode && song.song.song.explicit,
                                             onClick = {
                                                 if (inSelectMode) {
@@ -1030,7 +895,7 @@ fun LocalPlaylistScreen(
                                                 } else {
                                                     playerConnection.playQueue(
                                                         ListQueue(
-                                                            sourceRoute = "local_playlist/${viewModel.playlistId}?offline=$isOffline",
+                                                            sourceRoute = AppRoutes.localPlaylist(viewModel.playlistId, offline = isOffline),
                                                             title = playlist!!.playlist.name,
                                                             items =
                                                                 songs.map { it.song.toMediaItem() },
@@ -1080,7 +945,7 @@ fun LocalPlaylistScreen(
                                                     menuState.show(anchored = true) {
                                                         SongMenu(
                                                             originalSong = song.song,
-                                                            playlistSong = song,
+                                                            playlistSong = song.takeIf { editable },
                                                             playlistBrowseId = playlist?.playlist?.browseId,
                                                             navController = navController,
                                                             onDismiss = menuState::dismiss,
@@ -1093,10 +958,9 @@ fun LocalPlaylistScreen(
                         }
 
                         val rowMotionModifier =
-                            Modifier.animateItem(placementSpec = IrideMotion.PlacementSpec)
-                                .irideEnter(songsSectionProgress, 6.dp)
+                            playlistRowMotion()
 
-                        if (locked || inSelectMode || !swipeRemoveEnabled) {
+                        if (!editable || locked || inSelectMode || !swipeRemoveEnabled) {
                             Box(modifier = rowMotionModifier) {
                                 content()
                             }
@@ -1143,204 +1007,5 @@ fun LocalPlaylistScreen(
                     )
                     .align(Alignment.BottomCenter),
         )
-    }
-}
-
-@Composable
-fun LocalPlaylistHeader(
-    playlist: Playlist,
-    songs: List<PlaylistSong>,
-    isOffline: Boolean = false,
-    onRename: (String) -> Unit,
-    onShowRemoveDownloadDialog: () -> Unit,
-    onshowDeletePlaylistDialog: () -> Unit,
-    onStartSearch: () -> Unit,
-    snackbarHostState: SnackbarHostState,
-    headerRevealed: Boolean,
-    titleTypingMs: Int,
-    modifier: Modifier = Modifier,
-) {
-    val playerConnection = LocalPlayerConnection.current ?: return
-    val context = LocalContext.current
-    val database = LocalDatabase.current
-    val menuState = LocalMenuState.current
-    val syncUtils = LocalSyncUtils.current
-    val scope = rememberCoroutineScope()
-    val editPlaylistCoverStr = stringResource(R.string.edit_playlist_cover)
-    val playlistSyncedStr = stringResource(R.string.playlist_synced)
-
-    val playlistLength =
-        remember(songs) {
-            songs.fastSumBy { it.song.song.duration }
-        }
-
-    val downloadUtil = LocalDownloadUtil.current
-    var downloadState by remember {
-        mutableIntStateOf(Download.STATE_STOPPED)
-    }
-
-    val liked = playlist.playlist.bookmarkedAt != null
-    val editable: Boolean = playlist.playlist.isEditable
-
-    LaunchedEffect(songs) {
-        if (songs.isEmpty()) return@LaunchedEffect
-        downloadUtil.downloads.collect { downloads ->
-            downloadState =
-                if (songs.all { downloads[it.song.id]?.state == Download.STATE_COMPLETED }) {
-                    Download.STATE_COMPLETED
-                } else if (
-                    songs.all {
-                        downloads[it.song.id]?.state == Download.STATE_QUEUED ||
-                            downloads[it.song.id]?.state == Download.STATE_DOWNLOADING ||
-                            downloads[it.song.id]?.state == Download.STATE_COMPLETED
-                    }
-                ) {
-                    Download.STATE_DOWNLOADING
-                } else {
-                    Download.STATE_STOPPED
-                }
-        }
-    }
-
-    Column(
-        modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        val remoteSongCount = playlist.playlist.remoteSongCount
-        val songCount =
-            if (playlist.songCount == 0 && remoteSongCount != null) {
-                remoteSongCount
-            } else {
-                playlist.songCount
-            }
-        val metadataLine = buildString {
-            append(pluralStringResource(R.plurals.n_song, songCount, songCount))
-            if (playlistLength > 0) {
-                append(" • ")
-                append(makeTimeString(playlistLength * 1000L))
-            }
-        }
-        val coverThumbnails = songs.mapNotNull { it.song.thumbnailUrl }
-            .ifEmpty { playlist.songThumbnails.filterNotNull() }
-
-        val onShuffleClick: () -> Unit = {
-            playerConnection.playQueue(
-                ListQueue(
-                    sourceRoute = "local_playlist/${playlist.playlist.id}",
-                    title = playlist.playlist.name,
-                    items = songs.shuffled().map { it.song.toMediaItem() },
-                )
-            )
-        }
-        val onPlaylistPlayClick: () -> Unit = {
-            playerConnection.playQueue(
-                ListQueue(
-                    sourceRoute = "local_playlist/${playlist.playlist.id}",
-                    title = playlist.playlist.name,
-                    items = songs.map { it.song.toMediaItem() },
-                )
-            )
-        }
-        val onPlaylistDownloadClick: () -> Unit = {
-            when (downloadState) {
-                Download.STATE_COMPLETED -> onShowRemoveDownloadDialog()
-                Download.STATE_DOWNLOADING,
-                Download.STATE_QUEUED -> {
-                    songs.forEach { song ->
-                        DownloadService.sendRemoveDownload(
-                            context,
-                            ExoDownloadService::class.java,
-                            song.song.id,
-                            false,
-                        )
-                    }
-                }
-                else -> {
-                    songs.forEach { song ->
-                        val downloadRequest =
-                            DownloadRequest.Builder(song.song.id, song.song.id.toUri())
-                                .setCustomCacheKey(song.song.id)
-                                .setData(song.song.song.title.toByteArray())
-                                .build()
-                        DownloadService.sendAddDownload(
-                            context,
-                            ExoDownloadService::class.java,
-                            downloadRequest,
-                            false,
-                        )
-                    }
-                }
-            }
-        }
-
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = IrideFolio.HorizontalPadding)) {
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                PlaylistArtwork(
-                    title = playlist.title,
-                    thumbnailUrl = playlist.playlist.thumbnailUrl,
-                    thumbnails = coverThumbnails,
-                    hasItems = songCount > 0,
-                    playlistId = playlist.playlist.browseId ?: playlist.id,
-                    modifier = Modifier.size(240.dp),
-                    expansionTarget = true,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            EditableCollectionTitle(
-                title = playlist.playlist.name,
-                onSave = onRename,
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            val metadataProgress =
-                headerEnter(
-                    revealed = headerRevealed,
-                    play = true,
-                    delayMillis = titleTypingMs + 40,
-                    durationMillis = IrideMotion.Short,
-                )
-            Text(
-                text = metadataLine,
-                style = TextStyle(fontFamily = IBMPlexMonoFontFamily, fontSize = 13.sp),
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().revealMask(metadataProgress),
-            )
-        }
-    }
-}
-
-@Composable
-private fun MetadataChip(
-    icon: Int,
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier,
-        shape = FolioShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
     }
 }

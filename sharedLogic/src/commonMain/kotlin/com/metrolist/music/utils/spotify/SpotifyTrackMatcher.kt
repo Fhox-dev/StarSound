@@ -5,11 +5,16 @@ import kotlin.math.abs
 
 /** Conservative matching keeps covers and alternate versions out of imported playlists. */
 object SpotifyTrackMatcher {
-    private val FEATURED_ARTISTS = Regex("(?i)\\s*[\\[(](?:feat\\.?|ft\\.?|with)\\s+[^\\])]+[\\])]")
+    private val FEATURED_ARTISTS = Regex("(?i)\\s*[\\[(](?:feat\\.?|ft\\.?|featuring|with|con)\\s+[^\\])]+[\\])]")
+    private val TRAILING_CREDIT = Regex("(?i)\\s+(?:feat\\.?|ft\\.?|featuring)\\s+.+$")
+    private val APOSTROPHE = Regex("['’‘ʼ]")
     private val DIACRITICS = Regex("\\p{M}+")
     private val PUNCTUATION = Regex("[^\\p{L}\\p{N}]+")
     private val WHITESPACE = Regex("\\s+")
-    private val VERSIONS = setOf("live", "acoustic", "instrumental", "karaoke", "remix", "sped", "slowed", "cover", "demo")
+    private val VERSIONS = setOf(
+        "live", "acoustic", "instrumental", "karaoke", "remix", "sped", "slowed", "cover", "demo",
+        "unplugged", "extended", "radio", "edit", "version", "mix",
+    )
 
     fun cacheKey(track: SpotifyExportTrack) = listOf(
         normalized(track.title), track.artists.joinToString(";") { normalized(it) }, track.durationSeconds.toString(),
@@ -26,8 +31,12 @@ object SpotifyTrackMatcher {
         val candidateTitle = normalizedTitle(title)
         val titleScore = similarity(sourceTitle, candidateTitle)
         if (titleScore < 0.8) return null
+        val primary = normalized(source.artists.first())
+        val credits = if (source.artists.size > 1) normalized(source.artists.joinToString(" ")) else null
         val artistScore = artists.maxOfOrNull {
-            similarity(normalized(source.artists.first()), normalized(it))
+            val name = normalized(it)
+            // Some suggestions expose the complete credit in one artist field.
+            if (name.isNotEmpty() && name == credits) 1.0 else similarity(primary, name)
         } ?: return null
         if (artistScore < 0.8) return null
         if (sourceTitle.split(' ').filter { it in VERSIONS }.toSet() !=
@@ -40,10 +49,20 @@ object SpotifyTrackMatcher {
         return titleScore * 0.55 + artistScore * 0.35 + durationScore * 0.1
     }
 
-    private fun normalizedTitle(value: String) = normalized(value.replace(FEATURED_ARTISTS, ""))
+    private fun normalizedTitle(value: String): String {
+        val title = FEATURED_ARTISTS.replace(value) {
+            if (normalized(it.value).split(' ').any { word -> word in VERSIONS }) it.value else ""
+        }
+        val credit = TRAILING_CREDIT.find(title)
+        return normalized(
+            if (credit != null && normalized(credit.value).split(' ').none { it in VERSIONS }) {
+                title.substring(0, credit.range.first)
+            } else title,
+        )
+    }
 
     private fun normalized(value: String) = decomposeUnicode(value, compatibility = false)
-        .replace(DIACRITICS, "").lowercase().replace(PUNCTUATION, " ")
+        .replace(DIACRITICS, "").lowercase().replace(APOSTROPHE, "").replace(PUNCTUATION, " ")
         .trim().replace(WHITESPACE, " ")
 
     private fun similarity(first: String, second: String): Double {

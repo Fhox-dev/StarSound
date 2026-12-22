@@ -9,7 +9,7 @@ import com.metrolist.innertube.OfflineAwareOkHttp
 
 import android.content.Context
 import android.content.Intent
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter

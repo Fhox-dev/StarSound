@@ -1,7 +1,12 @@
 package com.metrolist.music.ui.menu
 
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import androidx.core.net.toUri
+import com.metrolist.music.utils.AmazonStorefrontPolicy
+import java.util.Locale
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,7 +25,7 @@ import com.metrolist.music.db.entities.PlaylistSong
 import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.toMediaMetadata
-import com.metrolist.music.ui.component.IrideFolioMenuAction
+import com.metrolist.music.ui.component.StarSoundFolioMenuAction
 import com.metrolist.music.utils.PlaylistExporter
 import com.metrolist.music.utils.getExportFileUri
 import com.metrolist.music.utils.rememberPreference
@@ -35,7 +40,7 @@ internal fun albumScreenMenuSections(
     downloadState: Int,
     onDownload: () -> Unit,
     onRefetch: () -> Unit,
-): List<List<IrideFolioMenuAction>> {
+): List<List<StarSoundFolioMenuAction>> {
     val album = albumWithSongs ?: return emptyList()
     val playerConnection = LocalPlayerConnection.current ?: return emptyList()
     val context = LocalContext.current
@@ -112,12 +117,12 @@ internal fun albumScreenMenuSections(
         if (!isGuest && album.songs.isNotEmpty()) {
             add(
                 listOf(
-                    IrideFolioMenuAction(
+                    StarSoundFolioMenuAction(
                         label = stringResource(R.string.play_next),
                         icon = R.drawable.playlist_play,
                         onClick = { playerConnection.playNext(album.songs.map { it.toMediaItem() }) },
                     ),
-                    IrideFolioMenuAction(
+                    StarSoundFolioMenuAction(
                         label = stringResource(R.string.add_to_queue),
                         icon = R.drawable.queue_music,
                         onClick = { playerConnection.addToQueue(album.songs.map { it.toMediaItem() }) },
@@ -130,14 +135,14 @@ internal fun albumScreenMenuSections(
             buildList {
                 if (album.songs.isNotEmpty()) {
                     add(
-                        IrideFolioMenuAction(
+                        StarSoundFolioMenuAction(
                             label = stringResource(R.string.add_to_playlist),
                             icon = R.drawable.playlist_add,
                             onClick = { showPlaylistDialog = true },
                         )
                     )
                     add(
-                        IrideFolioMenuAction(
+                        StarSoundFolioMenuAction(
                             label = stringResource(
                                 when (downloadState) {
                                     Download.STATE_COMPLETED -> R.string.remove_download
@@ -156,7 +161,7 @@ internal fun albumScreenMenuSections(
                     )
                 }
                 add(
-                    IrideFolioMenuAction(
+                    StarSoundFolioMenuAction(
                         label = stringResource(R.string.share),
                         icon = R.drawable.share,
                         onClick = {
@@ -174,6 +179,18 @@ internal fun albumScreenMenuSections(
                         },
                     )
                 )
+                if (album.album.title.isNotBlank()) {
+                    add(
+                        StarSoundFolioMenuAction(
+                            label = stringResource(R.string.album_find_on_amazon),
+                            icon = R.drawable.open_in_new,
+                            onClick = {
+                                val artist = album.artists.firstOrNull { it.name.isNotBlank() }?.name
+                                openAlbumOnAmazon(context, album.album.title, artist)
+                            },
+                        )
+                    )
+                }
             }
         )
         if (advancedMode) {
@@ -181,7 +198,7 @@ internal fun albumScreenMenuSections(
                 buildList {
                     if (album.songs.isNotEmpty()) {
                         add(
-                            IrideFolioMenuAction(
+                            StarSoundFolioMenuAction(
                                 label = exportTitle,
                                 icon = R.drawable.share,
                                 onClick = { showExportDialog = true },
@@ -189,7 +206,7 @@ internal fun albumScreenMenuSections(
                         )
                     }
                     add(
-                        IrideFolioMenuAction(
+                        StarSoundFolioMenuAction(
                             label = stringResource(R.string.refetch),
                             icon = R.drawable.sync,
                             onClick = onRefetch,
@@ -198,5 +215,19 @@ internal fun albumScreenMenuSections(
                 }
             )
         }
+    }
+}
+
+private fun openAlbumOnAmazon(context: Context, title: String, artist: String?) {
+    val locale = Locale.getDefault()
+    val domain = AmazonStorefrontPolicy.domain(locale.country, locale.language)
+    val url = "https://www.$domain/s".toUri().buildUpon()
+        .appendQueryParameter("k", listOfNotNull(artist, title).joinToString(" "))
+        .build()
+    val intent = Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE)
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, R.string.album_amazon_unavailable, Toast.LENGTH_SHORT).show()
     }
 }

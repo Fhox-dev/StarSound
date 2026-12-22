@@ -45,8 +45,8 @@ fun EditableCollectionTitle(title: String, onSave: (String) -> Unit, modifier: M
     val style = TextStyle(
         fontFamily = IBMPlexMonoFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = (IrideFolio.CollectionTitleFontSize.value * 0.78f).sp,
-        letterSpacing = IrideFolio.CollectionTitleLetterSpacing,
+        fontSize = (StarSoundFolio.CollectionTitleFontSize.value * 0.78f).sp,
+        letterSpacing = StarSoundFolio.CollectionTitleLetterSpacing,
     )
     fun finish() {
         val result = value.text.trim()
@@ -72,15 +72,8 @@ fun EditableCollectionTitle(title: String, onSave: (String) -> Unit, modifier: M
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         } else {
-            Text(
-                text = title,
-                style = TextStyle(fontFamily = IBMPlexMonoFontFamily, fontWeight = FontWeight.Bold,
-                    fontSize = IrideFolio.CollectionTitleFontSize,
-                    letterSpacing = IrideFolio.CollectionTitleLetterSpacing),
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = IrideFolio.CollectionTitleMaxLines,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
+            AlbumTitle(
+                title = title,
                 modifier = Modifier.fillMaxWidth().clickable {
                     value = TextFieldValue(title, selection = androidx.compose.ui.text.TextRange(title.length))
                     editing = true

@@ -77,13 +77,13 @@ import com.metrolist.music.R
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.BottomSheetState
 import com.metrolist.music.ui.component.FloatingBottomNavigationHeight
-import com.metrolist.music.ui.component.IrideFolio
-import com.metrolist.music.ui.component.IrideFolioPlayerPanel
+import com.metrolist.music.ui.component.StarSoundFolio
+import com.metrolist.music.ui.component.StarSoundFolioPlayerPanel
 import com.metrolist.music.ui.component.IrideMiniPlayerHeight
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.irideBottomDockHorizontalInset
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import com.metrolist.music.ui.component.iridePlayerExpansionPhase
 import com.metrolist.music.ui.component.rememberDeviceMatchedBottomPanelShape
 import com.metrolist.music.ui.menu.PlayerMenu
@@ -363,7 +363,7 @@ internal fun IrideMp3PlayerContent(
         val pillMask = rememberDeviceMatchedBottomPanelShape(
             horizontalPadding = irideBottomDockHorizontalInset() * (1f - dockPhase),
             additionalBottomSpacing = 0.dp,
-            topRadius = IrideFolio.ControlsCornerRadius + (32.dp - IrideFolio.ControlsCornerRadius) * dockPhase,
+            topRadius = StarSoundFolio.ControlsCornerRadius + (32.dp - StarSoundFolio.ControlsCornerRadius) * dockPhase,
             bottomSpacing = pillBottomSpacing,
             simpleOutline = true,
         )
@@ -685,13 +685,14 @@ internal fun IrideMp3PlayerContent(
                                     onToggleControls = displayState::toggleControls,
                                     morphing = expansion > 0f && expansion < 1f,
                                     onLandscapeChanged = { videoLandscape = it },
+                                    allowScreenRotation = playerBottomSheetState.isExpanded,
                                 )
                             IrideMp3Page.FindSimilar -> Unit
                         }
                     }
                     }
                     }
-                    IrideFolioPlayerPanel(
+                    StarSoundFolioPlayerPanel(
                         expansion = expansion,
                         opacity = controlsOpacity,
                         revealOnPageTap = lyricsPage,
@@ -772,7 +773,7 @@ internal fun IrideMp3PlayerContent(
                                                         iterations = 1,
                                                         initialDelayMillis = 2000,
                                                     )
-                                                    .irideFolioCombinedClickable(
+                                                    .starSoundFolioCombinedClickable(
                                                         interactionSource =
                                                             remember {
                                                                 MutableInteractionSource()

@@ -1,11 +1,10 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.settings
 
-import com.metrolist.music.ui.component.IrideFolioAlertDialog
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioAlertDialog
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -18,14 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Checkbox
+import com.metrolist.music.ui.component.IrideCheckbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TriStateCheckbox
+import com.metrolist.music.ui.component.IrideTriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,29 +38,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.LyricsRomanizeAsMainKey
 import com.metrolist.music.constants.LyricsRomanizeCyrillicByLineKey
 import com.metrolist.music.constants.LyricsRomanizeList
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.lyrics.JapaneseDictManager
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageFrame
 import com.metrolist.music.ui.component.IrideSwitch
 import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
-import com.metrolist.music.ui.component.TopScreenGradientBackground
-import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 val defaultList =
@@ -132,34 +121,12 @@ fun RomanizationSettings(navController: NavController) {
     val scope = rememberCoroutineScope()
 
     val scrollState = rememberScrollState()
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
-    val playerConnection = LocalPlayerConnection.current
-    val mediaMetadata by
-        remember(playerConnection) {
-                playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
-            }
-            .collectAsStateWithLifecycle()
 
     IridePageFrame(
         title = stringResource(R.string.lyrics_romanize_title),
         scrollState = scrollState,
         navigationIcon = if (gestureNavigationEnabled()) null else ({ IridePageBackButton(navController) }),
         modifier = Modifier.fillMaxSize(),
-        background = {
-            if (mainTopGradient) {
-                TopScreenGradientBackground(
-                    mediaMetadata = mediaMetadata,
-                    playerBackground = playerBackgroundStyle,
-                )
-            } else {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-            }
-        },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -231,7 +198,7 @@ fun RomanizationSettings(navController: NavController) {
                     Material3SettingsItem(
                         title = { Text(stringResource(R.string.play_all)) },
                         trailingContent = {
-                            TriStateCheckbox(
+                            IrideTriStateCheckbox(
                                 state = parentState,
                                 onClick = {
                                     val newState = parentState != ToggleableState.On
@@ -263,7 +230,7 @@ fun RomanizationSettings(navController: NavController) {
                         Material3SettingsItem(
                             title = { Text(language) },
                             trailingContent = {
-                                Checkbox(
+                                IrideCheckbox(
                                     checked = checked,
                                     onCheckedChange = { isChecked ->
                                         if (
@@ -294,22 +261,23 @@ fun RomanizationSettings(navController: NavController) {
     }
 
     if (showDictDialog) {
-        IrideFolioAlertDialog(
+        val english = com.metrolist.music.ui.screens.englishResources()
+        StarSoundFolioAlertDialog(
             onDismissRequest = {
                 if (!dictDownloading) {
                     showDictDialog = false
                     dictDownloadFailed = false
                 }
             },
-            title = { Text(stringResource(R.string.lyrics_romanize_japanese_dict_title)) },
+            title = { Text(english.getString(R.string.lyrics_romanize_japanese_dict_title)) },
             text = {
                 Column {
                     when {
                         dictDownloadFailed ->
-                            Text(stringResource(R.string.lyrics_romanize_japanese_dict_failed))
+                            Text(english.getString(R.string.lyrics_romanize_japanese_dict_failed))
                         dictDownloading -> {
                             Text(
-                                stringResource(
+                                english.getString(
                                     R.string.lyrics_romanize_japanese_dict_downloading,
                                     dictDownloadProgress,
                                 )
@@ -320,12 +288,12 @@ fun RomanizationSettings(navController: NavController) {
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        else -> Text(stringResource(R.string.lyrics_romanize_japanese_dict_message))
+                        else -> Text(english.getString(R.string.storage_dictionary_size))
                     }
                 }
             },
             confirmButton = {
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     enabled = !dictDownloading,
                     onClick = {
                         dictDownloading = true
@@ -355,18 +323,18 @@ fun RomanizationSettings(navController: NavController) {
                         }
                     },
                 ) {
-                    Text(stringResource(R.string.lyrics_romanize_japanese_dict_download))
+                    Text(english.getString(R.string.lyrics_romanize_japanese_dict_download))
                 }
             },
             dismissButton = {
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     enabled = !dictDownloading,
                     onClick = {
                         showDictDialog = false
                         dictDownloadFailed = false
                     },
                 ) {
-                    Text(stringResource(R.string.cancel))
+                    Text(english.getString(R.string.cancel))
                 }
             },
         )

@@ -94,11 +94,11 @@ fun ReverieMonthSelector(
                     Icon(painterResource(R.drawable.expand_more), null, modifier = Modifier.size(18.dp))
                 }
             }
-            IrideFolioChoiceMenu(
+            StarSoundFolioChoiceMenu(
                 expanded = showYears && years.size > 1,
                 onDismissRequest = { showYears = false },
                 actions = years.map { year ->
-                    IrideFolioMenuAction(
+                    StarSoundFolioMenuAction(
                         label = year.toString(),
                         selected = year == selectedMonth.year,
                         onClick = {
@@ -137,7 +137,7 @@ fun ReverieArchiveDialog(
     var selectedYear by remember(months, preferredMonth) {
         mutableStateOf((preferredMonth.takeIf { it in months } ?: months.firstOrNull())?.year)
     }
-    IrideFolioDialog(onDismissRequest = onDismiss) {
+    StarSoundFolioDialog(onDismissRequest = onDismiss) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.reverie_name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))

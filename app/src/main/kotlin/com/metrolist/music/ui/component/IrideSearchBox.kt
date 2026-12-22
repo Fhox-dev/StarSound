@@ -74,7 +74,7 @@ internal fun IrideSearchAction(
         modifier = modifier
             .fillMaxWidth()
             .height(IrideSearchBoxHeight)
-            .irideFolioInputSurface()
+            .starSoundFolioInputSurface()
             .clickable(
                 enabled = enabled,
                 role = Role.Button,
@@ -97,8 +97,8 @@ internal fun IrideSearchAction(
 }
 
 @Composable
-internal fun Modifier.irideFolioInputSurface(): Modifier =
-    clip(IrideFolio.ControlsShape).background(MaterialTheme.colorScheme.fillSubtle)
+internal fun Modifier.starSoundFolioInputSurface(): Modifier =
+    clip(StarSoundFolio.ControlsShape).background(MaterialTheme.colorScheme.fillSubtle)
 
 @Composable
 private fun irideSearchLabelStyle() = TextStyle(

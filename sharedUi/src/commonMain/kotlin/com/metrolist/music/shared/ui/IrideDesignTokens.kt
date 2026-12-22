@@ -198,12 +198,11 @@ object IrideDesignTokens {
     val ListThumbnailPadding = 4.dp
     val ListItemTextHorizontalPadding = 6.dp
     val SongRowHorizontalPadding = 12.dp
+    val PlaylistFilterInset = SongRowHorizontalPadding + ListThumbnailPadding
     val CompactTrackArtworkInset = 14.dp
     val ListItemSelectedVerticalInset = 2.dp
-    val ListItemPausedHeightDelta = 8.dp
     val ListRowDividerGap = 6.dp
     val ListRowDividerThickness = 0.5.dp
-    const val ListItemPausedScaleDelta = 0.04f
     const val ListItemSelectedBackgroundOpacity = 0.22f
     const val ListItemUnavailableOverlayOpacity = 0.25f
     const val ListRowDividerOpacity = 0.35f
@@ -213,9 +212,7 @@ object IrideDesignTokens {
     val ChartRankLineHeight = 14.sp
     val ChartRankIndicatorSize = 14.dp
     val ChartRankNewEntryDotSize = 5.dp
-    const val ChartRankHighlightedCount = 25
     val ChartRankUpColor = Color(0xFF4CAF50)
-    val ChartRankMutedColor = Color(0xFF808080).copy(alpha = 0.45f)
     val GeneratedPlaylistArtworkSize = 240.dp
     val GeneratedPlaylistArtworkShadow = 24.dp
     val GeneratedPlaylistTopPadding = 12.dp
@@ -225,12 +222,14 @@ object IrideDesignTokens {
     val GeneratedPlaylistMetadataFontSize = 13.sp
     val TextPlaceholderHeight = 16.dp
     val TextPlaceholderVerticalPadding = 4.dp
-    val TextPlaceholderCorner = 0.dp
+    val TextPlaceholderCorner = 3.dp
     const val TextPlaceholderMinimumWidthFraction = 0.25f
     const val TextPlaceholderWidthVariance = 0.5f
-    const val TextPlaceholderOpacity = 0.12f
-    const val ShimmerLowOpacity = 0.25f
-    const val ShimmerPeakOpacity = 0.50f
+    const val ArtworkPlaceholderOpacity = 0.08f
+    const val TextPlaceholderOpacity = 0.18f
+    const val SubtitlePlaceholderOpacity = 0.13f
+    const val ShimmerLowOpacity = 0.72f
+    const val ShimmerPeakOpacity = 1f
     const val ShimmerDurationMillis = 800
     const val ShimmerDelayMillis = 250
     val SettingsSwitchTrackWidth = 42.dp

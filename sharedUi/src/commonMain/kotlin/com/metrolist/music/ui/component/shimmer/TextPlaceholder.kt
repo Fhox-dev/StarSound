@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CornerBasedShape
 import com.metrolist.music.ui.theme.FolioShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -21,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.random.Random
 import com.metrolist.music.shared.ui.IrideDesignTokens
+import com.metrolist.music.ui.component.IrideTitlePlaceholderColor
 
 @Composable
 fun TextPlaceholder(
@@ -37,6 +37,6 @@ fun TextPlaceholder(
                     Random.nextFloat() * IrideDesignTokens.TextPlaceholderWidthVariance
             })
             .clip(shape)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = IrideDesignTokens.TextPlaceholderOpacity))
+            .background(IrideTitlePlaceholderColor)
     )
 }

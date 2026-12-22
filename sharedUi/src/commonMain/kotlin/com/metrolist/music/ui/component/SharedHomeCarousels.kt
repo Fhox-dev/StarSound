@@ -1,7 +1,6 @@
 package com.metrolist.music.ui.component
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,21 +24,21 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.ui.component.shimmer.ShimmerHost
 import com.metrolist.music.ui.screens.releases.SharedCarouselPageIndicator
 import com.metrolist.music.ui.player.sharedLazyGridSnapLayoutInfoProvider
-import com.metrolist.music.ui.theme.FolioShape
+import com.metrolist.music.ui.component.shimmer.ListItemPlaceHolder
+import kotlin.math.abs
 
 /** Density-independent layout rules for the Folio Quick Picks grid. */
 object SharedQuickPicksLayoutPolicy {
@@ -70,14 +69,10 @@ fun <T> SharedQuickPicksCarouselContent(
     itemContent: @Composable (item: T, itemWidth: Dp) -> Unit,
 ) {
     if (loading) {
-        ShimmerHost(modifier = modifier.fillMaxWidth()) {
-            Spacer(
-                modifier = Modifier.fillMaxWidth()
-                    .padding(horizontal = contentPadding)
-                    .height(IrideDesignTokens.ListItemHeight * 4)
-                    .clip(FolioShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            )
+        ShimmerHost(modifier = modifier.fillMaxWidth(), showGradient = false, shimmerEnabled = false) {
+            repeat(4) {
+                ListItemPlaceHolder(Modifier.padding(horizontal = contentPadding))
+            }
             if (usePager) Spacer(Modifier.height(IrideDesignTokens.FolioShelfPagerFooterHeight))
         }
     } else if (items.isNotEmpty() && usePager) {
@@ -134,17 +129,22 @@ private fun <T> SharedQuickPicksPager(
                         pagerPull,
                     ),
             ) { page ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(columnSpacing)) {
-                    repeat(columns) { column ->
-                        BoxWithConstraints(Modifier.weight(1f)) {
-                            val itemWidth = maxWidth
-                            Column(Modifier.fillMaxWidth()) {
-                                repeat(rows) { row ->
-                                    Box(Modifier.fillMaxWidth().height(IrideDesignTokens.ListItemHeight)) {
-                                        // Preserve column-first ordering, including partial last pages.
-                                        val index = SharedQuickPicksLayoutPolicy.itemIndex(page, column, row, rows, columns)
-                                        items.getOrNull(index)?.let { item ->
-                                            key(itemKey(item)) { itemContent(item, itemWidth) }
+                val pageProgress = (
+                    1f - abs((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
+                ).coerceIn(0f, 1f)
+                CompositionLocalProvider(LocalTrackLikedPageProgress provides pageProgress) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(columnSpacing)) {
+                        repeat(columns) { column ->
+                            BoxWithConstraints(Modifier.weight(1f)) {
+                                val itemWidth = maxWidth
+                                Column(Modifier.fillMaxWidth()) {
+                                    repeat(rows) { row ->
+                                        Box(Modifier.fillMaxWidth().height(IrideDesignTokens.ListItemHeight)) {
+                                            // Preserve column-first ordering, including partial last pages.
+                                            val index = SharedQuickPicksLayoutPolicy.itemIndex(page, column, row, rows, columns)
+                                            items.getOrNull(index)?.let { item ->
+                                                key(itemKey(item)) { itemContent(item, itemWidth) }
+                                            }
                                         }
                                     }
                                 }

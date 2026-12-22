@@ -48,14 +48,8 @@ import com.metrolist.music.utils.rememberPreference
 import kotlin.random.Random
 
 /**
- * Landing-entrance state for the bottom-nav tab roots (Home/Library), kept outside any
- * composable's `remember` scope so it survives a tab switch.
- *
- * NavHost disposes a tab's composable the moment you switch away and recomposes it from scratch
- * when you switch back — a plain `remember` resets with it, so the "plays once" entrance in
- * [rememberSectionEnter] replayed on every revisit instead of just the first-ever landing. This
- * is a process-lifetime singleton, so "once" actually means once per app session, not once per
- * mount.
+ * Home, Search and Library each get one welcome per app process. NavHost can dispose
+ * and recreate a tab on every switch, so visits and revealed sections live outside it.
  */
 object IrideTabEntrance {
     private val revealedTabs = mutableSetOf<String>()

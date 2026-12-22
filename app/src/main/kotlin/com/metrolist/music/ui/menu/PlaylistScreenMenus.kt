@@ -1,10 +1,11 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.menu
 
+import com.metrolist.music.ui.component.folioMenuAction
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,14 +33,15 @@ import com.metrolist.music.db.entities.Playlist
 import com.metrolist.music.db.entities.PlaylistSong
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.IrideFolioContextMenu
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import com.metrolist.music.ui.component.Material3MenuItemData
 import com.metrolist.music.ui.component.rememberMenuActionScope
 import com.metrolist.music.utils.PlaylistExporter
 import com.metrolist.music.utils.getExportFileUri
 import com.metrolist.music.utils.saveToPublicDocuments
+import com.metrolist.music.utils.spotify.account.isSpotifyPlaylistId
 import kotlinx.coroutines.launch
 
 /** Menu for Local Playlist Screen */
@@ -59,6 +61,7 @@ fun LocalPlaylistMenu(
     sortDescending: Boolean = true,
     onSortDescendingChange: (Boolean) -> Unit = {},
     showSortDescending: Boolean = true,
+    onCreatePlaylist: (() -> Unit)? = null,
 ) {
     val listenTogetherManager = LocalListenTogetherManager.current
     val isGuest = listenTogetherManager?.isInRoom == true && !listenTogetherManager.isHost
@@ -128,6 +131,9 @@ fun LocalPlaylistMenu(
     val isYouTubePlaylist = playlist.playlist.browseId != null
 
     val menuItems = buildList {
+        if (onCreatePlaylist != null) {
+            add(folioMenuAction(R.string.create_playlist, R.drawable.playlist_add, onCreatePlaylist))
+        }
         if (onReorder != null) {
             add(
                 Material3MenuItemData(
@@ -165,7 +171,7 @@ fun LocalPlaylistMenu(
             )
         }
 
-        add(downloadMenuItem)
+        if (songs.isNotEmpty()) add(downloadMenuItem)
 
         add(
             Material3MenuItemData(
@@ -210,7 +216,14 @@ fun LocalPlaylistMenu(
             Material3MenuItemData(
                 actionId = R.string.delete,
                 title = { Text(stringResource(R.string.delete)) },
-                description = { Text(stringResource(R.string.delete_playlist_desc)) },
+                description = {
+                    Text(
+                        stringResource(
+                            if (isSpotifyPlaylistId(playlist.id)) R.string.delete_spotify_playlist_desc
+                            else R.string.delete_playlist_desc,
+                        )
+                    )
+                },
                 icon = {
                     Icon(painter = painterResource(R.drawable.delete), contentDescription = null)
                 },
@@ -268,19 +281,13 @@ fun LocalPlaylistMenu(
         }
     }
 
-    IrideFolioContextMenu(
+    StarSoundFolioContextMenu(
         playlistId = playlist.playlist.browseId ?: playlist.id,
         legacyCustomImage = com.metrolist.music.db.entities.isCustomPlaylistImage(playlist.playlist.thumbnailUrl),
         items =
             menuItems.filter {
-                it.actionId !in
-                    setOf(
-                        R.string.action_download,
-                        R.string.remove_download,
-                        R.string.downloading,
-                    ) &&
-                    (it.actionId !in setOf(R.string.edit, R.string.reorder, R.string.delete) ||
-                        (playlist.playlist.isEditable && !isGuest))
+                it.actionId !in setOf(R.string.edit, R.string.reorder, R.string.delete) ||
+                    ((playlist.playlist.isEditable || isSpotifyPlaylistId(playlist.id)) && !isGuest)
             },
         visible = !showExportDialog,
         onDismiss = onDismiss,
@@ -394,6 +401,7 @@ fun AutoPlaylistMenu(
     onReorder: (() -> Unit)? = null,
     exportOnly: Boolean = false,
     playlistId: String? = null,
+    onCreatePlaylist: (() -> Unit)? = null,
 ) {
     val listenTogetherManager = LocalListenTogetherManager.current
     val isGuest = listenTogetherManager?.isInRoom == true && !listenTogetherManager.isHost
@@ -461,10 +469,11 @@ fun AutoPlaylistMenu(
         }
 
     if (!exportOnly) {
-        IrideFolioContextMenu(
+        StarSoundFolioContextMenu(
             playlistId = playlistId,
             items =
                 listOfNotNull(
+                        onCreatePlaylist?.let { folioMenuAction(R.string.create_playlist, R.drawable.playlist_add, it) },
                         if (!isGuest) {
                             Material3MenuItemData(
                                 actionId = R.string.add_to_queue,
@@ -655,9 +664,11 @@ fun TopPlaylistMenu(
     songs: List<Song> = emptyList(),
     playlistName: String = "Playlist",
     playlistId: String? = null,
+    onCreatePlaylist: (() -> Unit)? = null,
 ) {
     AutoPlaylistMenu(
         playlistId = playlistId,
+        onCreatePlaylist = onCreatePlaylist,
         downloadState = downloadState,
         onQueue = onQueue,
         onDownload = onDownload,
@@ -692,13 +703,13 @@ fun ExportDialog(
         onDismiss = onDismiss,
         title = { Text(stringResource(R.string.export_playlist)) },
         buttons = {
-            IrideFolioSecondaryButton(onClick = onDismiss) {
+            StarSoundFolioSecondaryButton(onClick = onDismiss) {
                 Text(text = stringResource(android.R.string.cancel))
             }
-            IrideFolioSecondaryButton(onClick = { onSave(selected) }) {
+            StarSoundFolioSecondaryButton(onClick = { onSave(selected) }) {
                 Text(text = stringResource(R.string.export_option_save))
             }
-            IrideFolioPrimaryButton(onClick = { onShare(selected) }) {
+            StarSoundFolioPrimaryButton(onClick = { onShare(selected) }) {
                 Text(text = stringResource(R.string.export_option_share))
             }
         },
@@ -803,7 +814,7 @@ fun CachePlaylistMenu(
             }
         }
 
-    IrideFolioContextMenu(
+    StarSoundFolioContextMenu(
         playlistId = "cached",
         items =
             listOfNotNull(

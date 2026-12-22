@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +27,9 @@ import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.ui.component.shimmer.SharedGridItemPlaceholder
 import com.metrolist.music.ui.component.shimmer.ShimmerHost
 import com.metrolist.music.ui.component.shimmer.TextPlaceholder
+import com.metrolist.music.ui.component.IrideArtworkPlaceholderColor
+import com.metrolist.music.ui.component.IrideTitlePlaceholderColor
+import com.metrolist.music.ui.component.IrideSubtitlePlaceholderColor
 import com.metrolist.music.ui.theme.FolioShape
 
 /** Explore's original loading silhouette, shared without changing its Android data adapters. */
@@ -75,7 +77,7 @@ fun SharedExploreLoadingContent(
                             modifier = Modifier
                                 .size(IrideDesignTokens.ListItemHeight - IrideDesignTokens.ExploreSkeletonArtworkInset)
                                 .clip(FolioShape(IrideDesignTokens.ExploreSkeletonArtworkCorner))
-                                .background(MaterialTheme.colorScheme.onSurface),
+                                .background(IrideArtworkPlaceholderColor),
                         )
                         Spacer(Modifier.width(IrideDesignTokens.ExploreSkeletonListTextGap))
                         Column(
@@ -86,14 +88,14 @@ fun SharedExploreLoadingContent(
                                 Modifier
                                     .height(IrideDesignTokens.ExploreSkeletonPrimaryTextHeight)
                                     .width(IrideDesignTokens.ExploreSkeletonPrimaryTextWidth)
-                                    .background(MaterialTheme.colorScheme.onSurface),
+                                    .background(IrideTitlePlaceholderColor, FolioShape(3.dp)),
                             )
                             Spacer(Modifier.height(IrideDesignTokens.ExploreSkeletonListTextGap))
                             Box(
                                 Modifier
                                     .height(IrideDesignTokens.ExploreSkeletonSecondaryTextHeight)
                                     .width(IrideDesignTokens.ExploreSkeletonSecondaryTextWidth)
-                                    .background(MaterialTheme.colorScheme.onSurface),
+                                    .background(IrideSubtitlePlaceholderColor, FolioShape(3.dp)),
                             )
                         }
                     }

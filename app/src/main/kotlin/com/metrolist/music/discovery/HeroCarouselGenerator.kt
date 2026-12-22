@@ -37,17 +37,16 @@ class HeroCarouselGenerator(
         onVideoResolved: suspend (List<HeroCarouselItem.MusicVideo>) -> Unit = {},
     ): List<HeroCarouselItem.MusicVideo> = coroutineScope {
         if (hideVideos) return@coroutineScope emptyList()
-        val recent = database.mostPlayedArtists(
-            fromTimeStamp = System.currentTimeMillis() - 365L * 24 * 60 * 60 * 1000,
-            limit = 120,
-        ).first()
-        val bookmarked = database.artistsBookmarkedByCreateDateAsc().first()
-        val library = database.artistsByCreateDateAsc().first()
+        val recent = database.mostPlayedArtists(0L, limit = 80).first()
+            .filter { it.artist.isYouTubeArtist && !it.artist.isPodcastChannel }
+            .sortedByDescending { it.timeListened }
+        val favorites = recent.filter { (it.timeListened ?: 0).toLong() >= 300_000L }
+            .ifEmpty { recent }
+            .take(20)
+            .ifEmpty { database.artistsBookmarkedByCreateDateAsc().first() }
         val feedItems = homePage?.sections.orEmpty().flatMap { it.items }
-        val personalSeeds =
-            (recent + bookmarked + library)
-                .filter { !it.artist.isPodcastChannel }
-                .map { HeroCarouselItem.ArtistRadio(it.id, it.artist.name, it.artist.thumbnailUrl) }
+        val personalSeeds = favorites.filterNot { it.artist.isPodcastChannel }
+            .map { HeroCarouselItem.ArtistRadio(it.id, it.artist.name, it.artist.thumbnailUrl) }
         val feedSeeds = feedItems
             .filterIsInstance<ArtistItem>()
             .map { HeroCarouselItem.ArtistRadio(it.id, it.title, it.thumbnail) }
@@ -69,7 +68,7 @@ class HeroCarouselGenerator(
             (feedSeeds + trackArtistSeeds + albumArtistSeeds).filterNot { it.artistId in personalIds },
             previousArtistIds, seed, previousFirstArtistId,
         )
-        val seeds = selectedPersonalSeeds + fallbackSeeds
+        val seeds = selectedPersonalSeeds.ifEmpty { fallbackSeeds }
         val selected = mutableListOf<HeroCarouselItem.MusicVideo>()
         val covers = mutableListOf<VideoArtworkFingerprint>()
         val feedVideoCandidates = feedItems

@@ -17,6 +17,11 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
 
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs {
+        browser()
+    }
+
     jvm {
         compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
     }
@@ -24,7 +29,9 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.kotlinx.serialization.json)
-            implementation(libs.ktor.client.core)
+            api(libs.kotlinx.datetime)
+            // InnerTubeApi exposes HttpResponse in its public endpoint methods.
+            api(libs.ktor.client.core)
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.client.encoding)
             implementation(libs.ktor.serialization.json)
@@ -44,6 +51,10 @@ kotlin {
 
         jvmMain.dependencies {
             implementation(libs.ktor.client.cio)
+        }
+
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.client.js)
         }
 
         named("androidHostTest") {

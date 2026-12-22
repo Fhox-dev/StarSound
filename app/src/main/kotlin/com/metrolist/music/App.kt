@@ -10,7 +10,7 @@ import com.metrolist.music.playback.melo.InnerTubeXResolver
 import com.metrolist.music.constants.OfflineModeKey
 import com.metrolist.music.utils.OfflineArtwork
 import com.metrolist.music.utils.UpdateDownloader
-import com.metrolist.music.ui.component.IrideFolioWebView
+import com.metrolist.music.ui.component.StarSoundFolioWebView
 
 import android.app.ActivityManager
 import android.app.Application
@@ -19,7 +19,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
 import android.os.Process
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.datastore.preferences.core.edit
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -47,6 +47,7 @@ import com.metrolist.music.utils.DiagnosticLog
 import com.metrolist.music.utils.GenreProvider
 import com.metrolist.music.utils.MiniPlayerSnapshotStore
 import com.metrolist.music.utils.NetworkConnectivityObserver
+import com.metrolist.music.utils.PerformanceModes
 import com.metrolist.music.utils.cipher.CipherDeobfuscator
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.get
@@ -107,10 +108,11 @@ class App :
         if (isCrashRecoveryProcess) return
 
         OfflineNetwork.setEnabled(dataStore.get(OfflineModeKey, false))
+        PerformanceModes.start(this, applicationScope)
         applicationScope.launch(Dispatchers.Main) {
             dataStore.data.map { it[OfflineModeKey] ?: false }.distinctUntilChanged().collect { enabled ->
                 OfflineNetwork.setEnabled(enabled)
-                IrideFolioWebView.setOfflineMode(enabled)
+                StarSoundFolioWebView.setOfflineMode(enabled)
                 if (enabled) UpdateDownloader.pauseForOffline(this@App)
             }
         }
@@ -165,7 +167,7 @@ class App :
     private fun removeLibraryPreviewSong() {
         applicationScope.launch(Dispatchers.IO) {
             database.get().query {
-                getSongByIdBlocking("iride-debug-local-track")?.let { delete(it.song) }
+                getSongByIdShared("iride-debug-local-track")?.let { delete(it.song) }
             }
         }
     }

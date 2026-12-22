@@ -5,7 +5,7 @@
 
 package com.metrolist.music.db.entities
 
-import androidx.room.Embedded
+import androidx.room3.Embedded
 
 data class PlaylistCategoryWithCount(
     @Embedded

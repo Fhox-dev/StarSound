@@ -5,12 +5,12 @@
 
 package com.metrolist.music.db.daos
 
-import androidx.room.Dao
-import androidx.room.Delete
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
-import androidx.room.Transaction
+import androidx.room3.Dao
+import androidx.room3.Delete
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
+import androidx.room3.Query
+import androidx.room3.Transaction
 import com.metrolist.music.db.entities.RecognitionHistory
 import kotlinx.coroutines.flow.Flow
 
@@ -30,19 +30,19 @@ interface RecognitionHistoryDao {
 
     @Transaction
     @Query("DELETE FROM recognition_history")
-    fun clearRecognitionHistory()
+    suspend fun clearRecognitionHistory()
 
     @Transaction
     @Query("DELETE FROM recognition_history WHERE id = :id")
-    fun deleteRecognitionHistoryById(id: Long)
+    suspend fun deleteRecognitionHistoryById(id: Long)
 
     @Transaction
     @Query("UPDATE recognition_history SET liked = :liked WHERE id = :id")
-    fun updateRecognitionHistoryLiked(id: Long, liked: Boolean)
+    suspend fun updateRecognitionHistoryLiked(id: Long, liked: Boolean)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(recognitionHistory: RecognitionHistory): Long
+    suspend fun insert(recognitionHistory: RecognitionHistory): Long
 
     @Delete
-    fun delete(recognitionHistory: RecognitionHistory)
+    suspend fun delete(recognitionHistory: RecognitionHistory)
 }

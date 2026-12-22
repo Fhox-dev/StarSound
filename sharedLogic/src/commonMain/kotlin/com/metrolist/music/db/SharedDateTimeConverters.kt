@@ -5,7 +5,7 @@
 
 package com.metrolist.music.db
 
-import androidx.room.TypeConverter
+import androidx.room3.ColumnTypeConverter
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -15,11 +15,11 @@ import kotlin.time.Instant
 
 /** Preserves the existing database representation: wall time is encoded as UTC epoch milliseconds. */
 class SharedDateTimeConverters {
-    @TypeConverter
+    @ColumnTypeConverter
     fun fromTimestampToLocalDateTime(value: Long?): LocalDateTime? =
         value?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.UTC) }
 
-    @TypeConverter
+    @ColumnTypeConverter
     fun localDateTimeToTimestamp(value: LocalDateTime?): Long? =
         value?.toInstant(TimeZone.UTC)?.toEpochMilliseconds()
 }

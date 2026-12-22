@@ -9,7 +9,6 @@ import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.media3.datasource.cache.SimpleCache
 import com.metrolist.innertube.YouTube
 import com.metrolist.music.constants.AutoPlaylistSongSortDescendingKey
 import com.metrolist.music.constants.AutoPlaylistSongSortType
@@ -19,12 +18,11 @@ import com.metrolist.music.constants.SongSortType
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.db.toJavaLocalDateTime
-import com.metrolist.music.di.DownloadCache
-import com.metrolist.music.di.PlayerCache
 import com.metrolist.music.extensions.filterVideoSongs
 import com.metrolist.music.extensions.toEnum
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.utils.SyncUtils
+import com.metrolist.music.utils.NetworkConnectivityObserver
 import com.metrolist.music.utils.dataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -40,7 +38,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -62,8 +59,8 @@ constructor(
     private val database: MusicDatabase,
     savedStateHandle: SavedStateHandle,
     private val syncUtils: SyncUtils,
-    @PlayerCache private val playerCache: SimpleCache,
-    @DownloadCache private val downloadCache: SimpleCache,
+    connectivity: NetworkConnectivityObserver,
+    private val downloadUtil: com.metrolist.music.playback.DownloadUtil,
 ) : ViewModel() {
     val playlist = savedStateHandle.get<String>("playlist")!!
     private val isOffline = savedStateHandle.get<Boolean>("offline") ?: false
@@ -93,27 +90,21 @@ constructor(
                 }
 
                 when (playlist) {
-                    "downloaded" -> database.downloadedSongs(sortTypeMapped, descending)
+                    "downloaded" -> permanentSongs(sortTypeMapped, descending)
                     "uploaded" -> database.uploadedSongs(sortTypeMapped, descending)
                     "liked", "starred" -> syncUtils.accountFavorites.combinedSongs.map { songs ->
                         if (sortType == AutoPlaylistSongSortType.CREATE_DATE) {
-                            songs
+                            if (descending) songs else songs.asReversed()
                         } else {
                             sortCollectionSongs(songs, sortType, descending)
                         }
                     }
                     "all_tracks" -> if (isOffline) {
-                        combine(
-                            database.downloadedSongs(sortTypeMapped, descending),
-                            database.localSongs(),
-                            cachedSongs(),
-                        ) { downloaded, local, cached ->
-                            (downloaded + local + cached).distinctBy { it.id }
-                        }
+                        permanentSongs(sortTypeMapped, descending)
                     } else {
                         combine(
                             database.songs(sortTypeMapped, descending),
-                            database.likedSongs(sortTypeMapped, descending),
+                            syncUtils.accountFavorites.combinedSongs,
                         ) { savedSongs, likedSongs ->
                             (savedSongs + likedSongs.filterNot { it.song.isEpisode == true })
                                 .distinctBy { it.id }
@@ -122,7 +113,7 @@ constructor(
                     "local_songs" -> database.localSongs()
                     else -> flowOf(emptyList())
                 }.map {
-                    val visible = it.filterVideoSongs(hideVideoSongs)
+                    val visible = if (playlist == "liked" || playlist == "starred") it else it.filterVideoSongs(hideVideoSongs)
                     if (playlist == "all_tracks" || playlist == "local_songs") {
                         sortCollectionSongs(visible, sortType, descending)
                     } else {
@@ -172,21 +163,11 @@ constructor(
         }
     }
 
-    private fun cachedSongs() = flow {
-        while (true) {
-            val cachedIds = playerCache.keys.toSet() - downloadCache.keys
-            val cached = if (cachedIds.isEmpty()) {
-                emptyList()
-            } else {
-                database.getSongsByIds(cachedIds.toList()).filter { song ->
-                    val contentLength = song.format?.contentLength
-                    contentLength != null && playerCache.isCached(song.id, 0, contentLength)
-                }
-            }
-            emit(cached)
-            delay(1000)
-        }
-    }
+    private fun permanentSongs(sort: SongSortType, descending: Boolean) = combine(
+        database.downloadedSongs(sort, descending), downloadUtil.downloads, downloadUtil.artworkRevision,
+    ) { songs, _, _ ->
+        songs.filter { downloadUtil.isSongFullyDownloaded(it.id, it.song.thumbnailUrl ?: it.album?.thumbnailUrl) }
+    }.flowOn(Dispatchers.IO)
 
     val playlistSongCount: StateFlow<Int?> =
         when (playlist) {
@@ -200,6 +181,7 @@ constructor(
         flowOf(emptyList())
     }
     val accountSyncStatus = syncUtils.accountFavorites.status
+    val online = connectivity.networkStatus
 
     val favoriteCoverThumbnails: StateFlow<List<String>?> =
         when (playlist) {
@@ -236,7 +218,7 @@ constructor(
         }
     }
 
-    val categoryController = PlaylistCategoryController(database, playlist, viewModelScope)
+    val categoryController = PlaylistCategoryController(AndroidPlaylistCategoryStore(database), playlist, viewModelScope)
     val categories get() = categoryController.categories
     val songCategoryIds get() = categoryController.songCategoryIds
 

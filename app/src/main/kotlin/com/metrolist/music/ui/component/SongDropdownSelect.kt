@@ -73,10 +73,10 @@ fun SongSelectDropdown(
             Spacer(modifier = Modifier.width(8.dp))
         }
 
-        IrideFolioChoiceMenu(
+        StarSoundFolioChoiceMenu(
             expanded = expanded, onDismissRequest = { expanded = false }, focusable = false,
             actions = visibleSongs.map { song ->
-                IrideFolioMenuAction(label = song.title, selected = selectedSong.value?.id == song.id,
+                StarSoundFolioMenuAction(label = song.title, selected = selectedSong.value?.id == song.id,
                     onClick = { searchText = song.title; selectedSong.value = song })
             },
         )

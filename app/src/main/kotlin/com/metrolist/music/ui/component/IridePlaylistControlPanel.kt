@@ -17,14 +17,22 @@ fun IridePlaylistControlPanel(
     onPlayClick: () -> Unit,
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
+    onSearchClick: (() -> Unit)? = null,
 ) {
-    IrideFolioCollectionControlPanel(
-        leadingAction = IrideFolioCollectionAction(
+    StarSoundFolioCollectionControlPanel(
+        leadingAction = StarSoundFolioCollectionAction(
             icon = R.drawable.shuffle,
             contentDescription = stringResource(R.string.shuffle),
             onClick = onShuffleClick,
             pressEffect = IridePressEffect.Spin,
         ),
+        trailingAction = onSearchClick?.let {
+            StarSoundFolioCollectionAction(
+                icon = R.drawable.search,
+                contentDescription = stringResource(R.string.search_in_playlist),
+                onClick = it,
+            )
+        },
         onPlayClick = onPlayClick,
         isPlaying = isPlaying,
         modifier = modifier,

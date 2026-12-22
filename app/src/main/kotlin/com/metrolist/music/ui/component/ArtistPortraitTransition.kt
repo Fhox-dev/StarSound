@@ -48,6 +48,8 @@ import com.metrolist.music.ui.utils.rememberReducedMotion
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import kotlinx.coroutines.flow.first
+import com.metrolist.music.constants.ArtworkExpansionKey
+import com.metrolist.music.utils.rememberPreference
 
 internal data class ArtistPortraitSeed(
     val sourceKey: String,
@@ -139,7 +141,8 @@ internal class ArtistPortraitNavigation(
         if (flights.values.none { it.sourceKey == seed?.sourceKey }) seed = null
     }
 
-    fun isPair(from: NavBackStackEntry, to: NavBackStackEntry): Boolean = motionEnabled && !usesSimpleSearchSectionMotion(from, to) && (
+    fun isPair(from: NavBackStackEntry, to: NavBackStackEntry): Boolean = motionEnabled &&
+        !usesSimpleSearchSectionMotion(from, to) && (
         (hasPendingSelection() && to.destination.route?.startsWith("artist/{artistId}?") == true &&
             seed?.sourceEntryId == from.id && to.arguments?.getString("artistId") == seed?.artistId) ||
             flights[from.id]?.sourceEntryId == to.id ||
@@ -162,7 +165,10 @@ internal fun IrideArtistNavigationTransitions(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
-    val lightweightMode by rememberSimplifiedFolioEffect(FolioEffect.DetailOpening)
+    val artworkExpansion by rememberPreference(ArtworkExpansionKey, defaultValue = false)
+    val simplified by rememberSimplifiedFolioEffect(FolioEffect.DetailOpening)
+    val reducedMotion = rememberReducedMotion()
+    val lightweightMode = !artworkExpansion || simplified || reducedMotion
     val backdrop = remember(navController, graphicsContext, density, layoutDirection, lightweightMode) {
         IrideExpansionBackdrop(graphicsContext, scope, density, layoutDirection, lightweightMode)
     }
@@ -174,18 +180,17 @@ internal fun IrideArtistNavigationTransitions(
     DisposableEffect(backdrop) { onDispose { backdrop.dispose() } }
     DisposableEffect(collections) { onDispose { collections.dispose() } }
 
-    var active by remember(navController) { mutableStateOf(false) }
-    var collectionActive by remember(navController) { mutableStateOf(false) }
-    var flight by remember(navController) { mutableStateOf(0) }
-    var outgoingEntryId by remember(navController) { mutableStateOf<String?>(null) }
-    val reducedMotion = rememberReducedMotion()
+    var active by remember(backdrop) { mutableStateOf(false) }
+    var collectionActive by remember(backdrop) { mutableStateOf(false) }
+    var flight by remember(backdrop) { mutableStateOf(0) }
+    var outgoingEntryId by remember(backdrop) { mutableStateOf<String?>(null) }
     val fallbackWidth = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
     val fallbackSize = with(LocalDensity.current) { 40.dp.toPx() }
     val fallbackTop = with(LocalDensity.current) { 24.dp.toPx() }
     collections.fallbackBounds = Rect(fallbackWidth / 2f - fallbackSize / 2f, fallbackTop,
         fallbackWidth / 2f + fallbackSize / 2f, fallbackTop + fallbackSize)
-    collections.motionEnabled = !reducedMotion && !lightweightMode
-    portraits.motionEnabled = !reducedMotion && !lightweightMode
+    collections.motionEnabled = !lightweightMode
+    portraits.motionEnabled = !lightweightMode
     LaunchedEffect(flight) {
         if (flight > 0) {
             val runningFlight = flight
@@ -214,6 +219,7 @@ internal fun IrideArtistNavigationTransitions(
         }
     }
     DisposableEffect(navController, portraits, collections, reducedMotion) {
+        if (lightweightMode) return@DisposableEffect onDispose { }
         var previous = navController.currentBackStackEntry
         val listener = NavController.OnDestinationChangedListener { controller, _, _ ->
             val next = controller.currentBackStackEntry
@@ -228,7 +234,8 @@ internal fun IrideArtistNavigationTransitions(
                     returning && active -> portraits.seed?.anchor
                     else -> null
                 }
-                backdrop.returnTileCapturePending = returning && collectionActive
+                // The restored tile requests its offscreen draw once it has valid bounds.
+                backdrop.returnTileCapturePending = false
                 if ((active || collectionActive) && !reducedMotion) {
                     backdrop.beginFlight(if (returning) previous?.id else next?.id, returning)
                     onTransitionLockChanged(true, active && returning)
@@ -261,11 +268,11 @@ internal fun IrideArtistNavigationTransitions(
         SharedTransitionLayout {
             CompositionLocalProvider(
                 LocalSharedTransitionScope provides this,
-                LocalArtistPortraitNavigation provides portraits,
+                LocalArtistPortraitNavigation provides portraits.takeUnless { lightweightMode },
                 LocalArtistPortraitTransitionActive provides active,
-                LocalCollectionExpansionNavigation provides collections,
+                LocalCollectionExpansionNavigation provides collections.takeUnless { lightweightMode },
                 LocalCollectionExpansionActive provides collectionActive,
-                LocalIrideExpansionBackdrop provides backdrop,
+                LocalIrideExpansionBackdrop provides backdrop.takeUnless { lightweightMode },
             ) { content() }
         }
     }

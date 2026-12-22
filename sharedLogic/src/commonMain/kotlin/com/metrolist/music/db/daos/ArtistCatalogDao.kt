@@ -5,11 +5,11 @@
 
 package com.metrolist.music.db.daos
 
-import androidx.room.Dao
-import androidx.room.Query
-import androidx.room.RewriteQueriesToDropUnusedColumns
-import androidx.room.RoomWarnings
-import androidx.room.Transaction
+import androidx.room3.Dao
+import androidx.room3.Query
+import androidx.room3.RewriteQueriesToDropUnusedColumns
+import androidx.room3.RoomWarnings
+import androidx.room3.Transaction
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.Artist
 import com.metrolist.music.db.entities.ArtistEntity
@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ArtistCatalogDao {
     @Query("SELECT * FROM artist WHERE id = :id LIMIT 1")
-    fun getArtistById(id: String): ArtistEntity?
+    suspend fun getArtistById(id: String): ArtistEntity?
 
     @Transaction
     @Suppress(RoomWarnings.QUERY_MISMATCH)
@@ -85,14 +85,11 @@ interface ArtistCatalogDao {
                 WHERE artistId = artist.id
                   AND song.inLibrary IS NOT NULL) AS songCount
         FROM artist
-                 JOIN(SELECT artistId, SUM(totalPlayTime) AS totalPlayTime
-                      FROM song_artist_map
-                               JOIN song
-                                    ON song_artist_map.songId = song.id
-                      GROUP BY artistId
-                      ORDER BY totalPlayTime)
-                     ON artist.id = artistId
+                 LEFT JOIN (SELECT artistId, SUM(totalPlayTime) AS playTime
+                            FROM song_artist_map JOIN song ON song_artist_map.songId = song.id
+                            GROUP BY artistId) AS plays ON artist.id = plays.artistId
         WHERE bookmarkedAt IS NOT NULL
+        ORDER BY COALESCE(plays.playTime, 0), artist.id
         """,
     )
     fun artistsBookmarkedByPlayTimeAsc(): Flow<List<Artist>>
@@ -182,22 +179,12 @@ interface ArtistCatalogDao {
         """
         WITH artist_albums AS (
             SELECT album.*,
-                COALESCE(
-                    CASE
-                        WHEN length(album.releaseDate) = 10
-                            AND CAST(substr(album.releaseDate, 1, 4) AS INTEGER) BETWEEN 1 AND 9999
-                            THEN date(album.releaseDate)
-                        WHEN length(album.releaseDate) = 7
-                            AND CAST(substr(album.releaseDate, 1, 4) AS INTEGER) BETWEEN 1 AND 9999
-                            THEN date(album.releaseDate || '-01')
-                        WHEN length(album.releaseDate) = 4
-                            AND CAST(album.releaseDate AS INTEGER) BETWEEN 1 AND 9999
-                            THEN date(album.releaseDate || '-01-01')
-                    END,
-                    CASE
-                        WHEN album.year BETWEEN 1 AND 9999 THEN printf('%04d-01-01', album.year)
-                    END
-                ) AS normalizedReleaseDate
+                CASE
+                    WHEN length(album.releaseDate) = 10
+                        AND CAST(substr(album.releaseDate, 1, 4) AS INTEGER) BETWEEN 1 AND 9999
+                        AND (album.year IS NULL OR CAST(substr(album.releaseDate, 1, 4) AS INTEGER) = album.year)
+                        THEN date(album.releaseDate)
+                END AS normalizedReleaseDate
             FROM album_artist_map
                 JOIN album ON album_artist_map.albumId = album.id
             WHERE album_artist_map.artistId = :artistId

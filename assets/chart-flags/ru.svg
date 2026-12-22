@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="ru-title">
+<title id="ru-title">Russia</title>
+<path fill="#F4F2E9" d="M0 0h240v240h-240Z"/>
+<g transform="matrix(1 -0.21 0 1 0 25.2)">
+<path fill="#2348C7" d="M-450 83h900v450h-900Z"/>
+<path fill="#D7DFE6" d="M-450 78h900v5h-900Z"/>
+<path fill="none" d="M-450 74H450" stroke="#10265E" stroke-width="1.25" stroke-opacity="0.22"/>
+<path fill="#E63747" d="M-450 157h900v450h-900Z"/>
+<path fill="#ea6d76" d="M-450 157h900v5h-900Z"/>
+<path fill="none" d="M-450 166H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+</g>
+</svg>

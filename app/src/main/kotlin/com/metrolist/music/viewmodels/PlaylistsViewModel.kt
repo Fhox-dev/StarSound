@@ -55,7 +55,11 @@ class PlaylistsViewModel @Inject constructor(
 
     suspend fun containingSelection(ids: List<String>): Set<String> = withContext(Dispatchers.IO) {
         if (ids.isEmpty()) return@withContext emptySet()
-        allPlaylists.value.filter { database.playlistDuplicates(it.id, ids).isNotEmpty() }.map { it.id }.toSet()
+        val containing = mutableSetOf<String>()
+        for (playlist in allPlaylists.value) {
+            if (database.playlistDuplicates(playlist.id, ids).isNotEmpty()) containing += playlist.id
+        }
+        containing
     }
 
     fun add(playlist: Playlist, allowSyncing: Boolean, loadSongs: suspend () -> List<MediaMetadata>) {

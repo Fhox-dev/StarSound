@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="ad-title">
+<title id="ad-title">Andorra</title>
+<path fill="#2045CE" d="M0 0h240v240h-240Z"/>
+<g transform="matrix(-0.42 1 1 0 50.4 0)">
+<path fill="#FFD448" d="M-450 72h900v450h-900Z"/>
+<path fill="#5d77d6" d="M-450 66h900v6h-900Z"/>
+<path fill="none" d="M-450 62H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#E44256" d="M-450 168h900v450h-900Z"/>
+<path fill="#FF807B" d="M-450 168h900v6h-900Z"/>
+<path fill="none" d="M-450 178H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+</g>
+<g transform="translate(120 120) scale(0.9)">
+<path fill="#FFD448" d="M-28-32H28V0Q28 26 0 37Q-28 26-28 0Z" stroke="#AC6332" stroke-width="3"/>
+<path fill="#E44256" d="M-23 -26h21v24h-21Z"/>
+<path fill="#FFD448" d="M2 -26h21v24h-21Z"/>
+<path fill="#E44256" d="M4 -26h3v24h-3Z"/>
+<path fill="#E44256" d="M-22 2h3v16h-3Z"/>
+<path fill="#E44256" d="M11 -26h3v24h-3Z"/>
+<path fill="#E44256" d="M-15 2h3v16h-3Z"/>
+<path fill="#E44256" d="M18 -26h3v24h-3Z"/>
+<path fill="#E44256" d="M-8 2h3v16h-3Z"/>
+<path fill="#F4F2E9" d="M-19-9V-18L-13-24-7-18V-9Z"/>
+<path fill="#E44256" d="M3 4H21L17 11H5ZM3 15H17L12 21H5Z"/>
+<path fill="none" d="M0-29V30M-25 0H25" stroke="#AC6332" stroke-width="2"/>
+</g>
+</svg>

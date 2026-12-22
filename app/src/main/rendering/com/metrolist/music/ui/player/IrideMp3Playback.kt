@@ -33,6 +33,6 @@ internal fun IrideMp3PlayerHandle(
     contentColor: Color = Color.White,
     modifier: Modifier = Modifier,
     handleAlpha: Float = 1f,
-) = com.metrolist.music.ui.component.IrideFolioDragHandle(
+) = com.metrolist.music.ui.component.StarSoundFolioDragHandle(
     state, screenHeight, isExpandable, contentColor, modifier, handleAlpha = handleAlpha,
 )

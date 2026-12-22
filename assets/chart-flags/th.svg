@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="th-title">
+<title id="th-title">Thailandia</title>
+<path fill="#C92C49" d="M0 0h240v240h-240Z"/>
+<g transform="matrix(1 -0.21 0 1 0 25.2)">
+<path fill="#F4F2E9" d="M-450 43h900v450h-900Z"/>
+<path fill="#d56577" d="M-450 39h900v4h-900Z"/>
+<path fill="none" d="M-450 35H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#1F3067" d="M-450 80h900v450h-900Z"/>
+<path fill="#5d688d" d="M-450 80h900v4h-900Z"/>
+<path fill="none" d="M-450 88H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#F4F2E9" d="M-450 160h900v450h-900Z"/>
+<path fill="#5d688d" d="M-450 156h900v4h-900Z"/>
+<path fill="none" d="M-450 152H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#C92C49" d="M-450 197h900v450h-900Z"/>
+<path fill="#d56577" d="M-450 197h900v4h-900Z"/>
+<path fill="none" d="M-450 205H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+</g>
+</svg>

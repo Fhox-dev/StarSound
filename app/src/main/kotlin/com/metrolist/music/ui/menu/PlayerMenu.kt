@@ -1,10 +1,11 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.menu
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.shape.CircleShape
 
 import android.content.Context
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -77,11 +78,11 @@ import com.metrolist.music.listentogether.ListenTogetherEvent
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.ui.component.BottomSheetState
-import com.metrolist.music.ui.component.IrideFolioAlertDialog
+import com.metrolist.music.ui.component.StarSoundFolioAlertDialog
 import com.metrolist.music.ui.component.PlaybackSleepTimerDialog
-import com.metrolist.music.ui.component.IrideFolioContextMenu
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import com.metrolist.music.ui.component.ListDialog
 import com.metrolist.music.ui.component.Material3MenuItemData
 import com.metrolist.music.ui.component.folioMenuAction
@@ -205,7 +206,7 @@ fun PlayerMenu(
                         Modifier.fillParentMaxWidth()
                             .height(ListItemHeight)
                             .clickable {
-                                navController.navigate("artist/${artist.id}")
+                                artist.id?.let { navController.navigate(AppRoutes.artist(it)) }
                                 showSelectArtistDialog = false
                                 playerBottomSheetState.collapseSoft()
                                 onDismiss()
@@ -326,7 +327,7 @@ fun PlayerMenu(
             PlayerWheelAction.REPEAT -> R.drawable.repeat
         }
 
-    IrideFolioContextMenu(
+    StarSoundFolioContextMenu(
         items =
             buildList {
                 if (showDissolve) add(com.metrolist.music.ui.component.folioDissolveAction())
@@ -440,7 +441,7 @@ fun PlayerMenu(
                                 R.drawable.artist,
                                 {
                                     if (artists.size == 1) {
-                                        navController.navigate("artist/${artists[0].id}")
+                                        artists[0].id?.let { navController.navigate(AppRoutes.artist(it)) }
                                         playerBottomSheetState.collapseSoft()
                                         onDismiss()
                                     } else showSelectArtistDialog = true
@@ -468,8 +469,8 @@ fun PlayerMenu(
                                 R.drawable.album,
                                 {
                                     navController.navigate(
-                                        if (album.id.startsWith("MPREb_")) "album/${album.id}"
-                                        else "online_podcast/${album.id}"
+                                        if (album.id.startsWith("MPREb_")) AppRoutes.album(album.id)
+                                        else AppRoutes.onlinePodcast(album.id)
                                     )
                                     playerBottomSheetState.collapseSoft()
                                 },
@@ -648,12 +649,12 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
     val listenTogetherManager = com.metrolist.music.LocalListenTogetherManager.current
     val isInRoom = listenTogetherManager?.isInRoom ?: false
 
-    IrideFolioAlertDialog(
+    StarSoundFolioAlertDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.tempo_and_pitch)) },
         dismissButton = {
-            IrideFolioSecondaryButton(
+            StarSoundFolioSecondaryButton(
                 onClick = {
                     tempo = 1f
                     transposeValue = 0
@@ -664,7 +665,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            IrideFolioPrimaryButton(onClick = onDismiss) {
+            StarSoundFolioPrimaryButton(onClick = onDismiss) {
                 Text(stringResource(android.R.string.ok))
             }
         },
@@ -707,12 +708,12 @@ fun SpeedDialog(onDismiss: () -> Unit) {
     }
     val listenTogetherManager = com.metrolist.music.LocalListenTogetherManager.current
 
-    IrideFolioAlertDialog(
+    StarSoundFolioAlertDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.speed)) },
         dismissButton = {
-            IrideFolioSecondaryButton(
+            StarSoundFolioSecondaryButton(
                 onClick = {
                     speed = 1f
                     updatePlaybackParameters()
@@ -722,7 +723,7 @@ fun SpeedDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            IrideFolioPrimaryButton(onClick = onDismiss) {
+            StarSoundFolioPrimaryButton(onClick = onDismiss) {
                 Text(stringResource(android.R.string.ok))
             }
         },
@@ -823,7 +824,7 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(modifier = Modifier.height(24.dp))
-                    IrideFolioPrimaryButton(onClick = onDismiss) {
+                    StarSoundFolioPrimaryButton(onClick = onDismiss) {
                         Text(stringResource(android.R.string.ok))
                     }
                 }
@@ -1196,20 +1197,20 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
                             connectionState == ConnectionState.DISCONNECTED ||
                                 connectionState == ConnectionState.ERROR
                         ) {
-                            IrideFolioPrimaryButton(
+                            StarSoundFolioPrimaryButton(
                                 onClick = { listenTogetherManager.connect() },
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Text(stringResource(R.string.connect))
                             }
                         } else {
-                            IrideFolioPrimaryButton(
+                            StarSoundFolioPrimaryButton(
                                 onClick = { listenTogetherManager.disconnect() },
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Text(stringResource(R.string.disconnect))
                             }
-                            IrideFolioPrimaryButton(
+                            StarSoundFolioPrimaryButton(
                                 onClick = { listenTogetherManager.forceReconnect() },
                                 modifier = Modifier.weight(1f),
                             ) {
@@ -1276,7 +1277,7 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center,
                                 ) {
-                                    IrideFolioPrimaryButton(
+                                    StarSoundFolioPrimaryButton(
                                         onClick = {
                                             val clipboard =
                                                 context.getSystemService(Context.CLIPBOARD_SERVICE)
@@ -1306,7 +1307,7 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
 
                                     Spacer(modifier = Modifier.width(8.dp))
 
-                                    IrideFolioPrimaryButton(
+                                    StarSoundFolioPrimaryButton(
                                         onClick = {
                                             val clipboard =
                                                 context.getSystemService(Context.CLIPBOARD_SERVICE)
@@ -1669,13 +1670,13 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        IrideFolioSecondaryButton(
+                        StarSoundFolioSecondaryButton(
                             onClick = onDismiss,
                             modifier = Modifier.weight(1f),
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
-                        IrideFolioPrimaryButton(
+                        StarSoundFolioPrimaryButton(
                             onClick = {
                                 listenTogetherManager.leaveRoom()
                                 onDismiss()
@@ -1846,7 +1847,7 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        IrideFolioPrimaryButton(
+                        StarSoundFolioPrimaryButton(
                             onClick = {
                                 val username =
                                     usernameInput.takeIf { it.isNotBlank() } ?: savedUsername
@@ -1887,7 +1888,7 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
                         }
 
                         if (roomCodeInput.length == 8) {
-                            IrideFolioPrimaryButton(
+                            StarSoundFolioPrimaryButton(
                                 onClick = {
                                     val username =
                                         usernameInput.takeIf { it.isNotBlank() } ?: savedUsername
@@ -1930,7 +1931,7 @@ fun ListenTogetherDialog(visible: Boolean, mediaMetadata: MediaMetadata?, onDism
                         }
                     }
 
-                    IrideFolioSecondaryButton(
+                    StarSoundFolioSecondaryButton(
                         onClick = onDismiss,
                         modifier = Modifier.fillMaxWidth(),
                     ) {

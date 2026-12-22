@@ -142,7 +142,7 @@
     <string name="pause">Tạm dừng</string>
     <string name="play_next">Phát bài tiếp theo</string>
     <string name="add_to_queue">Thêm vào hàng đợi</string>
-    <string name="swipe_label_next">TIẾP THEO</string>
+    <string name="swipe_label_next">TIẾP</string>
     <string name="swipe_label_queue">HÀNG ĐỢI</string>
     <string name="add_to_library">Thêm vào thư viện</string>
     <string name="add_all_to_library">Thêm tất cả vào thư viện</string>

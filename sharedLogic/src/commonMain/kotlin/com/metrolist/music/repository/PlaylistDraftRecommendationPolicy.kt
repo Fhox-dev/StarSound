@@ -13,6 +13,14 @@ data class CreatedPlaylist(val id: String, val savedLocally: Boolean)
 
 /** Keeps the existing artist/title ranking and page rotation independent of Media3 and Room. */
 object PlaylistDraftRecommendationPolicy {
+    fun uniquePlaylistName(base: String, existingNames: Collection<String>): String {
+        val names = existingNames.map { it.lowercase() }.toSet()
+        if (base.lowercase() !in names) return base
+        var suffix = 2
+        while ("$base $suffix".lowercase() in names) suffix++
+        return "$base $suffix"
+    }
+
     fun recommendations(
         candidates: List<PlaylistDraftSong>,
         selected: List<PlaylistDraftSong>,

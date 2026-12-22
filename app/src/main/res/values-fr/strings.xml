@@ -114,7 +114,7 @@
     <string name="pause">Pause</string>
     <string name="play_next">Lire ensuite</string>
     <string name="add_to_queue">Ajouter à la file d\'attente</string>
-    <string name="swipe_label_next">SUIVANT</string>
+    <string name="swipe_label_next">APRÈS</string>
     <string name="swipe_label_queue">FILE D\'ATTENTE</string>
     <string name="add_to_library">Ajouter à la bibliothèque</string>
     <string name="add_all_to_library">Tout ajouter à la bibliothèque</string>

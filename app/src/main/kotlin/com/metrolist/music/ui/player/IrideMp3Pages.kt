@@ -403,6 +403,7 @@ internal fun IrideMp3Queue(
     val manualQueueCount =
         queueRows.takeWhile { it != Mp3QueueEntry.UpNextDivider }.count { it is Mp3QueueEntry.Track }
     val visibleRows = if (manualQueueCount > 0) rows else rows.filterNot { it == Mp3QueueEntry.HistoryDivider }
+    val entrance = rememberPlayerRows(minimal && !reducedMotion && Mp3QueueEntry.HistoryTitle in visibleRows)
     val showHistory: () -> Unit = {
         val historyIndex = (visibleRows.indexOf(Mp3QueueEntry.HistoryTitle) -
             listState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)).coerceAtLeast(0)
@@ -464,6 +465,7 @@ internal fun IrideMp3Queue(
                         .firstOrNull { it in visibleRows }
                 }
             val queueSection = visibleRows.dropWhile { it != queueSectionStart }
+            val firstTrack = visibleRows.size - queueSection.size + 2 // history title and queue heading
             val spacingPx = with(density) { 5.dp.roundToPx() }
             val queueHeight = queueSection.sumOf { entry ->
                 queueItemHeights[entry.key] ?: when (entry) {
@@ -487,7 +489,7 @@ internal fun IrideMp3Queue(
                         Modifier.fillMaxSize()
                             .clipToBounds()
                             .nestedScroll(scrollConnection)
-                            .irideFolioGestures(listState)
+                            .starSoundFolioGestures(listState)
                             .drawWithContent {
                                 val placement = currentTrackPlacement
                                 if (placement?.second == true) {
@@ -522,7 +524,7 @@ internal fun IrideMp3Queue(
                     overscrollEffect = null,
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                visibleRows.forEach { entry ->
+                visibleRows.forEachIndexed { index, entry ->
                     when (entry) {
                         Mp3QueueEntry.EmptyHistory, Mp3QueueEntry.EmptyQueue -> {
                             item(key = entry.key) {
@@ -729,7 +731,8 @@ internal fun IrideMp3Queue(
                                         Mp3QueueRow(
                                             entry.metadata,
                                             modifier =
-                                                Modifier.clip(FolioShape(8.dp))
+                                                Modifier.playerRowEntrance(if (isDragging) null else entrance, index - firstTrack)
+                                                    .clip(FolioShape(8.dp))
                                                     .maskQueueRowBehindDrag(draggedRowBounds, isDragging)
                                                     .drawWithContent {
                                                         val swiping =
@@ -749,7 +752,7 @@ internal fun IrideMp3Queue(
                                                             )
                                                         }
                                                     }
-                                                    .irideFolioCombinedClickable(
+                                                    .starSoundFolioCombinedClickable(
                                                         onClick = {
                                                             if (!isGuest) {
                                                                 if (entry.windowUid != null) {
@@ -980,7 +983,7 @@ private fun Mp3QueueRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AsyncImage(
-                irideFolioPlayerArtworkRequest(LocalContext.current, metadata.thumbnailUrl),
+                starSoundFolioPlayerArtworkRequest(LocalContext.current, metadata.thumbnailUrl),
                 null,
                 contentScale = ContentScale.Crop,
                 modifier =
@@ -1042,6 +1045,9 @@ internal fun IrideMp3Lyrics(
     onOptions: () -> Unit,
     onKeepControlsVisible: (Boolean) -> Unit,
     onInteraction: () -> Unit,
+    lyricsGestures: Modifier = Modifier,
+    playerBackdrop: FrostBackdrop? = null,
+    onTranslate: () -> Unit = { controller.translateAction() },
     separateControls: Boolean = false,
     usePlayerBackground: Boolean = false,
     fullscreen: Boolean = expansion == 1f,
@@ -1057,7 +1063,7 @@ internal fun IrideMp3Lyrics(
                 mutableStateOf(com.metrolist.music.playback.vocals.VocalSeparationState())
             }
     var showVocalPanel by remember(metadata?.id) { mutableStateOf(false) }
-    LaunchedEffect(fullscreen) { if (!fullscreen) showVocalPanel = false }
+    LaunchedEffect(fullscreen) { if (!usePlayerBackground && !fullscreen) showVocalPanel = false }
     DisposableEffect(connection, showVocalPanel) {
         connection?.service?.setKaraokeControlsVisible(showVocalPanel)
         onDispose { connection?.service?.setKaraokeControlsVisible(false) }
@@ -1070,13 +1076,18 @@ internal fun IrideMp3Lyrics(
             controller.scrollAction = {}
         }
     }
-    val backdrop = if (usePlayerBackground) LocalFolioButtonBackdrop.current
+    val backdrop = if (usePlayerBackground) playerBackdrop
         else rememberFrostBackdrop(backgroundColor = IrideMp3BackgroundColor)
     val density = LocalDensity.current
     val cutoutTop = with(density) { WindowInsets.displayCutout.getTop(this).toDp() } * expansion
-    val actionsOpacity = expansion * controlsOpacity
-    val lyricsTopInset =
-        if (separateControls) IrideFolio.PlayerOverlayHeight * actionsOpacity else 0.dp
+    val inlineActions = usePlayerBackground
+    val actionsOpacity = if (inlineActions) controlsOpacity else expansion * controlsOpacity
+    val actionsEnabled = if (inlineActions) controlsOpacity > .5f else fullscreen && controlsOpacity > .5f
+    val lyricsTopInset = when {
+        inlineActions -> StarSoundFolio.ButtonMinHeight + StarSoundFolio.ControlsTopSpacing * 2
+        separateControls -> StarSoundFolio.PlayerOverlayHeight * actionsOpacity
+        else -> 0.dp
+    }
     CompositionLocalProvider(LocalFolioButtonBackdrop provides backdrop) {
         Box(Modifier.fillMaxSize()) {
             if (!usePlayerBackground) {
@@ -1097,20 +1108,21 @@ internal fun IrideMp3Lyrics(
             Box(
                 Modifier.fillMaxSize()
                     .padding(top = cutoutTop)
+                    .then(lyricsGestures)
                     .graphicsLayer {
                         compositingStrategy =
                             androidx.compose.ui.graphics.CompositingStrategy.Offscreen
                     }
                     .drawWithContent {
                         drawContent()
-                        if (actionsOpacity > 0f)
+                        if (!inlineActions && actionsOpacity > 0f)
                             drawRect(
                                 brush =
                                     androidx.compose.ui.graphics.Brush.verticalGradient(
                                         0f to Color.Black.copy(alpha = actionsOpacity),
                                         .6f to Color.Black.copy(alpha = actionsOpacity),
                                         1f to Color.Transparent,
-                                        endY = IrideFolio.PlayerOverlayHeight.toPx(),
+                                        endY = StarSoundFolio.PlayerOverlayHeight.toPx(),
                                     ),
                                 blendMode = androidx.compose.ui.graphics.BlendMode.DstOut,
                             )
@@ -1140,73 +1152,45 @@ internal fun IrideMp3Lyrics(
                         rubberBandScroll = rubberBandScroll,
                     )
             }
-            if (expansion > 0f)
+            if (inlineActions || expansion > 0f)
                 Box(
                     Modifier.align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .padding(
-                            top = cutoutTop + IrideFolio.PlayerOverlayTopSpacing,
-                            start = 12.dp,
-                            end = 12.dp,
-                        )
+                        .padding(top = cutoutTop + StarSoundFolio.ControlsTopSpacing)
+                        .graphicsLayer {
+                            alpha = actionsOpacity
+                            translationY = 12.dp.toPx() * (1f - actionsOpacity)
+                        }
                 ) {
                     Row(
-                        Modifier.fillMaxWidth().graphicsLayer { alpha = actionsOpacity },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(StarSoundFolio.CollectionPanelButtonSpacing),
                     ) {
-                        IconButton(
-                            onClick = {
-                                onInteraction()
-                                controller.selectionAction()
-                            },
-                            enabled =
-                                fullscreen && controlsOpacity > .5f && controller.canSelectLyrics,
-                            modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize),
-                        ) {
-                            Icon(
-                                painterResource(R.drawable.share),
-                                stringResource(R.string.share_lyrics),
-                                tint =
-                                    Color.White.copy(
-                                        alpha = if (controller.canSelectLyrics) .75f else .25f
-                                    ),
-                                modifier = Modifier.size(IrideFolio.PlayerActionIconSize),
-                            )
+                        @Composable
+                        fun Action(icon: Int, label: Int, enabled: Boolean = true, click: () -> Unit) {
+                            StarSoundFolioFrostedButton(
+                                onClick = {
+                                    onInteraction()
+                                    click()
+                                },
+                                enabled = actionsEnabled && enabled,
+                                grouped = true,
+                                modifier = Modifier.weight(1f)
+                                    .height(StarSoundFolio.ButtonMinHeight - 4.dp)
+                                    .irideMinimalPlayerControlSurface(backdrop, StarSoundFolio.ControlsShape),
+                                contentPadding = PaddingValues(0.dp),
+                            ) {
+                                Icon(painterResource(icon), stringResource(label), Modifier.size(StarSoundFolio.PlayerActionIconSize))
+                            }
                         }
-                        IconButton(
-                            onClick = {
-                                onInteraction()
-                                controller.translateAction()
-                            },
-                            enabled = fullscreen && controlsOpacity > .5f,
-                            modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize),
-                        ) {
-                            Icon(
-                                painterResource(R.drawable.translate),
-                                stringResource(R.string.mp3_translate),
-                                tint = Color.White.copy(alpha = .75f),
-                                modifier = Modifier.size(IrideFolio.PlayerActionIconSize),
-                            )
+                        Action(R.drawable.share, R.string.share_lyrics, controller.canSelectLyrics) {
+                            controller.selectionAction()
                         }
-                        IconButton(
-                            onClick = {
-                                onInteraction()
-                                showVocalPanel = !showVocalPanel
-                            },
-                            enabled = fullscreen && controlsOpacity > .5f,
-                            modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize),
-                        ) {
-                            Icon(
-                                painterResource(R.drawable.mic),
-                                stringResource(R.string.vocal_voice_level),
-                                tint = Color.White.copy(alpha = .75f),
-                                modifier = Modifier.size(IrideFolio.PlayerActionIconSize),
-                            )
-                        }
+                        Action(R.drawable.translate, R.string.mp3_translate, click = onTranslate)
+                        Action(R.drawable.mic, R.string.vocal_voice_level) { showVocalPanel = !showVocalPanel }
                     }
                     CompositionLocalProvider(
-                        LocalArtworkContentColor provides Color.White,
+                        LocalArtworkContentColor provides IrideMp3InfoActionColor,
                         LocalArtworkBackgroundColor provides IrideMp3BackgroundColor,
                     ) {
                         LyricsVocalPanel(

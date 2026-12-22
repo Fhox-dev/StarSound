@@ -4,8 +4,8 @@ import androidx.compose.foundation.shape.CircleShape
 
 import com.metrolist.music.ui.theme.drawFolioRoundRect
 
-import com.metrolist.music.ui.component.IrideFolioChoiceMenu
-import com.metrolist.music.ui.component.IrideFolioMenuAction
+import com.metrolist.music.ui.component.StarSoundFolioChoiceMenu
+import com.metrolist.music.ui.component.StarSoundFolioMenuAction
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -20,7 +20,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -75,29 +75,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.metrolist.music.ui.component.IrideFolioDialog
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
-import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.StarSoundFolioDialog
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolio
 import com.metrolist.music.ui.component.SHOW_FOLIO_TOP_END_EXTRAS
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.eq.data.EQPreset
 import com.metrolist.music.eq.data.ParametricEQBand
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageFrame
 import com.metrolist.music.ui.component.IrideSlider
 import com.metrolist.music.ui.component.IrideSwitch
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.strokeHairline
 import com.metrolist.music.ui.theme.textPrimary
@@ -105,12 +99,9 @@ import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.irideEnter
 import com.metrolist.music.ui.utils.rememberEnterProgress
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 
 private val CardShape = FolioShape(22.dp)
 private val PillShape = CircleShape
@@ -132,18 +123,6 @@ fun EqEditorScreen(
     var showDeleteDialog by remember { mutableStateOf<String?>(null) }
     var exactGainDeviceKey by remember { mutableStateOf<String?>(null) }
 
-    val playerConnection = LocalPlayerConnection.current
-    val mediaMetadata by
-        remember(playerConnection) {
-                playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
-            }
-            .collectAsStateWithLifecycle()
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
     val scrollState = rememberScrollState()
     val screenProgress =
         rememberEnterProgress(
@@ -177,14 +156,6 @@ fun EqEditorScreen(
         navigationIcon = if (gestureNavigationEnabled()) null else ({ IridePageBackButton(navController) }),
         modifier = Modifier.fillMaxSize(),
     ) {
-        if (mainTopGradient) {
-            TopScreenGradientBackground(
-                mediaMetadata = mediaMetadata,
-                playerBackground = playerBackgroundStyle,
-            )
-        } else {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-        }
         Column(
             Modifier.windowInsetsPadding(
                     LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal)
@@ -376,7 +347,7 @@ private fun DeviceEqCard(
                 .fillMaxWidth()
                 .heightIn(min = if (isGeneral) 200.dp else 196.dp)
                 .graphicsLayer { alpha = cardAlpha }
-                .irideFolioCombinedClickable(
+                .starSoundFolioCombinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {},
@@ -669,10 +640,10 @@ private fun DeviceControls(
                     )
                 }
             }
-            IrideFolioChoiceMenu(
+            StarSoundFolioChoiceMenu(
                 expanded = presetMenuExpanded, onDismissRequest = onPresetMenuDismiss,
                 actions = presetMenuItems().map { (id, labelRes) ->
-                    IrideFolioMenuAction(label = stringResource(labelRes), selected = id == presetId,
+                    StarSoundFolioMenuAction(label = stringResource(labelRes), selected = id == presetId,
                         onClick = { onPresetSelect(id) })
                 },
             )
@@ -984,7 +955,7 @@ private fun BandTrimControls(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EqGhostPill(text: String, onClick: () -> Unit, enabled: Boolean = true) {
-    IrideFolioSecondaryButton(onClick = onClick, enabled = enabled) {
+    StarSoundFolioSecondaryButton(onClick = onClick, enabled = enabled) {
         Text(text = text)
     }
 }
@@ -997,9 +968,9 @@ private fun ExactGainDialog(
     onReset: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    IrideFolioDialog(onDismissRequest = onDismiss) {
+    StarSoundFolioDialog(onDismissRequest = onDismiss) {
         Column(
-            modifier = Modifier.padding(IrideFolio.DialogContentPadding),
+            modifier = Modifier.padding(StarSoundFolio.DialogContentPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -1041,8 +1012,8 @@ private fun ExactGainDialog(
 
 @Composable
 private fun DeleteConfirmDialog(deviceName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    IrideFolioDialog(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(IrideFolio.DialogContentPadding)) {
+    StarSoundFolioDialog(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(StarSoundFolio.DialogContentPadding)) {
             Text(
                 text = stringResource(R.string.eq_delete_title),
                 style = MaterialTheme.typography.headlineSmall,
@@ -1058,7 +1029,7 @@ private fun DeleteConfirmDialog(deviceName: String, onConfirm: () -> Unit, onDis
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                 EqGhostPill(text = stringResource(android.R.string.cancel), onClick = onDismiss)
                 Spacer(Modifier.width(8.dp))
-                IrideFolioPrimaryButton(onClick = onConfirm) {
+                StarSoundFolioPrimaryButton(onClick = onConfirm) {
                     Text(text = stringResource(R.string.eq_delete_confirm))
                 }
             }

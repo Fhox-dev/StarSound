@@ -1,5 +1,11 @@
 package com.metrolist.music.ui.screens.onboarding
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.metrolist.music.ui.utils.pressScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
@@ -78,17 +84,26 @@ fun SharedOnboardingArtistPage(
                 ) {
                     items(artists, key = { it.id }) { artist ->
                         val checked = artist.id in selectedArtistIds
+                        val presses = androidx.compose.runtime.remember { MutableInteractionSource() }
                         Column(
-                            Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Checkbox) {
+                            Modifier.fillMaxWidth().pressScale(presses).toggleable(
+                                value = checked, interactionSource = presses, indication = null,
+                                enabled = enabled, role = Role.Checkbox,
+                            ) {
                                 onArtistClick(artist)
                             },
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 artwork(artist, Modifier.size(72.dp))
-                                if (checked) {
+                                androidx.compose.animation.AnimatedVisibility(
+                                    visible = checked,
+                                    modifier = Modifier.matchParentSize(),
+                                    enter = scaleIn(initialScale = 0.84f) + fadeIn(),
+                                    exit = scaleOut(targetScale = 0.92f) + fadeOut(),
+                                ) {
                                     Box(
-                                        Modifier.matchParentSize()
+                                        Modifier.fillMaxSize()
                                             .background(Color.Black.copy(alpha = 0.32f), CircleShape)
                                             .border(2.dp, Color.White, CircleShape),
                                         contentAlignment = Alignment.Center,

@@ -259,6 +259,9 @@ object YouTube {
     suspend fun artistCatalogAlbums(name: String): List<AlbumItem> =
         ExternalAlbumCatalog.artistAlbums(name, locale.gl.lowercase(Locale.ROOT))
 
+    suspend fun albumGenre(id: String, title: String, artist: String?, year: Int?): String? =
+        ExternalAlbumCatalog.genre(id, title, artist, year, locale.gl.lowercase(Locale.ROOT))
+
     suspend fun appleMusicAlbumReleaseDate(title: String, artist: String?, year: Int?): String? =
         ExternalAlbumCatalog.releaseDate(title, artist, year, locale.gl.lowercase(Locale.ROOT))
 
@@ -1628,8 +1631,41 @@ object YouTube {
         innerTube.deletePlaylist(WEB_REMIX, playlistId)
     }
 
-    suspend fun player(videoId: String, playlistId: String? = null, client: YouTubeClient, signatureTimestamp: Int? = null, poToken: String? = null): Result<PlayerResponse> = runCatching {
-        innerTube.player(client, videoId, playlistId, signatureTimestamp, poToken).body<PlayerResponse>()
+    // Only decode the catalog fields needed by Discovery, independent of stream formats.
+    @kotlinx.serialization.Serializable
+    data class TrackDetails(
+        val videoId: String,
+        val viewCount: String? = null,
+        val shortDescription: String? = null,
+        val musicVideoType: String? = null,
+        val defaultAudioLanguage: String? = null,
+    )
+
+    @kotlinx.serialization.Serializable
+    private data class TrackResponse(val videoDetails: TrackDetails? = null)
+
+    suspend fun trackDetails(videoId: String): TrackDetails? {
+        for (client in listOf(WEB, WEB_REMIX)) {
+            val details = runCatching {
+                innerTube.player(client, videoId, null, null, useLogin = false)
+                    .body<TrackResponse>().videoDetails
+            }.onFailure { currentCoroutineContext().ensureActive() }.getOrNull()
+            if (details?.videoId == videoId && details.viewCount?.toLongOrNull() != null) return details
+        }
+        return null
+    }
+
+    suspend fun player(
+        videoId: String,
+        playlistId: String? = null,
+        client: YouTubeClient,
+        signatureTimestamp: Int? = null,
+        poToken: String? = null,
+        useLogin: Boolean = true,
+    ): Result<PlayerResponse> = runCatching {
+        innerTube.player(client, videoId, playlistId, signatureTimestamp, poToken, useLogin).body<PlayerResponse>()
+    }.onFailure {
+        currentCoroutineContext().ensureActive()
     }
 
     suspend fun registerPlayback(playlistId: String? = null, playbackTracking: String) = runCatching {
@@ -1948,6 +1984,8 @@ object YouTube {
     suspend fun getMediaInfo(videoId: String): Result<MediaInfo> = runCatching {
         return innerTube.getMediaInfo(videoId)
     }
+
+    suspend fun getViewCount(videoId: String): Result<Long> = innerTube.getViewCount(videoId)
 
     suspend fun getTasteProfile(): Result<TasteProfile> = runCatching {
         innerTube.browse(

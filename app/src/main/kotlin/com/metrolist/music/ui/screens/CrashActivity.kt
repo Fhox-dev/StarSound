@@ -55,7 +55,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.metrolist.music.MainActivity
 import com.metrolist.music.R
-import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.StarSoundFolio
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.IrideTheme
 import com.metrolist.music.ui.theme.strokeHairline
@@ -222,19 +222,19 @@ private fun CrashScreen(
         modifier = Modifier.fillMaxSize()
             .background(colors.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(IrideFolio.DialogOuterPadding),
+            .padding(StarSoundFolio.DialogOuterPadding),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
             modifier = Modifier.widthIn(max = 416.dp).fillMaxWidth(),
-            shape = IrideFolio.DialogShape,
+            shape = StarSoundFolio.DialogShape,
             color = colors.surfaceContainerHigh,
-            border = BorderStroke(IrideFolio.DialogBorderWidth, colors.strokeHairline),
+            border = BorderStroke(StarSoundFolio.DialogBorderWidth, colors.strokeHairline),
         ) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()).padding(IrideFolio.DialogContentPadding),
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(StarSoundFolio.DialogContentPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(IrideFolio.DialogSectionSpacing),
+                verticalArrangement = Arrangement.spacedBy(StarSoundFolio.DialogSectionSpacing),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.starsound_wordmark),
@@ -271,12 +271,12 @@ private fun CrashScreen(
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(IrideFolio.DialogActionSpacing),
+                        verticalArrangement = Arrangement.spacedBy(StarSoundFolio.DialogActionSpacing),
                     ) {
                         Button(
                             onClick = onRestart,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = IrideFolio.ButtonShape,
+                            shape = StarSoundFolio.ButtonShape,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = colors.inverseSurface,
                                 contentColor = colors.inverseOnSurface,
@@ -288,7 +288,7 @@ private fun CrashScreen(
                             OutlinedButton(
                                 onClick = onShare,
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = IrideFolio.ButtonShape,
+                                shape = StarSoundFolio.ButtonShape,
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
                             ) {
                                 Text(stringResource(R.string.crash_share_title), fontFamily = IBMPlexMonoFontFamily)

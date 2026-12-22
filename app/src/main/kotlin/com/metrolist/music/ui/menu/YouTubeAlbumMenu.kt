@@ -1,6 +1,7 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.menu
 
+import com.metrolist.music.navigation.AppRoutes
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
@@ -56,7 +57,7 @@ import com.metrolist.music.constants.ListThumbnailSize
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.ExoDownloadService
-import com.metrolist.music.ui.component.IrideFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
 import com.metrolist.music.ui.component.ListDialog
 import com.metrolist.music.ui.component.Material3MenuItemData
 import com.metrolist.music.ui.component.SongListItem
@@ -196,7 +197,7 @@ fun YouTubeAlbumMenu(albumItem: AlbumItem, navController: NavController, onDismi
                     modifier =
                         Modifier.height(ListItemHeight)
                             .clickable {
-                                navController.navigate("artist/${artist.id}")
+                                navController.navigate(AppRoutes.artist(artist.id))
                                 showSelectArtistDialog = false
                                 onDismiss()
                             }
@@ -210,7 +211,7 @@ fun YouTubeAlbumMenu(albumItem: AlbumItem, navController: NavController, onDismi
                                 .clickable {
                                     showSelectArtistDialog = false
                                     onDismiss()
-                                    navController.navigate("artist/${artist.id}")
+                                    navController.navigate(AppRoutes.artist(artist.id))
                                 }
                                 .padding(horizontal = 24.dp),
                     ) {
@@ -241,7 +242,7 @@ fun YouTubeAlbumMenu(albumItem: AlbumItem, navController: NavController, onDismi
         albumItem.artists.orEmpty().filter {
             it.id != null && it.id != currentArtistId && it.id != homeArtistId
         }
-    IrideFolioContextMenu(
+    StarSoundFolioContextMenu(
         items =
             buildList {
                     addAll(
@@ -434,7 +435,7 @@ fun YouTubeAlbumMenu(albumItem: AlbumItem, navController: NavController, onDismi
                                     },
                                     onClick = {
                                         if (artists.size == 1) {
-                                            navController.navigate("artist/${artists[0].id}")
+                                            artists[0].id?.let { navController.navigate(AppRoutes.artist(it)) }
                                             onDismiss()
                                         } else {
                                             showSelectArtistDialog = true

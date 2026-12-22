@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="ma-title">
+<title id="ma-title">Marocco</title>
+<path fill="#DA303F" d="M0 0h240v240h-240Z"/>
+<path fill="#F34A51" d="M0 0H42.9L0 78ZM240 240H197.1L240 162Z"/>
+<path fill="none" d="M48.95 0 0 89M191.05 240 240 151" stroke="#F4F2E9" stroke-width="1.35" stroke-opacity="0.4"/>
+<path fill="none" d="M120 59.4 159.38 180.6 56.28 105.7 183.72 105.7 80.62 180.6Z" stroke="#00694F" stroke-width="9"/>
+</svg>

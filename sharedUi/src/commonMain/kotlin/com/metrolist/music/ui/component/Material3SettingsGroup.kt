@@ -68,7 +68,7 @@ fun Material3SettingsGroup(
 
 /** Joined destination rows share one Folio panel per settings group. */
 @Composable
-fun IrideFolioSettingsNavigationGroup(
+fun StarSoundFolioSettingsNavigationGroup(
     items: List<Material3SettingsItem>,
     showPanelBorder: Boolean = false,
     showDividers: Boolean = true,
@@ -85,7 +85,7 @@ fun IrideFolioSettingsNavigationGroup(
 
 /** An inline panel uses a subtle fill shared by its rows. */
 @Composable
-fun IrideFolioSettingsPanel(
+fun StarSoundFolioSettingsPanel(
     modifier: Modifier = Modifier,
     showBorder: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
@@ -97,7 +97,7 @@ fun IrideFolioSettingsPanel(
             .fillMaxWidth()
             .clip(shape)
             .background(colors.fillSubtle)
-            .then(if (showBorder) Modifier.irideFolioPanelBorder(shape) else Modifier),
+            .then(if (showBorder) Modifier.starSoundFolioPanelBorder(shape) else Modifier),
         content = content,
     )
 }
@@ -126,7 +126,7 @@ private fun IrideSettingsGroup(
         }
 
         if (items.isEmpty()) return@Column
-        IrideFolioSettingsPanel(showBorder = showPanelBorder) {
+        StarSoundFolioSettingsPanel(showBorder = showPanelBorder) {
             items.forEachIndexed { index, item ->
                 IrideSettingsItemRow(item = item)
                 item.bottomContent?.invoke()

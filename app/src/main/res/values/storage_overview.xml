@@ -1,0 +1,31 @@
+<resources>
+    <string name="temporary_tracks_title">Temporary songs</string>
+    <string name="temporary_tracks_heading">Temporarily available songs</string>
+    <string name="temporary_tracks_hint">These songs may disappear. Download them to keep them available offline.</string>
+    <string name="storage_heading">Storage</string>
+    <string name="storage_description">Manage downloads and temporary memory</string>
+    <string name="storage_temporary_memory">Temporary memory</string>
+    <string name="storage_memory_cleared">Temporary memory cleared!</string>
+    <string name="storage_empty_label">Storage cleared</string>
+    <string name="storage_free_space">Free up space</string>
+    <string name="storage_delete_failed">Some selected items could not be deleted. Try again.</string>
+    <string name="storage_download_confirm_title" translatable="false">Delete downloads too?</string>
+    <string name="storage_download_confirm_body" translatable="false">Downloaded songs and offline cover art will be permanently deleted from this device.</string>
+    <string name="storage_download_cancel" translatable="false">Cancel</string>
+    <string name="storage_download_delete" translatable="false">Delete</string>
+    <plurals name="storage_download_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="storage_image_cache">Temporary images</string>
+    <string name="storage_audio_cache">Temporary audio</string>
+    <string name="storage_permanent">Download</string>
+    <string name="storage_unlimited">Unlimited</string>
+    <string name="storage_remove_temporary">Remove from temporary memory</string>
+    <string name="storage_space_used">%1$s used</string>
+    <string name="storage_device_memory">Device RAM · %1$s</string>
+    <string name="storage_file_size">File size</string>
+    <string name="storage_size_unknown">Size unknown</string>
+    <string name="storage_dictionary_size">Romanizing Japanese lyrics requires a one-time dictionary download (&lt;0.1 GB).</string>
+    <string name="storage_upload_limit">File too large (maximum 0.3 GB)</string>
+</resources>

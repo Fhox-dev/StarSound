@@ -36,7 +36,7 @@ internal fun iridePlayerDockBottomSpacing(collapsedSpacing: Dp, progress: Float)
     collapsedSpacing * (1f - iridePlayerExpansionPhase(progress))
 
 internal fun iridePlayerPanelCornerRadius(progress: Float): Dp =
-    IrideFolio.ControlsCornerRadius + (32.dp - IrideFolio.ControlsCornerRadius) *
+    StarSoundFolio.ControlsCornerRadius + (32.dp - StarSoundFolio.ControlsCornerRadius) *
         iridePlayerExpansionPhase(progress)
 
 @Composable
@@ -62,7 +62,7 @@ fun FrostedPlayerNavigationBackdrop(
     contentColor: Color,
     backgroundColor: Color? = null,
     modifier: Modifier = Modifier,
-    surfaceAlpha: Float = IrideFolio.floatingPillSurfaceAlpha(backdrop, backgroundColor),
+    surfaceAlpha: Float = StarSoundFolio.floatingPillSurfaceAlpha(backdrop, backgroundColor),
     dividerAlpha: Float = 1f - iridePlayerExpansionPhase(expansion),
     playerVisibility: Float = 1f,
     navigationOffset: Dp = 0.dp,
@@ -79,7 +79,7 @@ fun FrostedPlayerNavigationBackdrop(
     val horizontalInset = irideBottomDockHorizontalInset() * (1f - widthPhase)
     val darkening = (expansion / 0.45f).coerceIn(0f, 1f)
     val finish = darkening * darkening * (3f - 2f * darkening)
-    val surface = lerp(IrideFolio.frostedSurfaceColor(contentColor, backgroundColor), Color(0xFF080809), finish)
+    val surface = lerp(StarSoundFolio.frostedSurfaceColor(contentColor, backgroundColor), Color(0xFF080809), finish)
     val density = LocalDensity.current
     val insetPx = with(density) { horizontalInset.toPx() }
     val bottomSpacingPx = with(density) { bottomSpacing.toPx() }
@@ -126,7 +126,7 @@ fun FrostedPlayerNavigationBackdrop(
                 backdropOpacity = 1f,
                 observeBackdrop = true,
                 lowPerformanceSurface = surface,
-                effect = FolioEffect.FloatingBar,
+                expandingPlayer = expansion > 0f,
             )
             .then(if (minimalPlayer) Modifier else Modifier.border(
                 1.dp, contentColor.copy(alpha = 0.22f * (1f - irideMp3ShellFinish(expansion))), shape,
@@ -136,10 +136,10 @@ fun FrostedPlayerNavigationBackdrop(
                 val inset = ((IrideMiniPlayerHeight - IrideMiniPlayerCoverSize) / 2).toPx() * playerVisibility
                 val dividerY = (dockHeight - FloatingBottomNavigationHeight + navigationOverhang).toPx()
                 drawLine(
-                    color = contentColor.copy(alpha = IrideFolio.MiniPlayerDividerOpacity * dividerAlpha.coerceIn(0f, 1f)),
+                    color = contentColor.copy(alpha = StarSoundFolio.MiniPlayerDividerOpacity * dividerAlpha.coerceIn(0f, 1f)),
                     start = Offset(inset, dividerY),
                     end = Offset(size.width - inset, dividerY),
-                    strokeWidth = IrideFolio.MiniPlayerDividerStroke.toPx(),
+                    strokeWidth = StarSoundFolio.MiniPlayerDividerStroke.toPx(),
                 )
             },
     )

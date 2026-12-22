@@ -146,7 +146,7 @@ fun AddToCategorySheet(
             }
             Spacer(Modifier.height(12.dp))
             val enabled = selectedIds.value.isNotEmpty()
-            IrideFolioPrimaryButton(
+            StarSoundFolioPrimaryButton(
                 onClick = { onConfirm(selectedIds.value.toList()) },
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
@@ -211,7 +211,7 @@ private fun CategoryRow(
             color = MaterialTheme.colorScheme.textSecondary,
         )
         Spacer(Modifier.width(12.dp))
-        SelectionIndicator(selected = selected, onClick = onToggle, size = 20.dp)
+        IrideCheckbox(checked = selected, onCheckedChange = null, size = 20.dp, interactionSource = interactionSource)
     }
 }
 

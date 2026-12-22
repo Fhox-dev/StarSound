@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="ch-title">
+<title id="ch-title">Svizzera</title>
+<path fill="#ED3046" d="M0 0h240v240h-240Z"/>
+<path fill="#FF5862" d="M0 0H42.9L0 78ZM240 240H197.1L240 162Z"/>
+<path fill="none" d="M48.95 0 0 89M191.05 240 240 151" stroke="#F4F2E9" stroke-width="1.35" stroke-opacity="0.4"/>
+<path fill="#F4F2E9" d="M99 48H141V99H192V141H141V192H99V141H48V99H99Z"/>
+</svg>

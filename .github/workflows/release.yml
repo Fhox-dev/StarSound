@@ -48,12 +48,12 @@ jobs:
           SUFFIX="${VERSION#*-}"
           if [[ "$VERSION" == *-alpha* ]]; then
             NUM=$((10#${SUFFIX#alpha}))
-            TITLE="Iride $BASE Alpha $NUM"
+            TITLE="StarSound $BASE Alpha $NUM"
           elif [[ "$VERSION" == *-beta* ]]; then
             NUM=$((10#${SUFFIX#beta}))
-            TITLE="Iride $BASE Beta $NUM"
+            TITLE="StarSound $BASE Beta $NUM"
           else
-            TITLE="Iride $BASE"
+            TITLE="StarSound $BASE"
           fi
           echo "title=$TITLE" >> $GITHUB_OUTPUT
           echo "version=$VERSION" >> $GITHUB_OUTPUT
@@ -96,13 +96,16 @@ jobs:
         run: |
           OUTPUT_DIR="app/build/outputs/apk/foss/release"
           mkdir -p "$OUTPUT_DIR/out"
-          find "$OUTPUT_DIR" -name "*-signed.apk" -o -name "*-unsigned-signed.apk" | xargs -I{} mv {} "$OUTPUT_DIR/out/Iride.apk"
+          find "$OUTPUT_DIR" -name "*-signed.apk" -o -name "*-unsigned-signed.apk" | xargs -I{} mv {} "$OUTPUT_DIR/out/StarSound.apk"
+          cp "$OUTPUT_DIR/out/StarSound.apk" "$OUTPUT_DIR/out/Iride.apk"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ steps.release_meta.outputs.title }}
           body: ${{ steps.changelog.outputs.notes }}
-          files: app/build/outputs/apk/foss/release/out/Iride.apk
+          files: |
+            app/build/outputs/apk/foss/release/out/StarSound.apk
+            app/build/outputs/apk/foss/release/out/Iride.apk
           draft: false
           prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') }}

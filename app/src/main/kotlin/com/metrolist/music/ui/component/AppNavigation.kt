@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.metrolist.music.ui.screens.Screens
+import com.metrolist.music.navigation.isMainRouteSelected
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -79,15 +80,7 @@ private data class NavItemState(
 
 @Stable
 internal fun isRouteSelected(currentRoute: String?, screenRoute: String, navigationItems: List<Screens>): Boolean {
-    if (currentRoute == null) return false
-    if (currentRoute == screenRoute) return true
-    if (navigationItems.any { it.route == screenRoute } &&
-        currentRoute.startsWith("$screenRoute/")) return true
-
-    if (screenRoute == "search_input" &&
-        (currentRoute.startsWith("search/") || currentRoute == "search/{query}")) return true
-
-    return false
+    return isMainRouteSelected(currentRoute, screenRoute, navigationItems.map(Screens::route))
 }
 
 @Composable

@@ -1,6 +1,6 @@
 package com.metrolist.music.ui.screens
 
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
@@ -70,16 +70,16 @@ import com.metrolist.music.models.ReverieCursor
 import com.metrolist.music.models.seekReverieChapter
 import com.metrolist.music.models.reverieEdition
 import com.metrolist.music.models.reveriePalette
-import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.StarSoundFolio
 import com.metrolist.music.ui.component.SHOW_FOLIO_TOP_END_EXTRAS
-import com.metrolist.music.ui.component.IrideFolioCompactControls
-import com.metrolist.music.ui.component.IrideFolioFrostedButton
+import com.metrolist.music.ui.component.StarSoundFolioCompactControls
+import com.metrolist.music.ui.component.StarSoundFolioFrostedButton
 import com.metrolist.music.ui.component.LocalFolioButtonBackdrop
 import com.metrolist.music.ui.component.LocalReveriePaper
 import com.metrolist.music.ui.component.LocalReveriePalette
 import com.metrolist.music.ui.component.ReverieBackdrop
 import com.metrolist.music.ui.component.ReverieFilm
-import com.metrolist.music.ui.component.irideFolioGlassSurface
+import com.metrolist.music.ui.component.starSoundFolioGlassSurface
 import com.metrolist.music.ui.component.recordFrostBackdrop
 import com.metrolist.music.ui.component.rememberFrostBackdrop
 import com.metrolist.music.ui.component.rememberReverieMotionTime
@@ -156,13 +156,13 @@ fun ReverieScreen(navController: NavController, month: YearMonth, viewModel: Mon
                                     ReverieFilmState.Empty -> R.string.reverie_empty
                                     else -> R.string.reverie_error
                                 }), color = Color(0xFF24242A), fontFamily = IBMPlexMonoFontFamily, fontSize = 14.sp)
-                                if (film == ReverieFilmState.Error) IrideFolioFrostedButton(onClick = { viewModel.load(month, retry = true) }) {
+                                if (film == ReverieFilmState.Error) StarSoundFolioFrostedButton(onClick = { viewModel.load(month, retry = true) }) {
                                     Text(stringResource(R.string.reverie_retry), color = Color(0xFF24242A))
                                 }
                             }
                             if (SHOW_FOLIO_TOP_END_EXTRAS) {
                                 ReverieFolioControls(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
-                                    IconButton(onClick = close, modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize)) {
+                                    IconButton(onClick = close, modifier = Modifier.size(StarSoundFolio.ControlsTouchTargetSize)) {
                                         Icon(painterResource(R.drawable.close), stringResource(R.string.close), tint = Color(0xFF24242A))
                                     }
                                 }
@@ -205,7 +205,7 @@ private fun ReverieSheet(background: Color, onClosing: () -> Unit, onDismiss: ()
         }
         onDispose { }
     }
-    com.metrolist.music.ui.component.IrideFolioDragOverlay(background, onClosing, onDismiss, content)
+    com.metrolist.music.ui.component.StarSoundFolioDragOverlay(background, onClosing, onDismiss, content)
 }
 
 @Composable
@@ -350,7 +350,7 @@ private fun ReveriePlayback(
                 if (!audioPreparationFailed) CircularProgressIndicator(color = ink)
                 Text(stringResource(if (audioPreparationFailed) R.string.reverie_audio_prepare_error else R.string.reverie_audio_preparing_all,
                     audioProgress.first, audioProgress.second), color = ink, fontFamily = IBMPlexMonoFontFamily)
-                if (audioPreparationFailed) IrideFolioFrostedButton(onClick = { preparationAttempt++ }) {
+                if (audioPreparationFailed) StarSoundFolioFrostedButton(onClick = { preparationAttempt++ }) {
                     Text(stringResource(R.string.reverie_retry), color = ink)
                 }
             }
@@ -370,16 +370,16 @@ private fun ReveriePlayback(
                     color = ink, fontFamily = IBMPlexMonoFontFamily, maxLines = 1,
                     fontSize = 12.sp, letterSpacing = .5.sp, modifier = Modifier.weight(1f).padding(start = 8.dp))
                 ReverieFolioControls {
-                    if (!finished) IconButton(onClick = { playing = !playing }, modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize)) {
+                    if (!finished) IconButton(onClick = { playing = !playing }, modifier = Modifier.size(StarSoundFolio.ControlsTouchTargetSize)) {
                         Icon(painterResource(if (playing) R.drawable.pause else R.drawable.play),
                             stringResource(if (playing) R.string.reverie_pause else R.string.reverie_resume), tint = ink, modifier = Modifier.size(22.dp))
                     }
-                    IconButton(onClick = { muted = !muted }, modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize)) {
+                    IconButton(onClick = { muted = !muted }, modifier = Modifier.size(StarSoundFolio.ControlsTouchTargetSize)) {
                         Icon(painterResource(if (muted) R.drawable.volume_off else R.drawable.volume_up),
                             stringResource(if (!audioAvailable) R.string.reverie_audio_unavailable else if (muted) R.string.reverie_unmute else R.string.reverie_mute),
                             tint = ink, modifier = Modifier.size(22.dp))
                     }
-                    IconButton(onClick = onClose, modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize)) {
+                    IconButton(onClick = onClose, modifier = Modifier.size(StarSoundFolio.ControlsTouchTargetSize)) {
                         Icon(painterResource(R.drawable.close), stringResource(R.string.close), tint = ink, modifier = Modifier.size(22.dp))
                     }
                 }
@@ -404,7 +404,7 @@ private fun ReveriePlayback(
             }
             if (chapters[current] == ReverieChapter.POSTER) {
                 Box(Modifier.fillMaxWidth().height(76.dp).padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-                    IrideFolioFrostedButton(onClick = ::export,
+                    StarSoundFolioFrostedButton(onClick = ::export,
                         enabled = !exporting, modifier = Modifier.fillMaxWidth()) {
                         Icon(painterResource(R.drawable.share), null, tint = ink, modifier = Modifier.size(20.dp))
                         Text(stringResource(if (exporting) R.string.reverie_exporting else R.string.reverie_share_image),
@@ -419,8 +419,8 @@ private fun ReveriePlayback(
 @Composable
 private fun ReverieFolioControls(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Box(modifier) {
-        IrideFolioCompactControls {
-            Row(Modifier.irideFolioGlassSurface(LocalFolioButtonBackdrop.current).padding(2.dp),
+        StarSoundFolioCompactControls {
+            Row(Modifier.starSoundFolioGlassSurface(LocalFolioButtonBackdrop.current).padding(2.dp),
                 verticalAlignment = Alignment.CenterVertically, content = content)
         }
     }

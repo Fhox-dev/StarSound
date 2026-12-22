@@ -69,7 +69,7 @@ private const val PREVIOUS_ARTWORK_FORMAT = 0x47454E33
 private const val ARTWORK_FORMAT = 0x47454E34
 private const val ARTWORK_HEIGHT = SearchGenreCoverSide + SearchGenreArtistSide
 
-private val genreArtistIds = mapOf(
+internal val genreArtistIds = mapOf(
     "Pop" to "UCzVb0SIXp9q9PeKCcFjsBtA", // Dua Lipa
     "Rap" to "UCjiGsk3ePl9fajUfgNVFGBA", // NF
     "Rock" to "UCwDw2KaS8jRUxAPScL2U8og", // Foo Fighters
@@ -99,6 +99,32 @@ private val genreArtistIds = mapOf(
     "Dance-Pop" to "UCGKXb1syicud01CJOOFRykg", // Lady Gaga
     "Phonk" to "UCmx_sxfylJtJWdxpIlhZLRg", // DVRST
 )
+
+internal fun artworkPalette(bitmap: Bitmap): Palette {
+    val side = minOf(bitmap.width, bitmap.height)
+    val left = (bitmap.width - side) / 2
+    val top = (bitmap.height - side) / 2
+    return Palette.from(bitmap)
+        .setRegion(left, top, left + side, top + side)
+        .resizeBitmapArea(64 * 64)
+        .maximumColorCount(16)
+        .clearFilters()
+        .generate()
+}
+
+internal fun Palette.accent(): Int? {
+    val minimumPopulation = swatches.sumOf { it.population } * 0.03f
+    return swatches.filter { it.population >= minimumPopulation && chroma(it.rgb) >= 0.16f }
+        .maxByOrNull { chroma(it.rgb) * sqrt(it.population.toFloat()) }
+        ?.rgb
+}
+
+private fun chroma(color: Int): Float {
+    val red = (color ushr 16) and 255
+    val green = (color ushr 8) and 255
+    val blue = color and 255
+    return (maxOf(red, green, blue) - minOf(red, green, blue)) / 255f
+}
 
 private class CachedSearchGenreCardArtwork(
     val bitmap: Bitmap,
@@ -269,32 +295,6 @@ internal class SearchGenreCardsRepository @Inject constructor(
             )
             (result as? SuccessResult)?.image?.toBitmap()
         }
-    }
-
-    private fun artworkPalette(bitmap: Bitmap): Palette {
-        val side = minOf(bitmap.width, bitmap.height)
-        val left = (bitmap.width - side) / 2
-        val top = (bitmap.height - side) / 2
-        return Palette.from(bitmap)
-            .setRegion(left, top, left + side, top + side)
-            .resizeBitmapArea(64 * 64)
-            .maximumColorCount(16)
-            .clearFilters()
-            .generate()
-    }
-
-    private fun Palette.accent(): Int? {
-        val minimumPopulation = swatches.sumOf { it.population } * 0.03f
-        return swatches.filter { it.population >= minimumPopulation && chroma(it.rgb) >= 0.16f }
-            .maxByOrNull { chroma(it.rgb) * sqrt(it.population.toFloat()) }
-            ?.rgb
-    }
-
-    private fun chroma(color: Int): Float {
-        val red = (color ushr 16) and 255
-        val green = (color ushr 8) and 255
-        val blue = color and 255
-        return (maxOf(red, green, blue) - minOf(red, green, blue)) / 255f
     }
 
     private fun Canvas.drawSquare(bitmap: Bitmap, x: Int, y: Int, outputSide: Int) {

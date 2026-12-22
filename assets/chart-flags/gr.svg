@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="gr-title">
+<title id="gr-title">Grecia</title>
+<path fill="#1369C9" d="M0 0h240v240h-240Z"/>
+<path fill="#F4F2E9" d="M0 26.67h240v26.67h-240Z"/>
+<path fill="#F4F2E9" d="M0 80h240v26.67h-240Z"/>
+<path fill="#F4F2E9" d="M0 133.33h240v26.67h-240Z"/>
+<path fill="#F4F2E9" d="M0 186.67h240v26.67h-240Z"/>
+<path fill="#1369C9" d="M0 0h133.33v133.33h-133.33Z"/>
+<path fill="#F4F2E9" d="M0 53.33h133.33v26.67h-133.33Z"/>
+<path fill="#F4F2E9" d="M53.33 0h26.67v133.33h-26.67Z"/>
+<path fill="none" d="M0 139H139V0" stroke="#F4F2E9" stroke-width="2" stroke-opacity="0.48"/>
+</svg>

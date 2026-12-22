@@ -101,13 +101,14 @@ class DailyChartTest {
         assertFalse(chart.copy(date = "invalid").isCurrentFor(ChartMarket.Italy, today))
     }
 
-    @Test fun refreshesAtUtcDayBoundaryAndRetriesDuringPublicationDay() {
+    @Test fun reusesTheChartUntilTheUtcDayChanges() {
         val checkedAt = Instant.parse("2026-10-06T23:59:00Z").toEpochMilli()
         assertFalse(DailyChartRepository.needsRefresh(checkedAt, checkedAt + 30_000))
         assertTrue(DailyChartRepository.needsRefresh(checkedAt, checkedAt + 60_000))
         val morning = Instant.parse("2026-10-07T08:00:00Z").toEpochMilli()
         assertFalse(DailyChartRepository.needsRefresh(morning, morning + 3 * 60 * 60 * 1000))
-        assertTrue(DailyChartRepository.needsRefresh(morning, morning + 4 * 60 * 60 * 1000))
+        assertFalse(DailyChartRepository.needsRefresh(morning, morning + 4 * 60 * 60 * 1000))
+        assertTrue(DailyChartRepository.needsRefresh(morning, morning + 16 * 60 * 60 * 1000))
         assertTrue(DailyChartRepository.needsRefresh(morning, morning - 1))
     }
 

@@ -56,7 +56,7 @@ import com.metrolist.music.R
 import com.metrolist.music.constants.IrideSoftBorderWidth
 import com.metrolist.music.extensions.metadata
 import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.ui.component.irideFolioPlayerArtworkRequest
+import com.metrolist.music.ui.component.starSoundFolioPlayerArtworkRequest
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.drawFolioRoundRect
 import com.metrolist.music.ui.theme.strokeItemSoft
@@ -229,7 +229,7 @@ internal fun IrideMp3CurrentTrack(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
-            model = irideFolioPlayerArtworkRequest(LocalContext.current, metadata.thumbnailUrl),
+            model = starSoundFolioPlayerArtworkRequest(LocalContext.current, metadata.thumbnailUrl),
             contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.size(44.dp * textScale)
                 .irideArtworkOverlayBorder(IrideSoftBorderWidth, MaterialTheme.colorScheme.strokeItemSoft, IrideMp3ArtworkShape)

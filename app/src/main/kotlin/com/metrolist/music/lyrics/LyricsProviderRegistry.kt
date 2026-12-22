@@ -18,35 +18,20 @@ object LyricsProviderRegistry {
         "YouTube" to YouTubeLyricsProvider,
     )
 
-    val providerNames = providerMap.keys.toList()
+    val providerNames = LyricsProviderOrderPolicy.providerNames
 
     fun getProviderByName(name: String): LyricsProvider? = providerMap[name]
 
     fun getProviderName(provider: LyricsProvider): String? =
         providerMap.entries.find { it.value == provider }?.key
 
-    fun deserializeProviderOrder(orderString: String): List<String> {
-        if (orderString.isBlank()) {
-            return getDefaultProviderOrder()
-        }
-        return orderString.split(",").map { it.trim() }.filter { it in providerNames }
-    }
+    fun deserializeProviderOrder(orderString: String): List<String> = LyricsProviderOrderPolicy.deserialize(orderString)
 
     fun serializeProviderOrder(providers: List<String>): String {
-        return providers.filter { it in providerNames }.joinToString(",")
+        return LyricsProviderOrderPolicy.serialize(providers)
     }
 
-    fun getDefaultProviderOrder(): List<String> = listOf(
-        "LrcLib",
-        "BetterLyricsUnison",
-        "BetterLyricsSillaba",
-        "BetterLyrics",
-        "Paxsenix",
-        "KuGou",
-        "LyricsPlus",
-        "YouTubeSubtitle",
-        "YouTube",
-    )
+    fun getDefaultProviderOrder(): List<String> = LyricsProviderOrderPolicy.providerNames
 
     fun getOrderedProviders(orderString: String): List<LyricsProvider> {
         val order = deserializeProviderOrder(orderString)
@@ -57,6 +42,5 @@ object LyricsProviderRegistry {
      * Tie-break rank when two providers return the same [LyricsTier]. Lower value wins.
      * LrcLib beats every word-by-word provider; among word providers, Unison beats Sillaba.
      */
-    fun getTierTieBreakPriority(providerName: String): Int =
-        getDefaultProviderOrder().indexOf(providerName).let { if (it == -1) Int.MAX_VALUE else it }
+    fun getTierTieBreakPriority(providerName: String): Int = LyricsProviderOrderPolicy.tieBreakPriority(providerName)
 }

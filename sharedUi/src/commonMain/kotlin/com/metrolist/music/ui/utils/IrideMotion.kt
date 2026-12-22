@@ -1,7 +1,6 @@
 package com.metrolist.music.ui.utils
 
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.unit.IntOffset
@@ -35,8 +34,8 @@ object IrideMotion {
 
     /** Press feedback for cards and rows. */
     val PressSpring = spring<Float>(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessHigh,
+        dampingRatio = 0.8f,
+        stiffness = 520f,
     )
 
     /** Shared placement animation for headers and shelves. */

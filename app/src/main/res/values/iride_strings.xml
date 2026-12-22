@@ -58,6 +58,8 @@
     <string name="about_artist">About</string>
     <string name="show_more">Show more</string>
     <string name="show_less">Show less</string>
+    <string name="playlist_description_more">MORE</string>
+    <string name="playlist_description_less">LESS</string>
     <string name="artist_page_settings">Artist page</string>
     <string name="show_artist_description">Show artist description</string>
     <string name="artist_page_load_error">Couldn\'t load the artist page.</string>
@@ -70,6 +72,7 @@
     <string name="download_in_progress_desc">A download is in progress</string>
     <string name="share_playlist_desc">Share this playlist with others</string>
     <string name="delete_playlist_desc">Remove this playlist permanently</string>
+    <string name="delete_spotify_playlist_desc">Remove this playlist from StarSound and your Spotify library</string>
     <string name="sync_playlist_desc">Sync this playlist with YouTube Music</string>
     <string name="reorder">Reorder</string>
     <string name="reorder_desc">Drag songs to set a custom order</string>
@@ -468,6 +471,8 @@
     <string name="settings_section_navigation">Navigation</string>
     <string name="settings_section_display">Display</string>
     <string name="settings_section_lab">Lab</string>
+    <string name="artwork_expansion">Expand artwork</string>
+    <string name="artwork_expansion_desc">Animate pages as they open from and close into album, artist and playlist artwork or Library and Settings tiles.</string>
     <string name="settings_section_system_short">System</string>
 
     <!-- Updater -->
@@ -1036,8 +1041,8 @@
     <string name="credits_special_thanks">Special thanks</string>
     <string name="credits_collaborator">Collaborator</string>
     <string name="credits_collaborators_section">Collaborators</string>
-    <string name="credits_license_name">GNU General Public License v3.0</string>
-    <string name="credits_license_desc">Free, open-source software. You may use, study, share, and improve it</string>
+    <string name="credits_license_name">StarSound is open source</string>
+    <string name="credits_license_desc">Anyone can view the app’s code, use it, share it, and help improve it. StarSound is released under the GNU GPL v3.0 license.</string>
     <string name="credits_donations">Donations</string>
     <string name="credits_donations_desc">Support the project on Ko-fi</string>
     <string name="settings_open_ko_fi_in_browser">Open Ko-fi in browser</string>
@@ -1190,11 +1195,11 @@
     <string name="compact_top_navigation_bar_desc">Home and Library as text on the left, Search and your profile picture as icons on the right. Turn off to go back to the classic bar with every tab spelled out</string>
     <string name="iride_animations">StarSound animations</string>
     <string name="iride_animations_desc">Typewriter titles, parallax and entrance transitions. Turn off if the app stutters</string>
-    <string name="reduced_folio_mode">Low Power Mode</string>
-    <string name="reduced_folio_mode_desc">Simplifies visual effects to save power.</string>
+    <string name="reduced_folio_mode">Low performance mode</string>
+    <string name="reduced_folio_mode_desc">If the app stutters, use the simpler effects selected below. The player stays the same.</string>
     <string name="reduced_folio_mode_low_end_desc">Recommended for smoother animations on this device.</string>
-    <string name="auto_reduced_folio_mode">Enable during battery saver</string>
-    <string name="auto_reduced_folio_mode_desc">Automatically simplify visual effects while Android battery saver is on.</string>
+    <string name="auto_reduced_folio_mode">Follow Android Battery Saver</string>
+    <string name="auto_reduced_folio_mode_desc">When Battery Saver is on, limit the activities selected below without changing graphics.</string>
     <string name="player_auto_hide_top_panel">Auto-hide return panel</string>
     <string name="player_auto_hide_top_panel_desc">Fades out the top return-to-app panel after 5s idle in the expanded player. Scrolling down brings it back</string>
 
@@ -1319,8 +1324,8 @@
     <string name="iride_search_top_results">Top results</string>
     <string name="update_download_from_github">Download from GitHub</string>
     <string name="update_install_open_failed">Could not open the Android installer.</string>
-    <string name="visual_performance">Graphics and performance</string>
-    <string name="visual_performance_description">Adjust visual effects and reduce battery use.</string>
+    <string name="visual_performance">Performance and usage</string>
+    <string name="visual_performance_description">Adjust performance, battery use and data use.</string>
     <string name="visual_performance_low_power_description">Use the simpler effects selected below.</string>
     <string name="visual_performance_battery">Battery</string>
     <string name="visual_effects_to_simplify">Simplify in low power mode</string>
@@ -1334,4 +1339,8 @@
     <string name="visual_effect_home_opening">Home entrance</string>
     <string name="visual_effect_advanced_lyrics">Advanced lyrics effects</string>
     <string name="visual_effect_advanced_lyrics_description">Softens upcoming lines so the current line stands out.</string>
+    <string name="profile_apply">Apply</string>
+    <string name="playlist_private_label">Private</string>
+    <string name="playlist_creator_you">You</string>
+    <string name="playlist_made_by">Made by</string>
 </resources>

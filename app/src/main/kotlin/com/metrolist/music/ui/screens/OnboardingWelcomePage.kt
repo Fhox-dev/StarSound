@@ -50,13 +50,12 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.metrolist.music.R
 import com.metrolist.music.constants.ListThumbnailSize
-import com.metrolist.music.constants.PlayerBackgroundStyle
 import com.metrolist.music.db.entities.LYRICS_OFFSET_BIAS_MS
 import com.metrolist.music.lyrics.LyricsEntry
 import com.metrolist.music.lyrics.BetterLyricsSillabaProvider
 import com.metrolist.music.lyrics.LyricsUtils
 import com.metrolist.music.ui.component.AlbumSleeve
-import com.metrolist.music.ui.component.IrideFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
 import com.metrolist.music.ui.component.ItemThumbnail
 import com.metrolist.music.ui.component.ListItem
 import com.metrolist.music.ui.component.LocalMenuState
@@ -67,10 +66,12 @@ import com.metrolist.music.ui.component.SwipeToSongBox
 import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.VinylPeekDisc
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
+import com.metrolist.music.ui.component.irideDimmed
 import com.metrolist.music.ui.component.limitArtworkLuminance
 import com.metrolist.music.ui.component.lyricsStaggeredScrollSpec
 import com.metrolist.music.ui.component.FolioEffect
+import com.metrolist.music.ui.component.LocalPerformance
 import com.metrolist.music.ui.component.rememberSimplifiedFolioEffect
 import com.metrolist.music.ui.player.IrideMp3BackgroundColor
 import com.metrolist.music.ui.player.Mp3LyricsBackground
@@ -100,11 +101,8 @@ private val PreviewTint = Color(0xFFC18428)
 internal fun OnboardingWelcomeBackdrop(visible: Boolean, reducedMotion: Boolean) {
     SharedOnboardingWelcomeBackdrop(visible, reducedMotion) { modifier ->
         TopScreenGradientBackground(
-            mediaMetadata = null,
-            playerBackground = PlayerBackgroundStyle.GRADIENT,
+            topColor = PreviewTint.limitArtworkLuminance(0.16f).irideDimmed(0.55f),
             modifier = modifier,
-            artworkTint = PreviewTint.limitArtworkLuminance(0.16f),
-            sharedBackground = true,
         )
     }
 }
@@ -123,14 +121,15 @@ internal fun OnboardingWelcomePage(
     val cover = remember(context.resources) {
         BitmapFactory.decodeResource(context.resources, R.drawable.onboarding_blinding_lights_cover)
     }
-    val lines by produceState(emptyList<LyricsEntry>(), context.resources) {
+    val limitPreviews = LocalPerformance.current.limitImages
+    val lines by produceState(emptyList<LyricsEntry>(), context.resources, limitPreviews) {
         val localLyrics = withContext(Dispatchers.Default) {
             context.resources.openRawResource(R.raw.onboarding_blinding_lights_lyrics).bufferedReader().use {
                 LyricsUtils.parseLyrics(it.readText())
             }
         }
         value = localLyrics
-        if (!context.hasWelcomeNetwork()) return@produceState
+        if (limitPreviews || !context.hasWelcomeNetwork()) return@produceState
         val remaining = withTimeoutOrNull(8_000L) {
             BetterLyricsSillabaProvider.getLyrics(
                 context, WelcomeTrackId, PreviewTitle, PreviewArtist, PreviewTrackDurationSeconds, "After Hours",
@@ -222,7 +221,7 @@ internal fun OnboardingWelcomePage(
         track = { sceneReady, modifier ->
             PreviewTrack(
                 playing = playing,
-                previewActive = visible && sceneReady && trackVisible && !pageLeaving,
+                previewActive = !limitPreviews && visible && sceneReady && trackVisible && !pageLeaving,
                 unavailable = unavailable,
                 onTogglePlayback = togglePlayback@{
                     if (pageLeaving) return@togglePlayback
@@ -429,7 +428,7 @@ private fun PreviewTrack(
     val openMenu = {
         menu.show(anchored = true) {
             val starLabel = if (starred) R.string.action_remove_like else R.string.action_like
-            IrideFolioContextMenu(
+            StarSoundFolioContextMenu(
                 items = listOf(
                     previewMenuAction(R.string.add_to_queue, R.drawable.queue_music, onQueue),
                     previewMenuAction(starLabel, R.drawable.favorite) { starred = !starred },
@@ -470,7 +469,7 @@ private fun PreviewTrack(
             },
             modifier = Modifier.semantics {
                 if (unavailable) stateDescription = unavailableDescription
-            }.irideFolioCombinedClickable(
+            }.starSoundFolioCombinedClickable(
                 onClickLabel = stringResource(
                     if (playing) R.string.onboarding_preview_pause else R.string.onboarding_preview_play,
                 ),

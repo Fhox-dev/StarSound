@@ -20,17 +20,24 @@ class HomeContentSnapshot(private val scope: CoroutineScope) {
         val content = DeferredHomeContent(initial, hasContent, identity, mergeWhileVisible, applyPendingWhenHidden)
         val displayed = MutableStateFlow(initial)
 
-        fun setVisible(visible: Boolean) {
-            displayed.value = content.setVisible(visible)
+        fun setVisible(visible: Boolean, returningFromDetail: Boolean = false) {
+            displayed.value = content.setVisible(visible, returningFromDetail)
         }
     }
 
     private val bindings = mutableMapOf<String, Binding<*>>()
     private var visible = true
+    private var retained = false
+
+    /** A detail's back preview still shows this exact feed, even after Home leaves composition. */
+    fun retainForDetail() {
+        retained = true
+    }
 
     fun setVisible(value: Boolean) {
         visible = value
-        bindings.values.forEach { it.setVisible(value) }
+        bindings.values.forEach { it.setVisible(value, returningFromDetail = retained) }
+        retained = false
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -47,7 +54,7 @@ class HomeContentSnapshot(private val scope: CoroutineScope) {
         binding.setVisible(visible)
         bindings[key] = binding
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            source.collect { binding.displayed.value = binding.content.update(it) }
+            source.collect { binding.displayed.value = binding.content.update(it, retained) }
         }
         return binding.displayed.asStateFlow()
     }

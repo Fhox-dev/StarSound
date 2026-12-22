@@ -1,6 +1,7 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens
 
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -31,23 +32,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageLayout
-import com.metrolist.music.ui.component.TopScreenGradientBackground
+import com.metrolist.music.ui.component.EntrancePart
+import com.metrolist.music.ui.component.detailItemEntrance
 import com.metrolist.music.ui.component.rememberFrostBackdrop
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
 import java.net.URLEncoder
-import kotlinx.coroutines.flow.MutableStateFlow
 
 private data class GenreItem(val name: String)
 
@@ -442,34 +435,11 @@ fun GenresScreen(navController: NavController) {
     var expanded by remember { mutableStateOf(false) }
     val displayList = if (expanded) ALL_GENRES else TOP_15_GENRES
 
-    val playerConnection = LocalPlayerConnection.current
-    val mediaMetadata by
-        remember(playerConnection) {
-                playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
-            }
-            .collectAsStateWithLifecycle()
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
-
     val gridState = rememberLazyGridState()
     val frostBackdrop = rememberFrostBackdrop()
 
     Box(modifier = Modifier.fillMaxSize()) {
         IridePageLayout(
-            background = {
-                if (mainTopGradient) {
-                    TopScreenGradientBackground(
-                        mediaMetadata = mediaMetadata,
-                        playerBackground = playerBackgroundStyle,
-                    )
-                } else {
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                }
-            },
             state = gridState,
             columns = GridCells.Fixed(2),
             title = stringResource(R.string.genres_find),
@@ -506,12 +476,12 @@ fun GenresScreen(navController: NavController) {
                     genre = genre,
                     onClick = {
                         if (genre.name == "Rock") {
-                            navController.navigate("rock_module")
+                            navController.navigate(AppRoutes.RockModule)
                         } else {
                             // TODO: no filter pre-selection mechanism in OnlineSearchResult (filter
                             // resets to null on launch)
                             navController.navigate(
-                                "search/${URLEncoder.encode(genre.name, "UTF-8")}"
+                                AppRoutes.search(genre.name)
                             )
                         }
                     },
@@ -538,6 +508,7 @@ private fun GenreChip(genre: GenreItem, onClick: () -> Unit) {
         modifier =
             Modifier.fillMaxWidth()
                 .height(56.dp)
+                .detailItemEntrance(EntrancePart.Card)
                 .clip(FolioShape(8.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .clickable(onClick = onClick)

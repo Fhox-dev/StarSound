@@ -1,55 +1,52 @@
 package com.metrolist.music.ui.component
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.Alignment
+import com.metrolist.music.ui.utils.IrideMotion
+import com.metrolist.music.ui.utils.rememberReducedMotion
 
-private const val PlaylistSearchRevealStartProgress = 0.88f
-
-/** Controls which shared sections a playlist page renders. */
 @Immutable
 internal data class PlaylistPageCapabilities(
     val showHeader: Boolean = true,
     val showPlaybackControls: Boolean = true,
-    val showSearch: Boolean = true,
     val showSecondaryControls: Boolean = false,
     val showFilters: Boolean = false,
 )
 
-/** Keeps common playlist sections in one order while pages supply source-specific content. */
+// Keep the controls composed while the cover scrolls away so the editor retains focus.
 internal fun LazyListScope.playlistPageSections(
     capabilities: PlaylistPageCapabilities,
-    header: (@Composable LazyItemScope.() -> Unit)? = null,
-    playbackControls: (@Composable LazyItemScope.() -> Unit)? = null,
-    search: (@Composable LazyItemScope.() -> Unit)? = null,
+    header: @Composable LazyItemScope.() -> Unit,
+    playbackControls: @Composable LazyItemScope.() -> Unit,
     secondaryControls: (@Composable LazyItemScope.() -> Unit)? = null,
     filters: (@Composable LazyItemScope.() -> Unit)? = null,
     filterKey: String = "genre_pills",
     secondaryControlsKey: String = "playlist_secondary_controls",
 ) {
-    if (capabilities.showHeader && header != null) {
-        item(key = "playlist_header") { header() }
-    }
-    if (capabilities.showPlaybackControls && playbackControls != null) {
-        item(key = "control_panel") { playbackControls() }
-    }
-    if (capabilities.showSearch && search != null) {
-        item(key = "search_bar") {
-            val expansionProgress = LocalCollectionExpansionProgress.current
-            val keepPageVisible = LocalCollectionExpansionSource.current?.returnWithDissolve == true
-            Box(
-                modifier = Modifier.graphicsLayer {
-                    val progress = expansionProgress?.value ?: 1f
-                    alpha = if (keepPageVisible) 1f else ((progress - PlaylistSearchRevealStartProgress) /
-                        (1f - PlaylistSearchRevealStartProgress)).coerceIn(0f, 1f)
-                },
-            ) {
-                search()
+    item(key = "playlist_header") {
+        val scope = this
+        val simple = rememberReducedMotion() || LocalPerformance.current.animations
+        Column {
+            if (simple) {
+                if (capabilities.showHeader) header(scope)
+            } else {
+                AnimatedVisibility(
+                    visible = capabilities.showHeader,
+                    enter = expandVertically(tween(360, easing = IrideMotion.EaseOutQuart), Alignment.Bottom) + fadeIn(tween(230)),
+                    exit = shrinkVertically(tween(330, easing = IrideMotion.EaseOutQuart), Alignment.Bottom) + fadeOut(tween(165)),
+                ) { header(scope) }
             }
+            if (capabilities.showPlaybackControls) playbackControls(scope)
         }
     }
     if (capabilities.showSecondaryControls && secondaryControls != null) {

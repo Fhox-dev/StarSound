@@ -5,6 +5,7 @@
 
 package com.metrolist.music.ui.component
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.shape.CircleShape
 
 
@@ -14,7 +15,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ import com.metrolist.music.R
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.Artist
 import com.metrolist.music.db.entities.Playlist
+import com.metrolist.music.utils.spotify.account.isSpotifyPlaylistId
 import com.metrolist.music.ui.menu.AlbumMenu
 import com.metrolist.music.ui.menu.ArtistMenu
 import com.metrolist.music.ui.menu.PlaylistMenu
@@ -80,7 +82,7 @@ fun LibraryArtistListItem(
     modifier = modifier
         .fillMaxWidth()
         .clickable {
-            navController.navigate("artist/${artist.id}")
+            navController.navigate(AppRoutes.artist(artist.id))
         }
 )
 
@@ -98,9 +100,9 @@ fun LibraryArtistGridItem(
     fillMaxWidth = true,
     modifier = modifier
         .fillMaxWidth()
-        .irideFolioCombinedClickable(
+        .starSoundFolioCombinedClickable(
             onClick = {
-                navController.navigate("artist/${artist.id}")
+                navController.navigate(AppRoutes.artist(artist.id))
             },
             onLongClick = {
                 menuState.show(anchored = true) {
@@ -151,7 +153,7 @@ fun LibraryAlbumListItem(
     modifier = modifier
         .fillMaxWidth()
         .clickable {
-            navController.navigate("album/${album.id}?offline=$isOffline")
+            navController.navigate(AppRoutes.album(album.id, offline = isOffline))
         }
 )
 
@@ -175,9 +177,9 @@ fun LibraryAlbumGridItem(
     fillMaxWidth = true,
     modifier = modifier
         .fillMaxWidth()
-        .irideFolioCombinedClickable(
+        .starSoundFolioCombinedClickable(
             onClick = {
-                navController.navigate("album/${album.id}?offline=$isOffline")
+                navController.navigate(AppRoutes.album(album.id, offline = isOffline))
             },
             onLongClick = {
                 menuState.show(anchored = true) {
@@ -213,10 +215,10 @@ fun LibraryContinueListeningAlbumItem(
         coroutineScope = coroutineScope,
         size = size,
         fillMaxWidth = true,
-        modifier = modifier.width(size).irideFolioCombinedClickable(
+        modifier = modifier.width(size).starSoundFolioCombinedClickable(
             onClick = {
                 onAlbumSelected()
-                navController.navigate("album/${album.id}?offline=$isOffline")
+                navController.navigate(AppRoutes.album(album.id, offline = isOffline))
             },
             onLongClick = {
                 onAlbumSelected()
@@ -286,8 +288,8 @@ fun LibrarySuggestedFollowArtistItem(
     },
     modifier = modifier
         .fillMaxWidth()
-        .irideFolioCombinedClickable(
-            onClick = { navController.navigate("artist/${artist.id}") },
+        .starSoundFolioCombinedClickable(
+            onClick = { navController.navigate(AppRoutes.artist(artist.id)) },
             onLongClick = onDismiss,
         )
 )
@@ -307,7 +309,7 @@ fun LibrarySuggestedFollowArtistListItem(
     },
     modifier = modifier
         .fillMaxWidth()
-        .clickable { navController.navigate("artist/${artist.id}") },
+        .clickable { navController.navigate(AppRoutes.artist(artist.id)) },
 )
 
 @Composable
@@ -325,7 +327,7 @@ fun LibraryPlaylistListItem(
         SongMenuIconButton(
             onClick = {
                 menuState.show(anchored = true) {
-                    if (playlist.playlist.isEditable || playlist.songCount != 0) {
+                    if (playlist.playlist.isEditable || playlist.songCount != 0 || isSpotifyPlaylistId(playlist.id)) {
                         PlaylistMenu(
                             playlist = playlist,
                             coroutineScope = coroutineScope,
@@ -371,10 +373,11 @@ fun LibraryPlaylistListItem(
     modifier = modifier
         .fillMaxWidth()
         .clickable {
-            if (!playlist.playlist.isEditable && playlist.songCount == 0 && playlist.playlist.browseId != null)
-                navController.navigate("online_playlist/${playlist.playlist.browseId}")
+            val browseId = playlist.playlist.browseId
+            if (!playlist.playlist.isEditable && playlist.songCount == 0 && browseId != null)
+                navController.navigate(AppRoutes.onlinePlaylist(browseId))
             else
-                navController.navigate("local_playlist/${playlist.id}")
+                navController.navigate(AppRoutes.localPlaylist(playlist.id))
         }
 )
 
@@ -396,16 +399,17 @@ fun LibraryPlaylistGridItem(
     isPlaying = isPlaying,
     modifier = modifier
         .fillMaxWidth()
-        .irideFolioCombinedClickable(
+        .starSoundFolioCombinedClickable(
             onClick = {
-                if (!playlist.playlist.isEditable && playlist.songCount == 0 && playlist.playlist.browseId != null)
-                    navController.navigate("online_playlist/${playlist.playlist.browseId}?offline=$isOffline")
+                val browseId = playlist.playlist.browseId
+                if (!playlist.playlist.isEditable && playlist.songCount == 0 && browseId != null)
+                    navController.navigate(AppRoutes.onlinePlaylist(browseId, offline = isOffline))
                 else
-                    navController.navigate("local_playlist/${playlist.id}?offline=$isOffline")
+                    navController.navigate(AppRoutes.localPlaylist(playlist.id, offline = isOffline))
             },
             onLongClick = {
                 menuState.show(anchored = true) {
-                    if (playlist.playlist.isEditable || playlist.songCount != 0) {
+                    if (playlist.playlist.isEditable || playlist.songCount != 0 || isSpotifyPlaylistId(playlist.id)) {
                         PlaylistMenu(
                             playlist = playlist,
                             coroutineScope = coroutineScope,

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="ni-title">
+<title id="ni-title">Nicaragua</title>
+<path fill="#1689D8" d="M0 0h240v240h-240Z"/>
+<g transform="matrix(1 -0.21 0 1 0 25.2)">
+<path fill="#F4F2E9" d="M-450 72h900v450h-900Z"/>
+<path fill="#56a7dd" d="M-450 67h900v5h-900Z"/>
+<path fill="none" d="M-450 63H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#1689D8" d="M-450 168h900v450h-900Z"/>
+<path fill="#56a7dd" d="M-450 168h900v5h-900Z"/>
+<path fill="none" d="M-450 177H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+</g>
+<g transform="translate(120 120) scale(0.9)">
+<circle cx="0" cy="0" r="45" fill="none" stroke="#B5893A" stroke-width="2"/>
+<circle cx="0" cy="0" r="39" fill="none" stroke="#B5893A" stroke-width="1.4"/>
+<path fill="#96DCF7" d="M0-30 30 20H-30Z" stroke="#BB8636" stroke-width="2"/>
+<circle cx="0" cy="-10" r="5" fill="#E44256"/>
+<path fill="none" d="M-19 2Q0-17 19 2" stroke="#FFD448" stroke-width="3"/>
+<g transform="translate(0 5) scale(0.79)">
+<path fill="#007D65" d="M-29 10-13-7-7 0 5-15 17 2 21-4 30 10Z"/>
+<path fill="#F4F2E9" d="M-13-7-7 0-13-2-18 0ZM5-15 12-5 5-8-2-5Z"/>
+</g>
+<path fill="#2045CE" d="M-24 14h48v4h-48Z"/>
+</g>
+</svg>

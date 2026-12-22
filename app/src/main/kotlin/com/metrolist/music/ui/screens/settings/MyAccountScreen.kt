@@ -1,8 +1,9 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.settings
 
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.navigation.AppRoutes
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -74,7 +75,6 @@ import androidx.navigation.NavController
 import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.utils.parseCookieString
 import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
 import com.metrolist.music.constants.AccountChannelHandleKey
@@ -82,15 +82,12 @@ import com.metrolist.music.constants.AccountEmailKey
 import com.metrolist.music.constants.AccountNameKey
 import com.metrolist.music.constants.AdvancedModeKey
 import com.metrolist.music.constants.DataSyncIdKey
+import com.metrolist.music.constants.FavoriteSource
 import com.metrolist.music.constants.FavoriteSourcePriority
 import com.metrolist.music.constants.FavoriteSourcePriorityKey
 import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.constants.UseLoginForBrowse
 import com.metrolist.music.constants.VisitorDataKey
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.InfoLabel
 import com.metrolist.music.ui.component.gestureNavigationEnabled
@@ -100,15 +97,13 @@ import com.metrolist.music.ui.component.IrideSwitch
 import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.component.TextFieldDialog
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.AccountSettingsViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import com.metrolist.music.ui.component.IrideFolioSettingsPanel
+import com.metrolist.music.ui.component.StarSoundFolioSettingsPanel
 import com.metrolist.music.ui.theme.strokeHairline
 import com.metrolist.music.ui.screens.ACCOUNT_SIGN_IN_ROUTE
 import com.metrolist.music.ui.screens.AccountService
@@ -136,8 +131,6 @@ fun MyAccountScreen(navController: NavController) {
     val spotifyStatus by sync.accountFavorites.status.collectAsStateWithLifecycle()
     val (favoriteSourcePriority, onFavoriteSourcePriorityChange) =
         rememberEnumPreference(FavoriteSourcePriorityKey, FavoriteSourcePriority.AUTOMATIC)
-    val automaticFavoritePriority by sync.accountFavorites.resolvedFavoritePriority
-        .collectAsStateWithLifecycle(initialValue = FavoriteSourcePriority.SPOTIFY)
 
     var showToken by remember { mutableStateOf(false) }
     var showTokenEditor by rememberSaveable { mutableStateOf(false) }
@@ -228,7 +221,7 @@ fun MyAccountScreen(navController: NavController) {
                             }
                         }
                     } else {
-                        IrideFolioPrimaryButton(
+                        StarSoundFolioPrimaryButton(
                             onClick = { signOut(target) },
                             enabled = !signingOut && when (target) {
                                 AccountService.SPOTIFY -> spotifyStatus.connected
@@ -240,7 +233,7 @@ fun MyAccountScreen(navController: NavController) {
                         }
                     }
                     if (target != null) {
-                        IrideFolioSecondaryButton(
+                        StarSoundFolioSecondaryButton(
                             onClick = ::closeLogoutDialog,
                             enabled = !signingOut,
                             modifier = Modifier.fillMaxWidth(),
@@ -316,34 +309,12 @@ fun MyAccountScreen(navController: NavController) {
     }
 
     val scrollState = rememberScrollState()
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
-    val playerConnection = LocalPlayerConnection.current
-    val mediaMetadata by
-        remember(playerConnection) {
-                playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
-            }
-            .collectAsStateWithLifecycle()
 
     IridePageFrame(
         title = stringResource(R.string.my_account),
         scrollState = scrollState,
         navigationIcon = if (gestureNavigationEnabled()) null else ({ IridePageBackButton(navController) }),
         modifier = Modifier.fillMaxSize().background(Color.Transparent),
-        background = {
-            if (mainTopGradient) {
-                TopScreenGradientBackground(
-                    mediaMetadata = mediaMetadata,
-                    playerBackground = playerBackgroundStyle,
-                )
-            } else {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-            }
-        },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -381,7 +352,7 @@ fun MyAccountScreen(navController: NavController) {
                     modifier = Modifier.padding(bottom = 6.dp, top = 4.dp),
                 )
 
-                if (advancedMode) IrideFolioSettingsPanel(showBorder = false) {
+                if (advancedMode) StarSoundFolioSettingsPanel(showBorder = false) {
                     Column(Modifier.fillMaxWidth()) {
                         Row(
                                 modifier =
@@ -540,7 +511,7 @@ fun MyAccountScreen(navController: NavController) {
                                 icon = painterResource(R.drawable.backup),
                                 title = { Text(stringResource(R.string.backup_restore)) },
                                 description = {
-                                    Text(stringResource(R.string.settings_storage_desc), style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.storage_description), style = MaterialTheme.typography.bodySmall)
                                 },
                                 trailingContent = {
                                     Icon(
@@ -550,7 +521,7 @@ fun MyAccountScreen(navController: NavController) {
                                         modifier = Modifier.size(18.dp),
                                     )
                                 },
-                                onClick = { navController.navigate("settings/backup_restore") },
+                                onClick = { navController.navigate(AppRoutes.SettingsBackupRestore) },
                             ),
                             Material3SettingsItem(
                                 icon = painterResource(R.drawable.stats),
@@ -563,7 +534,7 @@ fun MyAccountScreen(navController: NavController) {
                                         modifier = Modifier.size(18.dp),
                                     )
                                 },
-                                onClick = { navController.navigate("stats") },
+                                onClick = { navController.navigate(AppRoutes.Stats) },
                             ),
                             (if (advancedMode) Material3SettingsItem(
                                 icon = painterResource(R.drawable.integration),
@@ -582,7 +553,7 @@ fun MyAccountScreen(navController: NavController) {
                                         modifier = Modifier.size(18.dp),
                                     )
                                 },
-                                onClick = { navController.navigate("settings/integrations") },
+                                onClick = { navController.navigate(AppRoutes.SettingsIntegrations) },
                             ) else null),
                             (if (advancedMode) Material3SettingsItem(
                                 icon = painterResource(R.drawable.security),
@@ -601,29 +572,15 @@ fun MyAccountScreen(navController: NavController) {
                                         modifier = Modifier.size(18.dp),
                                     )
                                 },
-                                onClick = { navController.navigate("settings/privacy") },
+                                onClick = { navController.navigate(AppRoutes.SettingsPrivacy) },
                             ) else null),
                         ),
                     useLowContrast = true,
                     showPanelBorder = false,
                 )
 
-                val resolvedPriority =
-                    if (favoriteSourcePriority == FavoriteSourcePriority.AUTOMATIC)
-                        automaticFavoritePriority
-                    else favoriteSourcePriority
-                val serviceOrder = remember { mutableStateListOf<AccountService>() }
-                LaunchedEffect(resolvedPriority) {
-                    val first =
-                        if (resolvedPriority == FavoriteSourcePriority.SPOTIFY)
-                            AccountService.SPOTIFY
-                        else AccountService.YOUTUBE_MUSIC
-                    serviceOrder.clear()
-                    serviceOrder.addAll(
-                        if (first == AccountService.SPOTIFY)
-                            listOf(AccountService.SPOTIFY, AccountService.YOUTUBE_MUSIC)
-                        else listOf(AccountService.YOUTUBE_MUSIC, AccountService.SPOTIFY)
-                    )
+                val serviceOrder = remember(favoriteSourcePriority) {
+                    mutableStateListOf<FavoriteSource>().apply { addAll(favoriteSourcePriority.sources) }
                 }
                 var hasDragged by remember { mutableStateOf(false) }
                 val serviceListState = rememberLazyListState()
@@ -635,11 +592,7 @@ fun MyAccountScreen(navController: NavController) {
                 }
                 LaunchedEffect(reorderableState.isAnyItemDragging, hasDragged) {
                     if (!reorderableState.isAnyItemDragging && hasDragged && serviceOrder.isNotEmpty()) {
-                        onFavoriteSourcePriorityChange(
-                            if (serviceOrder.first() == AccountService.SPOTIFY)
-                                FavoriteSourcePriority.SPOTIFY
-                            else FavoriteSourcePriority.YOUTUBE_MUSIC
-                        )
+                        onFavoriteSourcePriorityChange(FavoriteSourcePriority.fromOrder(serviceOrder))
                         hasDragged = false
                     }
                 }
@@ -654,16 +607,27 @@ fun MyAccountScreen(navController: NavController) {
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                     modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp),
                 )
-                IrideFolioSettingsPanel(showBorder = false) {
+                Text(
+                    text = stringResource(R.string.account_sync_priority_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
+                )
+                StarSoundFolioSettingsPanel(showBorder = false) {
                     LazyColumn(
                         state = serviceListState,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 184.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
                         userScrollEnabled = false,
                     ) {
-                        itemsIndexed(serviceOrder, key = { _, service -> service.name }) { index, service ->
-                            ReorderableItem(state = reorderableState, key = service.name) { dragging ->
+                        itemsIndexed(serviceOrder, key = { _, source -> source.name }) { index, source ->
+                            ReorderableItem(state = reorderableState, key = source.name) { dragging ->
+                                val service = when (source) {
+                                    FavoriteSource.SPOTIFY -> AccountService.SPOTIFY
+                                    FavoriteSource.YOUTUBE_MUSIC -> AccountService.YOUTUBE_MUSIC
+                                    FavoriteSource.STARSOUND -> null
+                                }
                                 val isSpotify = service == AccountService.SPOTIFY
-                                val connected = if (isSpotify) spotifyStatus.connected else isLoggedIn
+                                val connected = service != null && if (isSpotify) spotifyStatus.connected else isLoggedIn
                                 Column(
                                     Modifier.animateItem(
                                         placementSpec = spring(
@@ -680,7 +644,7 @@ fun MyAccountScreen(navController: NavController) {
                                     }
                                     SwipeToSignOut(
                                         connected = connected,
-                                        actionLabel = stringResource(service.logoutLabel()),
+                                        actionLabel = service?.let { stringResource(it.logoutLabel()) }.orEmpty(),
                                         onSignOut = {
                                             logoutTarget = service
                                             showLogoutDialog = true
@@ -690,7 +654,7 @@ fun MyAccountScreen(navController: NavController) {
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .then(if (dragging) Modifier.alpha(0.72f) else Modifier)
-                                                .clickable {
+                                                .clickable(enabled = service != null) {
                                                     navController.navigate(ACCOUNT_SIGN_IN_ROUTE) {
                                                         launchSingleTop = true
                                                     }
@@ -700,29 +664,32 @@ fun MyAccountScreen(navController: NavController) {
                                         ) {
                                             Icon(
                                                 painter = painterResource(
-                                                    if (isSpotify) R.drawable.spotify_logo else R.drawable.youtube_music_logo
+                                                    if (service == null) R.drawable.ic_starsound_mark else if (isSpotify) R.drawable.spotify_logo else R.drawable.youtube_music_logo
                                                 ),
                                                 contentDescription = null,
-                                                tint = if (isSpotify) Color(0xFF1DB954) else Color(0xFFFF0033),
+                                                tint = if (service == null) Color.Unspecified else if (isSpotify) Color(0xFF1DB954) else Color(0xFFFF0033),
                                                 modifier = Modifier.size(22.dp),
                                             )
                                             Spacer(Modifier.width(16.dp))
                                             Column(Modifier.weight(1f)) {
                                                 Text(
-                                                    text = stringResource(
+                                                    text = if (service == null) "StarSound" else stringResource(
                                                         if (isSpotify) R.string.onboarding_sign_in_spotify
                                                         else R.string.onboarding_sign_in_youtube_music,
                                                     ),
                                                     style = rowTextStyle,
                                                     color = rowTextColor(true),
                                                 )
-                                                if (connected) Text(
-                                                    text = stringResource(R.string.account_signed_in),
+                                                if (connected || service == null) Text(
+                                                    text = stringResource(if (service == null) R.string.starred_local_only else R.string.account_signed_in),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             }
-                                            IconButton(onClick = {}, modifier = Modifier.draggableHandle()) {
+                                            Box(
+                                                modifier = Modifier.size(48.dp).draggableHandle(),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
                                                 Icon(
                                                     painter = painterResource(R.drawable.drag_handle),
                                                     contentDescription = stringResource(R.string.account_sync_reorder),

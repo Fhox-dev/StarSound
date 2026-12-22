@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="de-title">
+<title id="de-title">Germania</title>
+<path fill="#161A28" d="M0 0h240v240h-240Z"/>
+<g transform="matrix(1 -0.21 0 1 0 25.2)">
+<path fill="#E23243" d="M-450 83h900v450h-900Z"/>
+<path fill="#565960" d="M-450 78h900v5h-900Z"/>
+<path fill="none" d="M-450 74H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#FFC52A" d="M-450 157h900v450h-900Z"/>
+<path fill="#fcd261" d="M-450 157h900v5h-900Z"/>
+<path fill="none" d="M-450 166H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+</g>
+</svg>

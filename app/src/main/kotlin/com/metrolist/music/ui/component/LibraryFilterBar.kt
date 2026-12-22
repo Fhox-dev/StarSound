@@ -77,10 +77,10 @@ fun <T> LibrarySortRow(
                 expanded = menuExpanded,
                 onClick = { menuExpanded = true },
             )
-            IrideFolioChoiceMenu(
+            StarSoundFolioChoiceMenu(
                 expanded = menuExpanded, onDismissRequest = { menuExpanded = false },
                 actions = sortOptions.map { (type, label) ->
-                    IrideFolioMenuAction(label = label, selected = type == currentSort,
+                    StarSoundFolioMenuAction(label = label, selected = type == currentSort,
                         onClick = { onSortChange(type) })
                 },
             )

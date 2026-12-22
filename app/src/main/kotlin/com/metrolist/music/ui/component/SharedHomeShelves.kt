@@ -25,7 +25,7 @@ fun SharedHomeSectionTitle(
     showNavigationArrow: Boolean = false,
     titleMaxLines: Int = 1,
 ) {
-    IrideFolioShelfHeader(
+    StarSoundFolioShelfHeader(
         title = title,
         modifier = modifier,
         onClick = onClick,
@@ -93,7 +93,7 @@ fun <T> SharedYouTubePlaylistRow(
         key = key,
         contentPadding = contentPadding,
         modifier = modifier,
-        prefetchArtwork = prefetchArtwork,
+        prefetchArtwork = if (LocalPerformance.current.limitImages) null else prefetchArtwork,
         requestArtworkPrefetch = requestArtworkPrefetch,
         itemContent = itemContent,
     )

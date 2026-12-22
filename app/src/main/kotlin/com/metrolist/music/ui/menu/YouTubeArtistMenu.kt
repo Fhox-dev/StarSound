@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import com.metrolist.innertube.models.ArtistItem
 import com.metrolist.music.R
-import com.metrolist.music.ui.component.IrideFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
 import com.metrolist.music.ui.component.folioMenuAction
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -15,7 +15,7 @@ import com.metrolist.music.ui.component.folioMenuAction
 fun YouTubeArtistMenu(artist: ArtistItem, onDismiss: () -> Unit) {
     val context = LocalContext.current
 
-    IrideFolioContextMenu(
+    StarSoundFolioContextMenu(
         items =
             buildList {
                 add(

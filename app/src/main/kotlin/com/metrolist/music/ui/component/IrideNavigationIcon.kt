@@ -42,11 +42,11 @@ internal fun IrideNavigationIcon(
         targetValue = if (selected) 1f else 0f,
         animationSpec = if (reducedMotion) snap() else tween(
             durationMillis = if (selected) {
-                IrideFolio.NavigationSelectionDurationMillis
+                StarSoundFolio.NavigationSelectionDurationMillis
             } else {
-                IrideFolio.NavigationReturnDurationMillis
+                StarSoundFolio.NavigationReturnDurationMillis
             },
-            easing = IrideFolio.NavigationMotionEasing,
+            easing = StarSoundFolio.NavigationMotionEasing,
         ),
         label = "irideNavigationGlyph:" + screen.route,
     )
@@ -59,23 +59,23 @@ internal fun IrideNavigationIcon(
             // Continue from an interrupted flip rather than snapping the lens to its first frame.
             turn.animateTo(
                 ceil(turn.value.toDouble()).toFloat() + 1f,
-                tween(IrideFolio.NavigationTurnDurationMillis, easing = IrideFolio.NavigationMotionEasing),
+                tween(StarSoundFolio.NavigationTurnDurationMillis, easing = StarSoundFolio.NavigationMotionEasing),
             )
             turn.snapTo(1f)
         } else if (turn.value % 1f != 0f) {
             turn.animateTo(
                 ceil(turn.value.toDouble()).toFloat(),
-                tween(IrideFolio.NavigationReturnDurationMillis, easing = IrideFolio.NavigationMotionEasing),
+                tween(StarSoundFolio.NavigationReturnDurationMillis, easing = StarSoundFolio.NavigationMotionEasing),
             )
             turn.snapTo(1f)
         }
     }
     Box(
         modifier.drawWithCache {
-            val iconSize = IrideFolio.NavigationIconSize.toPx()
+            val iconSize = StarSoundFolio.NavigationIconSize.toPx()
             val origin = Offset((size.width - iconSize) / 2f, (size.height - iconSize) / 2f)
             val scale = iconSize / 24f
-            val stroke = IrideFolio.NavigationIconStroke
+            val stroke = StarSoundFolio.NavigationIconStroke
             val glyph = when (screen) {
                 Screens.Home -> HomeGlyph(stroke)
                 Screens.Library -> LibraryGlyph(stroke)

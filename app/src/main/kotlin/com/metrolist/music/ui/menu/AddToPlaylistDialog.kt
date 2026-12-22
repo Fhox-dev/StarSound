@@ -4,7 +4,7 @@
  */
 package com.metrolist.music.ui.menu
 
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,7 +19,7 @@ import com.metrolist.music.R
 import com.metrolist.music.db.entities.Playlist
 import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.ui.component.CreatePlaylistDialog
-import com.metrolist.music.ui.component.IrideFolioPlaylistPicker
+import com.metrolist.music.ui.component.StarSoundFolioPlaylistPicker
 import com.metrolist.music.viewmodels.PlaylistsViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -80,7 +80,7 @@ fun AddToPlaylistDialog(
     }
 
     if (isVisible && !showCreate) {
-        IrideFolioPlaylistPicker(
+        StarSoundFolioPlaylistPicker(
             playlists = playlists,
             containingSong = containingSong,
             busy = adding.busy,

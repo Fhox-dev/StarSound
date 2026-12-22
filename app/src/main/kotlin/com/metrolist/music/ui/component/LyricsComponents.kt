@@ -197,7 +197,7 @@ internal fun LyricsActionOverlay(
             enter = slideInVertically { it } + fadeIn(),
             exit = slideOutVertically { it } + fadeOut()
         ) {
-            IrideFolioPrimaryButton(onClick = onSyncClick) {
+            StarSoundFolioPrimaryButton(onClick = onSyncClick) {
                 Icon(painterResource(R.drawable.sync), stringResource(R.string.auto_scroll), Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.auto_scroll))
@@ -213,7 +213,7 @@ internal fun LyricsActionOverlay(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = onShareSelection,
                     enabled = anySelected
                 ) {
@@ -297,7 +297,7 @@ internal fun LyricsColorPickerDialog(
         }
     }
 
-    IrideFolioDialog(onDismissRequest = onDismiss) {
+    StarSoundFolioDialog(onDismissRequest = onDismiss) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp)
@@ -340,14 +340,14 @@ internal fun LyricsColorPickerDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                IrideFolioChoiceButton(
+                StarSoundFolioChoiceButton(
                     selected = bgStyle == LyricsBackgroundStyle.SOLID,
                     onClick = { bgStyle = LyricsBackgroundStyle.SOLID },
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(stringResource(R.string.lyrics_share_solid))
                 }
-                IrideFolioChoiceButton(
+                StarSoundFolioChoiceButton(
                     selected = bgStyle == LyricsBackgroundStyle.BLUR,
                     onClick = { bgStyle = LyricsBackgroundStyle.BLUR },
                     modifier = Modifier.weight(1f),
@@ -387,12 +387,12 @@ internal fun LyricsColorPickerDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = { onCopyAsImage(previewBackgroundColor, previewTextColor, previewSecondaryTextColor, bgStyle) },
                     modifier = Modifier.weight(1f).height(48.dp),) {
                     Icon(painterResource(R.drawable.content_copy), null, Modifier.size(20.dp))
                 }
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = { onShare(previewBackgroundColor, previewTextColor, previewSecondaryTextColor, bgStyle) },
                     modifier = Modifier.weight(1f),) {
                     Icon(painterResource(R.drawable.share), null, Modifier.size(20.dp))
@@ -433,10 +433,10 @@ internal fun LyricsApiSetupDialog(
     val url = providerUrls[provider] ?: ""
     val primaryColor = MaterialTheme.colorScheme.primary
 
-    IrideFolioDialog(onDismissRequest = onDismiss) {
+    StarSoundFolioDialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
-                .padding(IrideFolio.DialogContentPadding)
+                .padding(StarSoundFolio.DialogContentPadding)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -549,11 +549,11 @@ internal fun LyricsApiSetupDialog(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IrideFolioSecondaryButton(onClick = onDismiss) {
+                StarSoundFolioSecondaryButton(onClick = onDismiss) {
                     Text(stringResource(android.R.string.cancel))
                 }
                 Spacer(Modifier.width(8.dp))
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         onSave(keyInput.trim())
                         onSetupCompleted()
@@ -586,7 +586,7 @@ internal fun LyricsLanguagePickerDialog(
         }
     }
 
-    IrideFolioDialog(onDismissRequest = onDismiss) {
+    StarSoundFolioDialog(onDismissRequest = onDismiss) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -659,11 +659,11 @@ internal fun LyricsLanguagePickerDialog(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IrideFolioSecondaryButton(onClick = onDismiss) {
+                StarSoundFolioSecondaryButton(onClick = onDismiss) {
                     Text(stringResource(android.R.string.cancel))
                 }
                 Spacer(Modifier.width(8.dp))
-                IrideFolioPrimaryButton(onClick = { onConfirm(selected) }) {
+                StarSoundFolioPrimaryButton(onClick = { onConfirm(selected) }) {
                     Text(stringResource(R.string.lyrics_translate_action))
                 }
             }
@@ -694,7 +694,7 @@ internal fun GeminiSetupDialog(
     }
     val primaryColor = MaterialTheme.colorScheme.textPrimary
 
-    IrideFolioDialog(
+    StarSoundFolioDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
@@ -706,7 +706,7 @@ internal fun GeminiSetupDialog(
         val smallStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = IBMPlexMonoFontFamily)
         Column(
             modifier = Modifier
-                .padding(IrideFolio.DialogContentPadding)
+                .padding(StarSoundFolio.DialogContentPadding)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -826,13 +826,13 @@ internal fun GeminiSetupDialog(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = onDismiss,
                 ) {
                     Text(stringResource(android.R.string.cancel),)
                 }
                 Spacer(Modifier.width(8.dp))
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         onSave(keyInput.trim())
                         onSetupCompleted()

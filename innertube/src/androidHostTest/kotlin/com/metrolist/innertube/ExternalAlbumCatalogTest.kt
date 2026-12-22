@@ -17,6 +17,23 @@ class ExternalAlbumCatalogTest {
             "artistName":"$artist", "releaseDate":"${date}T08:00:00Z"
         }""").jsonObject
 
+    @Test fun genreComesFromTheMatchingEditionAndCreditedArtist() {
+        val rows = listOf(
+            releaseRow("2024-01-01", artist = "Other"),
+            releaseRow("2024-02-20", title = "Album (Deluxe)"),
+            Json.parseToJsonElement("""{
+                "wrapperType":"collection", "collectionType":"Album", "collectionName":"Album",
+                "artistName":"Artist & Guest", "releaseDate":"2024-04-10T00:00:00Z",
+                "primaryGenreName":"Hip-Hop/Rap"
+            }""").jsonObject,
+        )
+        val release = ExternalAlbumCatalogPolicy.matchingRelease("Album", "Artist", 2024, rows)
+        assertEquals("2024-04-10", release?.releaseDate)
+        assertEquals("Hip-Hop/Rap", release?.genre)
+        assertNull(ExternalAlbumCatalogPolicy.matchingRelease("Album", "Artist", 2023, rows))
+        assertNull(ExternalAlbumCatalogPolicy.matchingRelease("Album", "Other", 2024, rows)?.genre)
+    }
+
     @Test fun releaseDateRejectsAnotherYearAndAnotherEdition() {
         assertNull(ExternalAlbumCatalog.matchingReleaseDate("Album", "Artist", 2026, listOf(
             releaseRow("2025-07-10"), releaseRow("2026-07-10", title = "Album (Deluxe)"),

@@ -26,14 +26,19 @@ data class DailyChart(
 )
 
 fun DailyChart.withRankMovements(previous: DailyChart?): DailyChart {
-    val comparablePrevious = previous?.takeIf { it.marketCode == marketCode && it.date <= date }
+    // A cached chart from an earlier week cannot stand in for yesterday.
+    val comparablePrevious = previous?.takeIf {
+        it.marketCode == marketCode && ChartDatePolicy.dayNumber(date) - ChartDatePolicy.dayNumber(it.date) in 0L..1L
+    }
     val previousRanks = comparablePrevious?.tracks?.associate { it.spotifyId to it.rank }
     val previousMovements = comparablePrevious?.tracks?.associate { it.spotifyId to it.movement }
     return copy(tracks = tracks.map { track ->
         val previousRank = previousRanks?.get(track.spotifyId)
         val movement = when {
-            previousRanks == null -> null
-            date == comparablePrevious.date && previousRank == track.rank -> previousMovements?.get(track.spotifyId)
+            previousRanks == null -> track.movement
+            date == comparablePrevious.date && previousRank == track.rank ->
+                track.movement ?: previousMovements?.get(track.spotifyId)
+            date == comparablePrevious.date && track.movement != null -> track.movement
             previousRank == null -> ChartRankMovement.NEW
             track.rank < previousRank -> ChartRankMovement.UP
             track.rank > previousRank -> ChartRankMovement.DOWN
@@ -61,6 +66,8 @@ fun DailyChart.isCurrentForCode(marketCode: String, todayIsoDate: String): Boole
     isUsableFor(marketCode) && !isHistoricalOn(todayIsoDate) &&
         ChartDatePolicy.dayNumber(date) <= ChartDatePolicy.dayNumber(todayIsoDate) + 1
 
+internal class EmptyChartException : IllegalArgumentException("The published chart has no tracks")
+
 class InvalidChartDateException(val value: String) : IllegalArgumentException("Invalid chart date: $value")
 
 /** Platform-neutral chart HTML parser. HTTP and cache policy stay in the platform repository. */
@@ -76,6 +83,9 @@ object DailyChartDocumentParser {
             ?: error("Missing chart date")
         val date = ChartDatePolicy.toIsoDate(rawDate)
         val rows = document.select("table#spotifydaily tbody tr")
+        if (rows.isEmpty() && document.select("table#spotifydaily").isNotEmpty() &&
+            html.trimEnd().endsWith("</html>", ignoreCase = true)
+        ) throw EmptyChartException()
         val ranks = rows.map { it.select("td").firstOrNull()?.text()?.toIntOrNull() }
         require(ranks.isNotEmpty() && ranks == (1..rows.size).toList()) { "Incomplete chart" }
         if (rows.size < TRACK_COUNT) {
@@ -97,7 +107,16 @@ object DailyChartDocumentParser {
             val streams = cells.getOrNull(6)?.text()?.replace(",", "")?.toLongOrNull()
                 ?: error("Missing stream count")
             require(title.isNotBlank() && artists.isNotEmpty() && artists.all { it.isNotBlank() } && streams >= 0)
-            ChartTrack(rank, id, title, artists, streams)
+            // The daily change column also works on the first visit, before a local cache exists.
+            val change = cells.getOrNull(1)?.text()?.trim()?.uppercase()
+            val delta = change?.toIntOrNull() ?: 0
+            val movement = when {
+                change == "NEW" || change == "RE" -> ChartRankMovement.NEW
+                delta > 0 -> ChartRankMovement.UP
+                delta < 0 -> ChartRankMovement.DOWN
+                else -> null
+            }
+            ChartTrack(rank, id, title, artists, streams, movement)
         }.sortedBy { it.rank }
         // Never replace a valid cached chart with a changed layout or truncated response.
         require(tracks.map { it.rank } == (1..minOf(rows.size, TRACK_COUNT)).toList()) { "Incomplete chart" }

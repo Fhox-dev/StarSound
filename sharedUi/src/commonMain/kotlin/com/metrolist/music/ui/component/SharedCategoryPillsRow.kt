@@ -31,8 +31,8 @@ fun SharedCategoryPillsRow(
     ) -> Unit,
 ) {
     LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = IrideDesignTokens.FolioHorizontalPadding),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        contentPadding = PaddingValues(horizontal = IrideDesignTokens.PlaylistFilterInset),
         modifier = modifier.selectableGroup(),
     ) {
         items(items, key = { it.id }) { item ->
@@ -40,7 +40,7 @@ fun SharedCategoryPillsRow(
                 item,
                 selectedId == item.id,
                 { onSelect(item.id) },
-                Modifier.animateItem(),
+                Modifier,
             )
         }
     }

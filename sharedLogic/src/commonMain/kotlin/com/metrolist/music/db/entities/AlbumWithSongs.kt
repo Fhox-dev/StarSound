@@ -6,9 +6,9 @@
 package com.metrolist.music.db.entities
 
 import androidx.compose.runtime.Immutable
-import androidx.room.Embedded
-import androidx.room.Junction
-import androidx.room.Relation
+import androidx.room3.Embedded
+import androidx.room3.Junction
+import androidx.room3.Relation
 
 @Immutable
 data class AlbumWithSongs(
@@ -16,25 +16,25 @@ data class AlbumWithSongs(
     val album: AlbumEntity,
     @Relation(
         entity = ArtistEntity::class,
-        entityColumn = "id",
-        parentColumn = "id",
+        entityColumns = ["id"],
+        parentColumns = ["id"],
         associateBy =
         Junction(
             value = AlbumArtistMap::class,
-            parentColumn = "albumId",
-            entityColumn = "artistId",
+            parentColumns = ["albumId"],
+            entityColumns = ["artistId"],
         ),
     )
     val artists: List<ArtistEntity>,
     @Relation(
         entity = SongEntity::class,
-        entityColumn = "id",
-        parentColumn = "id",
+        entityColumns = ["id"],
+        parentColumns = ["id"],
         associateBy =
         Junction(
             value = SortedSongAlbumMap::class,
-            parentColumn = "albumId",
-            entityColumn = "songId",
+            parentColumns = ["albumId"],
+            entityColumns = ["songId"],
         ),
     )
     val songs: List<Song>,

@@ -41,8 +41,8 @@ import androidx.core.content.ContextCompat
 import androidx.datastore.preferences.core.edit
 import com.metrolist.music.R
 import com.metrolist.music.constants.LauncherIconReturnKey
-import com.metrolist.music.ui.component.IrideFolio
-import com.metrolist.music.ui.component.LocalIrideFolioPressIndication
+import com.metrolist.music.ui.component.StarSoundFolio
+import com.metrolist.music.ui.component.LocalStarSoundFolioPressIndication
 import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.component.rubberBandOverscroll
 import com.metrolist.music.ui.theme.FolioShape
@@ -78,8 +78,8 @@ private fun LauncherIconPicker(activity: Activity) {
         state = listState,
         overscrollEffect = null,
         contentPadding = PaddingValues(
-            start = IrideFolio.SettingsRowHorizontalPadding,
-            end = IrideFolio.SettingsRowHorizontalPadding,
+            start = StarSoundFolio.SettingsRowHorizontalPadding,
+            end = StarSoundFolio.SettingsRowHorizontalPadding,
             bottom = 14.dp,
         ),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -103,7 +103,7 @@ private fun LauncherIconPicker(activity: Activity) {
                     .selectable(
                         selected = isSelected,
                         interactionSource = interactionSource,
-                        indication = LocalIrideFolioPressIndication.current,
+                        indication = LocalStarSoundFolioPressIndication.current,
                         role = Role.RadioButton,
                         onClick = {
                             if (changingIcon) return@selectable

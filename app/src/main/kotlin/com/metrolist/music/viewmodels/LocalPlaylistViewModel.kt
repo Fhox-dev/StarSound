@@ -20,6 +20,7 @@ import com.metrolist.music.constants.PlaylistSongSortType
 import com.metrolist.music.constants.PlaylistSongSortTypeKey
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.PlaylistSong
+import com.metrolist.music.discovery.DiscoveryWeeklySync
 import com.metrolist.music.extensions.reversed
 import com.metrolist.music.extensions.toEnum
 import com.metrolist.music.utils.dataStore
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.text.Collator
 import java.util.Locale
@@ -45,6 +47,7 @@ constructor(
     private val database: MusicDatabase,
     savedStateHandle: SavedStateHandle,
     accountFavorites: AccountFavorites,
+    private val discoveryWeeklySync: DiscoveryWeeklySync,
 ) : ViewModel() {
     private data class SongsKey(
         val id: String, val sortType: String, val descending: Boolean, val hideVideos: Boolean,
@@ -118,7 +121,7 @@ constructor(
             context.dataStore.get(HideVideoSongsKey, false),
         )).orEmpty())
 
-    val categoryController = PlaylistCategoryController(database, playlistId, viewModelScope)
+    val categoryController = PlaylistCategoryController(AndroidPlaylistCategoryStore(database), playlistId, viewModelScope)
     val categories get() = categoryController.categories
     val songCategoryIds get() = categoryController.songCategoryIds
 
@@ -128,6 +131,11 @@ constructor(
         categoryController.addSongsToCategories(songIds, categoryIds)
     fun reorderCategories(orderedCategoryIds: List<String>) = categoryController.reorderCategories(orderedCategoryIds)
     fun syncAutoCategories(genreBySongId: Map<String, List<String>>) = categoryController.syncAutoCategories(genreBySongId)
+
+    fun refreshDiscoveryWeekly() {
+        if (playlistId != com.metrolist.music.db.entities.PlaylistEntity.DISCOVER_WEEKLY_PLAYLIST_ID) return
+        viewModelScope.launch(Dispatchers.IO) { discoveryWeeklySync.syncIfNeeded(force = true) }
+    }
 
     init {
         viewModelScope.launch {

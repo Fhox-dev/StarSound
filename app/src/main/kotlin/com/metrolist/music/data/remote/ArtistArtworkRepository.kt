@@ -16,7 +16,6 @@ import io.ktor.http.URLBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -50,7 +49,10 @@ data class AppleMusicArtistEditorial(
     val widePreviewUrl: String?,
     val logoWidth: Int = 0,
     val logoHeight: Int = 0,
-)
+) {
+    val logoAspect: Float
+        get() = if (logoWidth > 0 && logoHeight > 0) logoWidth.toFloat() / logoHeight else 3f
+}
 
 /** Public artist pages supply artwork without account access or embedded service credentials. */
 @Singleton
@@ -77,12 +79,12 @@ class ArtistArtworkRepository @Inject constructor(
     private val appleEditorialCache = ConcurrentHashMap<String, EditorialCacheEntry>()
     private var appleMusicToken: String? = null
     private val preferences by lazy { context.getSharedPreferences("artist_artwork_candidates_v1", Context.MODE_PRIVATE) }
-    private val editorialPreferences by lazy { context.getSharedPreferences("artist_editorial_v1", Context.MODE_PRIVATE) }
+    private val editorialPreferences by lazy { context.getSharedPreferences("artist_editorial_v2", Context.MODE_PRIVATE) }
 
-    suspend fun findAppleMusicEditorial(artistName: String): AppleMusicArtistEditorial? =
+    suspend fun findAppleMusicEditorial(artistName: String, releaseTitle: String?): AppleMusicArtistEditorial? =
         withContext(Dispatchers.IO) {
             if (artistName.isBlank()) return@withContext null
-            val cacheKey = artistName.trim().lowercase(Locale.ROOT)
+            val cacheKey = Json.encodeToString(listOf(artistName.trim().lowercase(Locale.ROOT), releaseTitle))
             appleEditorialCache[cacheKey]?.takeIf { it.expiresAt > System.currentTimeMillis() }
                 ?.let { return@withContext it.editorial }
             appleEditorialMutex.withLock {
@@ -94,7 +96,7 @@ class ArtistArtworkRepository @Inject constructor(
                 // As in SimpMusic, only definitive catalog answers are cached; an offline visit
                 // must not suppress artwork for the entire seven-day cache lifetime.
                 val editorial = try {
-                    fetchAppleMusicEditorial(artistName)
+                    fetchAppleMusicEditorial(artistName, releaseTitle)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
@@ -122,7 +124,7 @@ class ArtistArtworkRepository @Inject constructor(
      * LyricsCanvasRepositoryImpl.getArtistEditorial (GPL-3.0, revision 2894e549763b8a68225b4456d3290f3227bdbb01).
      * An exact, unambiguous name match preserves Iride's artist identity policy.
      */
-    private suspend fun fetchAppleMusicEditorial(name: String): AppleMusicArtistEditorial? {
+    private suspend fun fetchAppleMusicEditorial(name: String, releaseTitle: String?): AppleMusicArtistEditorial? {
         val search = appleMusicApi("https://amp-api-edge.music.apple.com/v1/catalog/us/search", mapOf(
             "term" to name,
             "types" to "artists",
@@ -137,11 +139,25 @@ class ArtistArtworkRepository @Inject constructor(
         val artistIds = search.obj("results")?.obj("artists")?.array("data")
             ?.mapNotNull { (it as? JsonObject)?.text("id") }
             ?: resources.keys.toList()
-        val match = artistIds.mapNotNull { resources[it]?.let { value -> it to value } }
-            .filter { (_, value) -> ArtistArtworkParser.sameName(name, value.obj("attributes")?.text("name")) }
-            .distinctBy { it.first }.singleOrNull()
-            ?: return null
-        val artistId = match.second.text("id") ?: match.first
+        val candidates = artistIds.distinct().filter { id ->
+            ArtistArtworkParser.sameName(name, resources[id]?.obj("attributes")?.text("name"))
+        }
+        // Never pick the first namesake. Only a release credited to one candidate can break a tie.
+        val artistId = when {
+            candidates.size == 1 -> candidates.single()
+            candidates.isEmpty() || releaseTitle.isNullOrBlank() -> return null
+            else -> {
+                val releases = getJson(url("https://itunes.apple.com/search", mapOf(
+                    "term" to "$name $releaseTitle", "entity" to "album", "limit" to "25",
+                    "country" to (Locale.getDefault().country.takeIf { it.length == 2 } ?: "US"),
+                ))) ?: error("Artist release lookup unavailable")
+                releases.objects("results").filter {
+                    ArtistArtworkParser.sameName(name, it.text("artistName")) &&
+                        ReleaseEditorialArtworkParser.sameReleaseTitle(releaseTitle, it.text("collectionName"))
+                }.mapNotNull { it.text("artistId") }.distinct().singleOrNull()
+                    ?.takeIf { it in candidates } ?: return null
+            }
+        }
         val details = appleMusicApi(
             "https://amp-api.music.apple.com/v1/catalog/us/artists/$artistId",
             mapOf(
@@ -159,27 +175,7 @@ class ArtistArtworkRepository @Inject constructor(
             ?: details.array("data")?.filterIsInstance<JsonObject>()?.firstOrNull { it.text("id") == artistId }
         val attributes = artistResource?.obj("attributes")
             ?: error("Apple Music artist response has no attributes")
-        val logoArtwork = attributes.obj("editorialArtwork")?.obj("musicContentColorLogoTrimmed")
-        val sourceWidth = logoArtwork?.int("width") ?: 0
-        val sourceHeight = logoArtwork?.int("height") ?: 0
-        val logoWidth = 1000
-        val logoHeight = if (sourceWidth > 0 && sourceHeight > 0) {
-            (sourceHeight.toLong() * logoWidth / sourceWidth).coerceIn(1, 1000).toInt()
-        } else null
-        val logoUrl = logoHeight?.let { logoArtwork?.imageUrl(logoWidth, it) }
-        val motion = attributes.obj("editorialVideo")
-        val square = motion?.obj("motionArtistSquare1x1")
-        val wide = motion?.obj("motionArtistWide16x9") ?: motion?.obj("motionArtistFullscreen16x9")
-        return AppleMusicArtistEditorial(
-            logoUrl = logoUrl,
-            logoBackgroundColor = logoArtwork?.text("bgColor"),
-            squareVideoUrl = square?.text("video")?.takeIf { it.startsWith("https://") },
-            squarePreviewUrl = square?.obj("previewFrame")?.imageUrl(640, 640),
-            wideVideoUrl = wide?.text("video")?.takeIf { it.startsWith("https://") },
-            widePreviewUrl = wide?.obj("previewFrame")?.imageUrl(1280, 720),
-            logoWidth = sourceWidth,
-            logoHeight = sourceHeight,
-        ).takeIf { it.logoUrl != null || it.squareVideoUrl != null || it.wideVideoUrl != null }
+        return artistProfileEditorial(attributes)
     }
 
     internal suspend fun appleMusicApi(url: String, parameters: Map<String, String>): JsonObject {
@@ -228,13 +224,8 @@ class ArtistArtworkRepository @Inject constructor(
     private fun JsonObject.obj(key: String): JsonObject? = get(key) as? JsonObject
     private fun JsonObject.array(key: String): List<JsonElement>? = (get(key) as? JsonArray)?.toList()
     private fun JsonObject.text(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull
-    private fun JsonObject.int(key: String): Int? = (get(key) as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
     private fun JsonObject.objectMap(key: String): Map<String, JsonObject> = obj(key)?.entries
         ?.mapNotNull { (key, value) -> (value as? JsonObject)?.let { key to it } }?.toMap().orEmpty()
-    private fun JsonObject.imageUrl(width: Int, height: Int): String? = text("url")
-        ?.replace("{w}", width.toString())?.replace("{h}", height.toString())
-        ?.replace("{c}", "")?.replace("{f}", "png")
-        ?.takeIf { it.startsWith("https://") && ".mzstatic.com/" in it }
 
     private companion object {
         const val EDITORIAL_CACHE_TTL_MS = 7L * 24 * 60 * 60 * 1000
@@ -342,6 +333,13 @@ class ArtistArtworkRepository @Inject constructor(
         return getJson(url("https://musicbrainz.org/ws/2/$path", parameters + ("fmt" to "json")))
     }
 
+    internal suspend fun searchITunesSongs(name: String, country: String): List<JsonObject> {
+        AppleMusicRequestThrottle.awaitTurn()
+        return getJson(url("https://itunes.apple.com/search", mapOf(
+            "term" to name, "country" to country, "entity" to "song", "media" to "music", "limit" to "100",
+        )))?.objects("results").orEmpty()
+    }
+
     private suspend fun getJson(url: String): JsonObject? = get(url)?.let { Json.parseToJsonElement(it) as? JsonObject }
 
     private suspend fun get(url: String): String? {
@@ -369,14 +367,38 @@ class ArtistArtworkRepository @Inject constructor(
     }
 }
 
-/** Shared with album metadata requests to respect MusicBrainz's one-request-per-second limit. */
-internal object MusicBrainzRequestThrottle {
-    private val mutex = Mutex()
-    private var lastRequest = 0L
 
-    suspend fun awaitTurn() = mutex.withLock {
-        val remaining = 1_000_000_000L - (System.nanoTime() - lastRequest)
-        if (remaining > 0) delay((remaining + 999_999) / 1_000_000)
-        lastRequest = System.nanoTime()
+// Artist still and transparent logo sizing adapted from realidkroo/Mochy-Music (GPL-3.0),
+// bb90ad3f0577347d4fffff4115501c94669076bc, ArtistViewModel.kt and CanvasArtworkUtils.kt.
+internal fun artistProfileEditorial(attributes: JsonObject): AppleMusicArtistEditorial? {
+    fun JsonObject.obj(key: String) = this[key] as? JsonObject
+    fun JsonObject.imageUrl(width: Int, height: Int, format: String): String? {
+        val template = text("url") ?: return null
+        val host = template.removePrefix("https://").substringBefore('/')
+        if (!template.startsWith("https://") || !host.endsWith(".mzstatic.com")) return null
+        return template.replace("{w}", width.toString()).replace("{h}", height.toString())
+            .replace("{c}", "bb").replace("{f}", format)
+            .replace(Regex("""\.(jpg|png|webp)(?=[?#]|$)"""), ".$format")
+    }
+
+    val logo = attributes.obj("editorialArtwork")?.obj("musicContentColorLogoTrimmed")
+    val width = logo?.text("width")?.toIntOrNull() ?: 0
+    val height = logo?.text("height")?.toIntOrNull() ?: 0
+    val logoHeight = if (width > 0 && height > 0) (900L * height / width).coerceIn(1, 1500).toInt() else 300
+    val motion = attributes.obj("editorialVideo")
+    val square = motion?.obj("motionArtistSquare1x1")
+    val wide = motion?.obj("motionArtistWide16x9") ?: motion?.obj("motionArtistFullscreen16x9")
+    return AppleMusicArtistEditorial(
+        logoUrl = logo?.imageUrl(900, logoHeight, "webp"),
+        logoBackgroundColor = logo?.text("bgColor"),
+        squareVideoUrl = square?.text("video")?.takeIf { it.startsWith("https://") },
+        squarePreviewUrl = square?.obj("previewFrame")?.imageUrl(1200, 1200, "jpg"),
+        wideVideoUrl = wide?.text("video")?.takeIf { it.startsWith("https://") },
+        widePreviewUrl = wide?.obj("previewFrame")?.imageUrl(1200, 1200, "jpg"),
+        logoWidth = width,
+        logoHeight = height,
+    ).takeIf {
+        it.logoUrl != null || it.squarePreviewUrl != null || it.widePreviewUrl != null ||
+            it.squareVideoUrl != null || it.wideVideoUrl != null
     }
 }

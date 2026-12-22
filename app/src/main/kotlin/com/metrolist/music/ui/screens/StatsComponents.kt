@@ -1,6 +1,7 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -13,6 +14,8 @@ import com.metrolist.music.db.entities.AlbumEntity
 import com.metrolist.music.db.entities.ArtistEntity
 import com.metrolist.music.db.entities.SongEntity
 import com.metrolist.music.ui.component.CollectionExpansionKind
+import com.metrolist.music.ui.component.EntrancePart
+import com.metrolist.music.ui.component.detailItemEntrance
 import com.metrolist.music.ui.component.rememberCollectionExpansionTile
 import com.metrolist.music.ui.screens.stats.SharedStatsDataBox
 import com.metrolist.music.ui.screens.stats.SharedStatsMetric
@@ -23,7 +26,9 @@ import com.metrolist.music.ui.theme.CollectionArtworkShape
 
 @Composable
 fun <T> TopItemsCarousel(items: List<T>, content: @Composable (index: Int, item: T) -> Unit) {
-    SharedTopItemsCarousel(items, content)
+    Box(Modifier.detailItemEntrance(EntrancePart.Heading)) {
+        SharedTopItemsCarousel(items, content)
+    }
 }
 
 @Composable

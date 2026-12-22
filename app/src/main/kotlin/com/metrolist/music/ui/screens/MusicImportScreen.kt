@@ -1,5 +1,6 @@
 package com.metrolist.music.ui.screens
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.shape.CircleShape
 
 
@@ -35,8 +36,8 @@ import com.metrolist.music.R
 import com.metrolist.music.constants.AppleMusicImportConnectedKey
 import com.metrolist.music.constants.InnerTubeCookieKey
 import com.metrolist.music.constants.SpotifyImportConnectedKey
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageFrame
@@ -63,19 +64,19 @@ fun MusicImportScreen(navController: NavController) {
                 name = stringResource(R.string.music_import_youtube),
                 description = stringResource(R.string.music_services_youtube_capabilities),
                 connected = "SAPISID" in parseCookieString(cookie),
-                onClick = { navController.navigate("login") },
+                onClick = { navController.navigate(AppRoutes.Login) },
             )
             MusicServiceButton(
                 name = stringResource(R.string.music_import_spotify),
                 description = stringResource(R.string.music_services_spotify_capabilities),
                 connected = spotifyConnected,
-                onClick = { navController.navigate("spotify_import") },
+                onClick = { navController.navigate(AppRoutes.SpotifyImport) },
             )
             MusicServiceButton(
                 name = stringResource(R.string.music_import_apple),
                 description = stringResource(R.string.music_services_apple_capabilities),
                 connected = appleConnected,
-                onClick = { navController.navigate("apple_music_import") },
+                onClick = { navController.navigate(AppRoutes.AppleMusicImport) },
             )
             Text(stringResource(R.string.music_services_connection_hint),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -83,7 +84,7 @@ fun MusicImportScreen(navController: NavController) {
             Text(stringResource(R.string.music_import_in_development),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             listOf(R.string.music_import_soundcloud, R.string.music_import_deezer, R.string.music_import_tidal).forEach { name ->
-                IrideFolioSecondaryButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+                StarSoundFolioSecondaryButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.music_import_coming_soon, stringResource(name)))
                 }
             }
@@ -100,8 +101,8 @@ private fun MusicServiceButton(name: String, description: String, connected: Boo
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val modifier = Modifier.fillMaxWidth().semantics { stateDescription = status }
-        if (connected) IrideFolioPrimaryButton(onClick = onClick, modifier = modifier, content = content)
-        else IrideFolioSecondaryButton(onClick = onClick, modifier = modifier, content = content)
+        if (connected) StarSoundFolioPrimaryButton(onClick = onClick, modifier = modifier, content = content)
+        else StarSoundFolioSecondaryButton(onClick = onClick, modifier = modifier, content = content)
         Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -59,7 +59,7 @@ internal fun ArtistCachedBlurredPhoto(
     val context = LocalGraphicsContext.current
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
-    val radius = with(density) { IrideFolio.ArtistPhotoBlurRadius.toPx() }
+    val radius = with(density) { StarSoundFolio.ArtistPhotoBlurRadius.toPx() }
     val renderer = remember(bitmap, context, density, direction, radius, contentScale, backingColor) {
         IrideFrozenBackdrop(bitmap.asImageBitmap(), context, density, direction,
             maximumRadiusPx = radius, levels = 16, contentScale = contentScale, backingColor = backingColor)

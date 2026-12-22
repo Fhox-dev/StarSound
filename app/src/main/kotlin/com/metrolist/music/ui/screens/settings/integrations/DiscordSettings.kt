@@ -1,14 +1,14 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.settings.integrations
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.shape.CircleShape
 
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,9 +84,6 @@ import com.metrolist.music.constants.DiscordTokenKey
 import com.metrolist.music.constants.DiscordUseDetailsKey
 import com.metrolist.music.constants.DiscordUsernameKey
 import com.metrolist.music.constants.EnableDiscordRPCKey
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.ui.component.EnumDialog
 import com.metrolist.music.ui.component.InfoLabel
@@ -97,11 +94,9 @@ import com.metrolist.music.ui.component.IrideSwitch
 import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.component.TextFieldDialog
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.utils.DiscordRPC
 import com.metrolist.music.utils.SuperProperties
 import com.metrolist.music.utils.makeTimeString
-import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.my.kizzy.rpc.KizzyRPC
 import kotlinx.coroutines.Dispatchers
@@ -370,29 +365,12 @@ fun DiscordSettings(
     }
 
     val settingsScrollState = rememberScrollState()
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
-    val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
 
     IridePageFrame(
         title = stringResource(R.string.discord_integration),
         scrollState = settingsScrollState,
         navigationIcon = if (gestureNavigationEnabled()) null else ({ IridePageBackButton(navController) }),
         modifier = Modifier.fillMaxSize(),
-        background = {
-            if (mainTopGradient) {
-                TopScreenGradientBackground(
-                    mediaMetadata = mediaMetadata,
-                    playerBackground = playerBackgroundStyle,
-                )
-            } else {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-            }
-        },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -537,7 +515,7 @@ fun DiscordSettings(
                         }
 
                         if (isLoggedIn) {
-                            IrideFolioSecondaryButton(
+                            StarSoundFolioSecondaryButton(
                                 onClick = {
                                     discordName = ""
                                     discordToken = ""
@@ -557,12 +535,12 @@ fun DiscordSettings(
                                     .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            IrideFolioSecondaryButton(
-                                onClick = { navController.navigate("settings/discord/login") }
+                            StarSoundFolioSecondaryButton(
+                                onClick = { navController.navigate(AppRoutes.SettingsDiscordLogin) }
                             ) {
                                 Text(stringResource(R.string.action_login))
                             }
-                            IrideFolioSecondaryButton(onClick = { showTokenDialog = true }) {
+                            StarSoundFolioSecondaryButton(onClick = { showTokenDialog = true }) {
                                 Icon(
                                     painterResource(R.drawable.token),
                                     contentDescription = null,
@@ -1003,7 +981,7 @@ fun RichPresence(
                     } else {
                         button1Text.ifEmpty { defaultYoutubeLabel }
                     }
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     enabled = song != null,
                     onClick = {
                         val intent =
@@ -1029,7 +1007,7 @@ fun RichPresence(
                     } else {
                         button2Text.ifEmpty { defaultVisitLabel }
                     }
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = {
                         val intent =
                             Intent(

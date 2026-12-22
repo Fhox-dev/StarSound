@@ -5,11 +5,11 @@
 
 package com.metrolist.music.ui.menu
 
-import com.metrolist.music.ui.component.IrideFolioDialog
-import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.StarSoundFolioDialog
+import com.metrolist.music.ui.component.StarSoundFolio
 
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import com.metrolist.music.ui.theme.FolioShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
+import com.metrolist.music.ui.component.IrideCheckbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,14 +61,14 @@ fun CsvColumnMappingDialog(
     var urlColumnIndex by remember { mutableIntStateOf(csvState.urlColumnIndex) }
     var hasHeader by remember { mutableStateOf(csvState.hasHeader) }
 
-    IrideFolioDialog(
+    StarSoundFolioDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Column(
             modifier =
                 Modifier
-                    .padding(IrideFolio.DialogContentPadding)
+                    .padding(StarSoundFolio.DialogContentPadding)
                     .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -143,7 +143,7 @@ fun CsvColumnMappingDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Checkbox(
+                IrideCheckbox(
                     checked = hasHeader,
                     onCheckedChange = { hasHeader = it },
                 )
@@ -183,10 +183,10 @@ fun CsvColumnMappingDialog(
                         .padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
-                IrideFolioSecondaryButton(onClick = onDismiss) {
+                StarSoundFolioSecondaryButton(onClick = onDismiss) {
                     Text(stringResource(R.string.cancel))
                 }
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         onConfirm(
                             CsvImportState(
@@ -233,14 +233,14 @@ private fun ColumnSelector(
         ) {
             if (allowNone) {
                 if (selectedIndex == -1) {
-                    IrideFolioPrimaryButton(
+                    StarSoundFolioPrimaryButton(
                         onClick = { onSelected(-1) },
                         modifier = Modifier,
                     ) {
                         Text(stringResource(R.string.none),)
                     }
                 } else {
-                    IrideFolioSecondaryButton(
+                    StarSoundFolioSecondaryButton(
                         onClick = { onSelected(-1) },
                         modifier = Modifier,
                     ) {
@@ -251,7 +251,7 @@ private fun ColumnSelector(
 
             repeat(maxColumns) { index ->
                 if (selectedIndex == index) {
-                    IrideFolioPrimaryButton(
+                    StarSoundFolioPrimaryButton(
                         onClick = { onSelected(index) },
                         modifier = Modifier,
                     ) {
@@ -260,7 +260,7 @@ private fun ColumnSelector(
                         )
                     }
                 } else {
-                    IrideFolioSecondaryButton(
+                    StarSoundFolioSecondaryButton(
                         onClick = { onSelected(index) },
                         modifier = Modifier,
                     ) {
@@ -283,14 +283,14 @@ fun CsvImportProgressDialog(
 ) {
     if (!isVisible) return
 
-    IrideFolioDialog(
+    StarSoundFolioDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false),
     ) {
         Column(
             modifier =
                 Modifier
-                    .padding(IrideFolio.DialogContentPadding),
+                    .padding(StarSoundFolio.DialogContentPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(

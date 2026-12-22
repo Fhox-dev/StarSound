@@ -13,7 +13,6 @@ import com.metrolist.innertube.utils.completed
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.PlaylistEntity
-import com.metrolist.music.db.entities.PlaylistSongMap
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.models.toMediaMetadata
@@ -240,13 +239,7 @@ class PlaylistDraftRepository @Inject constructor(
             bookmarkedAt = currentLocalDateTime(),
             isLocal = !sync || hasLocalSongs,
         )
-        database.withTransaction {
-            insert(entity)
-            uniqueSongs.forEachIndexed { index, song ->
-                insert(song)
-                insert(PlaylistSongMap(playlistId = id, songId = song.id, position = index))
-            }
-        }
+        database.createDraftPlaylist(entity, uniqueSongs.map(MediaMetadata::toTrackWriteInput))
         var savedLocally = false
         if (sync && !hasLocalSongs) {
             try {
@@ -280,21 +273,11 @@ class PlaylistDraftRepository @Inject constructor(
             var committed = false
             var savedLocally = false
             try {
-                database.withTransaction {
-                    val maps = playlistSongMaps(playlist.id, 0)
-                    val existingIds = maps.map { it.songId }.toSet()
-                    var position = (maps.maxOfOrNull { it.position } ?: -1) + 1
-                    songs.distinctBy { it.id }.filterNot { it.id in existingIds }.forEach { song ->
-                        pending += song
-                        insert(song)
-                        insert(PlaylistSongMap(playlistId = playlist.id, songId = song.id, position = position++))
-                    }
-                    if (pending.isNotEmpty()) updatePlaylistLastUpdated(playlist.id)
-                    if (playlist.browseId != null && pending.isNotEmpty()) {
-                        // A process exit during upload must not let remote sync discard local additions.
-                        pausePlaylistAutoSync(playlist.id)
-                    }
-                }
+                val pendingIds = database.appendDraftPlaylist(
+                    playlist,
+                    songs.map(MediaMetadata::toTrackWriteInput),
+                ).toSet()
+                pending += songs.distinctBy { it.id }.filter { it.id in pendingIds }
                 committed = true
                 if (browseId != null && pending.isNotEmpty()) {
                     val synced = withTimeoutOrNull(12_000) {
@@ -324,13 +307,18 @@ class PlaylistDraftRepository @Inject constructor(
     }
 
     suspend fun defaultName(base: String): String = withContext(Dispatchers.IO) {
-        val names = database.playlistsByNameAsc().first().map { it.playlist.name.lowercase() }.toSet()
-        if (base.lowercase() !in names) return@withContext base
-        var suffix = 2
-        while ("$base $suffix".lowercase() in names) suffix++
-        "$base $suffix"
+        PlaylistDraftRecommendationPolicy.uniquePlaylistName(
+            base,
+            database.playlistsByNameAsc().first().map { it.playlist.name },
+        )
     }
 }
+
+private fun MediaMetadata.toTrackWriteInput() =
+    TrackWriteInput(
+        song = toSongEntity(),
+        artists = artists.map { TrackArtistInput(it.id, it.name) },
+    )
 
 internal fun playlistDraftRecommendations(
     candidates: List<MediaMetadata>,

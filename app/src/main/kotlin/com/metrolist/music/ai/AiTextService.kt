@@ -90,9 +90,10 @@ object AiTextService {
                 maxTokens = 8192,
             )
         val array = extractJsonArray(response)
-        require(array.length() == lines.size) { "AI response changed the lyric segment count" }
-        return List(array.length()) { index ->
-            array.get(index) as? String
+        require(array.size == lines.size) { "AI response changed the lyric segment count" }
+        return array.map { value ->
+            val primitive = value as? kotlinx.serialization.json.JsonPrimitive
+            primitive?.takeIf { it.isString }?.content
                 ?: throw AiServiceException("AI response contained a non-text lyric segment")
         }
     }
@@ -359,7 +360,7 @@ object AiTextService {
         raw: String,
     ): AiServiceException {
         val message =
-            runCatching { JSONObject(raw).readErrorMessage() }.getOrNull()
+            extractJsonErrorMessage(raw)
                 ?: raw.ifBlank { "HTTP $status" }
         return AiServiceException("AI API failed ($status): $message")
     }

@@ -72,8 +72,8 @@ class MenuState(
     internal var popupAnchor by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
         private set
 
-    internal var pendingPressMotion: IrideFolioContextMotion? = null
-    internal var popupMotion by mutableStateOf<IrideFolioContextMotion?>(null)
+    internal var pendingPressMotion: StarSoundFolioContextMotion? = null
+    internal var popupMotion by mutableStateOf<StarSoundFolioContextMotion?>(null)
         private set
 
     fun show(content: @Composable ColumnScope.() -> Unit) =
@@ -87,23 +87,23 @@ class MenuState(
         if (isVisible) dismiss() else show(anchored, content)
     }
 
-    internal fun capturePressMotion(): IrideFolioContextMotion? = pendingPressMotion?.also {
+    internal fun capturePressMotion(): StarSoundFolioContextMotion? = pendingPressMotion?.also {
         it.reserveForMenu()
     }
 
     internal fun showFromPress(
-        motion: IrideFolioContextMotion?,
+        motion: StarSoundFolioContextMotion?,
         content: @Composable ColumnScope.() -> Unit,
     ) = show(anchored = true, motion = motion, content = content)
 
     private fun show(
         anchored: Boolean,
-        motion: IrideFolioContextMotion?,
+        motion: StarSoundFolioContextMotion?,
         content: @Composable ColumnScope.() -> Unit,
     ) {
         presentationTypography = sourceTypography
         this.anchored = anchored
-        val presentation = if (anchored) motion ?: IrideFolioContextMotion() else null
+        val presentation = if (anchored) motion ?: StarSoundFolioContextMotion() else null
         if (popupMotion !== presentation) popupMotion?.abandon()
         popupMotion = presentation?.also { it.attachMenu() }
         popupAnchor = motion?.sourceBounds ?: pointerAnchor
@@ -125,7 +125,7 @@ fun AnimatedBottomSheet(
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
-    shape: Shape = IrideFolio.ModalSheetShape,
+    shape: Shape = StarSoundFolio.ModalSheetShape,
     containerColor: Color = MaterialTheme.colorScheme.folioModalSurface,
     contentColor: Color = MaterialTheme.colorScheme.textPrimary,
     tonalElevation: Dp = 0.dp,
@@ -137,7 +137,7 @@ fun AnimatedBottomSheet(
 ) {
     var sheetHeightPx by remember(sheetState) { mutableIntStateOf(0) }
     var wasRequestedVisible by remember(sheetState) { mutableStateOf(isVisible) }
-    val backGesture = rememberIrideFolioBackGestureState()
+    val backGesture = rememberStarSoundFolioBackGestureState()
     // Material owns the first show once anchors exist; retain the window during an interrupted show.
     if (!sheetState.isVisible && !sheetState.isAnimationRunning && !isVisible) {
         return
@@ -145,8 +145,8 @@ fun AnimatedBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier.irideFolioBackMotion(backGesture)
-            .irideFolioPanelBorder(shape)
+        modifier = modifier.starSoundFolioBackMotion(backGesture)
+            .starSoundFolioPanelBorder(shape)
             .onSizeChanged { sheetHeightPx = it.height },
         sheetState = sheetState,
         sheetMaxWidth = sheetMaxWidth,
@@ -159,7 +159,7 @@ fun AnimatedBottomSheet(
         contentWindowInsets = contentWindowInsets,
         properties = properties,
     ) {
-        IrideFolioBackGestureHandler(
+        StarSoundFolioBackGestureHandler(
             state = backGesture,
             enabled = isVisible && properties.shouldDismissOnBackPress,
             onBack = onDismissRequest,

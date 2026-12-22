@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="ec-title">
+<title id="ec-title">Ecuador</title>
+<path fill="#FFD448" d="M0 0h240v240h-240Z"/>
+<g transform="matrix(1 -0.21 0 1 0 25.2)">
+<path fill="#2045CE" d="M-450 120h900v450h-900Z"/>
+<path fill="#fcdd77" d="M-450 115h900v5h-900Z"/>
+<path fill="none" d="M-450 111H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#E44256" d="M-450 180h900v450h-900Z"/>
+<path fill="#FF807B" d="M-450 180h900v5h-900Z"/>
+<path fill="none" d="M-450 189H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+</g>
+<g transform="translate(120 122) scale(0.83)">
+<path fill="#E44256" d="M-36 20-40-10-12 9 0 28 12 9 40-10 36 20 9 40H-9Z"/>
+<path fill="#2045CE" d="M-31 16-34-4-10 11 0 28 10 11 34-4 31 16 6 36H-6Z"/>
+<ellipse rx="25" ry="33" fill="#87CFFC" stroke="#BC7B28" stroke-width="4"/>
+<circle cx="-4" cy="-18" r="6" fill="#FFD448"/>
+<path fill="#007D65" d="M-29 10-13-7-7 0 5-15 17 2 21-4 30 10Z"/>
+<path fill="#F4F2E9" d="M-13-7-7 0-13-2-18 0ZM5-15 12-5 5-8-2-5Z"/>
+<path fill="#161A28" d="M-38-46Q-9-47 0-36Q16-51 38-43L27-35 39-35Q17-28 0-29Q-17-28-39-35L-26-36Z"/>
+<path fill="#AE7027" d="M-26 30h52v6h-52Z"/>
+</g>
+</svg>

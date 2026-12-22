@@ -46,7 +46,8 @@ class LocalItemModelsTest {
         assertFalse(album("Extended Play", songCount = 1).isSingleRelease())
         assertTrue(album("Single", songCount = 8).isSingleRelease())
         assertTrue(album("Singolo", songCount = 8).isSingleRelease())
-        assertFalse(album("Album", songCount = 1).isSingleRelease())
+        assertTrue(album("Album", songCount = 1).isSingleRelease())
+        assertFalse(album(null, songCount = 0).isSingleRelease())
         assertTrue(album(null, songCount = 1).isSingleRelease())
         assertFalse(album(null, songCount = 2).isSingleRelease())
     }

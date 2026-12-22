@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="br-title">
+  <title id="br-title">Brasile</title>
+  <defs>
+    <clipPath id="br-disc"><circle cx="120" cy="120" r="64"/></clipPath>
+  </defs>
+  <path fill="#00A27D" d="M0 0H240V240H0Z"/>
+  <path fill="none" stroke="#F8F9F6" stroke-opacity=".48" stroke-width="1.25" d="M120 10 285 120 120 230-45 120Z"/>
+  <path fill="#55CB94" d="M120 14 279 120 120 226-39 120Z"/>
+  <path fill="#FFD448" d="M120 20 270 120 120 220-30 120Z"/>
+  <circle fill="#243ED5" cx="120" cy="120" r="64"/>
+  <path clip-path="url(#br-disc)" d="M49 90Q127 90 193 149" fill="none" stroke="#F8F9F6" stroke-width="8"/>
+  <g fill="#F8F9F6">
+    <circle cx="141" cy="80" r="2.6"/>
+    <circle cx="101" cy="116" r="2.1"/>
+    <circle cx="88" cy="133" r="3.1"/>
+    <circle cx="122" cy="128" r="2.7"/>
+    <circle cx="99" cy="139" r="1.7"/>
+    <circle cx="110" cy="155" r="3.6"/>
+  </g>
+</svg>

@@ -46,7 +46,7 @@
     <string name="guess_game_not_enough_songs">এই গেম খেলার মতো পর্যাপ্ত গান পাওয়া যায়নি</string>
     <string name="guess_game_loading_hint">লোড হতে কিছুটা সময় লাগতে পারে—সব গান আগে থেকেই সম্পূর্ণ লোড হয়, তাই পরের রাউন্ডগুলো বাফারিং ছাড়াই শুরু হবে।</string>
     <string name="pause">বিরতি দিন</string>
-    <string name="swipe_label_next">পরবর্তী</string>
+    <string name="swipe_label_next">পরে</string>
     <string name="swipe_label_queue">সারি</string>
     <string name="category_add">যোগ করুন</string>
     <string name="add_to_category">বিভাগে যোগ করুন</string>

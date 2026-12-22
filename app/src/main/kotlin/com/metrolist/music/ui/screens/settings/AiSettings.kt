@@ -1,8 +1,8 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.settings
 
-import com.metrolist.music.ui.component.IrideFolioAlertDialog
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioAlertDialog
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -195,10 +195,10 @@ fun AiSettings(navController: NavController) {
     var showAdvancedSettings by rememberSaveable { mutableStateOf(false) }
 
     if (showProviderHelpDialog) {
-        IrideFolioAlertDialog(
+        StarSoundFolioAlertDialog(
             onDismissRequest = { showProviderHelpDialog = false },
             confirmButton = {
-                IrideFolioPrimaryButton(onClick = { showProviderHelpDialog = false }) {
+                StarSoundFolioPrimaryButton(onClick = { showProviderHelpDialog = false }) {
                     Text(stringResource(android.R.string.ok))
                 }
             },
@@ -261,10 +261,10 @@ fun AiSettings(navController: NavController) {
     }
 
     if (showTranslateModeHelpDialog) {
-        IrideFolioAlertDialog(
+        StarSoundFolioAlertDialog(
             onDismissRequest = { showTranslateModeHelpDialog = false },
             confirmButton = {
-                IrideFolioPrimaryButton(onClick = { showTranslateModeHelpDialog = false }) {
+                StarSoundFolioPrimaryButton(onClick = { showTranslateModeHelpDialog = false }) {
                     Text(stringResource(android.R.string.ok))
                 }
             },

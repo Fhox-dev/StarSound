@@ -93,7 +93,7 @@ fun TimeTransfer(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         val from = sourceSong.value?.id
                         val to = targetSong.value?.id

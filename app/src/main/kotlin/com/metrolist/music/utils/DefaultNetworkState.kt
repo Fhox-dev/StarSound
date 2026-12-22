@@ -7,6 +7,8 @@ internal class DefaultNetworkState<T>(
     var connected: Boolean = initiallyConnected
         private set
 
+    fun isCurrent(network: T): Boolean = this.network == network
+
     fun available(network: T): Boolean {
         if (this.network == network) return false
         this.network = network

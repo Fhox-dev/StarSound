@@ -1,26 +1,20 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.settings
 
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import com.metrolist.music.ui.theme.FolioShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -37,37 +31,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.metrolist.music.LocalDatabase
 import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.Song
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageLayout
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.menu.NoteRatingStars
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
-import kotlinx.coroutines.flow.MutableStateFlow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,18 +61,6 @@ fun NotesScreen(navController: NavController) {
 
     val albumsListState = rememberLazyListState()
     val songsListState = rememberLazyListState()
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
-    val playerConnection = LocalPlayerConnection.current
-    val mediaMetadata by
-        remember(playerConnection) {
-                playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
-            }
-            .collectAsStateWithLifecycle()
 
     IridePageLayout(
         titleRes = R.string.notes_screen_title,
@@ -102,16 +71,6 @@ fun NotesScreen(navController: NavController) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
         bottomPadding =
             LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() + 32.dp,
-        background = {
-            if (mainTopGradient) {
-                TopScreenGradientBackground(
-                    mediaMetadata = mediaMetadata,
-                    playerBackground = playerBackgroundStyle,
-                )
-            } else {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-            }
-        },
     ) {
         item(key = "notes_tabs") {
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -238,10 +197,10 @@ private fun LongPressToDeleteNoteRow(
                 )
             },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showDeleteDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showDeleteDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         onDelete()
                         showDeleteDialog = false
@@ -255,7 +214,7 @@ private fun LongPressToDeleteNoteRow(
 
     Box(
         modifier =
-            Modifier.irideFolioCombinedClickable(
+            Modifier.starSoundFolioCombinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = {},
@@ -277,78 +236,24 @@ private fun NoteRow(
     noteRating: Float?,
     noteText: String,
 ) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clip(FolioShape(10.dp))
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f))
-                .border(
-                    1.dp,
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                    FolioShape(10.dp),
-                )
-                .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(modifier = Modifier.width(76.dp)) {
+    SharedNoteRow(
+        title = title,
+        author = author,
+        noteTitle = noteTitle,
+        noteText = noteText,
+        hasRating = noteRating != null,
+        artworkContent = { artworkModifier ->
             AsyncImage(
                 model = coverUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(76.dp).clip(FolioShape(6.dp)),
+                modifier = artworkModifier,
             )
-            Text(
-                text = title,
-                style =
-                    MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = IBMPlexMonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-            Text(
-                text = author,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        Column(modifier = Modifier.weight(1f)) {
-            if (noteTitle.isNotBlank()) {
-                Text(
-                    text = noteTitle,
-                    style =
-                        MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = IBMPlexMonoFontFamily,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            if (noteRating != null) {
-                NoteRatingStars(
-                    rating = noteRating,
-                    modifier = Modifier.padding(top = if (noteTitle.isNotBlank()) 4.dp else 0.dp),
-                )
-            }
-            if (noteText.isNotBlank()) {
-                Text(
-                    text = noteText,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                    modifier =
-                        Modifier.padding(
-                            top = if (noteTitle.isNotBlank() || noteRating != null) 6.dp else 0.dp
-                        ),
-                )
-            }
-        }
-    }
+        },
+        ratingContent = { ratingModifier ->
+            NoteRatingStars(rating = requireNotNull(noteRating), modifier = ratingModifier)
+        },
+    )
 }
 
 @Composable

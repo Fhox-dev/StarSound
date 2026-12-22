@@ -1,5 +1,6 @@
 package com.metrolist.music.ui.player
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -60,7 +61,7 @@ import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.PillCoverRadius
 import com.metrolist.music.ui.component.SongMenuIconButton
-import com.metrolist.music.ui.component.irideFolioPlayerArtworkRequest
+import com.metrolist.music.ui.component.starSoundFolioPlayerArtworkRequest
 import com.metrolist.music.ui.menu.PlayerMenu
 import com.metrolist.music.ui.theme.InterFontFamily
 import com.metrolist.music.ui.utils.ShowMediaInfo
@@ -115,7 +116,7 @@ fun IrideMiniPlayerBridgeOverlay(
                     (onScreenRadius / scale.coerceAtLeast(0.01f)).coerceAtMost(200f)
                 val context = LocalContext.current
                 AsyncImage(
-                    model = irideFolioPlayerArtworkRequest(context, metadata.thumbnailUrl),
+                    model = starSoundFolioPlayerArtworkRequest(context, metadata.thumbnailUrl),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().clip(irideSquircle(compensatedRadius.dp)),
@@ -315,7 +316,7 @@ private fun BridgedInfoBlock(
                     if (progress < 1f) {
                         playerBottomSheetState.expandSoft()
                     } else if (artistId.isNotBlank()) {
-                        navController.navigate("artist/$artistId")
+                        navController.navigate(AppRoutes.artist(artistId))
                         playerBottomSheetState.collapseSoft()
                     }
                 },

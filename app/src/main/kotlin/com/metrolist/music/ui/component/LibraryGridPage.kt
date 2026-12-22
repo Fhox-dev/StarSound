@@ -75,8 +75,8 @@ fun LibraryGridPage(
         state = state,
         reducedMotion = reducedMotion,
         bottomPadding = bottomPadding,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) IrideFolio.ShelfMosaicGap else 12.dp),
-        verticalArrangement = Arrangement.spacedBy(if (compact) IrideFolio.ShelfMosaicGap else 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) StarSoundFolio.ShelfMosaicGap else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) StarSoundFolio.ShelfMosaicGap else 8.dp),
         showTopBar = true,
         navigationIcon = if (gestureNavigationEnabled() && controls == null) null else ({ LibraryNavigationControls(onNavigateUp, controls) }),
         menuSections = listOf(menuActions, libraryGridMenuActions(columns, changeColumns)) + menuSections,
@@ -133,13 +133,13 @@ private fun LibraryNavigationControls(
             )
         }
         if (controls != null) {
-            if (!gestureNavigationEnabled()) IrideFolioControlDivider()
+            if (!gestureNavigationEnabled()) StarSoundFolioControlDivider()
             controls()
         }
     }
 }
 
-typealias LibraryPageMenuAction = IrideFolioMenuAction
+typealias LibraryPageMenuAction = StarSoundFolioMenuAction
 
 @Composable
 private fun libraryGridMenuActions(
@@ -159,10 +159,18 @@ fun <T> librarySortMenuActions(
     sortOptions: List<Pair<T, String>>,
     currentSort: T,
     onSortChange: (T) -> Unit,
+    descending: Boolean? = null,
+    onDirectionChange: ((Boolean) -> Unit)? = null,
 ): List<LibraryPageMenuAction> = sortOptions.map { (type, label) ->
     LibraryPageMenuAction(
-        label = label,
-        onClick = { onSortChange(type) },
+        label = if (type != currentSort || descending == null) label else label + if (descending) " ↓" else " ↑",
+        onClick = {
+            if (type == currentSort && descending != null && onDirectionChange != null) {
+                onDirectionChange(!descending)
+            } else {
+                onSortChange(type)
+            }
+        },
         selected = type == currentSort,
     )
 }

@@ -47,10 +47,16 @@ internal class IrideExpansionContentMotion(
     val progress: State<Float>,
     val gesture: IridePanelGestureMotion,
     private val artistPortrait: Boolean,
+    private val heldFraction: State<Float?>? = null,
 ) {
     var frame by mutableStateOf(Rect.Zero)
-    val fraction: Float get() = progress.value.coerceIn(0f, 1f)
+    val fraction: Float get() = heldFraction?.value ?: progress.value.coerceIn(0f, 1f)
+    val pageAlpha: Float get() {
+        val held = heldFraction?.value ?: return 1f
+        return if (held > 0f) (progress.value / held).coerceIn(0f, 1f) else 0f
+    }
     val detail: Float get() = IrideExpansionMotion.detailProgress(fraction, gesture.progress)
+    val playlistBrandAlpha: Float get() = 1f - IrideExpansionMotion.smoothstep(0f, 1f, fraction)
     val source: Rect get() = anchor.at(fraction).bounds
     val draggedFrame: Rect get() = gesture.frame(frame)
     val aperture: Rect get() = if (artistPortrait) {
@@ -75,6 +81,7 @@ internal fun rememberIrideExpansionMotion(
     active: Boolean,
     onDismiss: () -> Boolean,
     artistPortrait: Boolean = false,
+    heldFraction: State<Float?>? = null,
 ): IrideExpansionContentMotion? {
     val gesture = rememberIridePanelGesture(
         enabled = active && anchor != null && visibility?.transition?.targetState == EnterExitState.Visible,
@@ -90,8 +97,8 @@ internal fun rememberIrideExpansionMotion(
     val backdrop = LocalIrideExpansionBackdrop.current
     val pageEntryId = LocalCollectionSourceEntry.current
     SideEffect { if (active) backdrop?.bindProgress(pageEntryId, progress) }
-    return remember(anchor, progress, gesture, artistPortrait) {
-        IrideExpansionContentMotion(anchor, progress, gesture, artistPortrait)
+    return remember(anchor, progress, gesture, artistPortrait, heldFraction) {
+        IrideExpansionContentMotion(anchor, progress, gesture, artistPortrait, heldFraction)
     }
 }
 
@@ -203,7 +210,7 @@ internal fun irideExpansionPanelModifier(
             source, frame, aperture, source.size.minDimension * sourceRoundness, deviceRadius, p,
         ) / panelScale
         val roundness = radius / bounds.minDimension.coerceAtLeast(1f)
-        val width = IrideFolio.PanelBorderWidth.toPx() / panelScale
+        val width = StarSoundFolio.PanelBorderWidth.toPx() / panelScale
         drawIrideArtworkBorder(width, tileBorder.copy(alpha = tileBorder.alpha * alpha), ArtistReturnPhotoShape(roundness), bounds)
     }
 }

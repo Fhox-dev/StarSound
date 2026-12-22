@@ -1,6 +1,5 @@
 package com.metrolist.music.ui.component
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -18,24 +17,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -46,6 +42,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Paint
@@ -60,9 +57,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -81,16 +79,12 @@ import com.metrolist.music.ui.player.irideMp3ShellScale
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.FolioShape
 import com.metrolist.music.ui.utils.rememberReducedMotion
-import com.metrolist.music.ui.utils.pressScale
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 
 val FloatingBottomNavigationHeight = IrideBottomDockTouchTargetSize + IrideMiniPlayerContentInset * 2
 private val BottomDockSelectionInset = 2.dp
-private val BottomDockPressedSelectionInset = 4.dp
+private val BottomDockPressedSelectionInset = 4.5.dp
 // Leading/trailing springs adapted from Mochy Music NavPill (GPL-3.0), pinned upstream commit 52c1026.
 private val BottomDockHighlightLead = spring<Float>(dampingRatio = 0.82f, stiffness = 700f)
 private val BottomDockHighlightTrail = spring<Float>(dampingRatio = 0.82f, stiffness = 320f)
@@ -115,95 +109,64 @@ fun FloatingBottomNavigation(
     LaunchedEffect(activeScreen) {
         if (activeScreen != null) rememberedScreenRoute = activeScreen.route
     }
-    val selectedRoute = activeScreen?.route ?: rememberedScreenRoute
+    val selectedRoute = activeScreen?.route
+        ?: rememberedScreenRoute.takeIf { route -> navigationItems.any { it.route == route } }
+        ?: navigationItems.first().route
     val selectedIndex = navigationItems.indexOfFirst { it.route == selectedRoute }.coerceAtLeast(0)
-    var visualIndex by remember { mutableIntStateOf(selectedIndex) }
     var dragPosition by remember { mutableFloatStateOf(selectedIndex.toFloat()) }
-    var dragStretch by remember { mutableFloatStateOf(0f) }
-    var dragDirection by remember { mutableIntStateOf(1) }
-    var isDragging by remember { mutableStateOf(false) }
+    var dragTarget by remember { mutableIntStateOf(-1) }
+    val isDragging = dragTarget >= 0
     var pressedTabIndex by remember { mutableIntStateOf(-1) }
     var indicatorDirection by remember { mutableIntStateOf(1) }
     var previousIndicatorIndex by remember { mutableIntStateOf(selectedIndex) }
     val reducedMotion = rememberReducedMotion()
+    val entrance = LocalDockEntrance.current?.navigation
+    val haptics = LocalHapticFeedback.current
+    val held = pressedTabIndex == selectedIndex || isDragging
     val selectionInset by animateDpAsState(
-        targetValue = if (pressedTabIndex >= 0 || isDragging) {
-            BottomDockPressedSelectionInset
-        } else {
-            BottomDockSelectionInset
-        },
+        targetValue = if (held) BottomDockPressedSelectionInset else BottomDockSelectionInset,
         animationSpec = when {
             reducedMotion -> snap()
-            pressedTabIndex >= 0 || isDragging -> spring(dampingRatio = 0.55f, stiffness = 420f)
-            else -> spring(dampingRatio = 0.7f, stiffness = 300f)
+            held -> spring(dampingRatio = 1f, stiffness = 1450f)
+            else -> spring(dampingRatio = 0.68f, stiffness = 720f)
         },
         label = "bottomNavigationSelectionInset",
     )
-    val dockMotion = LocalIrideBottomDockMotion.current
     val layoutDirection = LocalLayoutDirection.current
     val isRtl = layoutDirection == LayoutDirection.Rtl
     val expansion = iridePlayerExpansionPhase(expansionProgress)
     val contentScale = (irideMp3ShellScale(expansionProgress) / 0.85f).coerceAtMost(1f)
-    val coroutineScope = rememberCoroutineScope()
     val currentOnItemClick by rememberUpdatedState(onItemClick)
-    var navigationJob by remember { mutableStateOf<Job?>(null) }
-    val selectScreen: (Screens, Boolean) -> Unit = { screen, selected ->
-        navigationJob?.cancel()
-        val targetIndex = navigationItems.indexOf(screen)
-        indicatorDirection = if (targetIndex >= visualIndex) 1 else -1
-        visualIndex = targetIndex
-        navigationJob = coroutineScope.launch {
-            if (!selected && !reducedMotion) {
-                // Start the indicator before composing the destination.
-                repeat(3) { withFrameNanos { } }
-            }
-            currentOnItemClick(screen, selected)
-        }
-    }
+    val canDrag = expansionProgress <= 0f
     LaunchedEffect(selectedIndex) {
-        if (!isDragging) visualIndex = selectedIndex
-    }
-    LaunchedEffect(visualIndex) {
-        if (visualIndex != previousIndicatorIndex) {
-            indicatorDirection = if (visualIndex > previousIndicatorIndex) 1 else -1
-            previousIndicatorIndex = visualIndex
+        if (previousIndicatorIndex != selectedIndex) {
+            indicatorDirection = selectedIndex.compareTo(previousIndicatorIndex)
+            previousIndicatorIndex = selectedIndex
         }
     }
-    LaunchedEffect(visible) {
-        if (!visible) {
-            navigationJob?.cancel()
-            isDragging = false
+    LaunchedEffect(visible, canDrag) {
+        if (!visible || !canDrag) {
+            dragTarget = -1
             pressedTabIndex = -1
-            dragStretch = 0f
-            visualIndex = selectedIndex
-            dockMotion?.reset()
         }
+    }
+    // A faster front edge and a softer trailing edge naturally stretch with velocity,
+    // independent of how many pointer samples a device sends per second.
+    val position = if (isDragging) dragPosition else selectedIndex.toFloat()
+    val direction = if (!isDragging && previousIndicatorIndex != selectedIndex) {
+        selectedIndex.compareTo(previousIndicatorIndex)
+    } else indicatorDirection
+    fun edgeSpring(leading: Boolean) = when {
+        reducedMotion -> snap<Float>()
+        isDragging -> spring(dampingRatio = 1f, stiffness = if (leading) 4800f else 1050f)
+        leading -> BottomDockHighlightLead
+        else -> BottomDockHighlightTrail
     }
     val indicatorLeft by animateFloatAsState(
-        targetValue = if (isDragging) {
-            dragPosition - if (dragDirection > 0) dragStretch else 0f
-        } else {
-            visualIndex.toFloat()
-        },
-        animationSpec = when {
-            reducedMotion -> snap()
-            indicatorDirection > 0 -> BottomDockHighlightTrail
-            else -> BottomDockHighlightLead
-        },
-        label = "bottomNavigationIndicatorLeadingEdge",
+        position, edgeSpring(direction < 0), label = "bottomNavigationIndicatorLeadingEdge",
     )
     val indicatorRight by animateFloatAsState(
-        targetValue = if (isDragging) {
-            dragPosition + 1f + if (dragDirection < 0) dragStretch else 0f
-        } else {
-            visualIndex.toFloat() + 1f
-        },
-        animationSpec = when {
-            reducedMotion -> snap()
-            indicatorDirection > 0 -> BottomDockHighlightLead
-            else -> BottomDockHighlightTrail
-        },
-        label = "bottomNavigationIndicatorTrailingEdge",
+        position + 1f, edgeSpring(direction > 0), label = "bottomNavigationIndicatorTrailingEdge",
     )
     // Keep selection while hidden without leaving pointer targets above the expanded player.
     if (!visible) return
@@ -226,84 +189,58 @@ fun FloatingBottomNavigation(
             .fillMaxWidth()
             .padding(horizontal = horizontalInset)
             .height(FloatingBottomNavigationHeight)
-            .clip(panelShape)
-            .padding(IrideMiniPlayerContentInset)
-            .selectableGroup()
-            .pointerInput(selectedRoute, navigationItems, reducedMotion, dockMotion, layoutDirection) {
-                val segmentWidthPx = size.width.toFloat() / navigationItems.size
+            .pointerInput(selectedRoute, navigationItems, canDrag, reducedMotion, layoutDirection) {
+                if (!canDrag) return@pointerInput
+                val segmentWidthPx = (size.width - 2 * IrideMiniPlayerContentInset.toPx()) / navigationItems.size
                 if (segmentWidthPx <= 0f) return@pointerInput
-                val activationThresholdPx = 12.dp.toPx()
-                val resistancePx = 120.dp.toPx()
-                var horizontalNavigation: Boolean? = null
-                var rawDragPosition = selectedIndex.toFloat()
+                val last = navigationItems.lastIndex
+                val sign = if (isRtl) -1f else 1f
+                var horizontal: Boolean? = null
                 var travel = Offset.Zero
+                var anchor = selectedIndex
+                fun finish() {
+                    dragTarget = -1
+                }
                 try {
                     detectDragGestures(
-                        onDragStart = {
-                            navigationJob?.cancel()
-                            dragPosition = selectedIndex.toFloat()
-                            dragStretch = 0f
-                            rawDragPosition = dragPosition
-                            horizontalNavigation = null
+                        onDragStart = { start ->
+                            horizontal = null
                             travel = Offset.Zero
-                            dockMotion?.reset()
+                            val x = if (isRtl) size.width - start.x else start.x
+                            anchor = ((x - IrideMiniPlayerContentInset.toPx()) / segmentWidthPx)
+                                .toInt().coerceIn(0, last)
                         },
                         onDragEnd = {
-                            if (isDragging) {
-                                val targetIndex = dragPosition.roundToInt()
-                                isDragging = false
-                                dragStretch = 0f
-                                val targetScreen = navigationItems[targetIndex]
-                                if (selectedRoute != targetScreen.route) {
-                                    selectScreen(targetScreen, false)
-                                } else {
-                                    visualIndex = targetIndex
-                                }
+                            val target = dragTarget
+                            finish()
+                            if (target in 0..last && target != selectedIndex) {
+                                currentOnItemClick(navigationItems[target], false)
                             }
-                            dockMotion?.reset()
                         },
-                        onDragCancel = {
-                            isDragging = false
-                            dragStretch = 0f
-                            visualIndex = selectedIndex
-                            dockMotion?.reset()
-                        },
+                        onDragCancel = { finish() },
                         onDrag = { change, amount ->
                             travel += amount
-                            if (horizontalNavigation == null) {
-                                horizontalNavigation = abs(travel.x) > abs(travel.y)
-                                isDragging = horizontalNavigation == true
-                            }
-                            if (isDragging) {
-                                val logicalDelta = (if (isRtl) -amount.x else amount.x) / segmentWidthPx
-                                rawDragPosition += logicalDelta
-                                dragPosition = rawDragPosition.coerceIn(0f, navigationItems.lastIndex.toFloat())
-                                if (logicalDelta != 0f) {
-                                    dragDirection = if (logicalDelta > 0f) 1 else -1
-                                    indicatorDirection = dragDirection
-                                    dragStretch = (abs(logicalDelta) * 1.35f).coerceIn(0f, 0.22f)
+                            if (horizontal == null) horizontal = abs(travel.x) > abs(travel.y)
+                            if (horizontal == true) {
+                                val raw = anchor + sign * travel.x / segmentWidthPx
+                                dragPosition = raw.coerceIn(0f, last.toFloat())
+                                if (amount.x != 0f) indicatorDirection = if (sign * amount.x > 0f) 1 else -1
+                                val previous = if (dragTarget >= 0) dragTarget else anchor
+                                dragTarget = dockTabAt(dragPosition, previous, last)
+                                if (dragTarget != previous && !reducedMotion) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 }
-                            }
-                            if (!reducedMotion) {
-                                // Tab selection follows horizontal travel; only excess travel pulls the box.
-                                val resistedTravel = if (isDragging) {
-                                    Offset((rawDragPosition - dragPosition) * segmentWidthPx, travel.y)
-                                } else travel
-                                val distance = resistedTravel.getDistance()
-                                val pull = if (distance > activationThresholdPx) {
-                                    resistedTravel * ((distance - activationThresholdPx) / (distance * resistancePx))
-                                } else Offset.Zero
-                                dockMotion?.updateDrag(pull / sqrt(1f + pull.getDistanceSquared()), true)
                             }
                             change.consume()
                         },
                     )
                 } finally {
-                    isDragging = false
-                    dragStretch = 0f
-                    dockMotion?.reset()
+                    finish()
                 }
-            },
+            }
+            .clip(panelShape)
+            .padding(IrideMiniPlayerContentInset)
+            .selectableGroup(),
     ) {
         val contentWidthPx = with(LocalDensity.current) { maxWidth.roundToPx() }
         // Layout and drawing share integer edges so weighted rounding cannot shift the highlight.
@@ -313,9 +250,9 @@ fun FloatingBottomNavigation(
             }
         }
         val density = LocalDensity.current
-        val indicatorInsetPx = with(density) { selectionInset.roundToPx().toFloat() }
+        val indicatorInsetPx = with(density) { selectionInset.toPx() }
         val contentInsetPx = with(density) { IrideMiniPlayerContentInset.roundToPx().toFloat() }
-        val selectionRadius = IrideFolio.ControlsCornerRadius - IrideMiniPlayerContentInset - selectionInset
+        val selectionRadius = StarSoundFolio.ControlsCornerRadius - IrideMiniPlayerContentInset - selectionInset
         val contentHeightPx = with(density) { maxHeight.roundToPx().toFloat() }
         val selectionClip = remember(panelShape, contentWidthPx, contentHeightPx, contentInsetPx, indicatorInsetPx, layoutDirection, density) {
             val outline = panelShape.createOutline(
@@ -336,10 +273,13 @@ fun FloatingBottomNavigation(
             val fraction = (boundedPosition - fromIndex).coerceIn(0f, 1f)
             return tabEdges[fromIndex] + (tabEdges[toIndex] - tabEdges[fromIndex]) * fraction
         }
-        val indicatorStart = edgePosition(indicatorLeft) + indicatorInsetPx
-        val indicatorEnd = edgePosition(indicatorRight) - indicatorInsetPx
+        // Bound the deformation during abrupt reversals, including jumps over two tabs.
+        val center = (indicatorLeft + indicatorRight) / 2f
+        val halfWidth = ((indicatorRight - indicatorLeft) / 2f).coerceIn(0.43f, 0.68f)
+        val indicatorStart = edgePosition(center - halfWidth) + indicatorInsetPx
+        val indicatorEnd = edgePosition(center + halfWidth) - indicatorInsetPx
         val indicatorShape = FolioShape(selectionRadius)
-        Canvas(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize().dockEntry(entrance, 0.08f)) {
             // The shared inset contour keeps a constant gap at either outer corner, including
             // during a tab slide. Inner corners retain the regular selection rounding.
             clipPath(selectionClip) {
@@ -362,24 +302,27 @@ fun FloatingBottomNavigation(
             modifier = Modifier.fillMaxSize(),
             content = {
                 navigationItems.forEachIndexed { index, screen ->
-                    val buttonLeft = tabEdges[index].toFloat()
-                    val buttonWidth = (tabEdges[index + 1] - tabEdges[index]).toFloat()
-                    val maskStart = (indicatorStart - buttonLeft).coerceIn(0f, buttonWidth)
-                    val maskEnd = (indicatorEnd - buttonLeft).coerceIn(0f, buttonWidth)
-                    NavigationButton(
-                        screen = screen,
-                        selected = selectedRoute == screen.route,
-                        maskStart = if (isRtl) buttonWidth - maskEnd else maskStart,
-                        maskEnd = if (isRtl) buttonWidth - maskStart else maskEnd,
-                        contentScale = contentScale,
-                        reducedMotion = reducedMotion,
-                        onPressedChanged = { pressed ->
-                            if (pressed) pressedTabIndex = index
-                            else if (pressedTabIndex == index) pressedTabIndex = -1
-                        },
-                        onItemClick = { screen, selected -> selectScreen(screen, selected) },
-                        contentColor = contentColor,
-                    )
+                    key(screen.route, currentRoute != null) {
+                        // Relative placement mirrors each tab in RTL, but clipping uses physical pixels.
+                        val start = tabEdges[index]
+                        val end = tabEdges[index + 1]
+                        NavigationButton(
+                            screen = screen,
+                            selected = selectedRoute == screen.route,
+                            maskStart = if (isRtl) end - indicatorEnd else indicatorStart - start,
+                            maskEnd = if (isRtl) end - indicatorStart else indicatorEnd - start,
+                            contentScale = contentScale,
+                            reducedMotion = reducedMotion,
+                            onPressedChanged = { pressed ->
+                                if (pressed) pressedTabIndex = index
+                                else if (pressedTabIndex == index) pressedTabIndex = -1
+                            },
+                            onItemClick = onItemClick,
+                            dragFocus = dragTarget == index,
+                            modifier = Modifier.dockEntry(entrance, 0.13f + index.coerceAtMost(4) * 0.055f),
+                            contentColor = contentColor,
+                        )
+                    }
                 }
             },
         ) { measurables, constraints ->
@@ -401,11 +344,12 @@ fun FloatingBottomNavigation(
 private fun NavigationButton(
     screen: Screens,
     selected: Boolean,
-    onPressedChanged: (Boolean) -> Unit,
-    onItemClick: (Screens, Boolean) -> Unit,
-    contentColor: Color,
     maskStart: Float,
     maskEnd: Float,
+    onPressedChanged: (Boolean) -> Unit,
+    dragFocus: Boolean,
+    onItemClick: (Screens, Boolean) -> Unit,
+    contentColor: Color,
     contentScale: Float,
     reducedMotion: Boolean,
     modifier: Modifier = Modifier,
@@ -421,20 +365,16 @@ private fun NavigationButton(
         }
     }
     val description = stringResource(screen.titleId)
-    val selectionBounce = remember { Animatable(1f) }
-    var previousSelected by remember { mutableStateOf(selected) }
-    LaunchedEffect(selected, reducedMotion) {
-        if (selected && !previousSelected && !reducedMotion) {
-            selectionBounce.snapTo(0.88f)
-            selectionBounce.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.52f, stiffness = 650f),
-            )
-        } else if (reducedMotion) {
-            selectionBounce.snapTo(1f)
-        }
-        previousSelected = selected
-    }
+    val pressMotion = Modifier.dockTabPress(interactionSource, reducedMotion)
+    val focusScale by animateFloatAsState(
+        targetValue = if (dragFocus && !reducedMotion) 0.94f else 1f,
+        animationSpec = when {
+            reducedMotion -> snap()
+            dragFocus -> spring(dampingRatio = 1f, stiffness = 1450f)
+            else -> spring(dampingRatio = if (selected) 0.62f else 1f, stiffness = 720f)
+        },
+        label = "navigationDragFocus",
+    )
     Box(
         modifier = modifier
             .fillMaxHeight()
@@ -448,78 +388,46 @@ private fun NavigationButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        NavigationButtonContent(
-            screen = screen,
-            active = false,
-            color = contentColor.copy(alpha = contentColor.alpha * 0.72f),
-            contentScale = contentScale,
-            selectionBounce = { selectionBounce.value },
-            interactionSource = interactionSource,
-        )
-        NavigationButtonContent(
-            screen = screen,
-            active = true,
-            color = contentColor,
-            maskStart = maskStart,
-            maskEnd = maskEnd,
-            contentScale = contentScale,
-            selectionBounce = { selectionBounce.value },
-            interactionSource = interactionSource,
-            modifier = Modifier.drawWithContent {
-                if (maskEnd > maskStart) {
-                    clipRect(left = maskStart, right = maskEnd) {
-                        this@drawWithContent.drawContent()
+        // Clip outside the moving layers so the two faces meet exactly at the slider edge.
+        repeat(2) { layer ->
+            val filled = layer == 1
+            val color = if (filled) contentColor else contentColor.copy(alpha = contentColor.alpha * 0.72f)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithContent {
+                        clipRect(
+                            left = maskStart,
+                            right = maskEnd,
+                            clipOp = if (filled) ClipOp.Intersect else ClipOp.Difference,
+                        ) {
+                            this@drawWithContent.drawContent()
+                        }
                     }
-                }
-            },
-        )
-    }
-}
-
-@Composable
-private fun NavigationButtonContent(
-    screen: Screens,
-    active: Boolean,
-    color: Color,
-    maskStart: Float = 0f,
-    maskEnd: Float = 0f,
-    contentScale: Float,
-    selectionBounce: () -> Float,
-    interactionSource: MutableInteractionSource,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
-        modifier = modifier
-            .graphicsLayer {
-                val bounce = selectionBounce().coerceIn(0f, 1f)
-                val selectedScale = 0.92f + bounce * 0.08f
-                scaleX = contentScale * selectedScale
-                scaleY = contentScale * selectedScale
+                    .graphicsLayer {
+                        scaleX = contentScale * focusScale
+                        scaleY = scaleX
+                    }
+                    .padding(horizontal = 3.dp)
+                    .clearAndSetSemantics { },
+            ) {
+                DockNavigationIcon(screen, filled, color, modifier = pressMotion)
+                Text(
+                    text = description,
+                    modifier = pressMotion,
+                    fontFamily = IBMPlexMonoFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 9.sp,
+                    lineHeight = 12.sp,
+                    letterSpacing = (-0.2).sp,
+                    color = color,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            .pressScale(interactionSource, pressedScale = 0.85f)
-            .fillMaxSize()
-            .padding(horizontal = 3.dp)
-            .clearAndSetSemantics { },
-    ) {
-        Icon(
-            painter = painterResource(if (active) screen.iconIdActive else screen.iconIdInactive),
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(22.dp),
-        )
-        Text(
-            text = stringResource(screen.titleId),
-            fontFamily = IBMPlexMonoFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 9.sp,
-            lineHeight = 12.sp,
-            letterSpacing = (-0.2).sp,
-            color = color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        }
     }
 }
 
@@ -534,9 +442,9 @@ internal fun Modifier.frostedNavigationSurface(
     opaqueBackground: Boolean = true,
     lowPerformanceSurface: Color? = null,
     lowPerformanceSurfaceAlpha: Float = 1f,
-    effect: FolioEffect = FolioEffect.ActionButtons,
+    expandingPlayer: Boolean = false,
 ): Modifier = composed {
-    val lightweightMode by rememberSimplifiedFolioEffect(effect)
+    val lightweightMode = !expandingPlayer && LocalPerformance.current.glass
     var position by remember { mutableStateOf(Offset.Zero) }
     val revealPaint = remember { Paint() }
     val density = LocalDensity.current.density
@@ -560,7 +468,7 @@ internal fun Modifier.frostedNavigationSurface(
             val reveal = progress.coerceIn(0f, 1f)
             if (reveal <= 0f) return@drawBehind
             if (lightweightMode) {
-                drawRect(surface, alpha = reveal * (surfaceAlpha ?: IrideFolio.FrostedFallbackOpacity))
+                drawRect(surface, alpha = reveal * (surfaceAlpha ?: StarSoundFolio.FrostedFallbackOpacity))
                 return@drawBehind
             }
             val backdropReady = backdrop != null && backdrop.content.size.width > 0 &&
@@ -582,9 +490,9 @@ internal fun Modifier.frostedNavigationSurface(
             drawRect(
                 surface,
                 alpha = reveal * (surfaceAlpha ?: if (backdropReady) {
-                    IrideFolio.FrostedSurfaceOpacity
+                    StarSoundFolio.FrostedSurfaceOpacity
                 } else {
-                    IrideFolio.FrostedFallbackOpacity
+                    StarSoundFolio.FrostedFallbackOpacity
                 }),
             )
             // Blur replaces the sharp backdrop grain. Restore it only on a ready blurred surface;
@@ -593,7 +501,7 @@ internal fun Modifier.frostedNavigationSurface(
                 // Sample in the same coordinates as the backdrop, not the moving control's local
                 // origin. Scrolling/dragging reveals another part of the field beneath the clip.
                 val sampleOffset = position - backdrop.positionOnScreen
-                drawIrideSurfaceGrain(grain!!, reveal * IrideFolio.SurfaceGrainOpacity, sampleOffset)
+                drawIrideSurfaceGrain(grain!!, reveal * StarSoundFolio.SurfaceGrainOpacity, sampleOffset)
             }
         }
 }

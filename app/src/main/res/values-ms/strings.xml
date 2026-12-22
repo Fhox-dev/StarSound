@@ -112,7 +112,7 @@
     <string name="pause">Jeda</string>
     <string name="play_next">Mainkan seterusnya</string>
     <string name="add_to_queue">Tambah pada baris gilir</string>
-    <string name="swipe_label_next">SETERUSNYA</string>
+    <string name="swipe_label_next">NANTI</string>
     <string name="swipe_label_queue">BARIS GILIR</string>
     <string name="add_to_library">Tambah pada pustaka</string>
     <string name="add_all_to_library">Tambah semua pada pustaka</string>

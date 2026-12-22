@@ -7,6 +7,7 @@ package com.metrolist.music.ui.screens.settings
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -19,18 +20,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.ui.component.IrideExpansionMotion
-import com.metrolist.music.ui.component.LocalIrideFolioScrimColor
-import com.metrolist.music.ui.component.LocalSharedTopGradient
-import com.metrolist.music.ui.component.SharedTopScreenGradient
+import com.metrolist.music.ui.component.LocalAnimatedVisibilityScope
+import com.metrolist.music.ui.component.LocalPageTitleTransition
+import com.metrolist.music.ui.component.LocalSharedTransitionScope
+import com.metrolist.music.ui.component.LocalCollectionExpansionNavigation
 import com.metrolist.music.ui.component.rememberIrideExpansionCornerRadius
-import com.metrolist.music.ui.screens.Screens
 import com.metrolist.music.ui.theme.FolioShape
 import com.metrolist.music.ui.utils.rememberReducedMotion
 
@@ -38,8 +42,7 @@ private const val SettingsPageHandoffMillis = 80
 private const val SettingsPageOpenMillis = 140
 private const val SettingsPageTransitionScale = 0.985f
 
-internal fun String?.isSettingsRoute(): Boolean =
-    this == Screens.Account.route || this?.startsWith("settings/") == true
+internal fun String?.isSettingsRoute(): Boolean = AppRoutes.belongsToSettings(this)
 
 private fun <T> settingsPageMotion(entering: Boolean) = if (entering) {
     tween<T>(
@@ -51,19 +54,58 @@ private fun <T> settingsPageMotion(entering: Boolean) = if (entering) {
     tween<T>(SettingsPageHandoffMillis, easing = IrideExpansionMotion.ClosingEasing)
 }
 
-// Switch both panels' visibility at the same instant, with fully opaque frames on either side.
-internal fun settingsPageEnter() =
-    scaleIn(settingsPageMotion(entering = true), initialScale = SettingsPageTransitionScale) +
-        fadeIn(snap(delayMillis = SettingsPageHandoffMillis))
+// Keep the mosaic behind the expanding card. Other settings pages retain the standard handoff.
+internal fun settingsPageEnter(showMosaic: Boolean) =
+    if (showMosaic) {
+        fadeIn(snap())
+    } else {
+        scaleIn(settingsPageMotion(entering = true), initialScale = SettingsPageTransitionScale) +
+            fadeIn(snap(delayMillis = SettingsPageHandoffMillis))
+    }
 
-internal fun settingsPageExit() =
-    scaleOut(settingsPageMotion(entering = false), targetScale = SettingsPageTransitionScale) +
-        fadeOut(snap(delayMillis = SettingsPageHandoffMillis))
+internal fun settingsPageExit(keepMosaic: Boolean) =
+    if (keepMosaic) {
+        fadeOut(snap(delayMillis = IrideExpansionMotion.OpeningDuration))
+    } else {
+        scaleOut(settingsPageMotion(entering = false), targetScale = SettingsPageTransitionScale) +
+            fadeOut(snap(delayMillis = SettingsPageHandoffMillis))
+    }
 
 @Composable
-internal fun AnimatedVisibilityScope.SettingsNavigationPanel(content: @Composable () -> Unit) {
+internal fun tileSharedBounds(route: String, reducedMotion: Boolean, title: Boolean = false): Modifier {
+    if (reducedMotion || LocalCollectionExpansionNavigation.current == null) return Modifier
+    val shared = LocalSharedTransitionScope.current ?: return Modifier
+    val visibility = LocalAnimatedVisibilityScope.current ?: return Modifier
+    return with(shared) {
+        Modifier.sharedBounds(
+            sharedContentState = rememberSharedContentState("navigation-tile:$route:$title"),
+            animatedVisibilityScope = visibility,
+            boundsTransform = { initial, target ->
+                IrideExpansionMotion.flightSpec(
+                    opening = target.width * target.height >= initial.width * initial.height,
+                )
+            },
+            resizeMode = if (title) {
+                SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Fit, Alignment.CenterStart)
+            } else {
+                SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop, Alignment.Center)
+            },
+            clipInOverlayDuringTransition = OverlayClip(if (title) RectangleShape else FolioShape(18.dp)),
+            zIndexInOverlay = if (title) 1f else 0f,
+            enter = fadeIn(tween(IrideExpansionMotion.Dissolve, easing = IrideExpansionMotion.OpeningEasing)),
+            exit = fadeOut(tween(IrideExpansionMotion.Dissolve, easing = IrideExpansionMotion.ClosingEasing)),
+        )
+    }
+}
+
+@Composable
+internal fun AnimatedVisibilityScope.TileNavigationPanel(
+    route: String,
+    tile: Boolean = route.isSettingsTileRoute(),
+    content: @Composable () -> Unit,
+) {
     val reducedMotion = rememberReducedMotion()
-    val clipping = if (reducedMotion) {
+    val clipping = if (reducedMotion || LocalCollectionExpansionNavigation.current == null) {
         Modifier
     } else {
         val deviceRadius = rememberIrideExpansionCornerRadius()
@@ -78,10 +120,9 @@ internal fun AnimatedVisibilityScope.SettingsNavigationPanel(content: @Composabl
         }
     }
 
-    val gradientEnabled = LocalSharedTopGradient.current
-    val baseColor = if (gradientEnabled) Color.Black else MaterialTheme.colorScheme.background
-    Box(Modifier.fillMaxSize().then(clipping).background(baseColor)) {
-        if (gradientEnabled) SharedTopScreenGradient(LocalIrideFolioScrimColor.current)
-        content()
+    val expansion = if (tile) tileSharedBounds(route, reducedMotion) else Modifier
+    val heading = if (tile) tileSharedBounds(route, reducedMotion, title = true) else Modifier
+    Box(Modifier.fillMaxSize().then(expansion).then(clipping).background(MaterialTheme.colorScheme.background)) {
+        CompositionLocalProvider(LocalPageTitleTransition provides heading) { content() }
     }
 }

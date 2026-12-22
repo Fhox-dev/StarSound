@@ -28,6 +28,9 @@ class NetworkConnectivityObserver(context: Context) {
     private val _networkStatus = MutableStateFlow(isCurrentlyConnected())
     val networkStatus: StateFlow<Boolean> = _networkStatus.asStateFlow()
 
+    private val _wifiConnected = MutableStateFlow(isWifiConnected())
+    val wifiConnected: StateFlow<Boolean> = _wifiConnected.asStateFlow()
+
     private val _networkChanged = MutableSharedFlow<Unit>(
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -36,14 +39,22 @@ class NetworkConnectivityObserver(context: Context) {
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            publishChange(connectionState.available(network))
+            if (connectionState.available(network)) {
+                _wifiConnected.value = false
+                publishChange(true)
+            }
         }
 
         override fun onLost(network: Network) {
-            publishChange(connectionState.lost(network))
+            if (connectionState.lost(network)) {
+                _wifiConnected.value = false
+                publishChange(true)
+            }
         }
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+            if (!connectionState.isCurrent(network)) return
+            _wifiConnected.value = networkCapabilities.isValidatedWifi()
             publishChange(
                 connectionState.capabilitiesChanged(
                     network,
@@ -72,9 +83,13 @@ class NetworkConnectivityObserver(context: Context) {
         connectivityManager.unregisterNetworkCallback(networkCallback)
     }
 
-    /**
-     * Check current connectivity state synchronously
-     */
+    private fun NetworkCapabilities.isValidatedWifi(): Boolean =
+        hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+
+    fun isWifiConnected(): Boolean =
+        connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)?.isValidatedWifi() == true
+
     fun isCurrentlyConnected(): Boolean {
         return try {
             val activeNetwork = connectivityManager.activeNetwork

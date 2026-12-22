@@ -10,6 +10,7 @@ import com.metrolist.innertube.YouTube
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.MediaMetadata
+import com.metrolist.music.navigation.AppRoutes
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.withContext
 
@@ -21,7 +22,7 @@ class YouTubePlaylistQueue(
     private val startIndex: Int = 0,
     override val preloadItem: MediaMetadata? = null,
 ) : Queue {
-    override val sourceRoute: String = "online_playlist/$playlistId"
+    override val sourceRoute: String = AppRoutes.onlinePlaylist(playlistId)
     override val initialItemsAreManualQueueItems: Boolean = true
     override val pagedItemsAreManualQueueItems: Boolean = true
     private var continuation: String? = initialContinuation

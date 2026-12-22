@@ -2,7 +2,7 @@ package com.metrolist.music.ui.screens.playlist
 
 import android.net.Uri
 import android.os.Bundle
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts

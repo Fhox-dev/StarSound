@@ -22,10 +22,9 @@ import androidx.compose.foundation.layout.size
 import androidx.navigation.NavController
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.LocalItemHorizontalPadding
 import com.metrolist.music.ui.component.YouTubeListItem
 import com.metrolist.music.ui.component.TrackOverflowIcon
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import com.metrolist.music.ui.menu.YouTubeSongMenu
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,12 +44,34 @@ import com.metrolist.innertube.models.YTItem
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.PlaylistItem
 import com.metrolist.music.R
-import com.metrolist.music.ui.component.IrideFolioScrollbar
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioScrollbar
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import com.metrolist.music.ui.component.rubberBandOverscroll
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.utils.distinctSearchHistoryEntries
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.toBitmap
+import com.metrolist.innertube.models.ArtistItem
+import com.metrolist.music.ui.component.ArtistArtworkRequest
+import com.metrolist.music.ui.component.artistArtworkDownloadUrl
+import com.metrolist.music.ui.component.rememberArtistArtworkLoader
+import com.metrolist.music.ui.utils.resize
 
 /** Artwork recap with the same edge resistance and scrollbar as Folio pages. */
 @Composable
@@ -73,20 +94,56 @@ internal fun SearchRecallPanel(
     val history by historyFlow.collectAsState(initial = emptyList())
     val recentHistory = history.distinctSearchHistoryEntries().take(5)
     var displayedResults by remember { androidx.compose.runtime.mutableStateOf<SearchRecallSnapshot?>(null) }
+    val context = LocalContext.current
+    val artists = rememberArtistArtworkLoader()
+    val state = rememberLazyListState()
+    var touching by remember { androidx.compose.runtime.mutableStateOf(false) }
     LaunchedEffect(query, resultQuery, suggestions, recommendedItems) {
-        when {
-            query.isBlank() -> displayedResults = null
-            query == resultQuery -> displayedResults = SearchRecallSnapshot(resultQuery, suggestions, recommendedItems)
-            else -> displayedResults = null
+        if (query.isBlank()) {
+            displayedResults = null
+            return@LaunchedEffect
         }
+        if (query != resultQuery) return@LaunchedEffect
+        val previous = displayedResults
+        val rows = recommendedItems.take(5)
+        // Keep surviving rows in their slots when the leading result is unchanged.
+        val ordered = if (previous != null && rows.firstOrNull()?.id == previous.recommendedItems.firstOrNull()?.id) {
+            val byId = rows.associateBy { it.id }.toMutableMap()
+            val retained = previous.recommendedItems.take(rows.size).map { byId.remove(it.id) }
+            val remaining = byId.values.iterator()
+            retained.map { it ?: remaining.next() } + remaining.asSequence().toList()
+        } else rows
+        val artwork = ordered.mapIndexed { index, item ->
+            async {
+                val retained = previous?.artwork?.get(item.id)
+                if (retained != null) return@async item.id to retained
+                val url = if (item is ArtistItem) {
+                    val request = ArtistArtworkRequest(item.id, item.title, item.thumbnail, item.channelId, !item.isProfile)
+                    val selected = artists.cachedUrl(request) ?: item.thumbnail
+                        ?: withTimeoutOrNull(450) { artists.loadForDisplay(request)?.url }
+                    selected?.let { artistArtworkDownloadUrl(it, 192) }
+                } else item.thumbnail?.resize(448, 448)
+                if (url == null) return@async null
+                // Let the primary portrait finish even when the network is slower than the debounce.
+                val timeout = if (index == 0 && item is ArtistItem && previous != null) 2_500L else 550L
+                val image = withTimeoutOrNull(timeout) {
+                    val request = ImageRequest.Builder(context).data(url).size(192, 192).build()
+                    (context.imageLoader.execute(request) as? SuccessResult)?.image
+                } ?: return@async null
+                item.id to BitmapPainter(image.toBitmap().asImageBitmap())
+            }
+        }.awaitAll().filterNotNull().toMap()
+        // A press must complete against the row that was visible on pointer down.
+        snapshotFlow { !touching && !state.isScrollInProgress }.first { it }
+        displayedResults = SearchRecallSnapshot(resultQuery, suggestions, ordered, artwork)
     }
     val resultSnapshot = displayedResults
     val displayedQuery = resultSnapshot?.query.orEmpty()
     val displayedSuggestions = resultSnapshot?.suggestions.orEmpty()
     val showHistory = query.isBlank()
-    val matchingQuery = displayedQuery.ifBlank { query }
+    val matchingQuery = displayedQuery
     val matchingHistory = remember(matchingQuery, recentHistory) {
-        recentHistory.filter { searchPredictionScore(matchingQuery, it.title ?: it.query, it.query) != null }.take(3)
+        if (matchingQuery.isBlank()) emptyList() else recentHistory.filter { searchPredictionScore(matchingQuery, it.title ?: it.query, it.query) != null }.take(3)
     }
     val previews = remember(resultSnapshot?.recommendedItems) { resultSnapshot?.recommendedItems.orEmpty().take(5) }
     val completions = remember(displayedQuery, displayedSuggestions, previews, matchingHistory) {
@@ -103,7 +160,6 @@ internal fun SearchRecallPanel(
     }
     val rowHeight = com.metrolist.music.constants.ListItemHeight
     val rowHeightPx = with(LocalDensity.current) { rowHeight.toPx() }
-    val state = rememberLazyListState()
     val visibleRows = searchRecallVisibleRows(availableHeight, rowHeightPx, entryCount)
     if (visibleRows == 0) return
     val playerConnection = LocalPlayerConnection.current ?: return
@@ -113,7 +169,19 @@ internal fun SearchRecallPanel(
     val reducedMotion = rememberReducedMotion()
 
     SearchResultsStyle {
-        Box(modifier.height(rowHeight * visibleRows).clipToBounds()) {
+        Box(modifier.height(rowHeight * visibleRows).clipToBounds().pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                touching = true
+                try {
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                    } while (event.changes.any { it.pressed })
+                } finally {
+                    touching = false
+                }
+            }
+        }) {
             LazyColumn(
                 state = state,
                 overscrollEffect = null,
@@ -195,40 +263,40 @@ internal fun SearchRecallPanel(
                         )
                     }
                     items(previews, key = { "preview_${it.id}" }) { item ->
-                        CompositionLocalProvider(LocalItemHorizontalPadding provides false) {
-                            val showMenu = {
-                                if (item is SongItem) menu.show(anchored = true) {
-                                    YouTubeSongMenu(
-                                        song = item,
-                                        navController = navController,
-                                        onDismiss = menu::dismiss,
-                                        onOpenAlbum = onOpenAlbum,
-                                        popupFocusable = false,
-                                    )
-                                }
+                        val showMenu = {
+                            if (item is SongItem) menu.show(anchored = true) {
+                                YouTubeSongMenu(
+                                    song = item,
+                                    navController = navController,
+                                    onDismiss = menu::dismiss,
+                                    onOpenAlbum = onOpenAlbum,
+                                    popupFocusable = false,
+                                )
                             }
-                            YouTubeListItem(
-                                item = item,
-                                isActive = metadata?.id == item.id,
-                                isPlaying = playing,
-                                isSwipeable = item is SongItem,
-                                showDivider = false,
-                                modifier = Modifier.irideFolioCombinedClickable(
-                                    explicitTrack = item.isExplicitSong(),
-                                    onClick = { onOpenItem(item) }, onLongClick = showMenu,
-                                ).padding(start = if (item is SongItem) 6.dp else 16.dp, end = 20.dp),
-                                trailingContent = {
-                                    if (item is SongItem) {
-                                        IconButton(onClick = showMenu) { TrackOverflowIcon() }
-                                    } else {
-                                        IconButton(onClick = { onOpenItem(item) }) {
-                                            Icon(painterResource(R.drawable.arrow_forward), null,
-                                                modifier = Modifier.size(20.dp).rotate(-45f))
-                                        }
-                                    }
-                                },
-                            )
                         }
+                        YouTubeListItem(
+                            item = item,
+                            previewArtwork = resultSnapshot?.artwork?.get(item.id),
+                            subtitleOverride = item.searchSubtitle(),
+                            isActive = metadata?.id == item.id,
+                            isPlaying = playing,
+                            isSwipeable = item is SongItem,
+                            showDivider = false,
+                            modifier = Modifier.starSoundFolioCombinedClickable(
+                                explicitTrack = item.isExplicitSong(),
+                                onClick = { onOpenItem(item) }, onLongClick = showMenu,
+                            ).padding(end = 20.dp),
+                            trailingContent = {
+                                if (item is SongItem) {
+                                    IconButton(onClick = showMenu) { TrackOverflowIcon() }
+                                } else {
+                                    IconButton(onClick = { onOpenItem(item) }) {
+                                        Icon(painterResource(R.drawable.arrow_forward), null,
+                                            modifier = Modifier.size(20.dp).rotate(-45f))
+                                    }
+                                }
+                            },
+                        )
                     }
                     if (previews.isEmpty()) items(completions, key = { "suggestion_$it" }) { entry ->
                         SuggestionItem(
@@ -245,7 +313,7 @@ internal fun SearchRecallPanel(
                 if (query.isBlank() && history.isNotEmpty()) {
                     item(key = "clear_search_history") {
                         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                            IrideFolioSecondaryButton(
+                            StarSoundFolioSecondaryButton(
                                 onClick = { coroutineScope.launch { database.searchHistoryRepository.clear() } },
                                 modifier = Modifier.fillMaxWidth().requiredHeight(40.dp),
                             ) {
@@ -255,7 +323,7 @@ internal fun SearchRecallPanel(
                     }
                 }
             }
-            IrideFolioScrollbar(state, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+            StarSoundFolioScrollbar(state, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
         }
     }
 }
@@ -264,4 +332,5 @@ private data class SearchRecallSnapshot(
     val query: String,
     val suggestions: List<String>,
     val recommendedItems: List<YTItem>,
+    val artwork: Map<String, Painter>,
 )

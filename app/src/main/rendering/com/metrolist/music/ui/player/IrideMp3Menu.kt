@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
@@ -52,8 +52,8 @@ import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.IrideSoftBorderWidth
 import com.metrolist.music.extensions.metadata
-import com.metrolist.music.ui.component.irideFolioPlayerArtworkRequest
-import com.metrolist.music.ui.component.irideFolioGestures
+import com.metrolist.music.ui.component.starSoundFolioPlayerArtworkRequest
+import com.metrolist.music.ui.component.starSoundFolioGestures
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.strokeItemSoft
 import com.metrolist.music.ui.utils.IrideMotion
@@ -89,6 +89,7 @@ internal fun IrideMp3Menu(
         ?: remember { mutableStateOf(com.metrolist.music.playback.VideoPlaybackState()) }
     val listState = rememberLazyListState()
     val reducedMotion = rememberReducedMotion()
+    val entrance = rememberPlayerRows(minimal && !reducedMotion)
     LaunchedEffect(selectedItem, menuEntries) {
         val scrollIndex = menuEntries.indexOf(selectedItem)
         if (scrollIndex >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == scrollIndex }) {
@@ -96,7 +97,7 @@ internal fun IrideMp3Menu(
             else listState.animateScrollToItem(scrollIndex)
         }
     }
-    @Composable fun MenuEntry(index: Int) {
+    @Composable fun MenuEntry(index: Int, order: Int = 0) {
         if (index == 0) {
             IrideMp3CurrentTrack(
                 videoState.audioMetadata ?: mediaMetadata,
@@ -116,6 +117,7 @@ internal fun IrideMp3Menu(
         )
         Row(
             modifier = Modifier.fillMaxWidth()
+                .playerRowEntrance(entrance, order)
                 .clip(IrideMp3MenuRowShape)
                 .background(selectionColor)
                 .border(
@@ -206,11 +208,17 @@ internal fun IrideMp3Menu(
             MenuEntry(0)
         }
         LazyColumn(
-            Modifier.weight(1f).fillMaxWidth().clipToBounds().irideFolioGestures(listState),
+            Modifier.weight(1f).fillMaxWidth().clipToBounds().starSoundFolioGestures(listState),
             state = listState,
             overscrollEffect = null,
         ) {
-            items(menuEntries, key = { it }) { index -> MenuEntry(index) }
+            itemsIndexed(menuEntries, key = { _, id -> id }) { order, id ->
+                Column(if (reducedMotion) Modifier else Modifier.animateItem(
+                    fadeInSpec = tween(160),
+                    placementSpec = tween(240),
+                    fadeOutSpec = tween(140),
+                )) { MenuEntry(id, order) }
+            }
         }
     }
 }
@@ -240,7 +248,7 @@ private fun IrideMp3QueueArtwork(
             val xOffset = (if (minimal) 3.dp else 6.dp) * depth * textScale
             val yOffset = (-2).dp * depth * textScale
             AsyncImage(
-                model = irideFolioPlayerArtworkRequest(context, window.mediaItem.metadata?.thumbnailUrl),
+                model = starSoundFolioPlayerArtworkRequest(context, window.mediaItem.metadata?.thumbnailUrl),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

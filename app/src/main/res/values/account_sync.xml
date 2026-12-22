@@ -1,6 +1,8 @@
 <resources>
+    <string name="sort_by_like_date">Date starred</string>
+    <string name="starred_local_only">Only saved in StarSound</string>
     <string name="account_sync_title">Services &amp; priority</string>
-    <string name="account_sync_priority_hint">Drag service cards to change order. Automatic priority stays active until you reorder them.</string>
+    <string name="account_sync_priority_hint">Drag a service to position its history on first import. New saves appear at the top. Previous stars stay visible in StarSound and are never sent to linked services.</string>
     <string name="account_sync_primary">Priority 1</string>
     <string name="account_sync_secondary">Priority 2</string>
     <string name="account_sync_automatic">Automatic priority</string>

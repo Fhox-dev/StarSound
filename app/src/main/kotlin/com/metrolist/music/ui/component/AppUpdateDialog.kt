@@ -1,7 +1,7 @@
 /** Iride Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.component
 
-import android.text.format.Formatter
+import com.metrolist.music.ui.utils.formatFileSize
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -44,12 +44,12 @@ import timber.log.Timber
 import androidx.compose.ui.Alignment
 
 @Composable
-fun AppUpdateDialog(release: ReleaseInfo, onDismiss: () -> Unit) {
-    IrideFolioDialog(onDismissRequest = onDismiss) {
+fun AppUpdateDialog(release: ReleaseInfo, downloadOnOpen: Boolean = true, onDismiss: () -> Unit) {
+    StarSoundFolioDialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(IrideFolio.DialogContentPadding),
+                .padding(StarSoundFolio.DialogContentPadding),
         ) {
             Text(
                 text = stringResource(R.string.update_dialog_title_new_version),
@@ -58,12 +58,12 @@ fun AppUpdateDialog(release: ReleaseInfo, onDismiss: () -> Unit) {
             key(release.tagName) {
                 AvailableUpdateActions(
                     release = release,
-                    downloadOnOpen = true,
+                    downloadOnOpen = downloadOnOpen,
                     horizontalPadding = 0.dp,
                 )
             }
-            Spacer(Modifier.height(IrideFolio.DialogActionSpacing))
-            IrideFolioTertiaryButton(
+            Spacer(Modifier.height(StarSoundFolio.DialogActionSpacing))
+            StarSoundFolioTertiaryButton(
                 label = stringResource(R.string.update_dialog_back),
                 onClick = onDismiss,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -132,8 +132,8 @@ internal fun AvailableUpdateActions(
                     val bytes = release.assets.firstOrNull { it.downloadUrl == url }?.size ?: 0L
                     roamingPrompt = UpdateRoamingPrompt(
                         versionName = release.versionName,
-                        downloadSize = if (bytes > 0) Formatter.formatFileSize(context, bytes)
-                            else context.getString(R.string.update_size_unknown),
+                        downloadSize = if (bytes > 0) formatFileSize(bytes)
+                            else context.getString(R.string.storage_size_unknown),
                     )
                     return@launch
                 }
@@ -175,7 +175,7 @@ internal fun AvailableUpdateActions(
     }
 
     Spacer(Modifier.height(8.dp))
-    IrideFolioPrimaryButton(
+    StarSoundFolioPrimaryButton(
         prominent = true,
         onClick = {
             actionError = null

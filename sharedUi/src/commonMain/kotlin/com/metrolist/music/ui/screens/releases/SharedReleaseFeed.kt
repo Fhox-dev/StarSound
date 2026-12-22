@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -16,6 +15,7 @@ import com.metrolist.music.discovery.NewRelease
 import com.metrolist.music.discovery.NewReleasePage
 import com.metrolist.music.discovery.NewReleaseSection
 import com.metrolist.music.shared.ui.IrideDesignTokens
+import com.metrolist.music.ui.component.IrideArtworkPlaceholderColor
 import sv.lib.squircleshape.SquircleShape
 
 enum class SharedReleaseFeedHeading {
@@ -118,6 +118,6 @@ private fun SharedReleaseSpotlightPlaceholder() {
             .padding(IrideDesignTokens.FolioHorizontalPadding)
             .height(ReleaseSpotlightMetrics.Height)
             .clip(SquircleShape(ReleaseSpotlightMetrics.CornerRadius))
-            .background(MaterialTheme.colorScheme.surfaceContainer),
+            .background(IrideArtworkPlaceholderColor),
     )
 }

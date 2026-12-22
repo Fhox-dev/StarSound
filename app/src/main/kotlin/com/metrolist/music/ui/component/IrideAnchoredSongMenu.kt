@@ -65,7 +65,7 @@ internal fun SongMenuIconButton(
     val state = LocalMenuState.current
     val anchor = remember { SongMenuAnchor() }
     val expanded = state.isVisible && state.anchored && anchor.bounds != null && state.popupAnchor == anchor.bounds
-    IrideFolioMenuButton(
+    StarSoundFolioMenuButton(
         expanded = expanded,
         onClick = {
             if (state.isVisible) {
@@ -111,8 +111,8 @@ internal fun IrideAnchoredSongMenu(
     val direction = LocalLayoutDirection.current
     val windowSize = LocalWindowInfo.current.containerSize
     val insets = WindowInsets.safeDrawing
-    val margin = with(density) { IrideFolio.MenuViewportVerticalMargin.roundToPx() }
-    val gap = with(density) { IrideFolio.MenuOffset.y.roundToPx() }
+    val margin = with(density) { StarSoundFolio.MenuViewportVerticalMargin.roundToPx() }
+    val gap = with(density) { StarSoundFolio.MenuOffset.y.roundToPx() }
     val safeBounds = IntRect(
         left = insets.getLeft(density, direction),
         top = insets.getTop(density),
@@ -120,7 +120,7 @@ internal fun IrideAnchoredSongMenu(
         bottom = windowSize.height - insets.getBottom(density),
     )
     val controlsBottom = with(density) {
-        (iridePageStatusBarTopPadding() + IrideFolio.ControlsTopSpacing + IrideFolio.ControlsHeight).roundToPx()
+        (iridePageStatusBarTopPadding() + StarSoundFolio.ControlsTopSpacing + StarSoundFolio.ControlsHeight).roundToPx()
     }
     val pageFooter = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
     val footerHeight = with(density) { maxOf(LocalSongMenuFooterHeight.current, pageFooter).roundToPx() }
@@ -129,25 +129,26 @@ internal fun IrideAnchoredSongMenu(
         controlsBottom = controlsBottom,
         footerTop = windowSize.height - footerHeight,
         margin = margin,
-        horizontalMargin = with(density) { IrideFolio.HorizontalPadding.roundToPx() },
+        horizontalMargin = with(density) { StarSoundFolio.HorizontalPadding.roundToPx() },
     )
     if (viewport.width <= 0 || viewport.height <= 0) return
     val anchor = anchorBounds?.let {
         IntRect(it.left.roundToInt(), it.top.roundToInt(), it.right.roundToInt(), it.bottom.roundToInt())
     }
     val menuAnchor = anchor ?: IntRect(viewport.right, viewport.bottom, viewport.right, viewport.bottom)
-    val menuWidth = with(density) { IrideFolio.MenuWidth.roundToPx() }.coerceAtMost(viewport.width)
+    val menuWidth = with(density) { StarSoundFolio.MenuWidth.roundToPx() }.coerceAtMost(viewport.width)
     val placement = songMenuPlacement(menuAnchor, viewport, IntSize(menuWidth, contentHeight), gap, direction)
     val motion = state.popupMotion
     val lightweightMode by rememberSimplifiedFolioEffect(FolioEffect.Menus)
     val reducedMotion = rememberReducedMotion() || lightweightMode
-    val blurRadius = with(density) { IrideFolioContextMotionSpec.PanelBlurRadius.toPx() }
+    val blurRadius = with(density) { StarSoundFolioContextMotionSpec.PanelBlurRadius.toPx() }
     val blurEffects = remember(blurRadius) { ArtistPhotoBlurEffects(blurRadius, TileMode.Decal) }
     // Transparent space belongs to the filtered layer, so the silhouette can soften outward.
-    val blurBleed = if (reducedMotion) 0.dp else IrideFolioContextMotionSpec.PanelBlurRadius * 3f
+    val skipBlur = reducedMotion || LocalPerformance.current.glass
+    val blurBleed = if (skipBlur) 0.dp else StarSoundFolioContextMotionSpec.PanelBlurRadius * 3f
     val blurBleedPx = with(density) { blurBleed.roundToPx() }
     val origin = motion?.touchPoint ?: Offset(menuAnchor.center.x.toFloat(), menuAnchor.center.y.toFloat())
-    val maximumTravel = with(density) { IrideFolioContextMotionSpec.PanelMaximumTravel.toPx() }
+    val maximumTravel = with(density) { StarSoundFolioContextMotionSpec.PanelMaximumTravel.toPx() }
     val popupBounds = remember(menuAnchor, viewport, gap) { mutableStateOf<IntRect?>(null) }
     val dismiss by rememberUpdatedState(onDismissRequest)
     val positionProvider = remember(menuAnchor, viewport, gap, popupBounds, blurBleedPx) {
@@ -213,7 +214,7 @@ internal fun IrideAnchoredSongMenu(
                         val travelX = (origin.x - left - width * pivotX).coerceIn(-maximumTravel, maximumTravel)
                         val travelY = (origin.y - top - height * pivotY).coerceIn(-maximumTravel, maximumTravel)
                         val reveal = motion?.frame?.value?.reveal ?: 1f
-                        val startScale = IrideFolioContextMotionSpec.PanelInitialScale
+                        val startScale = StarSoundFolioContextMotionSpec.PanelInitialScale
                         val scale = if (reducedMotion) 1f else startScale + (1f - startScale) * reveal
                         scaleX = scale
                         scaleY = scale
@@ -221,11 +222,11 @@ internal fun IrideAnchoredSongMenu(
                         translationX = if (reducedMotion) 0f else travelX * (1f - reveal)
                         translationY = if (reducedMotion) 0f else travelY * (1f - reveal)
                         // Filter the already composited surface, including its border and silhouette.
-                        renderEffect = if (reducedMotion) null else blurEffects.at(
-                            IrideFolioContextMotionSpec.panelBlurProgress(reveal),
+                        renderEffect = if (skipBlur) null else blurEffects.at(
+                            StarSoundFolioContextMotionSpec.panelBlurProgress(reveal),
                         )
                         clip = false
-                        alpha = if (lightweightMode) 1f else IrideFolioContextMotionSpec.panelOpacity(reveal)
+                        alpha = if (lightweightMode) 1f else StarSoundFolioContextMotionSpec.panelOpacity(reveal)
                     }
                     .pointerInput(state.isVisible, motion) {
                         if (motion != null && !state.isVisible) {
@@ -240,10 +241,10 @@ internal fun IrideAnchoredSongMenu(
             ) {
                 Column(
                     Modifier
-                        .width(with(density) { viewport.width.toDp() }.coerceAtMost(IrideFolio.MenuWidth))
+                        .width(with(density) { viewport.width.toDp() }.coerceAtMost(StarSoundFolio.MenuWidth))
                         .heightIn(max = with(density) { placement.height.toDp() })
                         .onGloballyPositioned { if (it.size.width > 0 && it.size.height > 0) motion?.markPanelReady() }
-                        .irideFolioMenuSurface(),
+                        .starSoundFolioMenuSurface(),
                 ) { content(placement.constrained) }
             }
         }

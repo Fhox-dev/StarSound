@@ -1,8 +1,9 @@
 package com.metrolist.music.ui.screens
 
+import com.metrolist.music.navigation.AppRoutes
 import android.text.format.DateFormat
 import androidx.compose.ui.platform.LocalConfiguration
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -48,14 +49,16 @@ import com.metrolist.music.discovery.NewReleaseSectionLabelKind
 import com.metrolist.music.discovery.NewReleaseSectionLabelPolicy
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.queues.YouTubeQueue
-import com.metrolist.music.ui.component.IrideFolio
-import com.metrolist.music.ui.component.IrideFolioReleaseShelf
-import com.metrolist.music.ui.component.IrideFolioReleaseSpotlight
+import com.metrolist.music.ui.component.StarSoundFolio
+import com.metrolist.music.ui.component.StarSoundFolioReleaseShelf
+import com.metrolist.music.ui.component.StarSoundFolioReleaseSpotlight
 import com.metrolist.music.ui.component.IridePageLayout
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.LocalLibraryTextColor
 import com.metrolist.music.ui.component.SharedHomeSectionTitle
 import com.metrolist.music.ui.component.SharedYouTubePlaylistRow
+import com.metrolist.music.ui.component.EntrancePart
+import com.metrolist.music.ui.component.detailItemEntrance
 import com.metrolist.music.ui.component.YouTubeGridItem
 import com.metrolist.music.ui.screens.releases.SharedReleaseFeedHeading
 import com.metrolist.music.ui.screens.releases.SharedReleaseFeedPlan
@@ -122,7 +125,7 @@ private fun NewReleasesContent(navController: NavController, viewModel: NewRelea
                         menuState.show(anchored = true) {
                             YouTubeAlbumMenu(item, navController, menuState::dismiss)
                         }
-                    } else navController.navigate("album/${item.id}")
+                    } else navController.navigate(AppRoutes.album(item.id))
                     is SongItem -> if (showMenu) {
                         menuState.show(anchored = true) {
                             YouTubeSongMenu(item, navController, menuState::dismiss)
@@ -193,7 +196,7 @@ private fun NewReleasesContent(navController: NavController, viewModel: NewRelea
                 }
             },
             spotlight = { releases ->
-                IrideFolioReleaseSpotlight(
+                StarSoundFolioReleaseSpotlight(
                     releases = releases,
                     resolvingId = resolvingId,
                     artworkEpoch = page.checkedAt / (12 * 60 * 60_000L),
@@ -204,7 +207,7 @@ private fun NewReleasesContent(navController: NavController, viewModel: NewRelea
             },
             releaseShelf = { title, releases ->
                 ReleaseHeading(title)
-                IrideFolioReleaseShelf(releases, resolvingId, openRelease, openMenu, resolvedSongIds)
+                StarSoundFolioReleaseShelf(releases, resolvingId, openRelease, openMenu, resolvedSongIds)
             },
             discoveryShelf = { title, items ->
                 ReleaseHeading(title)
@@ -219,16 +222,17 @@ private fun NewReleasesContent(navController: NavController, viewModel: NewRelea
 private fun ReleaseDiscoveryShelf(items: List<YTItem>, navController: NavController) {
     val menuState = LocalMenuState.current
     val scope = rememberCoroutineScope()
-    SharedYouTubePlaylistRow(items, key = { it.id }, contentPadding = IrideFolio.HorizontalPadding - 4.dp) { item ->
+    SharedYouTubePlaylistRow(items, key = { it.id }, contentPadding = StarSoundFolio.HorizontalPadding - 4.dp) { item ->
         YouTubeGridItem(
             item = item,
             size = when (item) { is ArtistItem -> 120.dp; is AlbumItem -> 156.dp; else -> 172.dp },
-            modifier = Modifier.irideFolioCombinedClickable(
+            modifier = (if (item is ArtistItem) Modifier.detailItemEntrance(EntrancePart.Card) else Modifier)
+                .starSoundFolioCombinedClickable(
                 onClick = {
                     when (item) {
-                        is ArtistItem -> navController.navigate("artist/${item.id}")
-                        is PlaylistItem -> navController.navigate("online_playlist/${item.id}")
-                        is AlbumItem -> navController.navigate("album/${item.id}")
+                        is ArtistItem -> navController.navigate(AppRoutes.artist(item.id))
+                        is PlaylistItem -> navController.navigate(AppRoutes.onlinePlaylist(item.id))
+                        is AlbumItem -> navController.navigate(AppRoutes.album(item.id))
                         else -> Unit
                     }
                 },

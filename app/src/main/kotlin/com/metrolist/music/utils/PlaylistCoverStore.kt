@@ -10,6 +10,7 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
 import com.metrolist.music.db.entities.PlaylistEntity
+import com.metrolist.music.navigation.AppRoutes
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +21,7 @@ internal fun playlistCoverId(id: String): String = when (id) {
     "starred" -> PlaylistEntity.STARRED_PLAYLIST_ID
     "downloaded" -> PlaylistEntity.DOWNLOADED_PLAYLIST_ID
     "uploaded" -> "LP_UPLOADED"
-    else -> if (id.all { it.isDigit() } && id.isNotEmpty()) "top_playlist/$id" else id.removePrefix("VL")
+    else -> if (id.all { it.isDigit() } && id.isNotEmpty()) AppRoutes.topPlaylist(id) else id.removePrefix("VL")
 }
 
 internal fun playlistCoverKey(id: String) = stringPreferencesKey("playlist_cover_${playlistCoverId(id)}")

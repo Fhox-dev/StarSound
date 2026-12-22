@@ -31,8 +31,7 @@ internal object NewReleaseSchedule {
     }
 
     fun nextCheckDelayMillis(now: ZonedDateTime = ZonedDateTime.now()): Long =
-        minOf(
-            15 * 60_000L,
+        NewReleaseSchedulePolicy.nextCheckDelayMillis(
             Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay(now.zone)).toMillis(),
-        ).coerceAtLeast(1L)
+        )
 }

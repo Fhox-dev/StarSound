@@ -102,7 +102,7 @@ fun ExportifyWebView(
     service: PlaylistExportService = PlaylistExportService.SPOTIFY,
     onConnected: () -> Unit = {},
     connectionKnown: Boolean = false,
-    folioState: IrideFolioWebState? = null,
+    folioState: StarSoundFolioWebState? = null,
     handleBackNavigation: Boolean = true,
     forwardUnconsumedScrollToParent: Boolean = true,
     onExport: (File) -> Unit,
@@ -132,7 +132,7 @@ fun ExportifyWebView(
     val downloadScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
     val popups = remember { mutableSetOf<WebView>() }
     var popupBrowser by remember { mutableStateOf<WebView?>(null) }
-    val popupFolioState = rememberIrideFolioWebState()
+    val popupFolioState = rememberStarSoundFolioWebState()
     var disposed by remember { mutableStateOf(false) }
     var accountChangeStage by remember { mutableStateOf(ExportifyAccountChangeStage.IDLE) }
     var accountChangeFailed by remember { mutableStateOf(false) }
@@ -228,7 +228,7 @@ fun ExportifyWebView(
     AndroidView(
         modifier = modifier,
         factory = { context ->
-            IrideFolioWebView(
+            StarSoundFolioWebView(
                 context,
                 forwardUnconsumedScrollToParent = forwardUnconsumedScrollToParent,
             ).apply {
@@ -466,7 +466,7 @@ fun ExportifyWebView(
                         ): Boolean {
                             if (!service.owns(view.url) || popups.isNotEmpty()) return false
                             if (!isUserGesture && service != PlaylistExportService.APPLE_MUSIC) return false
-                            val popup = IrideFolioWebView(context).apply {
+                            val popup = StarSoundFolioWebView(context).apply {
                                 popupFolioState.attach(this)
                                 settings.javaScriptEnabled = true
                                 settings.domStorageEnabled = true
@@ -537,7 +537,7 @@ fun ExportifyWebView(
             popups.remove(popup)
             popup.destroy()
         }
-        IrideFolioEditorDialog(onDismiss = dismiss) {
+        StarSoundFolioEditorDialog(onDismiss = dismiss) {
             IridePageHeaderLayout(
                 title = stringResource(if (service == PlaylistExportService.SPOTIFY) R.string.spotify_import_playlists else R.string.music_import_apple),
                 scrollState = popupFolioState.rememberScrollState(),
@@ -548,7 +548,7 @@ fun ExportifyWebView(
                     }
                 }),
             ) {
-                IrideFolioBrowserSurface(Modifier.fillMaxSize().padding(20.dp)) {
+                StarSoundFolioBrowserSurface(Modifier.fillMaxSize().padding(20.dp)) {
                     AndroidView(factory = { popup }, modifier = Modifier.fillMaxSize())
                 }
             }

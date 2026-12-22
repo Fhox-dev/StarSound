@@ -15,9 +15,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
-import com.metrolist.music.ui.component.IrideFolioTertiaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioTertiaryButton
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.ui.screens.onboarding.SharedOnboardingAccountChoicesPage
 import com.metrolist.music.ui.screens.onboarding.SharedOnboardingSpotifySignInPage
@@ -32,7 +33,7 @@ import kotlinx.coroutines.withContext
 
 internal enum class AccountService { SPOTIFY, YOUTUBE_MUSIC }
 
-internal const val ACCOUNT_SIGN_IN_ROUTE = "settings/my_account/sign_in"
+internal const val ACCOUNT_SIGN_IN_ROUTE = AppRoutes.AccountSignIn
 
 private enum class AccountPanel { Choices, Spotify, YouTube }
 
@@ -136,7 +137,7 @@ internal fun OnboardingAccountPage(
                             youtubeAttempt++
                         }, secondary = true)
                     }
-                    IrideFolioTertiaryButton(stringResource(R.string.onboarding_accounts_cancel), ::cancel)
+                    StarSoundFolioTertiaryButton(stringResource(R.string.onboarding_accounts_cancel), ::cancel)
                 },
             )
         }
@@ -168,7 +169,7 @@ internal fun OnboardingAccountPage(
                 },
                 onContinue = { onContinue(spotify.connected || youtubeConnected) },
                 accountButton = { click, buttonModifier, buttonEnabled, content ->
-                    IrideFolioSecondaryButton(click, buttonModifier, buttonEnabled, content = content)
+                    StarSoundFolioSecondaryButton(click, buttonModifier, buttonEnabled, content = content)
                 },
                 connectedIcon = { iconModifier, tint ->
                     Icon(painterResource(R.drawable.check), null, iconModifier, tint = tint)
@@ -208,7 +209,7 @@ internal fun OnboardingAccountPage(
                         stringResource(if (needsCode) R.string.onboarding_spotify_verify_code else R.string.onboarding_spotify_send_code),
                         submit, secondary = true, enabled = canSubmit,
                     )
-                    IrideFolioTertiaryButton(stringResource(R.string.onboarding_accounts_cancel), ::cancel)
+                    StarSoundFolioTertiaryButton(stringResource(R.string.onboarding_accounts_cancel), ::cancel)
                 },
             )
         }

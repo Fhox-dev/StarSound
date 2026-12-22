@@ -79,7 +79,7 @@ fun NavigationTitle(
     val displayHeading = LocalFolioDisplayHeadings.current?.shelf
     val headerInteractionSource = remember { MutableInteractionSource() }
     val hairlineColor = MaterialTheme.colorScheme.strokeHairline
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth().detailItemEntrance(EntrancePart.Heading)) {
         if (useIrideStyle && showDivider) {
             Canvas(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(1.dp)) {
                 drawLine(
@@ -96,8 +96,8 @@ fun NavigationTitle(
             modifier =
                 Modifier.fillMaxWidth()
                     .then(
-                        if (onLongClick != null) {
-                            Modifier.irideFolioCombinedClickable(
+                        if (onLongClick != null || (onClick != null && LocalHomeEntrance.current != null)) {
+                            Modifier.starSoundFolioCombinedClickable(
                                 onClick = { onClick?.invoke() },
                                 onLongClick = onLongClick,
                             )
@@ -132,8 +132,8 @@ fun NavigationTitle(
                             if (useIrideStyle) {
                                 MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = folioTypewriterFontFamily(),
-                                    fontSize = IrideFolio.ShelfLabelFontSize,
-                                    lineHeight = IrideFolio.ShelfLabelFontSize * 1.4f,
+                                    fontSize = StarSoundFolio.ShelfLabelFontSize,
+                                    lineHeight = StarSoundFolio.ShelfLabelFontSize * 1.4f,
                                     letterSpacing = (-0.1).sp,
                                 )
                             } else {
@@ -162,8 +162,8 @@ fun NavigationTitle(
                             displayHeading
                                 ?: MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = folioTypewriterFontFamily(),
-                                    fontSize = IrideFolio.ShelfTitleFontSize,
-                                    lineHeight = IrideFolio.ShelfTitleFontSize * 1.35f,
+                                    fontSize = StarSoundFolio.ShelfTitleFontSize,
+                                    lineHeight = StarSoundFolio.ShelfTitleFontSize * 1.35f,
                                 )
                         } else if (useIrideStyle) {
                             MaterialTheme.typography.labelLarge.copy(

@@ -5,20 +5,20 @@
 
 package com.metrolist.music.db.entities
 
-import androidx.room.Junction
-import androidx.room.Relation
+import androidx.room3.Junction
+import androidx.room3.Relation
 
 data class SongWithStats(
     val id: String,
     val title: String,
     @Relation(
         entity = ArtistEntity::class,
-        parentColumn = "id",
-        entityColumn = "id",
+        parentColumns = ["id"],
+        entityColumns = ["id"],
         associateBy = Junction(
             value = SortedSongArtistMap::class,
-            parentColumn = "songId",
-            entityColumn = "artistId"
+            parentColumns = ["songId"],
+            entityColumns = ["artistId"]
         )
     )
     val artists: List<ArtistEntity>,

@@ -1,19 +1,16 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens
 
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.ui.component.isExplicitSong
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -34,26 +31,24 @@ import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.constants.GridItemSize
 import com.metrolist.music.constants.GridItemsSizeKey
 import com.metrolist.music.constants.GridThumbnailHeight
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageLayout
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.NavigationTitle
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.YouTubeGridItem
 import com.metrolist.music.ui.component.rememberFrostBackdrop
 import com.metrolist.music.ui.component.shimmer.GridItemPlaceHolder
 import com.metrolist.music.ui.component.shimmer.ShimmerHost
+import com.metrolist.music.ui.screens.browse.SharedBrowseGridSection
+import com.metrolist.music.ui.screens.browse.SharedBrowseGridMetrics
+import com.metrolist.music.ui.screens.browse.sharedBrowseGridContent
 import com.metrolist.music.ui.menu.YouTubeAlbumMenu
 import com.metrolist.music.ui.menu.YouTubeArtistMenu
 import com.metrolist.music.ui.menu.YouTubePlaylistMenu
 import com.metrolist.music.ui.menu.YouTubeSongMenu
 import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.YouTubeBrowseViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -74,34 +69,18 @@ fun YouTubeBrowseScreen(
 
     val sortedSections = remember(browseResult) { browseResult?.presentationSections().orEmpty() }
 
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
-
     val gridState = rememberLazyGridState()
     val frostBackdrop = rememberFrostBackdrop()
 
     Box(modifier = Modifier.fillMaxSize()) {
         IridePageLayout(
-            background = {
-                if (mainTopGradient) {
-                    TopScreenGradientBackground(
-                        mediaMetadata = mediaMetadata,
-                        playerBackground = playerBackgroundStyle,
-                    )
-                } else {
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                }
-            },
             state = gridState,
             columns =
                 GridCells.Adaptive(
-                    minSize =
-                        GridThumbnailHeight +
-                            if (gridItemSize == GridItemSize.BIG) 24.dp else (-24).dp
+                    minSize = SharedBrowseGridMetrics.minimumCellSize(
+                        thumbnailHeight = GridThumbnailHeight,
+                        largeItems = gridItemSize == GridItemSize.BIG,
+                    )
                 ),
             title = browseResult?.title.orEmpty(),
             showTopBar = true,
@@ -109,26 +88,24 @@ fun YouTubeBrowseScreen(
             bottomPadding =
                 LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
         ) {
-            if (browseResult == null) {
-                items(8) {
+            sharedBrowseGridContent(
+                sections =
+                    sortedSections.map { section ->
+                        SharedBrowseGridSection(
+                            keyPrefix = "yt_browse",
+                            items = section.items,
+                            title = section.title,
+                        )
+                    },
+                showPlaceholders = browseResult == null,
+                itemKey = { it.id },
+                placeholderContent = {
                     ShimmerHost {
                         GridItemPlaceHolder(fillMaxWidth = true)
                     }
-                }
-            }
-
-            sortedSections.forEach { section ->
-                val sectionTitle = section.title
-                if (!sectionTitle.isNullOrBlank()) {
-                    item(span = { GridItemSpan(maxCurrentLineSpan) }) {
-                        NavigationTitle(title = sectionTitle)
-                    }
-                }
-
-                items(
-                    items = section.items,
-                    key = { "yt_browse_${it.id}" },
-                ) { item ->
+                },
+                sectionHeading = { title -> NavigationTitle(title = title) },
+            ) { item, animatedModifier ->
                     YouTubeGridItem(
                         item = item,
                         isActive =
@@ -141,7 +118,7 @@ fun YouTubeBrowseScreen(
                         fillMaxWidth = true,
                         coroutineScope = coroutineScope,
                         modifier =
-                            Modifier.irideFolioCombinedClickable(
+                            animatedModifier.starSoundFolioCombinedClickable(
                                     explicitTrack = item.isExplicitSong(),
                                     onClick = {
                                         when (item) {
@@ -156,19 +133,19 @@ fun YouTubeBrowseScreen(
                                             }
 
                                             is AlbumItem -> {
-                                                navController.navigate("album/${item.id}")
+                                                navController.navigate(AppRoutes.album(item.id))
                                             }
 
                                             is ArtistItem -> {
-                                                navController.navigate("artist/${item.id}")
+                                                navController.navigate(AppRoutes.artist(item.id))
                                             }
 
                                             is PlaylistItem -> {
-                                                navController.navigate("online_playlist/${item.id}")
+                                                navController.navigate(AppRoutes.onlinePlaylist(item.id))
                                             }
 
                                             is PodcastItem -> {
-                                                navController.navigate("online_podcast/${item.id}")
+                                                navController.navigate(AppRoutes.onlinePodcast(item.id))
                                             }
 
                                             is EpisodeItem -> {
@@ -236,10 +213,8 @@ fun YouTubeBrowseScreen(
                                             }
                                         }
                                     },
-                                )
-                                .animateItem(),
+                                ),
                     )
-                }
             }
         }
     }

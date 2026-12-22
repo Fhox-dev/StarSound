@@ -19,7 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.metrolist.music.ui.component.irideFolioPanelBorder
+import com.metrolist.music.ui.component.starSoundFolioPanelBorder
 import com.metrolist.music.ui.theme.IrideShapes
 import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
@@ -49,7 +49,7 @@ fun SharedOnboardingAccountField(
             Box(
                 Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp)
                     .background(colors.surface, IrideShapes.Controls)
-                    .irideFolioPanelBorder(IrideShapes.Controls).padding(horizontal = 16.dp),
+                    .starSoundFolioPanelBorder(IrideShapes.Controls).padding(horizontal = 16.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (value.isEmpty()) Text(label, style = style.copy(color = colors.textSecondary))

@@ -5,12 +5,13 @@
 
 package com.metrolist.music.ui.screens
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.shape.CircleShape
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -81,6 +82,7 @@ import com.metrolist.music.constants.PlayerBackgroundStyle
 import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.constants.PureBlackKey
 import com.metrolist.music.utils.rememberPreference
+import com.metrolist.music.db.entities.Playlist
 import com.metrolist.music.db.entities.PodcastEntity
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.ChipsRow
@@ -89,6 +91,7 @@ import com.metrolist.music.ui.component.FloatingPillBottomSpacing
 import com.metrolist.music.ui.component.FloatingPillHeight
 import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.LocalMenuState
+import com.metrolist.music.ui.component.PlaylistGridItem
 import com.metrolist.music.ui.component.TopNavigationBar
 import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.YouTubeGridItem
@@ -101,7 +104,7 @@ import com.metrolist.music.ui.menu.YouTubePlaylistMenu
 import com.metrolist.music.ui.theme.textSecondary
 import com.metrolist.music.ui.utils.backToMain
 import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.viewmodels.AccountContentType
+import com.metrolist.music.ui.screens.account.AccountContentType
 import com.metrolist.music.viewmodels.AccountViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -117,6 +120,7 @@ fun AccountScreen(
     val coroutineScope = rememberCoroutineScope()
 
     val playlists by viewModel.playlists.collectAsState()
+    val savedCharts by viewModel.savedCharts.collectAsStateWithLifecycle()
     val albums by viewModel.albums.collectAsState()
     val artists by viewModel.artists.collectAsState()
     val sePlaylist by viewModel.sePlaylist.collectAsState()
@@ -178,6 +182,7 @@ fun AccountScreen(
                 coroutineScope = coroutineScope,
                 selectedContentType = selectedContentType,
                 playlists = playlists,
+                savedCharts = savedCharts,
                 albums = albums,
                 artists = artists,
                 rdpnPlaylist = rdpnPlaylist,
@@ -200,6 +205,7 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.AccountContentGr
     coroutineScope: kotlinx.coroutines.CoroutineScope,
     selectedContentType: AccountContentType,
     playlists: List<com.metrolist.innertube.models.PlaylistItem>?,
+    savedCharts: List<Playlist>,
     albums: List<com.metrolist.innertube.models.AlbumItem>?,
     artists: List<com.metrolist.innertube.models.ArtistItem>?,
     rdpnPlaylist: com.metrolist.innertube.models.PlaylistItem?,
@@ -209,6 +215,15 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.AccountContentGr
 ) {
         when (selectedContentType) {
             AccountContentType.PLAYLISTS -> {
+                items(savedCharts, key = { "account_chart_${it.id}" }) { chart ->
+                    PlaylistGridItem(
+                        playlist = chart,
+                        fillMaxWidth = true,
+                        modifier = Modifier.starSoundFolioCombinedClickable(
+                            onClick = { navController.navigate(AppRoutes.localPlaylist(chart.id)) },
+                        ),
+                    )
+                }
                 items(
                     items = playlists.orEmpty().distinctBy { it.id },
                     key = { "account_playlist_${it.id}" },
@@ -218,9 +233,9 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.AccountContentGr
                         fillMaxWidth = true,
                         modifier =
                             Modifier
-                                .irideFolioCombinedClickable(
+                                .starSoundFolioCombinedClickable(
                                     onClick = {
-                                        navController.navigate("online_playlist/${item.id}")
+                                        navController.navigate(AppRoutes.onlinePlaylist(item.id))
                                     },
                                     onLongClick = {
                                         menuState.show(anchored = true) {
@@ -254,9 +269,9 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.AccountContentGr
                         fillMaxWidth = true,
                         modifier =
                             Modifier
-                                .irideFolioCombinedClickable(
+                                .starSoundFolioCombinedClickable(
                                     onClick = {
-                                        navController.navigate("album/${item.id}")
+                                        navController.navigate(AppRoutes.album(item.id))
                                     },
                                     onLongClick = {
                                         menuState.show(anchored = true) {
@@ -290,9 +305,9 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.AccountContentGr
                         fillMaxWidth = true,
                         modifier =
                             Modifier
-                                .irideFolioCombinedClickable(
+                                .starSoundFolioCombinedClickable(
                                     onClick = {
-                                        navController.navigate("artist/${item.id}")
+                                        navController.navigate(AppRoutes.artist(item.id))
                                     },
                                     onLongClick = {
                                         menuState.show(anchored = true) {
@@ -325,7 +340,7 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.AccountContentGr
                             thumbnailUrl = rdpn.thumbnail,
                             title = stringResource(R.string.new_episodes),
                             subtitle = stringResource(R.string.auto_playlist),
-                            onClick = { navController.navigate("online_playlist/RDPN") },
+                            onClick = { navController.navigate(AppRoutes.onlinePlaylist("RDPN")) },
                         )
                     }
                 }
@@ -339,7 +354,7 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.AccountContentGr
                             thumbnailUrl = se.thumbnail,
                             title = stringResource(R.string.episodes_for_later),
                             subtitle = stringResource(R.string.auto_playlist),
-                            onClick = { navController.navigate("online_playlist/SE") },
+                            onClick = { navController.navigate(AppRoutes.onlinePlaylist("SE")) },
                         )
                     }
                 }
@@ -368,7 +383,7 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.AccountContentGr
                             thumbnailUrl = podcast.thumbnailUrl,
                             title = podcast.title,
                             subtitle = podcast.author,
-                            onClick = { navController.navigate("online_podcast/${podcast.id}") },
+                            onClick = { navController.navigate(AppRoutes.onlinePodcast(podcast.id)) },
                         )
                     }
                 }
@@ -396,7 +411,7 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.AccountContentGr
                         PodcastChannelAccountItem(
                             thumbnailUrl = channel.thumbnail,
                             name = channel.title,
-                            onClick = { navController.navigate("artist/${channel.id}") },
+                            onClick = { navController.navigate(AppRoutes.artist(channel.id)) },
                         )
                     }
                 }

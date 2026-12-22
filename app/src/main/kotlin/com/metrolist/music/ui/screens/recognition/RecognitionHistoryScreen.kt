@@ -1,32 +1,17 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.recognition
 
+import com.metrolist.music.navigation.AppRoutes
 import java.time.format.FormatStyle
 import java.time.LocalDateTime
 import androidx.compose.ui.platform.LocalConfiguration
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
-
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
-import com.metrolist.music.ui.theme.FolioShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,42 +21,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.metrolist.music.LocalDatabase
 import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
-import com.metrolist.music.constants.ThumbnailCornerRadius
 import com.metrolist.music.db.entities.RecognitionHistory
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.IconButton
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageLayout
+import com.metrolist.music.ui.component.detailItemEntrance
 import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.TopScreenGradientBackground
-import com.metrolist.music.ui.theme.strokeItemSoft
-import com.metrolist.music.ui.utils.irideArtworkOverlayBorder
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
+import com.metrolist.music.ui.screens.recognition.RecognitionHistoryRowPresentation
+import com.metrolist.music.ui.screens.recognition.sharedRecognitionHistoryContent
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,6 +54,28 @@ fun RecognitionHistoryScreen(navController: NavController) {
     val historyItems by database.recognitionHistory().collectAsState(initial = emptyList())
     var showClearDialog by remember { mutableStateOf(false) }
     var itemToDelete by remember { mutableStateOf<RecognitionHistory?>(null) }
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormatter = remember(locale) {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale)
+    }
+    val rows = historyItems.map { item ->
+        val date = item.recognizedAt
+        RecognitionHistoryRowPresentation(
+            key = item.id.toString(),
+            title = item.title,
+            artist = item.artist,
+            recognizedAtLabel = LocalDateTime.of(
+                date.year,
+                date.month.ordinal + 1,
+                date.day,
+                date.hour,
+                date.minute,
+                date.second,
+                date.nanosecond,
+            ).format(dateFormatter),
+            coverArtUrl = item.coverArtUrl,
+        )
+    }
 
     if (showClearDialog) {
         DefaultDialog(
@@ -96,15 +88,13 @@ fun RecognitionHistoryScreen(navController: NavController) {
             },
             title = { Text(stringResource(R.string.clear_recognition_history)) },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showClearDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showClearDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         coroutineScope.launch(Dispatchers.IO) {
-                            database.query {
-                                clearRecognitionHistory()
-                            }
+                            database.clearRecognitionHistory()
                         }
                         showClearDialog = false
                     }
@@ -131,15 +121,13 @@ fun RecognitionHistoryScreen(navController: NavController) {
             },
             title = { Text(stringResource(R.string.delete)) },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { itemToDelete = null }) {
+                StarSoundFolioSecondaryButton(onClick = { itemToDelete = null }) {
                     Text(stringResource(R.string.cancel))
                 }
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         coroutineScope.launch(Dispatchers.IO) {
-                            database.query {
-                                deleteRecognitionHistoryById(item.id)
-                            }
+                            database.deleteRecognitionHistoryById(item.id)
                         }
                         itemToDelete = null
                     }
@@ -155,39 +143,21 @@ fun RecognitionHistoryScreen(navController: NavController) {
         }
     }
 
-    val playerConnection = LocalPlayerConnection.current
-    val mediaMetadata by
-        remember(playerConnection) {
-                playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
-            }
-            .collectAsStateWithLifecycle()
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
     val windowInsets = LocalPlayerAwareWindowInsets.current
+    val emptyHistoryLabel = stringResource(R.string.recognition_history_empty)
+    val emptyHistoryIcon = painterResource(R.drawable.history)
+    val deleteHistoryIcon = painterResource(R.drawable.delete)
+    val deleteHistoryDescription = stringResource(R.string.delete_from_history)
 
     Box(modifier = Modifier.fillMaxSize()) {
         IridePageLayout(
-            background = {
-                if (mainTopGradient) {
-                    TopScreenGradientBackground(
-                        mediaMetadata = mediaMetadata,
-                        playerBackground = playerBackgroundStyle,
-                    )
-                } else {
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                }
-            },
             titleRes = R.string.recognition_history,
             showTopBar = true,
             navigationIcon = if (gestureNavigationEnabled()) null else ({ IridePageBackButton(navController) }),
             bottomPadding = windowInsets.asPaddingValues().calculateBottomPadding(),
             actions = {
                 if (historyItems.isNotEmpty()) {
-                    IconButton(onClick = { showClearDialog = true }) {
+                    IconButton(onClick = { showClearDialog = true }, onLongClick = { showClearDialog = true }) {
                         Icon(
                             painter = painterResource(R.drawable.clear_all),
                             contentDescription = stringResource(R.string.clear_recognition_history),
@@ -196,131 +166,29 @@ fun RecognitionHistoryScreen(navController: NavController) {
                 }
             },
         ) {
-            if (historyItems.isEmpty()) {
-                item(key = "empty_recognition_history") {
-                    Box(
-                        modifier = Modifier.fillParentMaxHeight(0.75f).fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                painter = painterResource(R.drawable.history),
-                                contentDescription = null,
-                                modifier = Modifier.size(64.dp),
-                                tint =
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(
-                                text = stringResource(R.string.recognition_history_empty),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            } else {
-                items(
-                    items = historyItems,
-                    key = { "recognition_${it.id}" },
-                ) { item ->
-                    RecognitionHistoryItem(
-                        item = item,
-                        onClick = {
-                            val searchQuery = "${item.title} ${item.artist}"
-                            navController.navigate(
-                                "search/${java.net.URLEncoder.encode(searchQuery, "UTF-8")}"
-                            )
-                        },
-                        onDelete = {
-                            itemToDelete = item
-                        },
+            sharedRecognitionHistoryContent(
+                rows = rows,
+                emptyLabel = emptyHistoryLabel,
+                emptyIcon = emptyHistoryIcon,
+                deleteIcon = deleteHistoryIcon,
+                deleteContentDescription = deleteHistoryDescription,
+                itemModifier = { Modifier.detailItemEntrance() },
+                artworkContent = { row, artworkModifier ->
+                    AsyncImage(
+                        model = row.coverArtUrl,
+                        contentDescription = null,
+                        modifier = artworkModifier,
+                        contentScale = ContentScale.Crop,
                     )
+                },
+                onItemClick = { row ->
+                    val searchQuery = "${row.title} ${row.artist}"
+                    navController.navigate(AppRoutes.search(searchQuery))
+                },
+                onDelete = { row ->
+                    itemToDelete = historyItems.firstOrNull { it.id.toString() == row.key }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RecognitionHistoryItem(
-    item: RecognitionHistory,
-    onClick: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    val locale = LocalConfiguration.current.locales[0]
-    val dateFormatter = remember(locale) {
-        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale)
-    }
-
-    Card(
-        modifier =
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clickable {
-                onClick()
-            },
-        shape = FolioShape(ThumbnailCornerRadius),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            ),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AsyncImage(
-                model = item.coverArtUrl,
-                contentDescription = null,
-                modifier =
-                    Modifier.size(60.dp)
-                        .irideArtworkOverlayBorder(
-                            1.dp,
-                            MaterialTheme.colorScheme.strokeItemSoft,
-                            FolioShape(ThumbnailCornerRadius),
-                        )
-                        .clip(FolioShape(ThumbnailCornerRadius)),
-                contentScale = ContentScale.Crop,
             )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = item.artist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = LocalDateTime.of(
-                        item.recognizedAt.year,
-                        item.recognizedAt.month.ordinal + 1,
-                        item.recognizedAt.day,
-                        item.recognizedAt.hour,
-                        item.recognizedAt.minute,
-                        item.recognizedAt.second,
-                        item.recognizedAt.nanosecond,
-                    ).format(dateFormatter),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                )
-            }
-
-            IconButton(onClick = onDelete) {
-                Icon(
-                    painter = painterResource(R.drawable.delete),
-                    contentDescription = stringResource(R.string.delete_from_history),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }

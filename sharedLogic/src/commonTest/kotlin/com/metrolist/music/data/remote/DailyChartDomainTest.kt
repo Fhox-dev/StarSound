@@ -34,6 +34,20 @@ class DailyChartDomainTest {
     }
 
     @Test
+    fun usesPublishedDailyChangesWithoutYesterdayAndIgnoresOlderRanks() {
+        val daily = html().replaceFirst("<td>=</td>", "<td>+2</td>")
+            .replaceFirst("<td>=</td>", "<td>-1</td>")
+        val chart = DailyChartDocumentParser.parse(daily, "it", "https://example.test/it", 123)
+        val moves = listOf(ChartRankMovement.UP, ChartRankMovement.DOWN)
+        assertEquals(moves, chart.withRankMovements(null).tracks.map { it.movement })
+        assertEquals(moves, chart.withRankMovements(chart.copy(date = "2026-10-03")).tracks.map { it.movement })
+        val entries = DailyChartDocumentParser.parse(
+            html().replaceFirst("<td>=</td>", "<td>NEW</td>"), "it", "https://example.test/it", 123,
+        )
+        assertEquals(listOf(ChartRankMovement.NEW, null), entries.withRankMovements(null).tracks.map { it.movement })
+    }
+
+    @Test
     fun rejectsInvalidDatesAndIncompleteGlobalCharts() {
         assertFailsWith<InvalidChartDateException> {
             DailyChartDocumentParser.parse(html("2026/02/30"), "it", "https://example.test/it", 0)

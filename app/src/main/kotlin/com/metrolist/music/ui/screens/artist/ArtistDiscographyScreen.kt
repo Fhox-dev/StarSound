@@ -1,9 +1,10 @@
 /** Iride Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.artist
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.metrolist.music.ui.utils.IrideMotion
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -199,8 +201,8 @@ fun ArtistDiscographyScreen(
                         fillMaxWidth = true,
                         coroutineScope = coroutineScope,
                         modifier =
-                            Modifier.irideFolioCombinedClickable(
-                                    onClick = { navController.navigate("album/${album.id}") },
+                            Modifier.starSoundFolioCombinedClickable(
+                                    onClick = { navController.navigate(AppRoutes.album(album.id)) },
                                     onLongClick = {
                                         menuState.show(anchored = true) {
                                             AlbumMenu(
@@ -212,7 +214,7 @@ fun ArtistDiscographyScreen(
                                         }
                                     },
                                 )
-                                .animateItem(),
+                                .animateItem(fadeInSpec = null, placementSpec = IrideMotion.PlacementSpec),
                     )
                 }
             }

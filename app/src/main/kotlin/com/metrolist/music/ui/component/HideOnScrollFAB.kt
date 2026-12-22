@@ -67,10 +67,10 @@ private fun IrideFlatFAB(
     Box(
         modifier = modifier
             .size(56.dp)
-            .pressScale(interactionSource, pressedScale = IrideFolio.ButtonPressedScale)
-            .clip(IrideFolio.ButtonShape)
+            .pressScale(interactionSource, pressedScale = StarSoundFolio.ButtonPressedScale)
+            .clip(StarSoundFolio.ButtonShape)
             .background(colors.folioModalSurface)
-            .background(colors.textPrimary.copy(alpha = IrideFolio.PrimaryActionFillOpacity))
+            .background(colors.textPrimary.copy(alpha = StarSoundFolio.PrimaryActionFillOpacity))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

@@ -1,7 +1,7 @@
 /*
  * Comments panel behavior adapted from SimpMusic (maxrave-dev and contributors), GPL-3.0.
  * Source: composeApp/src/commonMain/kotlin/com/maxrave/simpmusic/ui/component/CommentsBottomSheet.kt
- * Revision: 068d74435f0cf0e8552af3da07879eafd328fea7. Presented with Iride Folio controls.
+ * Revision: 068d74435f0cf0e8552af3da07879eafd328fea7. Presented with StarSound Folio controls.
  */
 package com.metrolist.music.ui.player
 
@@ -27,7 +27,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,15 +63,16 @@ import com.metrolist.music.R
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.viewmodels.CommentsStatus
 import com.metrolist.music.viewmodels.CommentsViewModel
-import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.StarSoundFolio
 import com.metrolist.music.ui.component.LocalArtworkContentColor
-import com.metrolist.music.ui.component.IrideFolioPrimaryIconButton
-import com.metrolist.music.ui.component.IrideFolioChoiceButton
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryIconButton
+import com.metrolist.music.ui.component.StarSoundFolioChoiceButton
 import com.metrolist.music.ui.component.NowPlayingStaticHeader
-import com.metrolist.music.ui.component.irideFolioGestures
+import com.metrolist.music.ui.component.starSoundFolioGestures
 import com.metrolist.music.ui.component.rubberBandOverscroll
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.FolioShape
+import com.metrolist.music.ui.utils.rememberReducedMotion
 import androidx.compose.material3.ProvideTextStyle
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -101,7 +102,7 @@ fun CommentsPanel(
     val lazyListState = rememberLazyListState()
 
     LaunchedEffect(mediaId) {
-        mediaId?.let { commentsViewModel.loadComments(it, force = true) }
+        mediaId?.let(commentsViewModel::loadComments)
     }
     LaunchedEffect(mediaId, sortOrder) { lazyListState.scrollToItem(0) }
 
@@ -148,7 +149,7 @@ fun CommentsPanel(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         CommentSortOrder.entries.forEach { order ->
-                            IrideFolioChoiceButton(
+                            StarSoundFolioChoiceButton(
                                 selected = sortOrder == order,
                                 compact = true,
                                 enabled = order in availableSortOrders,
@@ -200,18 +201,20 @@ fun CommentsPanel(
                         }
 
                         else -> {
+                            val entrance = rememberPlayerRows(minimalPlayer && comments.isNotEmpty() && !rememberReducedMotion())
                             Box(Modifier.fillMaxSize()) {
                                 LazyColumn(
                                     state = lazyListState,
                                     modifier = Modifier.fillMaxSize()
                                         .padding(horizontal = if (minimalPlayer) 0.dp else 8.dp * textScale)
-                                        .irideFolioGestures(lazyListState),
+                                        .starSoundFolioGestures(lazyListState),
                                     overscrollEffect = null,
                                     contentPadding = PaddingValues(vertical = 8.dp * textScale),
                                 ) {
-                                items(comments, key = { it.id }) { comment ->
+                                itemsIndexed(comments, key = { _, comment -> comment.id }) { index, comment ->
                                     CommentRow(
                                         comment = comment,
+                                        modifier = Modifier.playerRowEntrance(entrance, index),
                                         textColor = textButtonColor,
                                         textScale = textScale,
                                         minimalPlayer = minimalPlayer,
@@ -292,6 +295,7 @@ private fun CommentRow(
     textColor: Color,
     textScale: Float,
     minimalPlayer: Boolean,
+    modifier: Modifier = Modifier,
     onReplies: (() -> Unit)? = null,
 ) {
     var expanded by remember(comment.id) { mutableStateOf(false) }
@@ -301,7 +305,7 @@ private fun CommentRow(
     val detailSize = if (minimalPlayer) 11 else 10
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(
                 horizontal = (if (minimalPlayer) 6.dp else 12.dp) * textScale,
@@ -427,8 +431,8 @@ private fun CommentComposeBar(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .clip(IrideFolio.ButtonShape)
-                .border(IrideFolio.ButtonBorderWidth, textButtonColor.copy(alpha = IrideFolio.ButtonBorderOpacity), IrideFolio.ButtonShape)
+                .clip(StarSoundFolio.ButtonShape)
+                .border(StarSoundFolio.ButtonBorderWidth, textButtonColor.copy(alpha = StarSoundFolio.ButtonBorderOpacity), StarSoundFolio.ButtonShape)
                 .background(textButtonColor.copy(alpha = 0.04f))
                 .padding(horizontal = 10.dp, vertical = 8.dp),
         ) {
@@ -455,9 +459,9 @@ private fun CommentComposeBar(
             )
         }
 
-        IrideFolioPrimaryIconButton(
+        StarSoundFolioPrimaryIconButton(
             onClick = onSend,
-            size = IrideFolio.ControlsTouchTargetSize,
+            size = StarSoundFolio.ControlsTouchTargetSize,
             enabled = text.isNotBlank() && !isPosting,
         ) {
             if (isPosting) {
@@ -470,7 +474,7 @@ private fun CommentComposeBar(
                 Icon(
                     painter = androidx.compose.ui.res.painterResource(R.drawable.arrow_upward),
                     contentDescription = stringResource(id = R.string.comments_post),
-                    modifier = Modifier.size(IrideFolio.PlayerActionIconSize),
+                    modifier = Modifier.size(StarSoundFolio.PlayerActionIconSize),
                 )
             }
         }

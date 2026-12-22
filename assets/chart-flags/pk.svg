@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="pk-title">
+<title id="pk-title">Pakistan</title>
+<path fill="#00684E" d="M0 0h240v240h-240Z"/>
+<path fill="#F4F2E9" d="M0 0H75.2L24.8 240H0Z"/>
+<path fill="none" d="M81.2 0 30.8 240" stroke="#24A082" stroke-width="5"/>
+<path fill="none" d="M87.2 0 36.8 240" stroke="#F4F2E9" stroke-width="1.4" stroke-opacity="0.51"/>
+<g transform="rotate(-38 140 122)">
+<circle cx="140" cy="122" r="67" fill="#F4F2E9"/>
+<circle cx="162.78" cy="122" r="58.96" fill="#00684E"/>
+</g>
+<path fill="#F4F2E9" d="M176.05 65.74 177.66 83.57 194.94 88.26 178.48 95.3 179.37 113.18 167.58 99.7 150.85 106.07 160.02 90.7 148.8 76.75 166.25 80.73 Z"/>
+</svg>

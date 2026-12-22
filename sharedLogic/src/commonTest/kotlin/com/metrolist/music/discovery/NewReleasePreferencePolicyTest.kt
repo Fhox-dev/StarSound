@@ -7,6 +7,8 @@ package com.metrolist.music.discovery
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class NewReleasePreferencePolicyTest {
     @Test

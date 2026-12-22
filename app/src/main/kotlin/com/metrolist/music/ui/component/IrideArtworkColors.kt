@@ -48,6 +48,17 @@ internal fun Color.limitArtworkLuminance(maximum: Float): Color {
     return irideDimmed(lower)
 }
 
+/** Lift dark cover accents without inventing a hue for black-and-white artwork. */
+internal fun Color.artworkBackdropTint(maxLuminance: Float): Color {
+    val peak = maxOf(red, green, blue)
+    val chroma = peak - minOf(red, green, blue)
+    if (chroma < 0.04f) return limitArtworkLuminance(maxLuminance)
+    val gain = (0.56f / peak).coerceIn(1f, 1.8f)
+    val saturation = minOf(1.35f, peak / chroma)
+    fun channel(value: Float) = ((peak - (peak - value) * saturation) * gain).coerceIn(0f, 1f)
+    return Color(channel(red), channel(green), channel(blue)).limitArtworkLuminance(maxLuminance)
+}
+
 internal fun Bitmap.irideArtworkTint(fallback: Color): Color {
     return irideAlbumArtworkPigments().firstOrNull()?.color?.let { Color(it) } ?: fallback
 }

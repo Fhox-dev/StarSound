@@ -39,8 +39,6 @@ private val WHITESPACE_RUN_REGEX = "\\s+".toRegex()
 private val SPACE_BEFORE_ASCII_PUNCT_REGEX = "\\s+([,.!?;:])".toRegex()
 private val SPACE_BEFORE_CJK_PUNCT_REGEX = "\\s+([，。！？；：、（）《》〈〉【】『』「」])".toRegex()
 
-enum class LyricsTier { PLAIN, SYNCED_LINE, SYNCED_WORD }
-
 @Suppress("RegExpRedundantEscape")
 object LyricsUtils {
     fun detectTier(lyrics: String): LyricsTier {

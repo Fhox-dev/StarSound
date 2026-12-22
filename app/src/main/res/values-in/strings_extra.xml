@@ -60,7 +60,7 @@
     <string name="guess_game_not_enough_songs">Lagu yang ditemukan tidak cukup untuk memainkan game ini</string>
     <string name="guess_game_loading_hint">Pemuatan mungkin perlu beberapa saat. Semua lagu dimuat penuh di awal agar setiap ronde langsung dimulai tanpa buffering.</string>
     <string name="pause">Jeda</string>
-    <string name="swipe_label_next">BERIKUTNYA</string>
+    <string name="swipe_label_next">LALU</string>
     <string name="swipe_label_queue">ANTREAN</string>
     <string name="category_add">Tambah</string>
     <string name="add_to_category">Tambahkan ke kategori</string>

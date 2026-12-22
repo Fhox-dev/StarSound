@@ -28,6 +28,8 @@ class DefaultNetworkStateTest {
         val state = DefaultNetworkState("wifi", initiallyConnected = true)
         state.available("cellular")
         state.capabilitiesChanged("cellular", hasInternet = true, validated = true)
+        assertFalse(state.isCurrent("wifi"))
+        assertTrue(state.isCurrent("cellular"))
         assertFalse(state.lost("wifi"))
         assertFalse(state.capabilitiesChanged("wifi", hasInternet = false, validated = false))
         assertTrue(state.connected)

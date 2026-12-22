@@ -5,11 +5,11 @@
 
 package com.metrolist.music.db.daos
 
-import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
-import androidx.room.Transaction
+import androidx.room3.Dao
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
+import androidx.room3.Query
+import androidx.room3.Transaction
 import com.metrolist.music.db.entities.PlayCountEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -24,8 +24,11 @@ interface PlayCountDao {
     @Query("SELECT count from playCount WHERE song = :songId AND year = :year AND month = :month")
     fun getPlayCountByMonth(songId: String?, year: Int, month: Int): Flow<Int>
 
+    @Query("SELECT COALESCE((SELECT count FROM playCount WHERE song = :songId AND year = :year AND month = :month), 0)")
+    suspend fun getPlayCountByMonthValue(songId: String, year: Int, month: Int): Int
+
     @Query("UPDATE playCount SET count = count + 1 WHERE song = :songId AND year = :year AND month = :month")
-    fun incrementPlayCount(songId: String, year: Int, month: Int)
+    suspend fun incrementPlayCount(songId: String, year: Int, month: Int)
 
     @Query("UPDATE event SET songId = :toSongId WHERE songId = :fromSongId")
     suspend fun transferEvents(fromSongId: String, toSongId: String): Int
@@ -43,16 +46,16 @@ interface PlayCountDao {
     suspend fun addToPlayCountRow(toSongId: String, year: Int, month: Int, delta: Int): Int
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insertPlayCount(row: PlayCountEntity): Long
+    suspend fun insertPlayCount(row: PlayCountEntity): Long
 
     @Query("DELETE FROM playCount WHERE song = :fromSongId")
     suspend fun deletePlayCountsForSong(fromSongId: String): Int
 
     @Query("UPDATE song SET totalPlayTime = totalPlayTime + :playTime WHERE id = :songId")
-    fun incrementTotalPlayTime(songId: String, playTime: Long)
+    suspend fun incrementTotalPlayTime(songId: String, playTime: Long)
 
     @Query("SELECT SUM(playTime) FROM event WHERE songId = :songId")
-    fun getTotalPlayTimeForSong(songId: String): Long?
+    suspend fun getTotalPlayTimeForSong(songId: String): Long?
 
     @Transaction
     suspend fun transferSongStats(fromSongId: String, toSongId: String) {

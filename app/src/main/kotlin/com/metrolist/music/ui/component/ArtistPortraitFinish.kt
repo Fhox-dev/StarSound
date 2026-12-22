@@ -7,40 +7,22 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import android.graphics.Bitmap
+import androidx.core.graphics.ColorUtils
+import androidx.palette.graphics.Palette
 
-/** The gradient travels with the portrait in both directions. */
-internal fun Modifier.artistPortraitFinish(
-    pigment: Color,
-    fadeStart: Float = 0.60f,
-    fadeEnd: Float = 0.96f,
-    drawBottomStroke: Boolean = true,
-    opacity: () -> Float = { 1f },
-): Modifier = drawWithCache {
-    val stops = Array(65) { index ->
-        val fraction = index / 64f
-        val height = fadeStart + (fadeEnd - fadeStart) * fraction
-        height to pigment.copy(alpha = 1f - artistArtworkPhotoOpacity(0.60f + 0.36f * fraction))
-    }
-    val gradient = Brush.verticalGradient(
-        colorStops = stops,
-        endY = size.height,
-    )
-    onDrawWithContent {
-        drawContent()
-        val finishAlpha = opacity().coerceIn(0f, 1f)
-        if (finishAlpha <= 0f) return@onDrawWithContent
-        drawRect(gradient, alpha = finishAlpha)
-        if (drawBottomStroke) {
-            drawRect(
-                pigment,
-                topLeft = Offset(0f, (size.height - 2f).coerceAtLeast(0f)),
-                size = Size(size.width, 2f),
-                alpha = finishAlpha,
-            )
-        }
-    }
+// Banner scrims and bottom palette adapted from realidkroo/Mochy-Music (GPL-3.0),
+// bb90ad3f0577347d4fffff4115501c94669076bc, ArtistDesign.kt and CoverThemeColor.kt.
+internal fun artistProfilePigment(bitmap: Bitmap): Color {
+    val bottom = Palette.from(bitmap)
+        .setRegion(0, (bitmap.height * 0.62f).toInt(), bitmap.width, bitmap.height)
+        .maximumColorCount(12)
+        .generate().dominantSwatch?.rgb ?: bitmap.getPixel(bitmap.width / 2, bitmap.height - 1)
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(bottom, hsl)
+    hsl[1] = (hsl[1] * 0.9f).coerceAtMost(0.62f)
+    hsl[2] = (hsl[2] * 0.5f).coerceIn(0.09f, 0.30f)
+    return Color(ColorUtils.HSLToColor(hsl))
 }
 
 /** Fades portrait pixels into the actual background beneath them. */

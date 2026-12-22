@@ -5,6 +5,7 @@
 
 package com.metrolist.music.ui.screens.library
 
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.ui.component.isExplicitTrackBlocked
 import androidx.compose.foundation.shape.CircleShape
 
@@ -81,6 +82,7 @@ import com.metrolist.music.constants.CONTENT_TYPE_HEADER
 import com.metrolist.music.constants.CONTENT_TYPE_SONG
 import com.metrolist.music.constants.PodcastFilter
 import com.metrolist.music.constants.PodcastFilterKey
+import com.metrolist.music.constants.RecentPlaybackOrderKey
 import com.metrolist.music.constants.SongSortDescendingKey
 import com.metrolist.music.constants.SongSortType
 import com.metrolist.music.constants.SongSortTypeKey
@@ -91,7 +93,6 @@ import com.metrolist.music.ui.utils.irideArtworkOverlayBorder
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.PodcastEntity
 import com.metrolist.music.db.entities.SpeedDialItem
-import com.metrolist.music.shared.logic.SpeedDialRepository
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.extensions.matchesNormalizedQuery
 import com.metrolist.music.extensions.normalizeForSearch
@@ -112,6 +113,7 @@ import com.metrolist.music.utils.joinByBullet
 import com.metrolist.music.utils.makeTimeString
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
+import com.metrolist.music.utils.RecentPlaybackOrder
 import com.metrolist.music.viewmodels.LibraryPodcastsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -139,6 +141,7 @@ fun LibraryPodcastsScreen(
             SongSortType.CREATE_DATE,
         )
     val (sortDescending, onSortDescendingChange) = rememberPreference(SongSortDescendingKey, true)
+    val (recentPlaybackOrder) = rememberPreference(RecentPlaybackOrderKey, "")
 
     val subscribedChannels by viewModel.subscribedChannels.collectAsState()
     val downloadedEpisodes by viewModel.downloadedEpisodes.collectAsState()
@@ -177,8 +180,8 @@ fun LibraryPodcastsScreen(
     val matchingPodcastChannels = remember(podcastChannels, normalizedSearch) {
         podcastChannels.filter { matchesNormalizedQuery(normalizedSearch, it.title) }
     }
-    val matchingDownloadedEpisodes = remember(downloadedEpisodes, normalizedSearch) {
-        downloadedEpisodes.filter { episode ->
+    val matchingDownloadedEpisodes = remember(downloadedEpisodes, normalizedSearch, sortType, sortDescending, recentPlaybackOrder) {
+        val matching = downloadedEpisodes.filter { episode ->
             matchesNormalizedQuery(
                 normalizedSearch,
                 episode.song.title,
@@ -186,6 +189,9 @@ fun LibraryPodcastsScreen(
                 *episode.artists.map { it.name }.toTypedArray(),
             )
         }
+        if (sortType == SongSortType.RECENTLY_PLAYED) {
+            RecentPlaybackOrder.sort(matching, recentPlaybackOrder, sortDescending) { "song:${it.id}" }
+        } else matching
     }
 
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -291,7 +297,7 @@ fun LibraryPodcastsScreen(
                             title = stringResource(R.string.new_episodes),
                             thumbnailUrl = rdpnPlaylist?.thumbnail,
                             episodeCount = rdpnPlaylist?.songCountText,
-                            onClick = { navController.navigate("online_playlist/RDPN") },
+                            onClick = { navController.navigate(AppRoutes.onlinePlaylist("RDPN")) },
                         )
                     }
 
@@ -305,7 +311,7 @@ fun LibraryPodcastsScreen(
                                 } else {
                                     null
                                 },
-                            onClick = { navController.navigate("online_playlist/SE") },
+                            onClick = { navController.navigate(AppRoutes.onlinePlaylist("SE")) },
                         )
                     }
 
@@ -316,7 +322,7 @@ fun LibraryPodcastsScreen(
                     ) { _, podcast ->
                         PodcastEpisodePlaylistItem(
                             podcast = podcast,
-                            onClick = { navController.navigate("online_podcast/${podcast.id}") },
+                            onClick = { navController.navigate(AppRoutes.onlinePodcast(podcast.id)) },
                             onMenuClick = {
                                 menuState.toggle {
                                     PodcastEpisodePlaylistMenu(
@@ -388,7 +394,7 @@ fun LibraryPodcastsScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        navController.navigate("artist/${channel.id}")
+                                        navController.navigate(AppRoutes.artist(channel.id))
                                     }.animateItem(),
                         )
                     }
@@ -445,6 +451,7 @@ fun LibraryPodcastsScreen(
                                         SongSortType.NAME -> R.string.sort_by_name
                                         SongSortType.ARTIST -> R.string.sort_by_artist
                                         SongSortType.PLAY_TIME -> R.string.sort_by_play_time
+                                        SongSortType.RECENTLY_PLAYED -> R.string.sort_by_recently_played
                                     }
                                 },
                             )
@@ -722,7 +729,7 @@ private fun PodcastEpisodePlaylistMenu(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val syncUtils = LocalSyncUtils.current
-    val speedDialRepository = remember(database) { SpeedDialRepository(database.speedDialDao) }
+    val speedDialRepository = remember(database) { database.speedDialRepository }
     val isPinned by speedDialRepository.observePinned(podcast.id).collectAsState(initial = false)
 
     val playlistId = podcast.id.removePrefix("MPSP")

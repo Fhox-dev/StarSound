@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="ca-title">
+<title id="ca-title">Canada</title>
+<path fill="#E44256" d="M0 0h240v240h-240Z"/>
+<g transform="matrix(-0.28 1 1 0 33.6 0)">
+<path fill="#F4F2E9" d="M-450 54h900v450h-900Z"/>
+<path fill="#FF807B" d="M-450 48h900v6h-900Z"/>
+<path fill="none" d="M-450 44H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#E44256" d="M-450 186h900v450h-900Z"/>
+<path fill="#FF807B" d="M-450 186h900v6h-900Z"/>
+<path fill="none" d="M-450 196H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+</g>
+<g transform="translate(120 120) scale(0.98)">
+<path fill="#E44256" d="M0-55 10-35 21-41 16-10 30-24 34-15 51-19 46-2 53 1 26 24 29 34 3 30 4 54-4 54-3 30-29 34-26 24-53 1-46-2-51-19-34-15-30-24-16-10-21-41-10-35Z"/>
+</g>
+</svg>

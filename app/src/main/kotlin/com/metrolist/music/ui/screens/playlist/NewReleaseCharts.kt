@@ -1,5 +1,6 @@
 package com.metrolist.music.ui.screens.playlist
 
+import com.metrolist.music.navigation.AppRoutes
 import java.text.Collator
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.Spacer
@@ -38,11 +39,13 @@ import com.metrolist.music.repository.ChartPlaylistIdentity
 import com.metrolist.music.ui.component.PlaylistArtwork
 import com.metrolist.music.ui.component.CollectionExpansionKind
 import com.metrolist.music.ui.component.rememberCollectionExpansionTile
-import com.metrolist.music.ui.component.IrideFolio
-import com.metrolist.music.ui.component.IrideFolioCollectionSearchBox
+import com.metrolist.music.ui.component.StarSoundFolio
+import com.metrolist.music.ui.component.StarSoundFolioCollectionSearchBox
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageLayout
+import com.metrolist.music.ui.component.EntrancePart
+import com.metrolist.music.ui.component.detailItemEntrance
 import com.metrolist.music.ui.component.SharedHomeSectionTitle
 import com.metrolist.music.ui.component.collectDeferredHomeState
 import com.metrolist.music.ui.component.SharedYouTubePlaylistRow
@@ -103,12 +106,12 @@ fun NewReleaseChartsShelf(
         }
     }
     if (available.isNotEmpty()) {
-        com.metrolist.music.ui.component.IrideFolioSection(sectionKey = "home_charts") {
+        com.metrolist.music.ui.component.StarSoundFolioSection(sectionKey = "home_charts") {
             SharedHomeSectionTitle(stringResource(R.string.new_charts_title), showNavigationArrow = true,
-                onClick = { navController.navigate("all_charts") })
-            SharedYouTubePlaylistRow(available, key = { it.code }, contentPadding = IrideFolio.HorizontalPadding) { market ->
+                onClick = { navController.navigate(AppRoutes.AllCharts) })
+            SharedYouTubePlaylistRow(available, key = { it.code }, contentPadding = StarSoundFolio.HorizontalPadding) { market ->
                 ChartCard(market,
-                    onClick = { navController.navigate("new_releases_chart/${market.code}") }, modifier = Modifier.width(172.dp))
+                    onClick = { navController.navigate(AppRoutes.newReleasesChart(market.code)) }, modifier = Modifier.width(172.dp))
             }
         }
     }
@@ -169,16 +172,16 @@ fun AllChartsScreen(navController: NavController, viewModel: ChartDirectoryViewM
         bottomPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() + 24.dp,
     ) {
         item(key = "chart_search") {
-            IrideFolioCollectionSearchBox(query, onQueryChange = { query = it },
+            StarSoundFolioCollectionSearchBox(query, onQueryChange = { query = it },
                 placeholderText = stringResource(R.string.new_charts_search), focusRequester = focusRequester,
                 onFocusChanged = {}, onSearch = { focusManager.clearFocus() }, onClear = { query = TextFieldValue() },
-                modifier = Modifier.padding(horizontal = IrideFolio.HorizontalPadding, vertical = 8.dp))
+                modifier = Modifier.padding(horizontal = StarSoundFolio.HorizontalPadding, vertical = 8.dp))
         }
         sharedChartMarketGrid(rows) { market ->
             ChartCard(
                 market,
-                onClick = { navController.navigate("new_releases_chart/${market.code}") },
-                modifier = Modifier.weight(1f),
+                onClick = { navController.navigate(AppRoutes.newReleasesChart(market.code)) },
+                modifier = Modifier.weight(1f).detailItemEntrance(EntrancePart.Card),
             )
         }
         if (candidates.any { it.code !in discovered }) {
@@ -210,7 +213,7 @@ private fun rememberChartRegion(): String {
 private fun ChartCard(market: ChartMarket, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val title = chartTitle(market)
     val (tap, cover) = rememberCollectionExpansionTile(
-        CollectionExpansionKind.Playlist, market.code, title = title,
+        CollectionExpansionKind.Playlist, market.code, title = title, chartCode = market.code,
     )
     SharedChartMarketCard(
         title = title,

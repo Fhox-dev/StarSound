@@ -1,7 +1,7 @@
 package com.metrolist.music.ui.screens.settings
 
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
 import android.content.Context
 import androidx.compose.foundation.background
@@ -86,10 +86,10 @@ fun DesignTestScreen(navController: NavController) {
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                IrideFolioPrimaryButton(onClick = { previewView?.regenerateGrain() }) {
+                StarSoundFolioPrimaryButton(onClick = { previewView?.regenerateGrain() }) {
                     Text(stringResource(R.string.design_test_new_grain))
                 }
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = {
                         draft = SpraySettings()
                         applied = draft

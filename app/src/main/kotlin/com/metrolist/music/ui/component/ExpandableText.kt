@@ -80,7 +80,7 @@ fun ExpandableText(
             },
         )
         if (hasOverflow) {
-            IrideFolioTertiaryButton(
+            StarSoundFolioTertiaryButton(
                 label = stringResource(if (isExpanded) R.string.show_less else R.string.show_more),
                 icon = if (isExpanded) R.drawable.expand_less else R.drawable.expand_more,
                 onClick = { isExpanded = !isExpanded },

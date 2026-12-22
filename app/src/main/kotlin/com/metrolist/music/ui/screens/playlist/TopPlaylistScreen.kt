@@ -1,39 +1,28 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.playlist
 
-
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.models.toMediaMetadata
+import com.metrolist.music.navigation.AppRoutes
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
-import androidx.compose.foundation.layout.Arrangement
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Checkbox
+import com.metrolist.music.ui.component.IrideCheckbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,68 +32,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachReversed
 import androidx.compose.ui.util.fastSumBy
-import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.media3.exoplayer.offline.Download
-import androidx.media3.exoplayer.offline.DownloadRequest
-import androidx.media3.exoplayer.offline.DownloadService
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
-import com.metrolist.music.LocalDownloadUtil
-import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.constants.LibraryViewType
-import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.constants.MyTopFilter
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
-import com.metrolist.music.db.entities.Song
+import com.metrolist.music.db.entities.GeneratedPlaylist
 import com.metrolist.music.extensions.toMediaItem
-import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.playback.queues.ListQueue
-import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.EmptyPlaceholder
-import com.metrolist.music.ui.component.GenrePillsRow
-import com.metrolist.music.ui.component.GenreSongInfo
 import com.metrolist.music.ui.component.IconButton
-import com.metrolist.music.ui.component.IrideCollectionPageLayout
-import com.metrolist.music.ui.component.rememberCollectionArtworkRequest
-import com.metrolist.music.ui.component.IridePlaylistControlPanel
 import com.metrolist.music.ui.component.PlaylistPageCapabilities
 import com.metrolist.music.ui.component.playlistPageSections
-import com.metrolist.music.ui.component.IrideFolioCollectionSearchBox
 import com.metrolist.music.ui.component.LibrarySortRow
 import com.metrolist.music.ui.component.SongMenuIconButton
 import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.component.TopScreenGradientBackground
-import com.metrolist.music.ui.component.rememberGenreFilter
 import com.metrolist.music.ui.menu.SelectionSongMenu
 import com.metrolist.music.ui.menu.SongMenu
-import com.metrolist.music.ui.menu.TopPlaylistMenu
 import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.utils.makeTimeString
-import com.metrolist.music.utils.rememberEnumPreference
-import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.TopPlaylistViewModel
-import com.metrolist.music.ui.theme.CollectionArtworkShape
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -112,9 +68,7 @@ fun TopPlaylistScreen(
     navController: NavController,
     viewModel: TopPlaylistViewModel = hiltViewModel(),
 ) {
-    val context = LocalContext.current
     val menuState = LocalMenuState.current
-    val focusManager = LocalFocusManager.current
     val playerConnection = LocalPlayerConnection.current ?: return
     val isPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
@@ -122,21 +76,16 @@ fun TopPlaylistScreen(
     val maxSizeCount = maxSize.toIntOrNull() ?: 50
 
     val songs by viewModel.topSongs.collectAsState(null)
-    val mutableSongs = remember { mutableStateListOf<Song>() }
 
     val likeLength =
         remember(songs) {
             songs?.fastSumBy { it.song.duration } ?: 0
         }
 
-    var isSearching by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf(TextFieldValue()) }
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(isSearching) {
-        if (isSearching) {
-            focusRequester.requestFocus()
-        }
-    }
+    val search = rememberPlaylistSearch()
+    val isSearching = search.active
+    val query = search.query
+
     var inSelectMode by rememberSaveable { mutableStateOf(false) }
     val selection =
         rememberSaveable(
@@ -155,25 +104,14 @@ fun TopPlaylistScreen(
         selectionAnchorSongId = null
     }
 
-    val genreFilter =
-        rememberGenreFilter(
-            remember(songs) {
-                songs?.map { GenreSongInfo(it.id, it.title, it.artists.firstOrNull()?.name) }
-                    ?: emptyList()
-            },
-            cacheKey = "top_playlist",
-        )
-
     val filteredSongs =
-        remember(songs, query, genreFilter.selectedGenre, genreFilter.genreBySongId) {
-            val base =
-                if (query.text.isEmpty()) songs ?: emptyList()
-                else
-                    songs?.filter { song ->
-                        song.title.contains(query.text, true) ||
-                            song.artists.any { it.name.contains(query.text, true) }
-                    } ?: emptyList()
-            base.filter { genreFilter.matches(it.id) }
+        remember(songs, query.text) {
+            if (query.text.isEmpty()) songs ?: emptyList()
+            else
+                songs?.filter { song ->
+                    song.title.contains(query.text, true) ||
+                        song.artists.any { it.name.contains(query.text, true) }
+                } ?: emptyList()
         }
 
     LaunchedEffect(filteredSongs) {
@@ -192,8 +130,7 @@ fun TopPlaylistScreen(
 
     if (isSearching) {
         BackHandler {
-            isSearching = false
-            query = TextFieldValue()
+            search.close()
         }
     } else if (inSelectMode) {
         BackHandler(onBack = onExitSelectionMode)
@@ -204,136 +141,29 @@ fun TopPlaylistScreen(
     val queueTitle by playerConnection.queueTitle.collectAsState()
     val topPlaylistItems = remember(songs) { songs.orEmpty().map { it.toMediaItem() } }
 
-    val downloadUtil = LocalDownloadUtil.current
-    var downloadState by remember { mutableIntStateOf(Download.STATE_STOPPED) }
-
-    LaunchedEffect(songs) {
-        mutableSongs.apply {
-            clear()
-            songs?.let { addAll(it) }
-        }
-        if (songs?.isEmpty() == true) return@LaunchedEffect
-        downloadUtil.downloads.collect { downloads ->
-            downloadState =
-                if (
-                    songs?.all { downloads[it.song.id]?.state == Download.STATE_COMPLETED } == true
-                ) {
-                    Download.STATE_COMPLETED
-                } else if (
-                    songs?.all {
-                        downloads[it.song.id]?.state == Download.STATE_QUEUED ||
-                            downloads[it.song.id]?.state == Download.STATE_DOWNLOADING ||
-                            downloads[it.song.id]?.state == Download.STATE_COMPLETED
-                    } == true
-                ) {
-                    Download.STATE_DOWNLOADING
-                } else {
-                    Download.STATE_STOPPED
-                }
-        }
-    }
-
-    var showRemoveDownloadDialog by remember { mutableStateOf(false) }
-
-    val onTopPlaylistDownloadClick: () -> Unit = {
-        when (downloadState) {
-            Download.STATE_COMPLETED ->
-                showRemoveDownloadDialog = true
-            Download.STATE_DOWNLOADING,
-            Download.STATE_QUEUED -> {
-                songs?.forEach { song ->
-                    DownloadService.sendRemoveDownload(
-                        context,
-                        ExoDownloadService::class.java,
-                        song.id,
-                        false,
-                    )
-                }
-            }
-            else -> {
-                songs?.forEach { song ->
-                    val downloadRequest =
-                        DownloadRequest.Builder(
-                                song.id,
-                                song.id.toUri(),
-                            )
-                            .setCustomCacheKey(song.id)
-                            .setData(song.title.toByteArray())
-                            .build()
-                    DownloadService.sendAddDownload(
-                        context,
-                        ExoDownloadService::class.java,
-                        downloadRequest,
-                        false,
-                    )
-                }
-            }
-        }
-    }
-
-    if (showRemoveDownloadDialog) {
-        DefaultDialog(
-            onDismiss = { showRemoveDownloadDialog = false },
-            content = {
-                Text(
-                    text = stringResource(R.string.remove_download_playlist_confirm, name),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(horizontal = 18.dp),
-                )
-            },
-            buttons = {
-                IrideFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
-                    Text(text = stringResource(android.R.string.cancel))
-                }
-
-                IrideFolioPrimaryButton(
-                    onClick = {
-                        showRemoveDownloadDialog = false
-                        songs!!.forEach { song ->
-                            DownloadService.sendRemoveDownload(
-                                context,
-                                ExoDownloadService::class.java,
-                                song.song.id,
-                                false,
-                            )
-                        }
-                    }
-                ) {
-                    Text(text = stringResource(android.R.string.ok))
-                }
-            },
-        )
-    }
-
+    val playlistId = AppRoutes.topPlaylist(maxSize)
+    val actions = rememberLivePlaylistActions(
+        navController, playlistId, name, remember(songs) { songs.orEmpty().map { it.toMediaMetadata() } },
+    )
     val state = rememberLazyListState()
-
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
 
     Box(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
-            IrideCollectionPageLayout(
-                mediaMetadata = mediaMetadata,
-                playerBackground = playerBackgroundStyle,
-                gradientEnabled = mainTopGradient,
+            val coverThumbnails = remember(songs) {
+                songs.orEmpty().asSequence().mapNotNull { it.thumbnailUrl }.take(4).toList()
+            }
+            PlaylistDetailLayout(
+                playlistId = playlistId,
+                thumbnails = coverThumbnails,
+                search = search,
                 title = name,
                 state = state,
-                showTopBar = true,
-                showPageTitle = false,
-                bottomPadding =
-                    LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
-                navigationIcon = if (gestureNavigationEnabled() && !(inSelectMode || isSearching)) null else ({
+                navigationIcon = if (gestureNavigationEnabled() && !inSelectMode) null else ({
                     IconButton(
                         onClick = {
                             when {
                                 isSearching -> {
-                                    isSearching = false
-                                    query = TextFieldValue()
-                                    focusManager.clearFocus()
+                                    search.close()
                                 }
                                 inSelectMode -> {
                                     onExitSelectionMode()
@@ -358,9 +188,10 @@ fun TopPlaylistScreen(
                         )
                     }
                 }),
+                menuSections = if (inSelectMode || isSearching) emptyList() else actions.menuSections,
                 actions = {
                     if (inSelectMode) {
-                        Checkbox(
+                        IrideCheckbox(
                             checked =
                                 selection.size == filteredSongs.size && selection.isNotEmpty(),
                             onCheckedChange = {
@@ -390,27 +221,7 @@ fun TopPlaylistScreen(
                             )
                         }
                     } else if (!isSearching) {
-                        SongMenuIconButton(
-                            onClick = {
-                                menuState.show(anchored = true) {
-                                    TopPlaylistMenu(
-                                        playlistId = "top_playlist/$maxSize",                                        songs = songs.orEmpty(),
-                                        playlistName = name,
-                                        downloadState = downloadState,
-                                        onQueue = {
-                                            playerConnection.addToQueue(songs.orEmpty().map { it.toMediaItem() })
-                                        },
-                                        onDownload = onTopPlaylistDownloadClick,
-                                        onDismiss = menuState::dismiss,
-                                    )
-                                }
-                            }
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.more_vert),
-                                contentDescription = null,
-                            )
-                        }
+                        actions.bookmark()
                     }
                 },
                 topBarContent =
@@ -434,23 +245,7 @@ fun TopPlaylistScreen(
                 if (songs != null) {
                     if (songs!!.isEmpty()) {
                         item(key = "empty_playlist_title") {
-                            com.metrolist.music.ui.component.IrideGeneratedPlaylistHeader(
-                                title = name,
-                                metadataLine = pluralStringResource(R.plurals.n_song, 0, 0),
-                                playlistId = "top_playlist/$maxSize",
-                            )
-                        }
-
-                        item(key = "search_bar") {
-                            IrideFolioCollectionSearchBox(
-                                query = query,
-                                onQueryChange = { query = it },
-                                placeholderText = stringResource(R.string.search_in_playlist),
-                                focusRequester = focusRequester,
-                                onFocusChanged = { if (it.isFocused) isSearching = true },
-                                onSearch = {},
-                                onClear = { query = TextFieldValue() },
-                            )
+                            PlaylistDetailHeader(name, playlistId, emptyList(), 0, 0, generated = GeneratedPlaylist.MY_TOP)
                         }
                         item(key = "empty_placeholder") {
                             EmptyPlaceholder(
@@ -462,26 +257,22 @@ fun TopPlaylistScreen(
                         playlistPageSections(
                             capabilities = PlaylistPageCapabilities(
                                 showHeader = !isSearching,
-                                showPlaybackControls = !isSearching,
-                                showSearch = true,
-                                showSecondaryControls = true,
-                                showFilters = true,
+                                showPlaybackControls = true,
+                                showSecondaryControls = !isSearching,
                             ),
                             header = {
-                                TopPlaylistHeader(
-                                    sourceRoute = "top_playlist/$maxSize",
-                                    name = name,
-                                    songs = songs!!,
-                                    likeLength = likeLength,
-                                    modifier = Modifier.animateItem(),
+                                PlaylistDetailHeader(
+                                    name, playlistId, coverThumbnails, songs!!.size, likeLength,
+                                    generated = GeneratedPlaylist.MY_TOP,
                                 )
                             },
                             playbackControls = {
-                                IridePlaylistControlPanel(
+                                PlaylistControls(
+                                    search = search,
                                     onShuffleClick = {
                                         playerConnection.playQueue(
                                             ListQueue(
-                                                sourceRoute = "top_playlist/$maxSize",
+                                                sourceRoute = AppRoutes.topPlaylist(maxSize.toString()),
                                                 title = name,
                                                 items = topPlaylistItems.shuffled(),
                                             )
@@ -493,7 +284,7 @@ fun TopPlaylistScreen(
                                         } else {
                                             playerConnection.playQueue(
                                                 ListQueue(
-                                                    sourceRoute = "top_playlist/$maxSize",
+                                                    sourceRoute = AppRoutes.topPlaylist(maxSize.toString()),
                                                     title = name,
                                                     items = topPlaylistItems,
                                                 )
@@ -501,18 +292,6 @@ fun TopPlaylistScreen(
                                         }
                                     },
                                     isPlaying = isPlaying && queueTitle == name,
-                                    modifier = Modifier.padding(bottom = 20.dp),
-                                )
-                            },
-                            search = {
-                                IrideFolioCollectionSearchBox(
-                                    query = query,
-                                    onQueryChange = { query = it },
-                                    placeholderText = stringResource(R.string.search_in_playlist),
-                                    focusRequester = focusRequester,
-                                    onFocusChanged = { if (it.isFocused) isSearching = true },
-                                    onSearch = {},
-                                    onClear = { query = TextFieldValue() },
                                 )
                             },
                             secondaryControls = {
@@ -543,11 +322,11 @@ fun TopPlaylistScreen(
                                     )
                                 }
                             },
-                            filters = { GenrePillsRow(state = genreFilter) },
                             secondaryControlsKey = "songs_header",
                         )
                     }
 
+                    playlistSearchEmpty(search, filteredSongs.isEmpty() && !songs.isNullOrEmpty())
                     if (filteredSongs.isNotEmpty()) {
                         itemsIndexed(
                             items = filteredSongs,
@@ -568,7 +347,7 @@ fun TopPlaylistScreen(
                                 isPlaying = isPlaying,
                                 trailingContent = {
                                     if (inSelectMode) {
-                                        Checkbox(
+                                        IrideCheckbox(
                                             checked = song.id in selection,
                                             onCheckedChange = onCheckedChange,
                                         )
@@ -590,7 +369,7 @@ fun TopPlaylistScreen(
                                 },
                                 modifier =
                                     Modifier.fillMaxWidth()
-                                        .irideFolioCombinedClickable(
+                                        .starSoundFolioCombinedClickable(
                                             explicitTrack = !inSelectMode && song.song.explicit,
                                             onClick = {
                                                 if (inSelectMode) {
@@ -600,7 +379,7 @@ fun TopPlaylistScreen(
                                                 } else {
                                                     playerConnection.playQueue(
                                                         ListQueue(
-                                                            sourceRoute = "top_playlist/$maxSize",
+                                                            sourceRoute = AppRoutes.topPlaylist(maxSize.toString()),
                                                             title = name,
                                                             items =
                                                                 songs!!.map { it.toMediaItem() },
@@ -648,79 +427,12 @@ fun TopPlaylistScreen(
                                                 }
                                             },
                                         )
-                                        .animateItem(),
+                                        .then(playlistRowMotion()),
                             )
                         }
-                    }
-                } else {
-                    item(key = "search_bar") {
-                        IrideFolioCollectionSearchBox(
-                            query = query,
-                            onQueryChange = { query = it },
-                            placeholderText = stringResource(R.string.search_in_playlist),
-                            focusRequester = focusRequester,
-                            onFocusChanged = { if (it.isFocused) isSearching = true },
-                            onSearch = {},
-                            onClear = { query = TextFieldValue() },
-                        )
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TopPlaylistHeader(
-    sourceRoute: String,
-    name: String,
-    songs: List<Song>,
-    likeLength: Int,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(modifier = Modifier.padding(top = 8.dp, bottom = 20.dp)) {
-            com.metrolist.music.ui.component.PlaylistArtwork(
-                title = name,
-                thumbnails = songs.mapNotNull { it.thumbnailUrl },
-                hasItems = songs.isNotEmpty(),
-                playlistId = sourceRoute,
-                modifier = Modifier.size(240.dp).shadow(
-                    elevation = 24.dp,
-                    shape = CollectionArtworkShape,
-                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
-                ),
-                expansionTarget = true,
-            )
-        }
-
-        Text(
-            text = name,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 32.dp),
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text =
-                buildString {
-                    append(pluralStringResource(R.plurals.n_song, songs.size, songs.size))
-                    if (likeLength > 0) {
-                        append(" • ")
-                        append(makeTimeString(likeLength * 1000L))
-                    }
-                },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-        )
-
     }
 }

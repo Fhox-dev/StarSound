@@ -6,7 +6,7 @@
 package com.metrolist.music.db.entities
 
 import androidx.compose.runtime.Immutable
-import androidx.room.Embedded
+import androidx.room3.Embedded
 
 @Immutable
 data class Artist(

@@ -1,10 +1,11 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.menu
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.shape.CircleShape
 
 import android.content.Intent
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -95,6 +96,7 @@ import com.metrolist.music.LocalDownloadUtil
 import com.metrolist.music.LocalListenTogetherManager
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.LocalSyncUtils
+import com.metrolist.music.ui.component.rememberAccountFavoriteSongIds
 import com.metrolist.music.R
 import com.metrolist.music.constants.AdvancedModeKey
 import com.metrolist.music.constants.AutoLinkFeaturedArtistsKey
@@ -114,19 +116,19 @@ import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.ui.component.DefaultDialog
 import com.metrolist.music.ui.component.IrideAnchoredSongMenu
-import com.metrolist.music.ui.component.IrideFolio
-import com.metrolist.music.ui.component.IrideFolioMenuDivider
-import com.metrolist.music.ui.component.IrideFolioMenuItem
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioScrollbar
+import com.metrolist.music.ui.component.StarSoundFolio
+import com.metrolist.music.ui.component.StarSoundFolioMenuDivider
+import com.metrolist.music.ui.component.StarSoundFolioMenuItem
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioScrollbar
 import com.metrolist.music.ui.component.rememberRubberBandPull
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import com.metrolist.music.ui.component.ListDialog
 import com.metrolist.music.ui.component.LocalSongMenuPopupState
 import com.metrolist.music.ui.component.Material3MenuItemData
 import com.metrolist.music.ui.component.SongListItem
 import com.metrolist.music.ui.component.folioTypewriterFontFamily
-import com.metrolist.music.ui.component.irideFolioGestures
+import com.metrolist.music.ui.component.starSoundFolioGestures
 import com.metrolist.music.ui.component.rememberMenuActionScope
 import com.metrolist.music.ui.theme.fillSubtle
 import com.metrolist.music.ui.theme.strokeHairline
@@ -345,13 +347,13 @@ fun SongMenu(
             },
             title = { Text(stringResource(R.string.delete_uploaded_song)) },
             buttons = {
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = { showDeleteUploadedDialog = false },
                     enabled = !isDeleting,
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         val entityId = song.song.uploadEntityId
                         if (entityId == null) {
@@ -362,7 +364,7 @@ fun SongMenu(
                                 )
                                 .show()
                             showDeleteUploadedDialog = false
-                            return@IrideFolioPrimaryButton
+                            return@StarSoundFolioPrimaryButton
                         }
                         isDeleting = true
                         coroutineScope.launch(Dispatchers.IO) {
@@ -433,7 +435,7 @@ fun SongMenu(
                     modifier =
                         Modifier.height(ListItemHeight)
                             .clickable {
-                                navController.navigate("artist/${artist.id}")
+                                navController.navigate(AppRoutes.artist(artist.id))
                                 showSelectArtistDialog = false
                                 onDismiss()
                             }
@@ -637,7 +639,7 @@ fun SongMenu(
             },
             onClick = {
                 if (navigationArtists.size == 1) {
-                    navController.navigate("artist/${navigationArtists[0].id}")
+                    navController.navigate(AppRoutes.artist(navigationArtists[0].id))
                     onDismiss()
                 } else {
                     showSelectArtistDialog = true
@@ -687,13 +689,15 @@ fun SongMenu(
             onClick = {
                 onDismiss()
                 if (isPodcast) {
-                    navController.navigate("online_podcast/${song.song.albumId}")
+                    song.song.albumId?.let { navController.navigate(AppRoutes.onlinePodcast(it)) }
                 } else {
                     val albumId = song.song.albumId
-                    if (albumId != null && onOpenAlbum != null) {
-                        onOpenAlbum(albumId, song.song.albumName)
-                    } else {
-                        navController.navigate("album/$albumId")
+                    if (albumId != null) {
+                        if (onOpenAlbum != null) {
+                            onOpenAlbum(albumId, song.song.albumName)
+                        } else {
+                            navController.navigate(AppRoutes.album(albumId))
+                        }
                     }
                 }
             },
@@ -913,7 +917,7 @@ fun SongMenu(
         if (isFromCache) {
             add(
                 Material3MenuItemData(
-                    title = { Text(text = stringResource(R.string.remove_from_cache)) },
+                    title = { Text(text = stringResource(R.string.storage_remove_temporary)) },
                     icon = {
                         Icon(
                             painter = painterResource(R.drawable.delete),
@@ -991,10 +995,10 @@ fun SongMenu(
         with(density) {
             sections.sumOf { it.size } * menuItemHeight.roundToPx() +
                 (sections.size - 1).coerceAtLeast(0) *
-                    (IrideFolio.MenuSectionVerticalPadding.roundToPx() * 2 +
-                        IrideFolio.MenuDividerThickness.roundToPx()) +
-                (IrideFolio.MenuVerticalPadding.roundToPx() +
-                    IrideFolio.MenuBorderWidth.roundToPx()) * 2
+                    (StarSoundFolio.MenuSectionVerticalPadding.roundToPx() * 2 +
+                        StarSoundFolio.MenuDividerThickness.roundToPx()) +
+                (StarSoundFolio.MenuVerticalPadding.roundToPx() +
+                    StarSoundFolio.MenuBorderWidth.roundToPx()) * 2
         }
     val menuContent: @Composable (Boolean) -> Unit = { constrained ->
         Box {
@@ -1003,19 +1007,19 @@ fun SongMenu(
                 overscrollEffect = null,
                 modifier =
                     Modifier.padding(
-                            end = if (constrained) IrideFolio.ScrollbarTouchTargetWidth else 0.dp
+                            end = if (constrained) StarSoundFolio.ScrollbarTouchTargetWidth else 0.dp
                         )
-                        .irideFolioGestures(menuScrollState, menuOverscrollPull),
+                        .starSoundFolioGestures(menuScrollState, menuOverscrollPull),
                 contentPadding =
                     PaddingValues(
-                        vertical = IrideFolio.MenuVerticalPadding,
-                        horizontal = IrideFolio.MenuContentPadding,
+                        vertical = StarSoundFolio.MenuVerticalPadding,
+                        horizontal = StarSoundFolio.MenuContentPadding,
                     ),
             ) {
                 sections.forEachIndexed { index, section ->
-                    if (index > 0) item { IrideFolioMenuDivider() }
+                    if (index > 0) item { StarSoundFolioMenuDivider() }
                     items(section) { action ->
-                        IrideFolioMenuItem(
+                        StarSoundFolioMenuItem(
                             text = action.title,
                             itemHeight = menuItemHeight,
                             selected = action.selected,
@@ -1037,11 +1041,11 @@ fun SongMenu(
             }
             if (constrained) {
                 Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterEnd) {
-                    IrideFolioScrollbar(
+                    StarSoundFolioScrollbar(
                         menuScrollState,
                         Modifier.fillMaxHeight().padding(
-                            top = IrideFolio.MenuScrollbarTopInset,
-                            bottom = IrideFolio.MenuScrollbarBottomInset,
+                            top = StarSoundFolio.MenuScrollbarTopInset,
+                            bottom = StarSoundFolio.MenuScrollbarBottomInset,
                         ),
                         menuOverscrollPull,
                     )
@@ -1075,7 +1079,7 @@ private fun favoriteMenuItem(
     syncUtils: SyncUtils,
     onDismiss: () -> Unit,
 ): Material3MenuItemData {
-    var optimisticFavorite by remember(song.id, song.song.liked) { mutableStateOf(song.song.liked) }
+    val isFavorite = song.id in rememberAccountFavoriteSongIds()
     return Material3MenuItemData(
         title = {
             Text(
@@ -1085,15 +1089,14 @@ private fun favoriteMenuItem(
         icon = {
             Icon(
                 painterResource(
-                    if (optimisticFavorite) R.drawable.favorite else R.drawable.favorite_border
+                    if (isFavorite) R.drawable.favorite else R.drawable.favorite_border
                 ),
                 contentDescription = null,
             )
         },
         onClick = {
-            optimisticFavorite = !optimisticFavorite
             database.query {
-                val updatedSong = toggleSongLike(song.song, metadata)
+                val updatedSong = setSongLike(song.song, metadata, !isFavorite)
                 syncUtils.likeSong(updatedSong)
             }
             onDismiss()

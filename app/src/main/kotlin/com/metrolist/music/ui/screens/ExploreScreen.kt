@@ -3,7 +3,7 @@ package com.metrolist.music.ui.screens
 
 import com.metrolist.music.ui.component.isExplicitSong
 import androidx.compose.foundation.ExperimentalFoundationApi
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +22,7 @@ import com.metrolist.innertube.models.WatchEndpoint
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.constants.GridItemSize
 import com.metrolist.music.constants.GridItemsSizeKey
 import com.metrolist.music.constants.GridThumbnailHeight
@@ -95,11 +96,9 @@ fun ExploreScreen(
             activeSongId = mediaMetadata?.id,
             isPlaying = isPlaying,
             bottomPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
-            onMoodAndGenresClick = { navController.navigate("mood_and_genres") },
+            onMoodAndGenresClick = { navController.navigate(AppRoutes.MoodAndGenres) },
             onMoodClick = { item ->
-                navController.navigate(
-                    "youtube_browse/${item.endpoint.browseId}?params=${item.endpoint.params}"
-                )
+                navController.navigate(AppRoutes.youTubeBrowse(item.endpoint.browseId, item.endpoint.params))
             },
             sectionTitle = { section, onClick ->
                 NavigationTitle(
@@ -119,8 +118,8 @@ fun ExploreScreen(
                     isActive = isActive,
                     isPlaying = playing,
                     coroutineScope = coroutineScope,
-                    modifier = Modifier.irideFolioCombinedClickable(
-                        onClick = { navController.navigate("album/${album.id}") },
+                    modifier = Modifier.starSoundFolioCombinedClickable(
+                        onClick = { navController.navigate(AppRoutes.album(album.id)) },
                         onLongClick = {
                             menuState.show(anchored = true) {
                                 YouTubeAlbumMenu(
@@ -139,7 +138,7 @@ fun ExploreScreen(
                     isActive = isActive,
                     isPlaying = playing,
                     coroutineScope = coroutineScope,
-                    modifier = Modifier.irideFolioCombinedClickable(
+                    modifier = Modifier.starSoundFolioCombinedClickable(
                         explicitTrack = video.isExplicitSong(),
                         onClick = {
                             if (video.id == mediaMetadata?.id) {

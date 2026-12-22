@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="no-title">
+<title id="no-title">Norvegia</title>
+<path fill="#DA2542" d="M0 0h240v240h-240Z"/>
+<g transform="rotate(-11.86 120 120)">
+<path fill="#e26072" d="M-450 90h900v5h-900Z"/>
+<path fill="none" d="M-450 86H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#e26072" d="M-450 145h900v5h-900Z"/>
+<path fill="none" d="M-450 154H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<g transform="translate(-34 0) rotate(90 120 120)">
+<path fill="#e26072" d="M-450 90h900v5h-900Z"/>
+<path fill="none" d="M-450 86H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#e26072" d="M-450 145h900v5h-900Z"/>
+<path fill="none" d="M-450 154H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+</g>
+<path fill="#F4F2E9" d="M-120 95h490v50h-490Z"/>
+<path fill="#F4F2E9" d="M61 -110h50v490h-50Z"/>
+<path fill="#10265E" d="M-120 106h490v28h-490Z"/>
+<path fill="#10265E" d="M72 -110h28v490h-28Z"/>
+</g>
+</svg>

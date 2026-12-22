@@ -20,7 +20,7 @@ fun IridePageHeaderLayout(
     scrollOffset: () -> Int = { 0 },
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
-    menuSections: List<List<IrideFolioMenuAction>> = emptyList(),
+    menuSections: List<List<StarSoundFolioMenuAction>> = emptyList(),
     content: @Composable BoxScope.() -> Unit,
 ) {
     IridePageFrame(

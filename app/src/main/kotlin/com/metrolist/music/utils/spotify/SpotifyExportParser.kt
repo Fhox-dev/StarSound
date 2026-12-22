@@ -5,7 +5,6 @@ import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.PushbackReader
 import java.net.URI
-import java.security.MessageDigest
 import java.util.Locale
 import java.util.zip.ZipInputStream
 
@@ -13,8 +12,6 @@ import java.util.zip.ZipInputStream
 object SpotifyExportParser {
     const val MAX_BYTES = 128L * 1024 * 1024
     private const val MAX_ENTRIES = 2048
-    private const val MAX_TRACKS = 100_000
-    private const val MAX_FIELD_LENGTH = 1_048_576
 
     fun parse(input: InputStream, fileName: String): SpotifyExportResult {
         val buffered = BufferedInputStream(input)
@@ -43,9 +40,9 @@ object SpotifyExportParser {
                         throw error
                     } catch (_: IllegalArgumentException) {
                         playlists += SpotifyExportPlaylist(
-                            name = playlistName(entry.name),
+                            name = SpotifyExportCsvParser.playlistName(entry.name),
                             tracks = emptyList(),
-                            fingerprint = fingerprint(entry.name, emptyList()),
+                            fingerprint = SpotifyExportCsvParser.fingerprint(entry.name, emptyList()),
                             invalid = true,
                         )
                     }
@@ -62,39 +59,13 @@ object SpotifyExportParser {
     }
 
     private fun parseCsv(input: InputStream, fileName: String): SpotifyExportPlaylist {
-        val rows = CsvRows(PushbackReader(InputStreamReader(input, Charsets.UTF_8), 1))
-        val header = rows.next()?.map { it.trim().removePrefix("\uFEFF").lowercase(Locale.ROOT) }
-            ?: throw IllegalArgumentException()
-        val playlisted = header.containsAll(listOf("title", "artist", "source platform", "source url"))
-        val titleIndex = header.indexOfFirst { it in SpotifyExportColumns.titles || (playlisted && it == "title") }
-        val artistIndex = header.indexOfFirst { it in SpotifyExportColumns.artists || (playlisted && it == "artist") }
-        require(titleIndex >= 0 && artistIndex >= 0)
-        val uriIndex = header.indexOfFirst { it in SpotifyExportColumns.uris || (playlisted && it == "source url") }
-        val durationIndex = header.indexOfFirst { it in SpotifyExportColumns.durations || (playlisted && it == "duration") }
-        val artworkIndex = header.indexOfFirst { it in SpotifyExportColumns.albumArtworkUrls }
-        val legacyArtists = header.getOrNull(durationIndex) == "duration (ms)"
-        val tracks = mutableListOf<SpotifyExportTrack>()
-        while (true) {
-            val row = rows.next() ?: break
-            if (row.all(String::isBlank)) continue
-            if (tracks.size >= MAX_TRACKS) throw SpotifyExportTooLargeException()
-            tracks += SpotifyExportTrack(
-                title = row.getOrNull(titleIndex).orEmpty().trim(),
-                artists = if (playlisted) listOf(row.getOrNull(artistIndex).orEmpty().trim()).filter(String::isNotEmpty)
-                    else parseArtists(row.getOrNull(artistIndex).orEmpty(), legacyArtists),
-                durationSeconds = if (playlisted) parseClockDuration(row.getOrNull(durationIndex))
-                    else row.getOrNull(durationIndex)?.trim()?.toLongOrNull()
-                    ?.takeIf { it in 1..Int.MAX_VALUE.toLong() }?.let { (it / 1000).toInt() },
-                spotifyUri = row.getOrNull(uriIndex).orEmpty().trim(),
-                albumArtworkUrl = spotifyArtworkUrl(row.getOrNull(artworkIndex)),
-            )
-        }
-        val name = playlistName(fileName)
-        return SpotifyExportPlaylist(name, tracks, fingerprint(name, tracks))
+        val source = PushbackReader(InputStreamReader(input, Charsets.UTF_8), 1)
+        val rows = SpotifyExportCsvRows(object : SpotifyCsvCharacterSource {
+            override fun read(): Int = source.read()
+            override fun unread(value: Int) = source.unread(value)
+        })
+        return SpotifyExportCsvParser.parse(fileName, rows, ::spotifyArtworkUrl)
     }
-
-    private fun playlistName(fileName: String) = fileName.substringAfterLast('/').substringAfterLast('\\')
-        .substringBeforeLast('.').replace('_', ' ').trim().ifEmpty { "Spotify" }
 
     private fun spotifyArtworkUrl(value: String?): String? {
         val url = value?.trim()?.takeIf(String::isNotEmpty) ?: return null
@@ -104,39 +75,6 @@ object SpotifyExportParser {
             uri.scheme.equals("https", ignoreCase = true) &&
                 (host == "scdn.co" || host.endsWith(".scdn.co") || host.endsWith(".spotifycdn.com"))
         }
-    }
-
-    /** Playlisted exports display durations (m:ss or h:mm:ss), while Exportify uses milliseconds. */
-    private fun parseClockDuration(value: String?): Int? {
-        val parts = value?.trim()?.split(':') ?: return null
-        if (parts.size !in 2..3) return null
-        val numbers = parts.map { it.toLongOrNull()?.takeIf { number -> number in 0..Int.MAX_VALUE.toLong() } ?: return null }
-        if (numbers.drop(1).any { it >= 60 }) return null
-        val seconds = numbers.fold(0L) { total, part -> total * 60 + part }
-        return seconds.takeIf { it in 1..Int.MAX_VALUE.toLong() }?.toInt()
-    }
-
-    private fun parseArtists(value: String, legacy: Boolean): List<String> {
-        val names = if (legacy || ';' in value) value.split(';') else value.split(UNESCAPED_COMMA)
-        return names.map { it.replace("\\,", ",").trim() }.filter(String::isNotEmpty)
-    }
-
-    private val UNESCAPED_COMMA = Regex("(?<!\\\\),\\s*")
-
-    private fun fingerprint(name: String, tracks: List<SpotifyExportTrack>): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        fun add(value: String) {
-            digest.update(value.toByteArray(Charsets.UTF_8))
-            digest.update(0.toByte())
-        }
-        add(name)
-        tracks.forEach { track ->
-            add(track.spotifyUri)
-            add(track.title)
-            track.artists.forEach(::add)
-            add(track.durationSeconds.toString())
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private class ReadBudget(var count: Long = 0)
@@ -156,57 +94,4 @@ object SpotifyExportParser {
         }
     }
 
-    /** Quoting is tracked across physical lines; doubled quotes remain inside one field. */
-    private class CsvRows(private val reader: PushbackReader) {
-        fun next(): List<String>? {
-            val fields = mutableListOf<String>()
-            val field = StringBuilder()
-            var quoted = false
-            var closedQuote = false
-            var seenCharacter = false
-            while (true) {
-                val code = reader.read()
-                if (code == -1) {
-                    require(!quoted)
-                    if (!seenCharacter && fields.isEmpty()) return null
-                    fields += field.toString()
-                    return fields
-                }
-                seenCharacter = true
-                val character = code.toChar()
-                when {
-                    quoted && character == '"' -> {
-                        val next = reader.read()
-                        if (next == '"'.code) field.append('"') else {
-                            quoted = false
-                            closedQuote = true
-                            if (next != -1) reader.unread(next)
-                        }
-                    }
-                    quoted -> field.append(character)
-                    character == '"' -> {
-                        require(field.isEmpty() && !closedQuote)
-                        quoted = true
-                    }
-                    character == ',' -> {
-                        fields += field.toString()
-                        field.setLength(0)
-                        closedQuote = false
-                    }
-                    character == '\n' || character == '\r' -> {
-                        if (character == '\r') {
-                            val next = reader.read()
-                            if (next != '\n'.code && next != -1) reader.unread(next)
-                        }
-                        fields += field.toString()
-                        return fields
-                    }
-                    closedQuote -> require(character.isWhitespace())
-                    character == '\uFEFF' && fields.isEmpty() && field.isEmpty() -> Unit
-                    else -> field.append(character)
-                }
-                if (field.length > MAX_FIELD_LENGTH || fields.size > 256) throw SpotifyExportTooLargeException()
-            }
-        }
-    }
 }

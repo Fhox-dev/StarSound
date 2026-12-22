@@ -42,7 +42,7 @@ fun IridePageTopBar(
     navigationIcon: (@Composable () -> Unit)? = null,
     detachedAction: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
-    menuSections: List<List<IrideFolioMenuAction>> = emptyList(),
+    menuSections: List<List<StarSoundFolioMenuAction>> = emptyList(),
     titleContent: (@Composable () -> Unit)? = null,
     reducedMotion: Boolean = rememberReducedMotion(),
 ) {
@@ -51,13 +51,13 @@ fun IridePageTopBar(
     val surfaceProgress = if (LocalArtistControlMotion.current != null) 1f else progress
     IridePageTopBar(progress = progress, modifier = modifier) {
         if (navigationIcon != null) {
-            IrideFolioCompactControls {
+            StarSoundFolioCompactControls {
                 CompositionLocalProvider(LocalRippleConfiguration provides null) {
                     Box(
-                        Modifier.size(IrideFolio.ControlSurfaceSize)
+                        Modifier.size(StarSoundFolio.ControlSurfaceSize)
                             .trackArtistSourceControl("back")
                             .artistControlMotion("back")
-                            .irideFolioControlSurface(
+                            .starSoundFolioControlSurface(
                                 surfaceProgress,
                                 backdrop,
                                 lowPerformanceSurface = lowPerformanceSurface,
@@ -77,8 +77,8 @@ fun IridePageTopBar(
         ) {
             detachedAction?.let { action ->
                 Box(
-                    modifier = Modifier.size(IrideFolio.ControlSurfaceSize)
-                        .irideFolioControlSurface(
+                    modifier = Modifier.size(StarSoundFolio.ControlSurfaceSize)
+                        .starSoundFolioControlSurface(
                             surfaceProgress,
                             backdrop,
                             shape = CircleShape,
@@ -86,26 +86,26 @@ fun IridePageTopBar(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    IrideFolioCompactControls {
+                    StarSoundFolioCompactControls {
                         CompositionLocalProvider(LocalRippleConfiguration provides null) { action() }
                     }
                 }
             }
             Row(
                 modifier = Modifier.trackArtistSourceControl("menu", menuSections.isNotEmpty())
-                    .artistControlMotion("menu").irideFolioControlSurface(
+                    .artistControlMotion("menu").starSoundFolioControlSurface(
                         surfaceProgress,
                         backdrop,
                         lowPerformanceSurface = lowPerformanceSurface,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IrideFolioCompactControls(normalizeHeaderActionIcons = true) {
+                StarSoundFolioCompactControls(normalizeHeaderActionIcons = true) {
                     CompositionLocalProvider(LocalRippleConfiguration provides null) {
                         Row(content = actions)
                     }
                 }
-                IrideFolioOverflowMenu(menuSections)
+                StarSoundFolioOverflowMenu(menuSections)
             }
         }
     }
@@ -144,8 +144,8 @@ fun IridePageTopBar(
             modifier =
                 modifier
                     .fillMaxWidth()
-                    .padding(top = iridePageStatusBarTopPadding() + IrideFolio.ControlsTopSpacing)
-                    .height(IrideFolio.ControlsHeight)
+                    .padding(top = iridePageStatusBarTopPadding() + StarSoundFolio.ControlsTopSpacing)
+                    .height(StarSoundFolio.ControlsHeight)
                     .padding(horizontal = horizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
             content = content,

@@ -11,7 +11,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import androidx.media3.common.util.NotificationUtil
-import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper
@@ -60,7 +59,7 @@ class ExoDownloadService : DownloadService(
                 this,
                 R.drawable.download,
                 null,
-                if (downloads.size == 1) Util.fromUtf8Bytes(downloads[0].request.data)
+                if (downloads.size == 1) downloads[0].notificationTitle
                 else resources.getQuantityString(R.plurals.n_song, downloads.size, downloads.size),
                 downloads,
                 notMetRequirements
@@ -99,7 +98,7 @@ class ExoDownloadService : DownloadService(
                     context,
                     R.drawable.error,
                     null,
-                    Util.fromUtf8Bytes(download.request.data)
+                    download.notificationTitle
                 )
                 NotificationUtil.setNotification(context, nextNotificationId++, notification)
             }

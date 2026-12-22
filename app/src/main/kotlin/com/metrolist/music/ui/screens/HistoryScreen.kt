@@ -5,7 +5,7 @@ import com.metrolist.music.ui.component.isExplicitSong
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Checkbox
+import com.metrolist.music.ui.component.IrideCheckbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,9 +55,6 @@ import com.metrolist.music.R
 import com.metrolist.music.ui.component.gestureNavigationEnabled
 import com.metrolist.music.constants.HistorySource
 import com.metrolist.music.constants.InnerTubeCookieKey
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.extensions.metadata
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.toMediaMetadata
@@ -71,14 +68,12 @@ import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.NavigationTitle
 import com.metrolist.music.ui.component.SongListItem
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.YouTubeListItem
 import com.metrolist.music.ui.component.rememberFrostBackdrop
 import com.metrolist.music.ui.menu.SelectionMediaMetadataMenu
 import com.metrolist.music.ui.menu.SongMenu
 import com.metrolist.music.ui.menu.YouTubeSongMenu
 import com.metrolist.music.ui.utils.backToMain
-import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import com.metrolist.music.viewmodels.DateAgo
 import com.metrolist.music.viewmodels.HistoryViewModel
@@ -214,27 +209,11 @@ fun HistoryScreen(
 
     val lazyListState = rememberLazyListState()
 
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
     val frostBackdrop = rememberFrostBackdrop()
 
     Box(Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             IridePageLayout(
-                background = {
-                    if (mainTopGradient) {
-                        TopScreenGradientBackground(
-                            mediaMetadata = mediaMetadata,
-                            playerBackground = playerBackgroundStyle,
-                        )
-                    } else {
-                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                    }
-                },
                 titleRes = R.string.history,
                 state = lazyListState,
                 showTopBar = true,
@@ -273,7 +252,7 @@ fun HistoryScreen(
                 }),
                 actions = {
                     if (inSelectMode) {
-                        Checkbox(
+                        IrideCheckbox(
                             checked = selection.size == allEvents.size && selection.isNotEmpty(),
                             onCheckedChange = {
                                 if (selection.size == allEvents.size) {
@@ -419,7 +398,7 @@ fun HistoryScreen(
                                 },
                                 modifier =
                                     Modifier.fillMaxWidth()
-                                        .irideFolioCombinedClickable(
+                                        .starSoundFolioCombinedClickable(
                                             explicitTrack = song.isExplicitSong(),
                                             onClick = {
                                                 if (song.id == mediaMetadata?.id) {
@@ -477,7 +456,7 @@ fun HistoryScreen(
                                 isPlaying = isPlaying,
                                 trailingContent = {
                                     if (inSelectMode) {
-                                        Checkbox(
+                                        IrideCheckbox(
                                             checked = event.event.id in selection,
                                             onCheckedChange = onCheckedChange,
                                         )
@@ -500,7 +479,7 @@ fun HistoryScreen(
                                 },
                                 modifier =
                                     Modifier.fillMaxWidth()
-                                        .irideFolioCombinedClickable(
+                                        .starSoundFolioCombinedClickable(
                                             explicitTrack = !inSelectMode && event.song.song.explicit,
                                             onClick = {
                                                 if (inSelectMode) {

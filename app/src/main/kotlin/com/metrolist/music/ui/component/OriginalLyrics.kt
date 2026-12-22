@@ -31,7 +31,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberOverscrollEffect
 import com.metrolist.music.ui.utils.rememberReducedMotion
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -914,7 +914,7 @@ fun OriginalLyrics(
                             translationY = 36.dp.toPx() * (1f - entrance.value)
                         }
                         .trackLyricsTouch(scrollPause)
-                        .then(if (rubberBandScroll) Modifier.irideFolioGestures(lazyListState) else Modifier)
+                        .then(if (rubberBandScroll) Modifier.starSoundFolioGestures(lazyListState) else Modifier)
                         .nestedScroll(
                             remember {
                                 object : NestedScrollConnection {
@@ -977,7 +977,7 @@ fun OriginalLyrics(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(FolioShape(8.dp)) // Clip for background
-                                .irideFolioCombinedClickable(
+                                .starSoundFolioCombinedClickable(
                                     enabled = true,
                                     onClick = {
                                         if (isSelectionModeActive) {
@@ -1179,13 +1179,14 @@ fun OriginalLyrics(
                             val mainText = if (romanizeToggleEnabled && romanizeAsMain && isRomanizedAvailable) romanizedText else item.text
                             val subText = if (romanizeToggleEnabled && romanizeAsMain && isRomanizedAvailable) item.text else romanizedText
 
-                            val hasWordTimings = if (romanizeToggleEnabled && romanizeAsMain && isRomanizedAvailable) false else item.words?.isNotEmpty() == true
+                            val words = item.words.orEmpty()
+                            val hasWordTimings = if (romanizeToggleEnabled && romanizeAsMain && isRomanizedAvailable) false else words.isNotEmpty()
 
                             // Word-by-word animation styles
                             if (hasWordTimings && lyricsAnimationStyle == LyricsAnimationStyle.NONE) {
                                 val styledText =
                                     buildAnnotatedString {
-                                        item.words?.forEachIndexed { wordIndex, word ->
+                                        words.forEachIndexed { wordIndex, word ->
                                             val wordStartMs = (word.startTime * 1000).toLong()
                                             val wordEndMs = (word.endTime * 1000).toLong()
                                             val wordDuration = wordEndMs - wordStartMs
@@ -1236,7 +1237,7 @@ fun OriginalLyrics(
                                             withStyle(style = SpanStyle(color = wordColor, fontWeight = wordWeight)) {
                                                 append(word.text)
                                             }
-                                            if (wordIndex < item.words.size - 1) append(" ")
+                                            if (wordIndex < words.size - 1) append(" ")
                                         }
                                     }
                                 Text(
@@ -1250,7 +1251,7 @@ fun OriginalLyrics(
                             } else if (hasWordTimings && lyricsAnimationStyle == LyricsAnimationStyle.FADE) {
                                 val styledText =
                                     buildAnnotatedString {
-                                        item.words?.forEachIndexed { wordIndex, word ->
+                                        words.forEachIndexed { wordIndex, word ->
                                             val wordStartMs = (word.startTime * 1000).toLong()
                                             val wordEndMs = (word.endTime * 1000).toLong()
                                             val wordDuration = wordEndMs - wordStartMs
@@ -1314,7 +1315,7 @@ fun OriginalLyrics(
                                             withStyle(style = SpanStyle(color = wordColor, fontWeight = wordWeight, shadow = wordShadow)) {
                                                 append(word.text)
                                             }
-                                            if (wordIndex < item.words.size - 1) append(" ")
+                                            if (wordIndex < words.size - 1) append(" ")
                                         }
                                     }
                                 Text(
@@ -1328,7 +1329,7 @@ fun OriginalLyrics(
                             } else if (hasWordTimings && lyricsAnimationStyle == LyricsAnimationStyle.GLOW) {
                                 val styledText =
                                     buildAnnotatedString {
-                                        item.words?.forEachIndexed { wordIndex, word ->
+                                        words.forEachIndexed { wordIndex, word ->
                                             val wordStartMs = (word.startTime * 1000).toLong()
                                             val wordEndMs = (word.endTime * 1000).toLong()
                                             val wordDuration = wordEndMs - wordStartMs
@@ -1388,7 +1389,7 @@ fun OriginalLyrics(
                                             withStyle(style = SpanStyle(color = wordColor, fontWeight = wordWeight, shadow = wordShadow)) {
                                                 append(word.text)
                                             }
-                                            if (wordIndex < item.words.size - 1) append(" ")
+                                            if (wordIndex < words.size - 1) append(" ")
                                         }
                                     }
                                 Text(
@@ -1402,7 +1403,7 @@ fun OriginalLyrics(
                             } else if (hasWordTimings && lyricsAnimationStyle == LyricsAnimationStyle.SLIDE) {
                                 val styledText =
                                     buildAnnotatedString {
-                                        item.words?.forEachIndexed { wordIndex, word ->
+                                        words.forEachIndexed { wordIndex, word ->
                                             val wordStartMs = (word.startTime * 1000).toLong()
                                             val wordEndMs = (word.endTime * 1000).toLong()
                                             val wordDuration = wordEndMs - wordStartMs
@@ -1474,7 +1475,7 @@ fun OriginalLyrics(
                                                     append(word.text)
                                                 }
                                             }
-                                            if (wordIndex < item.words.size - 1) append(" ")
+                                            if (wordIndex < words.size - 1) append(" ")
                                         }
                                     }
                                 Text(
@@ -1492,7 +1493,7 @@ fun OriginalLyrics(
                             } else if (hasWordTimings && lyricsAnimationStyle == LyricsAnimationStyle.KARAOKE) {
                                 val styledText =
                                     buildAnnotatedString {
-                                        item.words?.forEachIndexed { wordIndex, word ->
+                                        words.forEachIndexed { wordIndex, word ->
                                             val wordStartMs = (word.startTime * 1000).toLong()
                                             val wordEndMs = (word.endTime * 1000).toLong()
                                             val wordDuration = wordEndMs - wordStartMs
@@ -1566,7 +1567,7 @@ fun OriginalLyrics(
                                                     append(word.text)
                                                 }
                                             }
-                                            if (wordIndex < item.words.size - 1) append(" ")
+                                            if (wordIndex < words.size - 1) append(" ")
                                         }
                                     }
                                 Text(
@@ -1584,7 +1585,7 @@ fun OriginalLyrics(
                             } else if (hasWordTimings && lyricsAnimationStyle == LyricsAnimationStyle.APPLE) {
                                 val styledText =
                                     buildAnnotatedString {
-                                        item.words?.forEachIndexed { wordIndex, word ->
+                                        words.forEachIndexed { wordIndex, word ->
                                             val wordStartMs = (word.startTime * 1000).toLong()
                                             val wordEndMs = (word.endTime * 1000).toLong()
                                             val wordDuration = wordEndMs - wordStartMs
@@ -1652,7 +1653,7 @@ fun OriginalLyrics(
                                             withStyle(style = SpanStyle(color = wordColor, fontWeight = wordWeight, shadow = wordShadow)) {
                                                 append(word.text)
                                             }
-                                            if (wordIndex < item.words.size - 1) append(" ")
+                                            if (wordIndex < words.size - 1) append(" ")
                                         }
                                     }
                                 Text(
@@ -1842,7 +1843,7 @@ fun OriginalLyrics(
                 enter = slideInVertically { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut(),
             ) {
-                IrideFolioPrimaryButton(onClick = {
+                StarSoundFolioPrimaryButton(onClick = {
                     scope.launch {
                         performSmoothPageScroll(currentLineIndex, 800)
                     }
@@ -1867,7 +1868,7 @@ fun OriginalLyrics(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IrideFolioPrimaryButton(
+                    StarSoundFolioPrimaryButton(
                         onClick = {
                             isSelectionModeActive = false
                             selectedIndices.clear()
@@ -1879,7 +1880,7 @@ fun OriginalLyrics(
                             modifier = Modifier.size(20.dp),
                         )
                     }
-                    IrideFolioFrostedButton(
+                    StarSoundFolioFrostedButton(
                         onClick = {
                             if (selectedIndices.isNotEmpty()) {
                                 val sortedIndices = selectedIndices.sorted()
@@ -1916,7 +1917,7 @@ fun OriginalLyrics(
         }
 
         if (showProgressDialog) {
-            IrideFolioDialog(
+            StarSoundFolioDialog(
                 onDismissRequest = { /* Don't dismiss */ },
                 backGestureEnabled = false,
             ) {

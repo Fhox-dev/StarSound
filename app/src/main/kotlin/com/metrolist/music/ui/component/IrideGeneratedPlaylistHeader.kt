@@ -17,16 +17,18 @@ fun IrideGeneratedPlaylistHeader(
     SharedGeneratedPlaylistHeader(
         title = title,
         metadataLine = metadataLine,
+        titleModifier = LocalPageTitleTransition.current.detailItemEntrance(EntrancePart.Heading),
+        metadataModifier = Modifier.detailItemEntrance(EntrancePart.Heading),
         artwork = { coverModifier ->
             if (artwork != null) {
-                artwork(coverModifier)
+                artwork(coverModifier.detailCoverEntrance())
             } else {
                 PlaylistArtwork(
                     title = title,
                     playlistId = playlistId,
                     thumbnails = thumbnails,
                     hasItems = hasItems,
-                    modifier = coverModifier,
+                    modifier = coverModifier.detailCoverEntrance(),
                     expansionTarget = true,
                 )
             }

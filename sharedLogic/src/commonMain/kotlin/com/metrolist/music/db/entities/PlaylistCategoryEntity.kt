@@ -5,9 +5,9 @@
 
 package com.metrolist.music.db.entities
 
-import androidx.room.ColumnInfo
-import androidx.room.Entity
-import androidx.room.PrimaryKey
+import androidx.room3.ColumnInfo
+import androidx.room3.Entity
+import androidx.room3.PrimaryKey
 import com.metrolist.music.db.currentLocalDateTime
 import kotlinx.datetime.LocalDateTime
 
@@ -22,6 +22,6 @@ data class PlaylistCategoryEntity(
     val createdAt: LocalDateTime? = currentLocalDateTime(),
 ) {
     companion object {
-        fun generateCategoryId() = generatePlatformPlaylistCategoryId()
+        fun generateCategoryId() = "PC" + generateRandomAlphabeticIdSuffix()
     }
 }

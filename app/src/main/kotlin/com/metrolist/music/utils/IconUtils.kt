@@ -18,45 +18,50 @@ internal enum class LauncherIcon(
     val resource: Int,
     val isOriginalStar: Boolean = false,
 ) {
-    ORIGINAL("MainActivityAlias", R.string.launcher_icon_black, R.mipmap.ic_launcher),
-    WHITE("MainActivityIconWhite", R.string.launcher_icon_white, R.mipmap.ic_launcher_white),
-    SILVER("MainActivityIconSilver", R.string.launcher_icon_silver, R.mipmap.ic_launcher_silver),
-    GRAPHITE("MainActivityIconGraphite", R.string.launcher_icon_graphite, R.mipmap.ic_launcher_graphite),
+    ORIGINAL("MainActivityAlias", R.string.launcher_icon_white, R.mipmap.ic_launcher),
+    PULSE_BLACK("MainActivityIconPulseBlack", R.string.launcher_icon_black, R.mipmap.ic_launcher_pulse_black),
     ORANGE("MainActivityIconOrange", R.string.launcher_icon_orange, R.mipmap.ic_launcher_orange),
     CORAL("MainActivityIconCoral", R.string.launcher_icon_coral, R.mipmap.ic_launcher_coral),
     LILAC("MainActivityIconLilac", R.string.launcher_icon_lilac, R.mipmap.ic_launcher_lilac),
     BLUE("MainActivityIconBlue", R.string.launcher_icon_blue, R.mipmap.ic_launcher_blue),
-    SAGE("MainActivityIconSage", R.string.launcher_icon_sage, R.mipmap.ic_launcher_sage),
-    PULSE_BLACK("MainActivityIconPulseBlack", R.string.launcher_icon_black, R.mipmap.ic_launcher_pulse_black, true),
-    PULSE_WHITE("MainActivityIconPulseWhite", R.string.launcher_icon_white, R.mipmap.ic_launcher_pulse_white, true),
-    PULSE_SILVER("MainActivityIconPulseSilver", R.string.launcher_icon_silver, R.mipmap.ic_launcher_pulse_silver, true),
-    PULSE_GRAPHITE("MainActivityIconPulseGraphite", R.string.launcher_icon_graphite, R.mipmap.ic_launcher_pulse_graphite, true),
-    PULSE_ORANGE("MainActivityIconPulseOrange", R.string.launcher_icon_orange, R.mipmap.ic_launcher_pulse_orange, true),
-    PULSE_PEACH("MainActivityIconPulsePeach", R.string.launcher_icon_coral, R.mipmap.ic_launcher_pulse_peach, true),
-    PULSE_PURPLE("MainActivityIconPulsePurple", R.string.launcher_icon_lilac, R.mipmap.ic_launcher_pulse_purple, true),
-    PULSE_BLUE("MainActivityIconPulseBlue", R.string.launcher_icon_blue, R.mipmap.ic_launcher_pulse_blue, true),
-    PULSE_SAGE("MainActivityIconPulseSage", R.string.launcher_icon_sage, R.mipmap.ic_launcher_pulse_sage, true),
+    GRAPHITE("MainActivityIconGraphite", R.string.launcher_icon_black, R.mipmap.ic_launcher_graphite, true),
+    WHITE("MainActivityIconWhite", R.string.launcher_icon_white, R.mipmap.ic_launcher_white, true),
     ;
 
     companion object {
+        // Keep installed launcher shortcuts working after retiring their color variants.
+        val legacy = mapOf(
+            "SILVER" to ("MainActivityIconSilver" to ORIGINAL),
+            "SAGE" to ("MainActivityIconSage" to ORIGINAL),
+            "FUCHSIA" to ("MainActivityIconFuchsia" to CORAL),
+            "PULSE_WHITE" to ("MainActivityIconPulseWhite" to ORIGINAL),
+            "PULSE_SILVER" to ("MainActivityIconPulseSilver" to ORIGINAL),
+            "PULSE_GRAPHITE" to ("MainActivityIconPulseGraphite" to PULSE_BLACK),
+            "PULSE_ORANGE" to ("MainActivityIconPulseOrange" to ORANGE),
+            "PULSE_PEACH" to ("MainActivityIconPulsePeach" to CORAL),
+            "PULSE_PURPLE" to ("MainActivityIconPulsePurple" to LILAC),
+            "PULSE_BLUE" to ("MainActivityIconPulseBlue" to BLUE),
+            "PULSE_SAGE" to ("MainActivityIconPulseSage" to ORIGINAL),
+        )
+
         fun fromSavedName(name: String): LauncherIcon? =
-            if (name == "FUCHSIA") CORAL else entries.firstOrNull { it.name == name }
+            legacy[name]?.second ?: entries.firstOrNull { it.name == name }
     }
 }
 
 object IconUtils {
     private const val legacyStaticAlias = "MainActivityStatic"
-    private const val legacyFuchsiaAlias = "MainActivityIconFuchsia"
-    private val aliases = LauncherIcon.entries.map { it.alias } + listOf(legacyStaticAlias, legacyFuchsiaAlias)
+    private val byAlias = LauncherIcon.entries.associateBy { it.alias } +
+        LauncherIcon.legacy.values.toMap() + (legacyStaticAlias to LauncherIcon.ORIGINAL)
+    private val aliases = byAlias.keys
 
     internal fun currentIcon(context: Context): LauncherIcon =
-        LauncherIcon.entries.firstOrNull { icon ->
-            icon != LauncherIcon.ORIGINAL && isActive(context, icon)
-        } ?: LauncherIcon.ORIGINAL
+        byAlias.entries.firstOrNull { (alias, icon) ->
+            icon != LauncherIcon.ORIGINAL && isAliasEnabled(context, alias)
+        }?.value ?: LauncherIcon.ORIGINAL
 
     internal fun isActive(context: Context, icon: LauncherIcon): Boolean =
-        isAliasEnabled(context, icon.alias) ||
-            (icon == LauncherIcon.CORAL && isAliasEnabled(context, legacyFuchsiaAlias))
+        byAlias.any { (alias, variant) -> variant == icon && isAliasEnabled(context, alias) }
 
     internal fun isOnlyActive(context: Context, icon: LauncherIcon): Boolean = aliases.all { alias ->
         isAliasEnabled(context, alias) == (alias == icon.alias)

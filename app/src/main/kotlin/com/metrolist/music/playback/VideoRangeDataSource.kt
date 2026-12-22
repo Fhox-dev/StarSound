@@ -5,6 +5,8 @@ import androidx.media3.common.C
 import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import java.io.EOFException
+import java.io.IOException
 
 /** Keeps a progressive YouTube stream continuous across bounded HTTP range requests. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -64,8 +66,15 @@ internal class VideoRangeDataSource(
                     }
                 }
             },
-            readRange = upstream::read,
+            readRange = { buffer, offset, length ->
+                try {
+                    upstream.read(buffer, offset, length)
+                } catch (_: EOFException) {
+                    -1
+                }
+            },
             closeRange = { upstreamOpen = false; upstream.close() },
+            emptyRangeFailure = { position -> IOException("Empty YouTube video range at $position") },
             chunkSize = stream.rangeBytes ?: 1024L * 1024L,
         )
         reader?.open()

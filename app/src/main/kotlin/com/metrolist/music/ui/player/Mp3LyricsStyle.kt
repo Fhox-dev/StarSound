@@ -30,7 +30,7 @@ import coil3.toBitmap
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.BetterAnimatedGradientBackground
 import com.metrolist.music.ui.component.GradientArtwork
-import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.StarSoundFolio
 import com.metrolist.music.ui.component.drawGradientArtworkFrame
 import com.metrolist.music.ui.component.invalidateFrostOnChanges
 import com.metrolist.music.ui.utils.rememberReducedMotion
@@ -45,10 +45,11 @@ internal suspend fun loadPlayerArtworkBitmap(
     context: Context,
     artworkUrl: String?,
     fallbackUrl: String? = null,
+    sampleSize: Int = 100,
 ): Bitmap? = withContext(Dispatchers.IO) {
     listOfNotNull(artworkUrl, fallbackUrl).distinct().firstNotNullOfOrNull { url ->
         if (url.isBlank()) return@firstNotNullOfOrNull null
-        val request = ImageRequest.Builder(context).data(url).size(100, 100).allowHardware(false).build()
+        val request = ImageRequest.Builder(context).data(url).size(sampleSize, sampleSize).allowHardware(false).build()
         (context.imageLoader.execute(request) as? SuccessResult)?.image?.toBitmap()
     }
 }
@@ -152,7 +153,7 @@ internal fun Mp3LyricsBackground(
             incomingThumbnail = incomingArtwork,
             crossfadeProgress = crossfadeProgress,
             fallbackColor = fallbackColor,
-            grainOpacity = IrideFolio.LyricsGrainOpacity,
+            grainOpacity = StarSoundFolio.LyricsGrainOpacity,
             pagerFrame = pagerFrame,
             renderScale = renderScale,
         )

@@ -34,7 +34,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -53,6 +52,7 @@ open class DiscordWebSocket(
     private val device: String = defaultDiscordClientIdentity.device,
     private val userAgent: String = defaultDiscordClientIdentity.userAgent,
 ) : CoroutineScope {
+    private val socketScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val gatewayUrl = "wss://gateway.discord.gg/?v=9&encoding=json"
     private var websocket: DefaultClientWebSocketSession? = null
     private var sequence = 0
@@ -73,7 +73,7 @@ open class DiscordWebSocket(
     private var currentReconnectDelay = INITIAL_RECONNECT_DELAY
 
     override val coroutineContext: CoroutineContext
-        get() = SupervisorJob() + Dispatchers.Default
+        get() = socketScope.coroutineContext
 
     fun connect() {
         if (connected) {
@@ -272,13 +272,23 @@ open class DiscordWebSocket(
         reconnectionJob?.cancel()
         heartbeatJob?.cancel()
         heartbeatJob = null
+        val socketToClose = websocket
+        websocket = null
         this.cancel()
         resumeGatewayUrl = null
         sessionId = null
         connected = false
-        runBlocking {
-            websocket?.close()
-            logKizzyError("Gateway: Connection to gateway closed")
+        val closeScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        closeScope.launch {
+            try {
+                socketToClose?.close()
+                logKizzyError("Gateway: Connection to gateway closed")
+            } catch (e: Exception) {
+                logKizzyError("Gateway: Error while closing connection: ${e.message}")
+            } finally {
+                client.close()
+                closeScope.cancel()
+            }
         }
     }
 

@@ -1,5 +1,6 @@
 package com.metrolist.music.ui.screens.search
 
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.ui.component.isExplicitTrackBlocked
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.asPaddingValues
@@ -101,7 +102,7 @@ fun RockModuleScreen(
             },
             playlistItem = { playlist ->
                 RockPlaylistItem(playlist = playlist) {
-                    navController.navigate("online_playlist/${playlist.id.removePrefix("VL")}")
+                    navController.navigate(AppRoutes.onlinePlaylist(playlist.id.removePrefix("VL")))
                 }
             },
         )

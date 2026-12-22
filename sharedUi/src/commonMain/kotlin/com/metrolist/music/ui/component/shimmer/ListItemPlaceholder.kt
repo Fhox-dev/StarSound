@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.ui.component.ArtworkPlaceholder
+import com.metrolist.music.ui.component.PlaceholderTextLines
 
 @Composable
 fun ListItemPlaceHolder(
@@ -46,8 +47,7 @@ fun ListItemPlaceHolder(
                 .weight(1f)
                 .padding(horizontal = IrideDesignTokens.ListItemTextHorizontalPadding),
         ) {
-            TextPlaceholder()
-            TextPlaceholder()
+            PlaceholderTextLines()
         }
     }
 }

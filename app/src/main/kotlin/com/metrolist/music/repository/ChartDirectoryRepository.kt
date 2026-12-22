@@ -2,12 +2,9 @@ package com.metrolist.music.repository
 
 import android.content.Context
 import android.util.AtomicFile
-import com.metrolist.innertube.OfflineAwareOkHttp
 import com.metrolist.music.data.remote.ChartMarket
 import com.metrolist.music.data.remote.ChartMarkets
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.ktor.client.HttpClient
-import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import java.io.File
@@ -26,13 +23,7 @@ class ChartDirectoryRepository @Inject constructor(
     dailyCharts: DailyChartRepository,
 ) {
     private val cache = AtomicFile(File(context.filesDir, "daily_charts/directory.json"))
-    private val client = HttpClient(OfflineAwareOkHttp) {
-        install(HttpTimeout) {
-            requestTimeoutMillis = 12_000
-            connectTimeoutMillis = 5_000
-            socketTimeoutMillis = 12_000
-        }
-    }
+    private val client = createCatalogHttpClient()
     private val engine = ChartDirectoryEngine(
         cache = object : ChartDirectoryCache {
             override suspend fun read(): String? = runCatching {

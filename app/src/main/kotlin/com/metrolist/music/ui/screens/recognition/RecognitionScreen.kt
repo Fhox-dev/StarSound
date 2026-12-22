@@ -1,13 +1,14 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.recognition
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.shape.CircleShape
 
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
 
-import com.metrolist.music.ui.component.IrideFolioDarkSurface
+import com.metrolist.music.ui.component.StarSoundFolioDarkSurface
 
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -161,37 +162,35 @@ fun RecognitionScreen(
     fun saveToHistory(result: RecognitionResult) {
         if (com.metrolist.music.recognition.MusicRecognitionService.resultSavedExternally) return
         coroutineScope.launch(Dispatchers.IO) {
-            database.query {
-                insert(
-                    RecognitionHistory(
-                        trackId = result.trackId,
-                        title = result.title,
-                        artist = result.artist,
-                        album = result.album,
-                        coverArtUrl = result.coverArtUrl,
-                        coverArtHqUrl = result.coverArtHqUrl,
-                        genre = result.genre,
-                        releaseDate = result.releaseDate,
-                        label = result.label,
-                        shazamUrl = result.shazamUrl,
-                        appleMusicUrl = result.appleMusicUrl,
-                        spotifyUrl = result.spotifyUrl,
-                        isrc = result.isrc,
-                        youtubeVideoId = result.youtubeVideoId,
-                        recognizedAt = currentLocalDateTime(),
-                    )
+            database.insert(
+                RecognitionHistory(
+                    trackId = result.trackId,
+                    title = result.title,
+                    artist = result.artist,
+                    album = result.album,
+                    coverArtUrl = result.coverArtUrl,
+                    coverArtHqUrl = result.coverArtHqUrl,
+                    genre = result.genre,
+                    releaseDate = result.releaseDate,
+                    label = result.label,
+                    shazamUrl = result.shazamUrl,
+                    appleMusicUrl = result.appleMusicUrl,
+                    spotifyUrl = result.spotifyUrl,
+                    isrc = result.isrc,
+                    youtubeVideoId = result.youtubeVideoId,
+                    recognizedAt = currentLocalDateTime(),
                 )
-            }
+            )
         }
     }
 
-    IrideFolioDarkSurface {
+    StarSoundFolioDarkSurface {
         IridePageFrame(
             title = stringResource(R.string.recognize_music),
             scrollState = rememberScrollState(),
             navigationIcon = if (gestureNavigationEnabled()) null else ({ IridePageBackButton(navController) }),
             actions = {
-                IconButton(onClick = { navController.navigate("recognition_history") }) {
+                IconButton(onClick = { navController.navigate(AppRoutes.RecognitionHistory) }) {
                     Icon(
                         painter = painterResource(R.drawable.history),
                         contentDescription = stringResource(R.string.recognition_history),
@@ -240,7 +239,7 @@ fun RecognitionScreen(
                                 onPlayOnApp = { result ->
                                     val searchQuery = "${result.title} ${result.artist}"
                                     navController.navigate(
-                                        "search/${java.net.URLEncoder.encode(searchQuery, "UTF-8")}"
+                                        AppRoutes.search(searchQuery)
                                     )
                                 },
                                 onTryAgain = {
@@ -445,7 +444,7 @@ private fun ListeningState(onCancel: () -> Unit, useIrideStyle: Boolean = false)
         )
 
         if (useIrideStyle) {
-            IrideFolioSecondaryButton(
+            StarSoundFolioSecondaryButton(
                 onClick = onCancel,
             ) {
                 Text(
@@ -453,7 +452,7 @@ private fun ListeningState(onCancel: () -> Unit, useIrideStyle: Boolean = false)
                 )
             }
         } else {
-            IrideFolioSecondaryButton(onClick = onCancel) {
+            StarSoundFolioSecondaryButton(onClick = onCancel) {
                 Text(stringResource(R.string.cancel))
             }
         }
@@ -637,7 +636,7 @@ private fun SuccessState(
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (useIrideStyle) {
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = { onPlayOnApp(result) },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -652,7 +651,7 @@ private fun SuccessState(
                     )
                 }
 
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = onTryAgain,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -667,7 +666,7 @@ private fun SuccessState(
                     )
                 }
 
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = onClose,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -682,7 +681,7 @@ private fun SuccessState(
                     )
                 }
             } else {
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = { onPlayOnApp(result) },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -695,7 +694,7 @@ private fun SuccessState(
                     Text(stringResource(R.string.play_on_app))
                 }
 
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = onTryAgain,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -708,7 +707,7 @@ private fun SuccessState(
                     Text(stringResource(R.string.re_listen))
                 }
 
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = onClose,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -785,7 +784,7 @@ private fun NoMatchState(
         )
 
         if (useIrideStyle) {
-            IrideFolioSecondaryButton(
+            StarSoundFolioSecondaryButton(
                 onClick = onTryAgain,
             ) {
                 Icon(
@@ -799,7 +798,7 @@ private fun NoMatchState(
                 )
             }
         } else {
-            IrideFolioPrimaryButton(onClick = onTryAgain) {
+            StarSoundFolioPrimaryButton(onClick = onTryAgain) {
                 Icon(
                     painter = painterResource(R.drawable.refresh),
                     contentDescription = null,
@@ -872,7 +871,7 @@ private fun ErrorState(
         )
 
         if (useIrideStyle) {
-            IrideFolioSecondaryButton(
+            StarSoundFolioSecondaryButton(
                 onClick = onTryAgain,
             ) {
                 Icon(
@@ -886,7 +885,7 @@ private fun ErrorState(
                 )
             }
         } else {
-            IrideFolioPrimaryButton(onClick = onTryAgain) {
+            StarSoundFolioPrimaryButton(onClick = onTryAgain) {
                 Icon(
                     painter = painterResource(R.drawable.refresh),
                     contentDescription = null,

@@ -1,12 +1,13 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.artist
 
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.ui.component.isExplicitSong
 import com.metrolist.music.ui.component.isExplicitTrackBlocked
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import com.metrolist.music.ui.utils.IrideMotion
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -58,7 +60,7 @@ import com.metrolist.music.ui.component.LibrarySortRow
 import com.metrolist.music.ui.component.SongMenuIconButton
 import com.metrolist.music.ui.component.TrackOverflowIcon
 import com.metrolist.music.ui.component.LocalMenuState
-import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.ui.component.StarSoundFolio
 import com.metrolist.music.ui.component.YouTubeGridItem
 import com.metrolist.music.ui.component.YouTubeListItem
 import com.metrolist.music.ui.component.shimmer.GridItemPlaceHolder
@@ -144,7 +146,7 @@ fun ArtistItemsScreen(
         Modifier.fillMaxSize()
     ) {
         if (itemsPage == null) {
-            ShimmerHost(modifier = Modifier) {
+            ShimmerHost(modifier = Modifier, shimmerEnabled = false) {
                 repeat(8) {
                     ListItemPlaceHolder()
                 }
@@ -187,15 +189,15 @@ fun ArtistItemsScreen(
                     if (videoItem) {
                         YouTubeGridItem(
                             item = item,
-                            thumbnailRatio = IrideFolio.VideoThumbnailRatio,
+                            thumbnailRatio = StarSoundFolio.VideoThumbnailRatio,
                             forceThumbnailRatio = true,
-                            thumbnailCornerRadius = IrideFolio.VideoThumbnailRadius,
+                            thumbnailCornerRadius = StarSoundFolio.VideoThumbnailRadius,
                             thumbnailUrlOverride = com.metrolist.music.playback.youtubeVideoThumbnail(item.id, item.thumbnail),
                             fillMaxWidth = true,
                             isActive = mediaMetadata?.id == item.id,
                             isPlaying = isPlaying,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-                                .irideFolioCombinedClickable(
+                                .starSoundFolioCombinedClickable(
                                     explicitTrack = item.isExplicitSong(),
                                     onClick = {
                                         playerConnection.videoPlayback.playVideo(item.toMediaMetadata())
@@ -295,19 +297,19 @@ fun ArtistItemsScreen(
                                     }
 
                                     is AlbumItem -> {
-                                        navController.navigate("album/${item.id}")
+                                        navController.navigate(AppRoutes.album(item.id))
                                     }
 
                                     is ArtistItem -> {
-                                        navController.navigate("artist/${item.id}")
+                                        navController.navigate(AppRoutes.artist(item.id))
                                     }
 
                                     is PlaylistItem -> {
-                                        navController.navigate("online_playlist/${item.id}")
+                                        navController.navigate(AppRoutes.onlinePlaylist(item.id))
                                     }
 
                                     is PodcastItem -> {
-                                        navController.navigate("online_podcast/${item.id}")
+                                        navController.navigate(AppRoutes.onlinePodcast(item.id))
                                     }
 
                                     is EpisodeItem -> {
@@ -369,7 +371,7 @@ fun ArtistItemsScreen(
                         fillMaxWidth = true,
                         coroutineScope = coroutineScope,
                         modifier =
-                            Modifier.irideFolioCombinedClickable(
+                            Modifier.starSoundFolioCombinedClickable(
                                     explicitTrack = item.isExplicitSong(),
                                     onClick = {
                                         when (item) {
@@ -388,19 +390,19 @@ fun ArtistItemsScreen(
                                             }
 
                                             is AlbumItem -> {
-                                                navController.navigate("album/${item.id}")
+                                                navController.navigate(AppRoutes.album(item.id))
                                             }
 
                                             is ArtistItem -> {
-                                                navController.navigate("artist/${item.id}")
+                                                navController.navigate(AppRoutes.artist(item.id))
                                             }
 
                                             is PlaylistItem -> {
-                                                navController.navigate("online_playlist/${item.id}")
+                                                navController.navigate(AppRoutes.onlinePlaylist(item.id))
                                             }
 
                                             is PodcastItem -> {
-                                                navController.navigate("online_podcast/${item.id}")
+                                                navController.navigate(AppRoutes.onlinePodcast(item.id))
                                             }
 
                                             is EpisodeItem -> {
@@ -470,13 +472,13 @@ fun ArtistItemsScreen(
                                         }
                                     },
                                 )
-                                .animateItem(),
+                                .animateItem(fadeInSpec = null, placementSpec = IrideMotion.PlacementSpec),
                     )
                 }
 
                 if (itemsPage?.continuation != null) {
                     item(key = "loading") {
-                        ShimmerHost(Modifier.animateItem()) {
+                        ShimmerHost(Modifier.animateItem(), shimmerEnabled = false) {
                             GridItemPlaceHolder(fillMaxWidth = true)
                         }
                     }

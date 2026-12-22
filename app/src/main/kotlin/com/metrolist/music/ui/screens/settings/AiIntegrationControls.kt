@@ -62,14 +62,14 @@ import com.metrolist.music.ai.AiServiceException
 import com.metrolist.music.ai.AiTextService
 import com.metrolist.music.ai.archiveAiProvider
 import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.IrideFolioSettingsPanel
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSettingsPanel
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
 import com.metrolist.music.ui.component.TextFieldDialog
-import com.metrolist.music.ui.component.irideFolioGestures
-import com.metrolist.music.ui.component.rememberIrideFolioFlingBehavior
+import com.metrolist.music.ui.component.starSoundFolioGestures
+import com.metrolist.music.ui.component.rememberStarSoundFolioFlingBehavior
 import com.metrolist.music.ui.theme.FolioShape
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.strokeHairline
@@ -81,7 +81,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** ArchiveTune's model discovery, API test and request editor adapted to Iride Folio settings. */
+/** ArchiveTune's model discovery, API test and request editor adapted to StarSound Folio settings. */
 @Composable
 internal fun AiIntegrationControls(
     provider: String,
@@ -163,14 +163,14 @@ internal fun AiIntegrationControls(
             onDismiss = { showError = false },
             title = { Text(stringResource(R.string.ai_api_test_failed)) },
             buttons = {
-                IrideFolioPrimaryButton(onClick = { showError = false }) {
+                StarSoundFolioPrimaryButton(onClick = { showError = false }) {
                     Text(stringResource(android.R.string.ok))
                 }
             },
         ) {
             SelectionContainer(
                 Modifier.weight(1f, fill = false).heightIn(max = 240.dp)
-                    .irideFolioGestures(errorScrollState)
+                    .starSoundFolioGestures(errorScrollState)
                     .verticalScroll(errorScrollState, overscrollEffect = null),
             ) {
                 Text(error.orEmpty(), style = MaterialTheme.typography.bodySmall)
@@ -358,7 +358,7 @@ internal fun GeminiQuickSetup(
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        IrideFolioSettingsPanel(showBorder = false) {
+        StarSoundFolioSettingsPanel(showBorder = false) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -371,7 +371,7 @@ internal fun GeminiQuickSetup(
                 GeminiSetupStep(1, stringResource(R.string.ai_fast_integration_step_1))
                 GeminiSetupStep(2, stringResource(R.string.ai_fast_integration_step_2))
                 GeminiSetupStep(3, stringResource(R.string.ai_fast_integration_step_3))
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = { runCatching { uriHandler.openUri(geminiGuideUrl) } },
                     modifier = Modifier.align(Alignment.Start),
                 ) {
@@ -380,7 +380,7 @@ internal fun GeminiQuickSetup(
             }
         }
 
-        IrideFolioSettingsPanel(showBorder = false) {
+        StarSoundFolioSettingsPanel(showBorder = false) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
@@ -530,7 +530,7 @@ private fun AiModelPicker(
         onDismiss = onDismiss,
         title = { Text(stringResource(R.string.ai_model)) },
         buttons = {
-            IrideFolioPrimaryButton(onClick = onDismiss) {
+            StarSoundFolioPrimaryButton(onClick = onDismiss) {
                 Text(stringResource(android.R.string.cancel))
             }
         },
@@ -556,10 +556,10 @@ private fun AiModelPicker(
             )
             Spacer(Modifier.height(8.dp))
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).irideFolioGestures(listState),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).starSoundFolioGestures(listState),
                 state = listState,
                 overscrollEffect = null,
-                flingBehavior = rememberIrideFolioFlingBehavior(),
+                flingBehavior = rememberStarSoundFolioFlingBehavior(),
             ) {
                 items(filtered, key = { it.id }) { option ->
                     Column(
@@ -595,10 +595,10 @@ internal fun AiSecretKeyDialog(
         onDismiss = onDismiss,
         title = { Text(stringResource(R.string.ai_api_key)) },
         buttons = {
-            IrideFolioSecondaryButton(onClick = onDismiss) {
+            StarSoundFolioSecondaryButton(onClick = onDismiss) {
                 Text(stringResource(android.R.string.cancel))
             }
-            IrideFolioPrimaryButton(onClick = { onSave(value) }) {
+            StarSoundFolioPrimaryButton(onClick = { onSave(value) }) {
                 Text(stringResource(android.R.string.ok))
             }
         },

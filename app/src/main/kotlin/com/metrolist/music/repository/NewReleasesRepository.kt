@@ -1,14 +1,13 @@
 package com.metrolist.music.repository
 
-import com.metrolist.innertube.OfflineAwareOkHttp
 
 import android.content.Context
 import android.util.AtomicFile
 import com.metrolist.innertube.YouTube
-import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.ArtistItem
 import com.metrolist.innertube.models.PlaylistItem
 import com.metrolist.innertube.models.SongItem
+import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.YTItem
 import com.metrolist.innertube.pages.HomePage
 import com.metrolist.music.constants.HideExplicitKey
@@ -23,6 +22,10 @@ import com.metrolist.music.discovery.NewRelease
 import com.metrolist.music.discovery.NewReleaseCatalog
 import com.metrolist.music.discovery.NewReleaseCatalog.objects
 import com.metrolist.music.discovery.NewReleaseCatalog.text
+import com.metrolist.music.discovery.NewReleaseCachePolicy
+import com.metrolist.music.discovery.ArtistReleaseCache
+import com.metrolist.music.discovery.CachedReleaseTarget
+import com.metrolist.music.discovery.ReleaseCache
 import com.metrolist.music.discovery.NewReleasePage
 import com.metrolist.music.discovery.NewReleaseProfile
 import com.metrolist.music.discovery.NewReleaseSelection
@@ -32,8 +35,6 @@ import com.metrolist.music.utils.get
 import com.metrolist.music.utils.HomeFeedSnapshotStore
 import com.metrolist.music.viewmodels.HomeCache
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.ktor.client.HttpClient
-import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.URLBuilder
@@ -56,7 +57,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -70,41 +70,6 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
-@Serializable
-private data class ArtistReleaseCache(
-    val name: String,
-    val appleId: String? = null,
-    val checkedAt: Long = 0,
-    val releases: List<NewRelease> = emptyList(),
-    val genre: String? = null,
-    val originalDates: Map<String, String> = emptyMap(),
-    val nextAttemptAt: Long = 0,
-    val failures: Int = 0,
-    val editionComparisonVersion: Int = 0,
-    val tracklistScanVersion: Int = 0,
-    val reissuedTrackIds: Set<String> = emptySet(),
-)
-
-@Serializable
-private data class ReleaseCache(
-    val country: String,
-    val checkedAt: Long = 0,
-    val discovery: List<NewRelease> = emptyList(),
-    val trendingIds: Set<String> = emptySet(),
-    val artists: Map<String, ArtistReleaseCache> = emptyMap(),
-    val artistIds: Map<String, String> = emptyMap(),
-    val localChartArtists: Set<String> = emptySet(),
-    val feedCheckedAt: Map<String, Long> = emptyMap(),
-    val recommendationsCheckedAt: Long = 0,
-    val playlists: List<PlaylistItem> = emptyList(),
-    val recommendedArtists: List<ArtistItem> = emptyList(),
-    val newAlbums: List<AlbumItem> = emptyList(),
-    val albumsCheckedAt: Long = 0,
-)
-
-@Serializable
-private data class CachedReleaseTarget(val release: NewRelease, val target: YTItem, val checkedAt: Long)
-
 @Singleton
 class NewReleasesRepository @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -113,13 +78,7 @@ class NewReleasesRepository @Inject constructor(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val directory = File(context.filesDir, "new_releases")
-    private val client = HttpClient(OfflineAwareOkHttp) {
-        install(HttpTimeout) {
-            requestTimeoutMillis = 12_000
-            connectTimeoutMillis = 5_000
-            socketTimeoutMillis = 12_000
-        }
-    }
+    private val client = createCatalogHttpClient()
     private val refreshLock = Mutex()
     private val cacheLock = Mutex()
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -284,12 +243,7 @@ class NewReleasesRepository @Inject constructor(
         if (!includeRecommendations) return
         val home = HomeCache.homePage ?: HomeFeedSnapshotStore.load(context)?.page
         val items = home?.sections.orEmpty().flatMap { it.items }
-        cache = cache!!.copy(
-            playlists = (cache!!.playlists + items.filterIsInstance<PlaylistItem>())
-                .filter { !it.isPodcast && !it.thumbnail.isNullOrBlank() }.distinctBy { it.id }.take(36),
-            recommendedArtists = (cache!!.recommendedArtists + items.filterIsInstance<ArtistItem>())
-                .filter { !it.isProfile && !it.thumbnail.isNullOrBlank() }.distinctBy { it.id }.take(20),
-        )
+        cache = NewReleaseCachePolicy.restoreRecommendations(cache!!, items)
     }
 
     private suspend fun refreshNewAlbums(country: String, force: Boolean): Unit {
@@ -309,13 +263,7 @@ class NewReleasesRepository @Inject constructor(
     private suspend fun storeRecommendations(country: String, home: HomePage, complete: Boolean): Unit = cacheLock.withLock {
         if (cache?.country != country) return@withLock
         val items = home.sections.flatMap { it.items }
-        val playlists = items.filterIsInstance<PlaylistItem>().filter { !it.isPodcast && !it.thumbnail.isNullOrBlank() }
-        val artists = items.filterIsInstance<ArtistItem>().filter { !it.isProfile && !it.thumbnail.isNullOrBlank() }
-        cache = cache!!.copy(
-            playlists = (playlists + cache!!.playlists).distinctBy { it.id }.take(36),
-            recommendedArtists = (artists + cache!!.recommendedArtists).distinctBy { it.id }.take(20),
-            recommendationsCheckedAt = if (complete) System.currentTimeMillis() else cache!!.recommendationsCheckedAt,
-        )
+        cache = NewReleaseCachePolicy.storeRecommendations(cache!!, items, complete, System.currentTimeMillis())
         publish()
         save()
     }
@@ -664,11 +612,12 @@ class NewReleasesRepository @Inject constructor(
                 if (family.isNotBlank()) inferredGenres[family] = (inferredGenres[family] ?: 0.0) + weight / 10.0
             }
         }
+        val recommendations = NewReleaseCachePolicy.visibleRecommendations(snapshot, hideExplicit)
         val selected = NewReleaseSelection.page(all, snapshot.trendingIds,
             profile.copy(genreWeights = inferredGenres, localChartArtists = snapshot.localChartArtists), snapshot.country, hideExplicit, today(), visit,
             System.currentTimeMillis(), snapshot.checkedAt).copy(
-                playlists = snapshot.playlists.filter { !hideExplicit || !it.explicit },
-                artists = snapshot.recommendedArtists.filter { !hideExplicit || !it.explicit },
+                playlists = recommendations.first,
+                artists = recommendations.second,
             )
         val shown = selected.hero + selected.followedAlbums + selected.albums + selected.sections.flatMap { it.releases }
         val albumDate = Instant.ofEpochMilli(snapshot.albumsCheckedAt)
@@ -746,19 +695,10 @@ class NewReleasesRepository @Inject constructor(
         }
     }
 
-    private fun matches(release: NewRelease, item: YTItem): Boolean = when (item) {
-        is SongItem -> release.isTrack && NewReleaseCatalog.songMatch(release, listOf(item)) != null
-        is AlbumItem -> !release.isTrack &&
-            (!item.id.startsWith("itunes:") || item.id == catalogAlbumId(release)) &&
-            NewReleaseCatalog.albumMatch(release, listOf(item)) != null
-        else -> false
-    }
+    private fun matches(release: NewRelease, item: YTItem): Boolean =
+        NewReleaseCachePolicy.matches(release, item, catalogAlbumId(release))
 
-    private fun catalogAlbumId(release: NewRelease): String? {
-        if (release.isTrack || !release.country.matches(Regex("[a-z]{2}"))) return null
-        val collectionId = release.collectionId ?: release.id.removePrefix("apple:album:")
-        return collectionId.takeIf { it.matches(Regex("[0-9]+")) }?.let { "itunes:${release.country}:$it" }
-    }
+    private fun catalogAlbumId(release: NewRelease): String? = NewReleaseCachePolicy.catalogAlbumId(release)
 
     private fun storefront(): String {
         val preferred = context.dataStore.get(ContentCountryKey, "SYSTEM").lowercase(Locale.ROOT)
@@ -772,10 +712,7 @@ class NewReleasesRepository @Inject constructor(
         val snapshot = cache ?: return
         val cutoff = today()
         // Keep follows plus a bounded cache of discovery artists; do not evict favorites.
-        val retained = snapshot.artists.entries.sortedByDescending { it.value.checkedAt }
-            .filterIndexed { index, entry -> entry.key in followed || entry.key in protectedArtists || index < 120 }.associate { it.toPair() }
-            .mapValues { (_, artist) -> artist.copy(releases = artist.releases.filter { NewReleaseCatalog.isFresh(it, cutoff) }) }
-        cache = snapshot.copy(artists = retained, discovery = snapshot.discovery.filter { NewReleaseCatalog.isFresh(it, cutoff) })
+        cache = NewReleaseCachePolicy.retainFreshEntries(snapshot, followed.keys, protectedArtists, cutoff.toString())
         write(File(directory, "${snapshot.country}.json"), cache!!)
     }
 
@@ -802,7 +739,8 @@ class NewReleasesRepository @Inject constructor(
     catch (error: Exception) { Timber.w(error, "Music catalog source unavailable"); null }
 
     private fun today(): LocalDate = LocalDate.now()
-    private fun stale(checkedAt: Long, ttl: Long, now: Long): Boolean = checkedAt <= 0 || now < checkedAt || now - checkedAt >= ttl
+    private fun stale(checkedAt: Long, ttl: Long, now: Long): Boolean =
+        NewReleaseCachePolicy.isStale(checkedAt, ttl, now)
 
     companion object {
         private const val EDITION_COMPARISON_VERSION = 1

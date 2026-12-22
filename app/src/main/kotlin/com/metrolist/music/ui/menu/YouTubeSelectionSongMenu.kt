@@ -30,6 +30,7 @@ import com.metrolist.music.LocalDatabase
 import com.metrolist.music.LocalDownloadUtil
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.LocalSyncUtils
+import com.metrolist.music.ui.component.rememberAccountFavoriteSongIds
 import com.metrolist.music.R
 import com.metrolist.music.db.toKotlinxLocalDateTime
 import com.metrolist.music.extensions.toMediaItem
@@ -37,9 +38,9 @@ import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.playback.queues.ListQueue
 import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.IrideFolioContextMenu
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import com.metrolist.music.ui.component.Material3MenuItemData
 import com.metrolist.music.ui.component.folioMenuAction
 import com.metrolist.music.ui.component.rememberMenuActionScope
@@ -67,16 +68,8 @@ fun YouTubeSelectionSongMenu(
 
     var showRemoveDownloadDialog by remember { mutableStateOf(false) }
 
-    val allLiked by
-        remember(songSelection) {
-            mutableStateOf(
-                songSelection.isNotEmpty() &&
-                    songSelection.all { song ->
-                        val metadata = song.toMediaMetadata()
-                        metadata.liked
-                    }
-            )
-        }
+    val favoriteIds = rememberAccountFavoriteSongIds()
+    val allLiked = songSelection.isNotEmpty() && songSelection.all { it.id in favoriteIds }
 
     LaunchedEffect(songSelection) {
         if (songSelection.isEmpty()) return@LaunchedEffect
@@ -158,11 +151,11 @@ fun YouTubeSelectionSongMenu(
                 )
             },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
                     Text(text = stringResource(android.R.string.cancel))
                 }
 
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         showRemoveDownloadDialog = false
                         songSelection.forEach { song ->
@@ -183,7 +176,7 @@ fun YouTubeSelectionSongMenu(
 
     val queueAllSongsStr = stringResource(R.string.queue_all_songs)
 
-    IrideFolioContextMenu(
+    StarSoundFolioContextMenu(
         items =
             buildList {
                 addAll(
@@ -340,8 +333,8 @@ fun YouTubeSelectionSongMenu(
                                 database.transaction {
                                     songSelection.forEach { song ->
                                         val metadata = song.toMediaMetadata()
-                                        if ((!allLiked && !metadata.liked) || allLiked) {
-                                            val songEntity = toggleSongLike(metadata.toSongEntity(), metadata)
+                                        if (allLiked || metadata.id !in favoriteIds) {
+                                            val songEntity = setSongLike(metadata.toSongEntity(), metadata, !allLiked)
                                             syncUtils.likeSong(songEntity)
                                         }
                                     }

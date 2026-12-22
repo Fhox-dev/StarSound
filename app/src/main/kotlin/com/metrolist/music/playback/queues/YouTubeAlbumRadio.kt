@@ -9,6 +9,7 @@ import androidx.media3.common.MediaItem
 import com.metrolist.innertube.YouTube
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.MediaMetadata
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.models.toMediaMetadata
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.withContext
@@ -25,7 +26,7 @@ class YouTubeAlbumRadio(
 
     override suspend fun getInitialStatus(): Queue.Status = withContext(IO) {
         val albumSongs = YouTube.albumSongs(playlistId).getOrThrow()
-        sourceRoute = albumSongs.firstOrNull()?.album?.id?.let { "album/$it" }
+        sourceRoute = albumSongs.firstOrNull()?.album?.id?.let { AppRoutes.album(it) }
         recommendations = AlbumRadioContinuation(albumSongs.map { it.toMediaMetadata() })
         Queue.Status(
             title = albumSongs.firstOrNull()?.album?.name.orEmpty(),

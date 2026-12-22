@@ -143,7 +143,7 @@
     <string name="pause">Pauzeren</string>
     <string name="play_next">Volgende afspelen</string>
     <string name="add_to_queue">Aan wachtrij toevoegen</string>
-    <string name="swipe_label_next">VOLGENDE</string>
+    <string name="swipe_label_next">DAN</string>
     <string name="swipe_label_queue">WACHTRIJ</string>
     <string name="add_to_library">Aan bibliotheek toevoegen</string>
     <string name="add_all_to_library">Alles toevoegen aan bibliotheek</string>

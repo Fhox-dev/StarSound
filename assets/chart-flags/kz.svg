@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="kz-title">
+<title id="kz-title">Kazakistan</title>
+<path fill="#04ABC8" d="M0 0h240v240h-240Z"/>
+<g transform="translate(26 12) scale(1)">
+<path fill="none" d="M0-12-10 0 0 12 10 0Z" stroke="#FFD448" stroke-width="3"/>
+<circle cx="0" cy="0" r="3" fill="#FFD448"/>
+</g>
+<g transform="translate(26 36) scale(1)">
+<path fill="none" d="M0-12-10 0 0 12 10 0Z" stroke="#FFD448" stroke-width="3"/>
+<circle cx="0" cy="0" r="3" fill="#FFD448"/>
+</g>
+<g transform="translate(26 60) scale(1)">
+<path fill="none" d="M0-12-10 0 0 12 10 0Z" stroke="#FFD448" stroke-width="3"/>
+<circle cx="0" cy="0" r="3" fill="#FFD448"/>
+</g>
+<g transform="translate(26 84) scale(1)">
+<path fill="none" d="M0-12-10 0 0 12 10 0Z" stroke="#FFD448" stroke-width="3"/>
+<circle cx="0" cy="0" r="3" fill="#FFD448"/>
+</g>
+<g transform="translate(26 108) scale(1)">
+<path fill="none" d="M0-12-10 0 0 12 10 0Z" stroke="#FFD448" stroke-width="3"/>
+<circle cx="0" cy="0" r="3" fill="#FFD448"/>
+</g>
+<g transform="translate(26 132) scale(1)">
+<path fill="none" d="M0-12-10 0 0 12 10 0Z" stroke="#FFD448" stroke-width="3"/>
+<circle cx="0" cy="0" r="3" fill="#FFD448"/>
+</g>
+<g transform="translate(26 156) scale(1)">
+<path fill="none" d="M0-12-10 0 0 12 10 0Z" stroke="#FFD448" stroke-width="3"/>
+<circle cx="0" cy="0" r="3" fill="#FFD448"/>
+</g>
+<g transform="translate(26 180) scale(1)">
+<path fill="none" d="M0-12-10 0 0 12 10 0Z" stroke="#FFD448" stroke-width="3"/>
+<circle cx="0" cy="0" r="3" fill="#FFD448"/>
+</g>
+<g transform="translate(26 204) scale(1)">
+<path fill="none" d="M0-12-10 0 0 12 10 0Z" stroke="#FFD448" stroke-width="3"/>
+<circle cx="0" cy="0" r="3" fill="#FFD448"/>
+</g>
+<g transform="translate(26 228) scale(1)">
+<path fill="none" d="M0-12-10 0 0 12 10 0Z" stroke="#FFD448" stroke-width="3"/>
+<circle cx="0" cy="0" r="3" fill="#FFD448"/>
+</g>
+<path fill="none" d="M9 0V240M43 0V240" stroke="#FFD448" stroke-width="1.4"/>
+<path fill="#FFD448" d="M136 48 138.63 68.34 145.17 48.9 143.78 69.36 153.99 51.58 148.63 71.37 162.11 55.92 153 74.29 169.23 61.77 156.71 78 175.08 68.89 159.63 82.37 179.42 77.01 161.64 87.22 182.1 85.83 162.66 92.37 183 95 162.66 97.63 182.1 104.17 161.64 102.78 179.42 112.99 159.63 107.63 175.08 121.11 156.71 112 169.23 128.23 153 115.71 162.11 134.08 148.63 118.63 153.99 138.42 143.78 120.64 145.17 141.1 138.63 121.66 136 142 133.37 121.66 126.83 141.1 128.22 120.64 118.01 138.42 123.37 118.63 109.89 134.08 119 115.71 102.77 128.23 115.29 112 96.92 121.11 112.37 107.63 92.58 112.99 110.36 102.78 89.9 104.17 109.34 97.63 89 95 109.34 92.37 89.9 85.83 110.36 87.22 92.58 77.01 112.37 82.37 96.92 68.89 115.29 78 102.77 61.77 119 74.29 109.89 55.92 123.37 71.37 118.01 51.58 128.22 69.36 126.83 48.9 133.37 68.34 Z"/>
+<circle cx="136" cy="95" r="25.380000000000003" fill="#FFD448"/>
+<circle cx="136" cy="95" r="31" fill="#04ABC8"/>
+<circle cx="136" cy="95" r="27" fill="#FFD448"/>
+<g transform="translate(136 154) scale(1)">
+<path fill="#FFD448" d="M-79-39Q-57-12-14-6L-2-11 9-9 14-4Q59-13 79-39L70-15 75-19 61-1 67-4Q48 17 10 16L18 26 0 30-18 26-10 16Q-48 17-67-4L-61-1-75-19-70-15Z"/>
+</g>
+</svg>

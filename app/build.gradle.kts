@@ -175,6 +175,12 @@ android {
         resValues = true
     }
 
+    if (providers.environmentVariable("GITHUB_ACTIONS").orNull != "true" && applicationIdOverride == null) {
+        listOf("debug", "performance").forEach { buildType ->
+            sourceSets.named(buildType) { res.srcDir("src/localDevelopment/res") }
+        }
+    }
+
     sourceSets.named("main") {
         kotlin.srcDir("src/main/rendering")
     }
@@ -227,7 +233,6 @@ androidComponents {
 }
 
 ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
     // Keep rendering-only edits out of Room/Hilt inputs; processor-visible types stay
     // in the regular Kotlin source root. KSP excludes source roots, not individual files.
     excludedSources.from(file("src/main/rendering"))
@@ -355,8 +360,7 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.kuromoji.ipadic)
     implementation(libs.tinypinyin)
-    ksp(libs.room.compiler)
-    implementation(libs.room.ktx)
+    implementation(libs.room.sqlite.wrapper)
 
     implementation(libs.apache.lang3)
 

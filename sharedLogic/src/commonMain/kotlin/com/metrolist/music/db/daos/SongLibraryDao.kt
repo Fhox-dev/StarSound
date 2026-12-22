@@ -5,12 +5,14 @@
 
 package com.metrolist.music.db.daos
 
-import androidx.room.Dao
-import androidx.room.Query
-import androidx.room.Transaction
+import androidx.room3.Dao
+import androidx.room3.Query
+import androidx.room3.Transaction
 import com.metrolist.music.db.entities.PlaylistSong
 import com.metrolist.music.db.entities.Song
 import kotlinx.coroutines.flow.Flow
+
+data class SavedSingleTrack(val id: String, val savedAt: kotlinx.datetime.LocalDateTime)
 
 @Dao
 interface SongLibraryDao {
@@ -25,6 +27,10 @@ interface SongLibraryDao {
     @Transaction
     @Query("SELECT * FROM song WHERE id IN (:songIds)")
     suspend fun getSongsByIds(songIds: List<String>): List<Song>
+
+    @Transaction
+    @Query("SELECT * FROM song WHERE title IN (:titles) AND isLocal = 0 AND isUploaded = 0 AND isVideo = 0 AND isEpisode = 0")
+    suspend fun catalogSongsByTitle(titles: List<String>): List<Song>
 
     @Transaction
     @Query("SELECT * FROM song")
@@ -53,20 +59,20 @@ interface SongLibraryDao {
     fun localSongs(): Flow<List<Song>>
 
     @Query("UPDATE song SET playbackPosition = :position WHERE id = :songId")
-    fun updatePlaybackPosition(songId: String, position: Long?)
+    suspend fun updatePlaybackPosition(songId: String, position: Long?)
 
     @Query("SELECT playbackPosition FROM song WHERE id = :songId")
-    fun getPlaybackPosition(songId: String): Long?
+    suspend fun getPlaybackPosition(songId: String): Long?
 
     @Query("SELECT playbackPosition FROM song WHERE id = :songId")
     fun playbackPositionFlow(songId: String): Flow<Long?>
 
     @Query("UPDATE song SET libraryAddToken = :libraryAddToken, libraryRemoveToken = :libraryRemoveToken WHERE id = :songId")
-    fun addLibraryTokens(songId: String, libraryAddToken: String?, libraryRemoveToken: String?)
+    suspend fun addLibraryTokens(songId: String, libraryAddToken: String?, libraryRemoveToken: String?)
 
     @Transaction
     @Query("SELECT COUNT(1) FROM related_song_map WHERE songId = :songId LIMIT 1")
-    fun hasRelatedSongs(songId: String): Boolean
+    suspend fun hasRelatedSongs(songId: String): Boolean
 
     @Transaction
     @Query("SELECT song.* FROM song WHERE id IN (SELECT relatedSongId FROM related_song_map WHERE songId = :songId)")
@@ -81,7 +87,7 @@ interface SongLibraryDao {
         WHERE songId = :songId
         """,
     )
-    fun relatedSongs(songId: String): List<Song>
+    suspend fun relatedSongs(songId: String): List<Song>
 
     @Transaction
     @Query("SELECT * FROM song WHERE isDownloaded = 1 AND (isEpisode = 0 OR isEpisode IS NULL) ORDER BY dateDownload")
@@ -285,6 +291,24 @@ interface SongLibraryDao {
     @Transaction
     @Query("SELECT * FROM song WHERE noteTitle IS NOT NULL OR noteRating IS NOT NULL OR noteText IS NOT NULL ORDER BY rowId DESC")
     fun songsWithNotes(): Flow<List<Song>>
+
+    @Query("SELECT id FROM song WHERE (liked OR starred) AND (isEpisode = 0 OR isEpisode IS NULL) ORDER BY likedDate DESC, rowId DESC")
+    fun favoriteIdsByDate(): Flow<List<String>>
+
+    // Read-only projection. A saved release must never enqueue a track like.
+    @Query("""
+        SELECT s.id, MAX(a.bookmarkedAt) AS savedAt
+        FROM album a
+        JOIN song s ON s.id IN (SELECT songId FROM song_album_map WHERE albumId = a.id)
+            OR (s.albumId = a.id AND NOT EXISTS (SELECT 1 FROM song_album_map WHERE albumId = a.id))
+        WHERE a.bookmarkedAt IS NOT NULL AND s.isEpisode = 0
+            AND LOWER(TRIM(COALESCE(a.albumType, ''))) != 'ep'
+            AND LOWER(TRIM(COALESCE(a.albumType, ''))) NOT LIKE 'ep %'
+            AND LOWER(COALESCE(a.albumType, '')) NOT LIKE '%extended play%'
+            AND (a.songCount = 1 OR LOWER(a.albumType) LIKE '%single%' OR LOWER(a.albumType) LIKE '%singol%')
+        GROUP BY s.id ORDER BY savedAt DESC, s.id
+    """)
+    fun savedSingleTracks(): Flow<List<SavedSingleTrack>>
 
     @Transaction
     @Query("SELECT * FROM song WHERE liked ORDER BY rowId")

@@ -368,7 +368,7 @@
     <string name="guess_game_not_enough_songs">لم يتم العثور على أغانٍ كافية لتشغيل هذه اللعبة</string>
     <string name="guess_game_loading_hint">قد يستغرق التحميل لحظة؛ تُحمّل كل أغنية كاملة مسبقًا لتبدأ الجولات فورًا دون انتظار.</string>
     <string name="pause">إيقاف مؤقت</string>
-    <string name="swipe_label_next">التالي</string>
+    <string name="swipe_label_next">بعده</string>
     <string name="swipe_label_queue">قائمة الانتظار</string>
     <string name="category_add">أضف</string>
     <string name="add_to_category">أضف إلى الفئة</string>

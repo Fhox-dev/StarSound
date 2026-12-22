@@ -56,8 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.textPrimary
 import com.metrolist.music.ui.theme.textSecondary
@@ -70,7 +70,6 @@ private val PhotoCropCorner = 28.dp
 internal fun ProfilePhotoCropper(
     bitmap: Bitmap,
     onCancel: () -> Unit,
-    onSelectNewImage: () -> Unit,
     onDone: suspend (Bitmap) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -193,13 +192,7 @@ internal fun ProfilePhotoCropper(
             color = MaterialTheme.colorScheme.textSecondary,
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            IrideFolioSecondaryButton(
-                onClick = onSelectNewImage,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-            ) {
-                Text(stringResource(R.string.account_profile_photo_select_another))
-            }
-            IrideFolioPrimaryButton(
+            StarSoundFolioPrimaryButton(
                 onClick = {
                     if (containerSize.width > 0 && cropRadius > 0f && !saving) {
                         saving = true
@@ -219,12 +212,19 @@ internal fun ProfilePhotoCropper(
             ) {
                 Text(
                     text = stringResource(
-                        if (saving) R.string.account_profile_photo_saving else R.string.account_profile_photo_done,
+                        if (saving) R.string.account_profile_photo_saving else R.string.profile_apply,
                     ),
-                    color = MaterialTheme.colorScheme.textPrimary,
+                    color = Color.Black,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                 )
+            }
+            StarSoundFolioSecondaryButton(
+                onClick = onCancel,
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Text(stringResource(R.string.cancel))
             }
         }
         Spacer(Modifier.height(4.dp))

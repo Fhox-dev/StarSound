@@ -1,5 +1,9 @@
 package com.metrolist.music.ui.component
 
+import com.metrolist.music.discovery.WelcomeGenre
+
+import com.metrolist.music.ui.screens.libraryTileRoute
+import com.metrolist.music.navigation.AppRoutes
 import android.os.SystemClock
 import android.view.ViewConfiguration
 import androidx.compose.animation.EnterExitState
@@ -40,7 +44,6 @@ import androidx.compose.ui.graphics.GraphicsContext
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -59,7 +62,6 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Density
@@ -79,7 +81,7 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.size.Precision
-import com.metrolist.music.R
+import com.metrolist.music.repository.ChartPlaylistIdentity
 import com.metrolist.music.ui.theme.CollectionArtworkShape
 import com.metrolist.music.ui.theme.strokeCard
 import com.metrolist.music.ui.utils.drawIrideArtworkBorder
@@ -91,7 +93,7 @@ private fun NavBackStackEntry.routePattern(): String? = destination.route?.subst
 
 private fun NavBackStackEntry.collectionKind(): CollectionExpansionKind? = when (routePattern()) {
     "album/{albumId}" -> CollectionExpansionKind.Album
-    "local_playlist/{playlistId}", "online_playlist/{playlistId}", "auto_playlist/{playlist}",
+    "artist_mix/{playlistId}", "local_playlist/{playlistId}", "online_playlist/{playlistId}", "auto_playlist/{playlist}",
     "top_playlist/{top}", "cache_playlist/{playlist}", "daily_chart/{market}",
     "new_releases_chart/{market}" -> CollectionExpansionKind.Playlist
     else -> null
@@ -124,9 +126,12 @@ internal class CollectionExpansionSource(
     var panelCoordinates: LayoutCoordinates? = null
     var pageArtworkMostlyVisible = false
     var returnWithDissolve by mutableStateOf(false)
+    // A synthetic opening point or a stale tile is never a landing destination.
+    val heldFraction = mutableStateOf<Float?>(null)
     var returnArtwork by mutableStateOf<ImageBitmap?>(null)
     var captureRequested by mutableStateOf(false)
     var artwork by mutableStateOf<GraphicsLayer?>(null)
+    var albumPreload: coil3.request.Disposable? = null
     var coverLayer: GraphicsLayer? = null
     var coverRevision by mutableIntStateOf(0)
     var coverArtworkKey: Any? = null
@@ -134,7 +139,32 @@ internal class CollectionExpansionSource(
     var returnTileRecorded = false
     var palette: ArtworkHeaderPalette? = null
     var coverBounds = Rect.Zero
-    var badgePainter by mutableStateOf<Painter?>(null)
+    var badgePainter by mutableStateOf<PlaylistBadges?>(null)
+
+    fun matchesTile(tile: CollectionExpansionSource): Boolean =
+        key == tile.key && entryId == tile.entryId && kind == tile.kind && id == tile.id
+
+    fun beginReturn(interruptedAt: Float?) {
+        returnTileRecorded = false
+        // A genuine opening can reverse along the path still on screen. Otherwise
+        // hold the released geometry until the original tile is measured again.
+        heldFraction.value = when {
+            kind != CollectionExpansionKind.Album -> null
+            id.isBlank() -> interruptedAt ?: 1f
+            interruptedAt == null -> 1f
+            else -> null
+        }
+    }
+
+    fun restoreTile(tile: CollectionExpansionSource, progress: Float): Boolean {
+        if (!matchesTile(tile) || id.isBlank() || !tile.bounds.isFinite || !tile.visibleBounds.isFinite ||
+            tile.bounds.intersect(tile.visibleBounds).isEmpty
+        ) return false
+        // Never switch from an in-place fade to a moving panel partway through.
+        if (heldFraction.value != null && progress < 1f) return false
+        heldFraction.value = null
+        return true
+    }
 }
 
 internal class CollectionExpansionNavigation(
@@ -156,11 +186,12 @@ internal class CollectionExpansionNavigation(
     var fallbackBounds: Rect = Rect.Zero
     var motionEnabled = true
 
-    private fun fallbackMatch(to: NavBackStackEntry): Boolean = motionEnabled && fallbackBounds.width > 0f &&
+    private fun fallbackMatch(from: NavBackStackEntry, to: NavBackStackEntry): Boolean = motionEnabled && fallbackBounds.width > 0f &&
         to.id !in visited && to.collectionKind() != null &&
+        !(from.routePattern() == AppRoutes.Library && to.libraryTileRoute() != null) &&
         !(to.routePattern() == "auto_playlist/{playlist}" && to.arguments?.getString("playlist") == "all_tracks")
 
-    fun select(tile: CollectionExpansionSource) {
+    fun select(tile: CollectionExpansionSource, preload: coil3.request.Disposable?) {
         if (!motionEnabled || tile.bounds.width <= 0f || tile.bounds.height <= 0f) return
         pendingSource?.takeIf { it !in flights.values }?.let(::release)
         // Each opening owns its layers and geometry; a reused lazy tile is never a flight.
@@ -168,6 +199,7 @@ internal class CollectionExpansionNavigation(
             tile.kind, tile.id, tile.entryId, tile.alternateId, tile.key, tile.bounds, tile.layer,
             tile.artworkUrl, tile.title, tile.borderColor, tile.visibleBounds,
         ).also { flight ->
+            if (tile.kind == CollectionExpansionKind.Album) flight.albumPreload = preload
             flight.badgePainter = tile.badgePainter
             flight.palette = ArtworkHeaderPalettes.cached(tile.artworkUrl)
             tile.layer?.takeIf { !it.isReleased && it.size.width > 0f && it.size.height > 0f }?.let { original ->
@@ -184,7 +216,7 @@ internal class CollectionExpansionNavigation(
     private fun matches(entry: NavBackStackEntry, tile: CollectionExpansionSource): Boolean = when (tile.kind) {
         CollectionExpansionKind.Album -> entry.routePattern() == "album/{albumId}" && entry.arguments?.getString("albumId") == tile.id
         CollectionExpansionKind.Playlist -> when (entry.routePattern()) {
-            "local_playlist/{playlistId}", "online_playlist/{playlistId}" -> entry.arguments?.getString("playlistId")?.let {
+            "artist_mix/{playlistId}", "local_playlist/{playlistId}", "online_playlist/{playlistId}" -> entry.arguments?.getString("playlistId")?.let {
                 it.removePrefix("VL") == tile.id.removePrefix("VL") || tile.alternateId?.removePrefix("VL") == it.removePrefix("VL")
             } == true
             "auto_playlist/{playlist}", "cache_playlist/{playlist}" -> entry.arguments?.getString("playlist") == when (tile.id) {
@@ -204,8 +236,9 @@ internal class CollectionExpansionNavigation(
         return pending && SystemClock.uptimeMillis() - pendingAt < 1500L && tile.entryId == from.id && matches(to, tile)
     }
 
-    fun isPair(from: NavBackStackEntry, to: NavBackStackEntry): Boolean = motionEnabled && !usesSimpleSearchSectionMotion(from, to) &&
-        (pendingMatch(from, to) || flights[from.id]?.entryId == to.id || flights[to.id]?.entryId == from.id || fallbackMatch(to))
+    fun isPair(from: NavBackStackEntry, to: NavBackStackEntry): Boolean = motionEnabled &&
+        !usesSimpleSearchSectionMotion(from, to) &&
+        (pendingMatch(from, to) || flights[from.id]?.entryId == to.id || flights[to.id]?.entryId == from.id || fallbackMatch(from, to))
 
     fun transition(from: NavBackStackEntry?, to: NavBackStackEntry?): Boolean {
         if (from == null || to == null) return false
@@ -217,7 +250,7 @@ internal class CollectionExpansionNavigation(
         }
         val entering = motionEnabled && pendingMatch(from, to)
         val returning = motionEnabled && flights[from.id]?.entryId == to.id
-        val fallback = !entering && !returning && fallbackMatch(to)
+        val fallback = !entering && !returning && fallbackMatch(from, to)
         pending = false
         if (entering) {
             source = pendingSource
@@ -230,7 +263,8 @@ internal class CollectionExpansionNavigation(
         if (returning) {
             source = flights[from.id]?.also {
                 it.returnWithDissolve = !isPageArtworkMostlyVisible(it)
-                it.returnTileRecorded = false
+                val reversing = backdrop.inFlight && !backdrop.returning && source === it
+                it.beginReturn(if (reversing) backdrop.flightProgress else null)
             }
             retiredEntries.add(from.id)
             backdrop.show(to.id)
@@ -280,6 +314,8 @@ internal class CollectionExpansionNavigation(
         source.coverLayer?.let(graphicsContext::releaseGraphicsLayer)
         source.artwork = null
         source.coverLayer = null
+        source.albumPreload?.dispose()
+        source.albumPreload = null
         source.returnArtwork = null
     }
 
@@ -331,7 +367,7 @@ private class CollectionExpansionTarget(val layer: GraphicsLayer, val source: Co
     var recorded by mutableStateOf(layer.size.width > 0 && layer.size.height > 0)
     val recordedReadyArtwork: Boolean get() = source.coverRevision > 0
     var stroke by mutableStateOf<Color?>(null)
-    var badgePainter by mutableStateOf<Painter?>(source.badgePainter)
+    var badgePainter by mutableStateOf<PlaylistBadges?>(source.badgePainter)
     val fallback: GraphicsLayer? get() = source.artwork
     val retainedArtwork: ImageBitmap?
         get() = source.returnArtwork?.takeIf { artworkLoading && source.returnArtworkRevision == source.coverRevision }
@@ -362,11 +398,14 @@ internal fun rememberCollectionExpansionTile(
     alternateId: String? = null,
     artworkUrl: String? = null,
     title: String = "",
+    showPlaylistBadge: Boolean = true,
+    chartCode: String? = ChartPlaylistIdentity.market(id)?.code,
+    branded: Boolean = false,
 ): Pair<Modifier, Modifier> {
     val playlist = kind == CollectionExpansionKind.Playlist
-    val badgePainter = if (playlist) painterResource(R.drawable.playlist_play) else null
+    val badgePainter = if (playlist && showPlaylistBadge) rememberPlaylistBadges(chartCode, branded || WelcomeGenre.fromId(id) != null) else null
     val navigation = LocalCollectionExpansionNavigation.current
-        ?: return Modifier to if (playlist) Modifier.playlistArtworkBadge(requireNotNull(badgePainter)) else Modifier
+        ?: return Modifier to if (badgePainter != null) Modifier.playlistArtworkBadge(badgePainter) else Modifier
     val reducedMotion = rememberReducedMotion()
     val borderColor = MaterialTheme.colorScheme.strokeCard
     val entryId = LocalCollectionSourceEntry.current
@@ -382,21 +421,9 @@ internal fun rememberCollectionExpansionTile(
     SideEffect { tile.badgePainter = badgePainter }
     val layer = rememberGraphicsLayer()
     val context = LocalContext.current
-    val artworkRequest = rememberCollectionArtworkRequest(artworkUrl)
-    val scrolling = LocalIridePageScrolling.current
-    LaunchedEffect(artworkUrl, scrolling) {
-        val url = artworkUrl ?: return@LaunchedEffect
-        if (ArtworkHeaderPalettes.cached(url) != null) return@LaunchedEffect
-        // Decorative palettes can wait for the fling; visible thumbnail decoding has priority.
-        snapshotFlow { scrolling?.value == true }.collectLatest { moving ->
-            if (!moving && ArtworkHeaderPalettes.cached(url) == null) {
-                delay(350)
-                withContext(Dispatchers.Default) { ArtworkHeaderPalettes.load(context, url) }
-            }
-        }
-    }
+    val artworkRequest = rememberCollectionArtworkRequest(artworkUrl, albumCoverSize())
     val backdrop = LocalIrideExpansionBackdrop.current
-    val flight = navigation.source?.takeIf { it.key == key && LocalCollectionExpansionActive.current && !reducedMotion }
+    val flight = navigation.source?.takeIf { it.matchesTile(tile) && LocalCollectionExpansionActive.current && !reducedMotion }
     val visibility = LocalAnimatedVisibilityScope.current
     // Keep the outgoing source alive long enough to hide exactly the selected tile in
     // its retained scene, even though NavHost uses ExitTransition.None for this pair.
@@ -413,7 +440,7 @@ internal fun rememberCollectionExpansionTile(
             tile.captureRequested = !reducedMotion
             val up = waitForUpOrCancellation(PointerEventPass.Initial)
             if (up != null && !reducedMotion && up.uptimeMillis - down.uptimeMillis < ViewConfiguration.getLongPressTimeout()) {
-                navigation.select(tile)
+                navigation.select(tile, preload)
             } else {
                 tile.captureRequested = false
                 preload?.dispose()
@@ -424,9 +451,11 @@ internal fun rememberCollectionExpansionTile(
         tile.bounds = it.irideUnclippedBoundsInWindow()
         tile.layer = layer
         tile.visibleBounds = it.boundsInWindow()
-        backdrop?.reattachAnchor(key, IrideArtworkBounds(tile.bounds, tile.visibleBounds))
-        if (backdrop?.returning == true && flight != null && !flight.returnTileRecorded) {
-            backdrop.returnTileCapturePending = true
+        if (backdrop?.returning == true && flight != null && backdrop.returnAnchor === flight.anchor &&
+            flight.restoreTile(tile, backdrop.flightProgress)
+        ) {
+            backdrop.reattachAnchor(key, IrideArtworkBounds(tile.bounds, tile.visibleBounds))
+            if (!flight.returnTileRecorded) backdrop.returnTileCapturePending = true
         }
     }.drawWithContent {
         val hidden = flight != null && backdrop?.artworkInFlight == true
@@ -449,23 +478,29 @@ internal fun rememberCollectionExpansionTile(
 }
 
 @Composable
-internal fun Modifier.playlistExpansionTarget(ready: Boolean = true, artworkKey: Any? = null): Modifier =
+internal fun Modifier.playlistExpansionTarget(
+    ready: Boolean = true,
+    artworkKey: Any? = null,
+    showBadge: Boolean = true,
+    chartCode: String? = null,
+    branded: Boolean = false,
+): Modifier =
     collectionExpansionTarget(
         ready,
         playlist = true,
-        badgePainter = painterResource(R.drawable.playlist_play),
+        badgePainter = if (showBadge) rememberPlaylistBadges(chartCode, branded) else null,
         artworkKey = artworkKey,
     )
 
 @Composable
-internal fun Modifier.collectionExpansionTarget(ready: Boolean = true, offsetX: () -> Float = { 0f }): Modifier =
-    collectionExpansionTarget(ready, playlist = false, badgePainter = null, offsetX = offsetX)
+internal fun Modifier.collectionExpansionTarget(ready: Boolean = true, artworkKey: Any? = null, offsetX: () -> Float = { 0f }): Modifier =
+    collectionExpansionTarget(ready, playlist = false, badgePainter = null, offsetX = offsetX, artworkKey = artworkKey)
 
 @Composable
 private fun Modifier.collectionExpansionTarget(
     ready: Boolean,
     playlist: Boolean,
-    badgePainter: Painter? = null,
+    badgePainter: PlaylistBadges? = null,
     offsetX: () -> Float = { 0f },
     artworkKey: Any? = null,
 ): Modifier {
@@ -478,7 +513,7 @@ private fun Modifier.collectionExpansionTarget(
     }.drawWithContent {
         drawContent()
         drawCollectionArtworkBorder(size, stroke)
-        if (playlist) drawPlaylistArtworkBadgeForCover(Rect(Offset.Zero, size), badgePainter)
+        if (playlist) drawPlaylistArtworkBadgeForCover(Rect(Offset.Zero, size), badgePainter, brandAlpha = 0f)
     }
     target.stroke = stroke
     target.badgePainter = badgePainter
@@ -524,7 +559,7 @@ private fun Modifier.collectionExpansionTarget(
                 target.source.coverRevision++
             }
         }
-        if (progress.value >= 1f || target.showArtworkInPanelWhileClosing) {
+        if (motion.fraction >= 1f || target.showArtworkInPanelWhileClosing) {
             val bounds = Rect(Offset.Zero, size)
             val snapshot = target.retainedArtwork
             val artwork = target.artwork
@@ -540,7 +575,12 @@ private fun Modifier.collectionExpansionTarget(
                 artwork != null -> drawCollectionCover(artwork, bounds)
             }
             if (playlist) {
-                drawPlaylistArtworkBadgeForCover(bounds, badgePainter, visualScale = 1f - motion.gesture.shrink)
+                drawPlaylistArtworkBadgeForCover(
+                    bounds,
+                    badgePainter,
+                    visualScale = 1f - motion.gesture.shrink,
+                    brandAlpha = motion.playlistBrandAlpha,
+                )
             }
         }
     }
@@ -568,8 +608,9 @@ internal fun CollectionExpansionPage(entry: NavBackStackEntry, content: @Composa
     val reversingOpening = returning && visibility.transition.currentState == EnterExitState.PreEnter
     val closing = returning && !reversingOpening
     val returnWithDissolve = closing && source.returnWithDissolve
-    val motion = rememberIrideExpansionMotion(source.anchor, visibility, pageActive, navigation::popBackStack)
-        ?: return
+    val motion = rememberIrideExpansionMotion(
+        source.anchor, visibility, pageActive, navigation::popBackStack, heldFraction = source.heldFraction,
+    ) ?: return
     val progress = motion.progress
     val layer = remember(source) { navigation.coverLayer(source) }
     val target = remember(entry.id, layer) { CollectionExpansionTarget(layer, source) }
@@ -590,16 +631,11 @@ internal fun CollectionExpansionPage(entry: NavBackStackEntry, content: @Composa
         }
     }
     val density = LocalDensity.current
-    val coverSize = with(density) { 240.dp.toPx() }
-    val artworkInset = when (entry.routePattern()) {
-        // AlbumScreen adds this inset inside its header Column.
-        "album/{albumId}" -> 12.dp
-        "local_playlist/{playlistId}" -> 0.dp
-        "online_playlist/{playlistId}" -> 12.dp
-        "top_playlist/{top}" -> 16.dp
-        else -> IrideFolio.GeneratedPlaylistTopPadding
-    }
-    val topPadding = iridePageStatusBarTopPadding() + IrideFolio.TitleAfterControls + artworkInset
+    val artworkSize = albumCoverSize()
+    val titleGap = AlbumTitleGap
+    val coverSize = with(density) { artworkSize.toPx() }
+    val artworkInset = 12.dp
+    val topPadding = iridePageStatusBarTopPadding() + StarSoundFolio.TitleAfterControls + artworkInset
     val coverTop = with(density) { topPadding.toPx() }
     val opacity = remember { Paint() }
     Box(Modifier.fillMaxSize().measureIrideExpansion(motion)) {
@@ -608,6 +644,7 @@ internal fun CollectionExpansionPage(entry: NavBackStackEntry, content: @Composa
                 .then(irideExpansionOverlayModifier {
                     pageActive && (visibility.transition.isRunning || backdrop?.visible == true)
                 })
+                .graphicsLayer { alpha = motion.pageAlpha }
                 .clipIrideExpansion(motion),
         ) {
             Box(
@@ -638,9 +675,12 @@ internal fun CollectionExpansionPage(entry: NavBackStackEntry, content: @Composa
                                 alpha = motion.contentAlpha(closing)
                             }
                                 .drawWithContent { if (!target.recorded) drawContent() }
-                                .padding(top = topPadding + 240.dp + 20.dp, start = 16.dp, end = 16.dp),
+                                .padding(top = topPadding + artworkSize + titleGap)
+                                .padding(horizontal = 20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                        ) { IrideCollectionTitle(title = source.title) }
+                        ) {
+                            AlbumTitle(source.title)
+                        }
                     }
                 }
                 if (returnWithDissolve) {
@@ -654,7 +694,14 @@ internal fun CollectionExpansionPage(entry: NavBackStackEntry, content: @Composa
                             image != null -> drawCollectionArtworkImage(image, bounds)
                             artwork != null -> drawCollectionCover(artwork, bounds)
                         }
-                        if (playlist) drawPlaylistArtworkBadgeForCover(bounds, source.badgePainter, panelScale)
+                        if (playlist) {
+                            drawPlaylistArtworkBadgeForCover(
+                                bounds,
+                                source.badgePainter,
+                                panelScale,
+                                brandAlpha = motion.playlistBrandAlpha,
+                            )
+                        }
                         if (tile == null) {
                             val border = (target.stroke ?: stroke).let {
                                 it.copy(alpha = it.alpha * IrideExpansionMotion.closingContentAlpha(motion.detail))
@@ -710,7 +757,7 @@ internal fun CollectionExpansionPage(entry: NavBackStackEntry, content: @Composa
                     else if (artwork != null) drawCollectionCover(artwork, rect)
                     val border = androidx.compose.ui.graphics.lerp(source.borderColor ?: stroke, target.stroke ?: stroke, p)
                     val width = androidx.compose.ui.util.lerp(
-                        IrideFolio.PanelBorderWidth.toPx(),
+                        StarSoundFolio.PanelBorderWidth.toPx(),
                         collectionArtworkBorderWidthPx(header.size) * dragged.width / frame.width,
                         p,
                     )
@@ -721,7 +768,13 @@ internal fun CollectionExpansionPage(entry: NavBackStackEntry, content: @Composa
                 if (tile != null) {
                     drawWithArtworkAlpha(rect, opacity, tileAlpha) { drawCollectionCover(tile, rect) }
                 }
-                if (playlist) drawPlaylistArtworkBadgeForCover(rect, target.badgePainter ?: source.badgePainter)
+                if (playlist) {
+                    drawPlaylistArtworkBadgeForCover(
+                        rect,
+                        target.badgePainter ?: source.badgePainter,
+                        brandAlpha = motion.playlistBrandAlpha,
+                    )
+                }
             })
         }
     }

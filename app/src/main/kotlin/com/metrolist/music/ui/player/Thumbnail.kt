@@ -36,6 +36,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import com.metrolist.music.ui.theme.FolioShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import com.metrolist.music.ui.component.IrideArtworkPlaceholderColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -579,7 +580,7 @@ private fun HiddenThumbnailPlaceholder(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(IrideArtworkPlaceholderColor),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -606,7 +607,7 @@ private fun ThumbnailImage(
             .graphicsLayer {
                 compositingStrategy = CompositingStrategy.Offscreen
             }
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(IrideArtworkPlaceholderColor)
     ) {
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)

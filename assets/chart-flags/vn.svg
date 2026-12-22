@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="vn-title">
+<title id="vn-title">Vietnam</title>
+<path fill="#E73340" d="M0 0h240v240h-240Z"/>
+<path fill="#FC5A57" d="M0 0H42.9L0 78ZM240 240H197.1L240 162Z"/>
+<path fill="none" d="M48.95 0 0 89M191.05 240 240 151" stroke="#F4F2E9" stroke-width="1.35" stroke-opacity="0.4"/>
+<path fill="#FFD448" d="M120 50.35 137.29 103.55 193.23 103.56 147.97 136.44 165.26 189.64 120 156.76 74.74 189.64 92.03 136.44 46.77 103.56 102.71 103.55 Z"/>
+</svg>

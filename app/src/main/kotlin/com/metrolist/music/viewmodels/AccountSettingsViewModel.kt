@@ -39,6 +39,7 @@ class AccountSettingsViewModel @Inject constructor(
             syncUtils.clearAllSyncedContent()
 
             App.forgetAccount(context)
+            syncUtils.discardYouTubeWrites()
 
             onCookieChange("")
         }
@@ -60,6 +61,7 @@ class AccountSettingsViewModel @Inject constructor(
         Timber.d("[LOGOUT_KEEP] ViewModel: logoutKeepData called")
         withContext(Dispatchers.IO) {
             App.forgetAccount(context)
+            syncUtils.discardYouTubeWrites()
         }
         Timber.d("[LOGOUT_KEEP] ViewModel: Account forgotten, clearing cookie in UI")
         onCookieChange("")

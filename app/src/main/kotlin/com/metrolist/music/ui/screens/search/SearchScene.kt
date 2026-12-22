@@ -13,9 +13,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -67,8 +64,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
@@ -99,7 +94,6 @@ import androidx.compose.ui.util.lerp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.metrolist.music.R
 import com.metrolist.music.constants.SearchSource
-import com.metrolist.music.ui.component.IridePageLayoutDefaults
 import com.metrolist.music.ui.component.IridePageTopBar
 import com.metrolist.music.ui.component.FrostBackdrop
 import com.metrolist.music.ui.component.LocalScreenFrostBackdrop
@@ -107,23 +101,30 @@ import com.metrolist.music.ui.component.LocalScreenFrostBackground
 import com.metrolist.music.ui.component.rememberFrostBackdrop
 import com.metrolist.music.ui.component.recordFrostBackdrop
 import com.metrolist.music.ui.component.gestureNavigationEnabled
-import com.metrolist.music.ui.component.IrideFolio
-import com.metrolist.music.ui.component.FolioEffect
+import com.metrolist.music.ui.component.StarSoundFolio
 import com.metrolist.music.ui.component.FolioLowPerformanceSurfaceColor
-import com.metrolist.music.ui.component.irideFolioControlSurface
-import com.metrolist.music.ui.component.IrideFolioContextMotionSpec
+import com.metrolist.music.ui.component.starSoundFolioControlSurface
+import com.metrolist.music.ui.component.StarSoundFolioContextMotionSpec
 import com.metrolist.music.ui.component.IrideArtistArtwork
 import com.metrolist.music.ui.component.ArtistPhotoBlurEffects
 import com.metrolist.music.ui.component.RubberBandPull
 import com.metrolist.music.ui.component.IrideTypewriterCursorBlinkMillis
 import com.metrolist.music.ui.component.artistPhotoBlurProgress
-import com.metrolist.music.ui.component.LocalIrideFolioScrimColor
+import com.metrolist.music.ui.component.LocalStarSoundFolioScrimColor
 import com.metrolist.music.ui.component.LocalIridePageOverscrollPull
 import com.metrolist.music.ui.component.LocalIridePageTitleVisible
 import com.metrolist.music.ui.component.LocalIridePageFrostBackdrop
+import com.metrolist.music.ui.component.LocalTabWelcome
+import com.metrolist.music.ui.component.LocalDetailMotion
+import com.metrolist.music.ui.component.rememberDetailMotion
+import com.metrolist.music.ui.component.TabWelcome
 import com.metrolist.music.ui.component.iridePageTitleTextStyle
-import com.metrolist.music.ui.component.rememberIrideFolioFade
+import com.metrolist.music.ui.component.rememberStarSoundFolioFade
 import com.metrolist.music.ui.component.rememberRubberBandPull
+import com.metrolist.music.ui.component.rememberTabWelcome
+import com.metrolist.music.ui.component.tabHeaderEntrance
+import com.metrolist.music.ui.screens.Screens
+import com.metrolist.music.ui.utils.irideEnter
 import com.metrolist.innertube.models.YTItem
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.theme.textPrimary
@@ -132,9 +133,9 @@ import com.metrolist.music.viewmodels.OnlineSearchSuggestionViewModel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import com.metrolist.music.ui.component.irideFolioInputSurface
+import com.metrolist.music.ui.component.starSoundFolioInputSurface
 
-/** One persistent field: its glyphs become the result title without replacing the focused editor. */
+/** The same field moves between the page header and the keyboard without losing focus. */
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 internal fun SearchScene(
@@ -151,7 +152,6 @@ internal fun SearchScene(
     resultBackground: Color,
     landingInk: Color,
     landingSecondary: Color,
-    resultsReady: Boolean,
     textState: TextFieldState,
     searchSource: SearchSource,
     focusRequester: FocusRequester,
@@ -172,25 +172,28 @@ internal fun SearchScene(
     val editing = event.mode == SearchSceneMode.Editing
     val density = LocalDensity.current
     val simpleSearchRendering = lightweightMode || reducedMotion
+    val initialLanding = event.revision == 0 && event.mode == SearchSceneMode.Landing && submittedQuery.isBlank()
+    val welcome = rememberTabWelcome(
+        Screens.Search,
+        skip = simpleSearchRendering || !initialLanding,
+        reduceItems = simpleSearchRendering,
+    ) {
+        listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+    }
+    // The field and its separately drawn icon must travel together until the editor takes over.
+    val fieldWelcome = if (welcome.finished.value) Modifier else Modifier.irideEnter(welcome.control, 14.dp)
     val fieldBackdrop = rememberFrostBackdrop(
         background = LocalScreenFrostBackground.current, backgroundColor = Color.Black, blurredScale = 0.5f,
     )
     val titleStyle = iridePageTitleTextStyle()
-    val title = stringResource(R.string.search).lowercase().replaceFirstChar { it.titlecase() }
+    val title = stringResource(R.string.search)
     val artworkInk = MaterialTheme.colorScheme.textPrimary
     val artworkSecondary = MaterialTheme.colorScheme.textSecondary
     val result = searchSceneHasResult(event, submittedQuery)
-    val pagePull = rememberRubberBandPull()
+    val resultPull = rememberRubberBandPull()
+    val landingPull = rememberRubberBandPull()
+    val pagePull = if (submittedQuery.isBlank()) landingPull else resultPull
     val interactions = remember { MutableInteractionSource() }
-    val currentOpen by rememberUpdatedState(onOpen)
-    val currentEditing by rememberUpdatedState(editing)
-    val touchToOpen = Modifier.pointerInput(interactions) {
-        awaitEachGesture {
-            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            if (!currentEditing) currentOpen()
-            waitForUpOrCancellation()
-        }
-    }
     var confirmationCursorVisible by remember { mutableStateOf(false) }
     LaunchedEffect(event.revision, simpleSearchRendering) {
         confirmationCursorVisible = false
@@ -227,7 +230,7 @@ internal fun SearchScene(
     val headerStart = with(density) {
         val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         listState.layoutInfo.beforeContentPadding.takeIf { it > 0 }?.toFloat()
-            ?: (statusTop + if (gestureNavigationEnabled()) IrideFolio.TitleTopSpacing else IrideFolio.TitleAfterControls).toPx()
+            ?: (statusTop + if (gestureNavigationEnabled()) StarSoundFolio.TitleTopSpacing else StarSoundFolio.TitleAfterControls).toPx()
     }
     // Page motion is immediate and never changes the animation's destination.
     val pageOffset = searchArtworkPageOffset(
@@ -237,12 +240,12 @@ internal fun SearchScene(
     )
     val fullHeight = (windowHeight - sceneTop).coerceAtLeast(0f)
     val stickyTop = with(density) {
-        (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + IrideFolio.ControlsTopSpacing +
-            (IrideFolio.ControlsHeight - IrideFolio.ControlSurfaceSize) / 2).toPx()
+        (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + StarSoundFolio.ControlsTopSpacing +
+            (StarSoundFolio.ControlsHeight - StarSoundFolio.ControlSurfaceSize) / 2).toPx()
     }
     val titleHeight = with(density) { titleStyle.lineHeight.toDp() }
-    val titleGap = titleHeight + IridePageLayoutDefaults.TitleBottomSpacing
-    val resultHeight = IrideFolio.ControlSurfaceSize
+    val titleGap = titleHeight + 14.dp
+    val resultHeight = StarSoundFolio.ControlSurfaceSize
     val resultHeightPx = with(density) { resultHeight.toPx() }
     val marginPx = with(density) { 20.dp.toPx() }
     val titleGapPx = with(density) { titleGap.toPx() }
@@ -263,11 +266,6 @@ internal fun SearchScene(
         fieldHeight = with(density) { 52.dp.toPx() },
         resultHeight = if (lightweightMode) editorHeightPx else resultHeightPx,
         gap = with(density) { (if (lightweightMode) 0.dp else 24.dp).toPx() },
-        resultTitleTop = when {
-            lightweightMode -> headerStart + titleGapPx
-            gestureNavigationEnabled() -> stickyTop
-            else -> headerStart
-        },
     )
     val restingTop = if (result) placement.resultTop else headerStart + titleGapPx
     val restingHeightPx = if (result && !lightweightMode) resultHeightPx else editorHeightPx
@@ -310,23 +308,14 @@ internal fun SearchScene(
         }
     } else null
     val backBlurEffects = remember(density) {
-        ArtistPhotoBlurEffects(with(density) { IrideFolio.FrostedBlurRadius.toPx() }, TileMode.Decal)
+        ArtistPhotoBlurEffects(with(density) { StarSoundFolio.FrostedBlurRadius.toPx() }, TileMode.Decal)
     }
     fun editorPull() = backPull?.value?.takeIf { it.revision == event.revision && it.fromEditor }
     val closingEditor = !editing && motionFrom.lift > 0f && editorPull() != null
     val editorReturn = if (editing) 0f else motion.value.progress.coerceIn(0f, 1f)
     var settledRevision by remember { mutableIntStateOf(-1) }
-    val pageReveal = remember(event.revision) {
-        Animatable(if (confirming && !resultsReady && !simpleSearchRendering) 0f else 1f)
-    }
-    LaunchedEffect(pageReveal, resultsReady, simpleSearchRendering, event.returnsToRoot) {
-        if (!confirming || resultsReady) {
-            if (simpleSearchRendering) pageReveal.snapTo(1f) else pageReveal.animateTo(
-                1f, tween(240, easing = LinearOutSlowInEasing),
-            )
-        }
-    }
-    val restingCenter = targetPose.centerY + restingScrollOffset + pagePull.offset
+    val pageReveal = remember { Animatable(1f) }
+    val restingCenter = targetPose.centerY + restingScrollOffset + (if (returningToRoot) 0f else pagePull.offset)
     val currentRestingCenter = rememberUpdatedState(restingCenter)
     val destinationCenter = when {
         !editing && settledRevision == event.revision -> motion.value.centerY
@@ -373,12 +362,13 @@ internal fun SearchScene(
     val secondary = lerpColor(landingSecondary, artworkSecondary, resultProgress)
     val funnel = pose.funnel
     val collapsed = if (lightweightMode) 0f else resultProgress * (1f - lift)
-    val compact = collapsed
     val fieldHeightPx = with(density) { lerp(52.dp.toPx(), resultHeight.toPx(), collapsed) }
-    val anchorTop = headerStart + (pageOffset + pagePull.offset) * (1f - lift)
-    val resultRowsTop = placement.resultsTop
+    // Only the header returns to the landing position. Keep the outgoing artwork scrolled.
+    val headerOffset = if (returningToRoot) pageOffset.coerceAtLeast(-titleGapPx) * (1f - progress) else pageOffset
+    val anchorTop = headerStart + (headerOffset + pagePull.offset) * (1f - lift)
+    val titleScroll = (-headerOffset / titleGapPx).coerceIn(0f, 1f)
     val controlsBottom = with(density) {
-        (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + IrideFolio.ControlsTopSpacing + IrideFolio.ControlsHeight).toPx()
+        (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + StarSoundFolio.ControlsTopSpacing + StarSoundFolio.ControlsHeight).toPx()
     }
     val pageIsScrolled by remember(listState) {
         derivedStateOf {
@@ -398,7 +388,7 @@ internal fun SearchScene(
             } ?: false
         }
     }
-    val menuSurfaceProgress = rememberIrideFolioFade(
+    val menuSurfaceProgress = rememberStarSoundFolioFade(
         if (pageIsScrolled && menuMeetsContent) 1f else 0f,
         reducedMotion,
     )
@@ -407,33 +397,34 @@ internal fun SearchScene(
             if (headerVisible) placement.resultTop + pageOffset else if (listState.firstVisibleItemIndex > 0) Float.NEGATIVE_INFINITY else placement.resultTop,
             placement.resultTop,
             controlsBottom,
-            IrideFolio.ArtistPhotoBlurLead.toPx(),
-            IrideFolio.TopScrimFadeHeight.toPx(),
+            StarSoundFolio.ArtistPhotoBlurLead.toPx(),
+            StarSoundFolio.TopScrimFadeHeight.toPx(),
         )
     }
     val initialHeaderHeight = titleGap + 52.dp
     // Moving the editor must not remeasure the complete results list on every animation frame.
     val headerHeight = if (submittedQuery.isNotBlank() || result) {
-        with(density) { (resultRowsTop - headerStart).coerceAtLeast(0f).toDp() }
+        titleGap + (if (lightweightMode) 52.dp else resultHeight) + 16.dp
     } else initialHeaderHeight
     val currentHeaderHeight = rememberUpdatedState(headerHeight)
     val currentContent = rememberUpdatedState(content)
     val currentLandingContent = rememberUpdatedState(landingContent)
     val centerY = if (!editing && settledRevision == event.revision) {
-        restingTop + restingHeightPx * 0.5f + restingScrollOffset + pagePull.offset
+        restingCenter
     } else motion.value.centerY
     val proposedFieldTop = centerY - fieldHeightPx * 0.5f
-    val fieldInset = lerp(marginPx, with(density) { (if (navigationIcon != null) 80.dp else 20.dp).toPx() }, compact)
-    val fieldEndInset = lerp(marginPx, with(density) { 20.dp.toPx() }, collapsed)
-    val fieldWidth = (sceneSize.width - fieldInset - fieldEndInset).coerceAtLeast(1f)
+    // Make room for Back only as the field approaches the pinned controls.
+    val fieldInset = if (navigationIcon == null) marginPx else {
+        lerp(marginPx, with(density) { 80.dp.toPx() }, titleScroll * resultProgress * (1f - lift))
+    }
+    val fieldWidth = (sceneSize.width - fieldInset - marginPx).coerceAtLeast(1f)
     val iconAlpha = ((funnel - 0.48f) / 0.52f).coerceIn(0f, 1f)
     val fieldInk = Color.White
     val fieldSecondary = Color.White.copy(alpha = 0.72f)
-    val fontSize = 15f
     val queryStyle = TextStyle(
         color = fieldInk.copy(alpha = fieldInk.alpha * if (event.returnsToRoot) 1f - progress else 1f),
         fontFamily = IBMPlexMonoFontFamily,
-        fontSize = fontSize.sp,
+        fontSize = 16.sp,
         fontWeight = FontWeight(lerp(400f, 700f, collapsed).roundToInt()),
         textAlign = TextAlign.Start,
     )
@@ -470,9 +461,14 @@ internal fun SearchScene(
     val iconSizePx = with(density) { 48.dp.toPx() }
     val iconTop = fieldTop + (fieldHeightPx - iconSizePx) * 0.5f
     val iconLeft = fieldInset + with(density) { 4.dp.toPx() }
-    val titleConvergence =
-        if (simpleSearchRendering) 0f else ((funnel - 0.12f) / 0.88f).coerceIn(0f, 1f)
+    val titleConvergence = if (simpleSearchRendering) 0f else ((lift - 0.12f) / 0.88f).coerceIn(0f, 1f)
     val titleScale = lerp(1f, 0.12f, titleConvergence)
+    val titleVisibility = when {
+        editing && reducedMotion && !lightweightMode -> 0f
+        navigationIcon != null -> ((anchorTop - controlsBottom) / (headerStart - controlsBottom).coerceAtLeast(1f))
+            .coerceIn(0f, 1f)
+        else -> 1f - titleScroll
+    }
 
     val suggestionsModel: OnlineSearchSuggestionViewModel =
         hiltViewModel(key = "searchSceneSuggestions")
@@ -488,11 +484,11 @@ internal fun SearchScene(
             .onGloballyPositioned { sceneTop = it.positionInWindow().y },
     ) {
         SearchScenePage(
-            sceneArtwork, pageOffset, artworkBlur, pagePull, editing, motion,
+            sceneArtwork, pageOffset, artworkBlur, resultPull, landingPull, editing, motion,
             motionFrom.lift, targetPose.lift, motionFrom.result, targetPose.result,
             submittedQuery.isNotBlank(), returningToRoot, simpleSearchRendering, visibleBackPull, backBlurEffects,
             pageReveal, currentHeaderHeight, currentContent,
-            if (lightweightMode) null else fieldBackdrop, currentLandingContent, initialHeaderHeight,
+            if (lightweightMode) null else fieldBackdrop, currentLandingContent, initialHeaderHeight, welcome,
         )
         if (lift > 0f || editing || frost > 0f) {
             Box(
@@ -541,7 +537,7 @@ internal fun SearchScene(
                     transformOrigin = TransformOrigin(0.12f, 0.5f)
                     scaleX = if (simpleSearchRendering) 1f else titleScale
                     scaleY = if (simpleSearchRendering) 1f else titleScale * (1f - 0.3f * titleConvergence)
-                    alpha = 1f - titleConvergence
+                    alpha = (1f - titleConvergence) * titleVisibility * welcome.header.value
                 }.drawWithContent {
                     if (simpleSearchRendering) {
                         drawContent()
@@ -556,13 +552,11 @@ internal fun SearchScene(
                         close()
                     }
                     clipPath(funnelPath) { this@drawWithContent.drawContent() }
-                }.then(touchToOpen).clickable(
-                    enabled = !editing && !result,
-                    interactionSource = interactions,
-                    indication = null,
-                    onClick = onOpen,
+                }.then(
+                    if (result || editing || titleVisibility == 0f) Modifier
+                    else Modifier.clickable(interactionSource = interactions, indication = null, onClick = onOpen),
                 ).then(
-                    if (!simpleSearchRendering && (editing || result)) Modifier.clearAndSetSemantics {}
+                    if (titleVisibility == 0f || (!simpleSearchRendering && editing)) Modifier.clearAndSetSemantics {}
                     else Modifier.semantics { heading() },
                 ),
             )
@@ -574,6 +568,7 @@ internal fun SearchScene(
                 }
                     .width(with(density) { fieldWidth.toDp() })
                     .height(with(density) { fieldHeightPx.toDp() })
+                    .then(fieldWelcome)
                     .graphicsLayer {
                         val pull = editorPull()
                         val remaining = 1f - editorReturn
@@ -582,23 +577,22 @@ internal fun SearchScene(
                         translationY = safeFieldTop().let { it - it.roundToInt() }
                         scaleX = fieldScale
                         scaleY = fieldScale
-                        shape = IrideFolio.ControlsShape
+                        shape = StarSoundFolio.ControlsShape
                         clip = false
-                    }.irideFolioInputSurface()
-                        .irideFolioControlSurface(
+                    }.starSoundFolioInputSurface()
+                        .starSoundFolioControlSurface(
                             progress = fieldSurfaceProgress,
                             backdrop = fieldBackdrop,
                             forceArtworkSurface = false,
-                            shape = IrideFolio.ControlsShape,
+                            shape = StarSoundFolio.ControlsShape,
                             lowPerformanceSurface = FolioLowPerformanceSurfaceColor,
-                            effect = FolioEffect.Search,
                         )
                     .drawWithContent {
                         drawContent()
                         if (impact > 0f) {
                             drawFolioRoundRect(
                                 color = Color.Black.copy(alpha = 0.05f * impact),
-                                cornerRadius = CornerRadius(IrideFolio.ControlsCornerRadius.toPx()),
+                                cornerRadius = CornerRadius(StarSoundFolio.ControlsCornerRadius.toPx()),
                             )
                         }
                     },
@@ -614,7 +608,7 @@ internal fun SearchScene(
                         else R.string.iride_search_online_hint,
                     ) else "",
                     placeholderStyle = TextStyle(
-                        color = fieldSecondary, fontFamily = IBMPlexMonoFontFamily, fontSize = 15.sp,
+                        color = fieldSecondary, fontFamily = IBMPlexMonoFontFamily, fontSize = 16.sp,
                     ),
                     onSubmit = onSubmit,
                     modifier = Modifier.fillMaxWidth()
@@ -644,7 +638,7 @@ internal fun SearchScene(
             Box(
                 modifier = Modifier.offset {
                     IntOffset(iconLeft.roundToInt(), (safeFieldTop() + (fieldHeightPx - iconSizePx) * 0.5f).roundToInt())
-                }.size(48.dp).then(touchToOpen).graphicsLayer {
+                }.size(48.dp).then(fieldWelcome).graphicsLayer {
                     val pull = editorPull()
                     val remaining = 1f - editorReturn
                     val backOffset = if (pull == null) 0f else pull.direction * SearchBackTravel.toPx() * pull.progress * remaining
@@ -723,9 +717,11 @@ internal fun SearchScene(
             IridePageTopBar(
                 title = title,
                 progress = menuSurfaceProgress,
-                modifier = if (searchSource == SearchSource.LOCAL && windowSize.width > windowHeight) {
-                    Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-                } else Modifier,
+                modifier = Modifier.tabHeaderEntrance(welcome).then(
+                    if (searchSource == SearchSource.LOCAL && windowSize.width > windowHeight) {
+                        Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
+                    } else Modifier,
+                ),
                 reducedMotion = reducedMotion,
             )
         }
@@ -742,6 +738,7 @@ private fun SearchScenePage(
     pageOffset: Float,
     artworkBlur: Float,
     pagePull: RubberBandPull,
+    landingPull: RubberBandPull,
     editing: Boolean,
     motion: Animatable<SearchSceneFrame, AnimationVector2D>,
     fromLift: Float,
@@ -759,8 +756,10 @@ private fun SearchScenePage(
     backdrop: FrostBackdrop?,
     landingContent: State<@Composable (header: @Composable () -> Unit) -> Unit>,
     landingHeaderHeight: Dp,
+    welcome: TabWelcome,
 ) {
     val density = LocalDensity.current
+    val reveal = pageReveal.value.coerceIn(0f, 1f)
     val pageBlurEffects = remember(density) {
         ArtistPhotoBlurEffects(with(density) { 28.dp.toPx() })
     }
@@ -790,7 +789,7 @@ private fun SearchScenePage(
             LocalIridePageTitleVisible provides false,
             LocalIridePageFrostBackdrop provides backdrop,
             LocalIridePageOverscrollPull provides pagePull,
-            LocalIrideFolioScrimColor provides (artwork?.tint ?: Color.Black),
+            LocalStarSoundFolioScrimColor provides (artwork?.tint ?: Color.Black),
         ) {
             if (hasResults) Box(Modifier.fillMaxSize().graphicsLayer {
                 val exit = when {
@@ -799,23 +798,38 @@ private fun SearchScenePage(
                     else -> motion.value.progress.coerceIn(0f, 1f)
                 }
                 val pull = backPull?.value
+                // One transform for the whole page, independent of lazy row recycling and bounds.
+                translationX = if (pull == null) 0f else pull.direction * SearchBackTravel.toPx() * pull.travelProgress
                 val travel = pull?.travelProgress?.coerceAtMost(1f) ?: 0f
-                alpha = if (pull == null) 1f - exit else {
-                    IrideFolioContextMotionSpec.panelOpacity(1f - exit) * (1f - 0.14f * travel)
+                alpha = reveal * if (pull == null) 1f - exit else {
+                    StarSoundFolioContextMotionSpec.panelOpacity(1f - exit) * (1f - 0.14f * travel)
                 }
                 renderEffect = if (pull == null) null else backBlurEffects.at(searchBackBlur(pull.progress, exit))
                 clip = true
             }) {
-                CompositionLocalProvider(LocalSearchResultBackPull provides backPull) {
+                CompositionLocalProvider(
+                    LocalDetailMotion provides rememberDetailMotion(com.metrolist.music.ui.component.FolioEffect.Search),
+                ) {
                     content.value(header)
                 }
             }
-            if (!hasResults || returningToRoot) {
+            if (!hasResults || returningToRoot || reveal < 1f) {
                 Box(Modifier.fillMaxSize().graphicsLayer {
-                    alpha = if (!returningToRoot || lightweightMode) 1f else motion.value.progress.coerceIn(0f, 1f)
-                    translationY = if (lightweightMode) 0f else with(density) { 12.dp.toPx() } * (1f - alpha)
+                    alpha = when {
+                        returningToRoot && !lightweightMode -> motion.value.progress.coerceIn(0f, 1f)
+                        hasResults -> 1f - reveal
+                        else -> 1f
+                    }
+                    translationY = if (returningToRoot && !lightweightMode) {
+                        with(density) { 12.dp.toPx() } * (1f - alpha)
+                    } else 0f
                 }) {
-                    landingContent.value(landingHeader)
+                    CompositionLocalProvider(
+                        LocalTabWelcome provides welcome,
+                        LocalIridePageOverscrollPull provides landingPull,
+                    ) {
+                        landingContent.value(landingHeader)
+                    }
                 }
             }
         }

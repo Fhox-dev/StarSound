@@ -13,7 +13,20 @@ import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.Json
+
+data class LastFmArtistInfo(
+    val biography: String?,
+    val listeners: Long?,
+    val scrobbles: Long?,
+    val genres: List<String>,
+    val profileUrl: String?,
+)
 
 object LastFM {
     var sessionKey: String? = null
@@ -187,6 +200,60 @@ object LastFM {
         json.decodeFromString<TopTagsResponse>(text)
     }
 
+    /**
+     * About-artist lookup and parsing adapted from Mochy's GPL-3.0 About Artist feature:
+     * https://github.com/NatuneGroup/Mochy/blob/main/shared/src/commonMain/kotlin/com/metrolist/shared/api/lastfm/LastFM.kt
+     */
+    suspend fun getArtistInfo(artist: String, language: String? = null): Result<LastFmArtistInfo> = runCatching {
+        require(hasApiKey()) { "LastFM API key is not configured" }
+        val response = client.get {
+            parameter("method", "artist.getInfo")
+            parameter("autocorrect", 1)
+            parameter("artist", artist)
+            parameter("api_key", API_KEY)
+            language?.takeIf(String::isNotBlank)?.let { parameter("lang", it) }
+            parameter("format", "json")
+        }
+        val text = response.bodyAsText()
+        if (text.contains("\"error\"")) {
+            val error = json.decodeFromString<LastFmError>(text)
+            throw LastFmException(error.error, error.message)
+        }
+
+        val artistObject = json.parseToJsonElement(text).jsonObject["artist"] as? JsonObject
+            ?: error("Last.fm artist data is missing")
+        fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull
+        fun genres(): List<String> {
+            val entries = (artistObject["tags"] as? JsonObject)?.get("tag")
+            val objects = when (entries) {
+                is JsonArray -> entries
+                is JsonObject -> listOf(entries)
+                else -> emptyList()
+            }
+            return objects.mapNotNull { (it as? JsonObject)?.text("name")?.trim()?.takeIf(String::isNotEmpty) }
+                .distinct()
+        }
+
+        val biography = ((artistObject["bio"] as? JsonObject)?.text("summary"))
+            ?.replace(Regex("<[^>]+>"), "")
+            ?.replace(Regex("\\s*Read more on Last\\.fm\\s*$"), "")
+            ?.replace("&amp;", "&")
+            ?.replace("&#x27;", "'")
+            ?.replace("&quot;", "\"")
+            ?.trim()
+            ?.ifBlank { null }
+        val stats = artistObject["stats"] as? JsonObject
+        fun count(key: String) = stats?.text(key)?.toLongOrNull()?.takeIf { it >= 0 }
+
+        LastFmArtistInfo(
+            biography = biography,
+            listeners = count("listeners"),
+            scrobbles = count("playcount"),
+            genres = genres(),
+            profileUrl = artistObject.text("url")?.takeIf(String::isNotBlank),
+        )
+    }
+
     private var API_KEY = ""
     private var SECRET = ""
 
@@ -201,6 +268,8 @@ object LastFM {
     }
 
     fun isInitialized(): Boolean = API_KEY.isNotEmpty() && SECRET.isNotEmpty()
+
+    fun hasApiKey(): Boolean = API_KEY.isNotEmpty()
 
     const val DEFAULT_SCROBBLE_DELAY_PERCENT = 0.5f
     const val DEFAULT_SCROBBLE_MIN_SONG_DURATION = 30

@@ -58,6 +58,8 @@
     <string name="about_artist">Informazioni</string>
     <string name="show_more">Mostra di più</string>
     <string name="show_less">Mostra meno</string>
+    <string name="playlist_description_more">ALTRO</string>
+    <string name="playlist_description_less">MENO</string>
     <string name="artist_page_settings">Pagina dell\'artista</string>
     <string name="show_artist_description">Mostra la descrizione dell’artista</string>
     <string name="artist_page_load_error">Impossibile caricare la pagina dell\'artista.</string>
@@ -68,6 +70,7 @@
     <string name="download_in_progress_desc">Uno scaricamento è in corso</string>
     <string name="share_playlist_desc">Condividi questa playlist con altri</string>
     <string name="delete_playlist_desc">Rimuovi definitivamente questa playlist</string>
+    <string name="delete_spotify_playlist_desc">Rimuovi questa playlist da StarSound e dalla tua libreria Spotify</string>
     <string name="sync_playlist_desc">Sincronizza questa playlist con YouTube Music</string>
     <string name="reorder">Riordina</string>
     <string name="reorder_desc">Trascina i brani per impostare un ordine personalizzato</string>
@@ -420,6 +423,8 @@ Se non riscontri problemi, ti consigliamo di lasciare l’opzione disattivata.</
     <string name="settings_section_navigation">Navigazione</string>
     <string name="settings_section_display">Schermo</string>
     <string name="settings_section_lab">Sperimentazione</string>
+    <string name="artwork_expansion">Apertura progressiva</string>
+    <string name="artwork_expansion_desc">Le pagine si espandono e si richiudono sulle copertine di album, artisti e playlist e sui riquadri di Libreria e Impostazioni.</string>
     <string name="settings_section_system_short">Sistema</string>
     <string name="updater">Aggiornamenti</string>
     <string name="check_for_updates">Controlla automaticamente se ci sono aggiornamenti</string>
@@ -924,8 +929,8 @@ Se non riscontri problemi, ti consigliamo di lasciare l’opzione disattivata.</
     <string name="credits_special_thanks">Ringraziamenti speciali</string>
     <string name="credits_collaborator">Collaboratore</string>
     <string name="credits_collaborators_section">Collaboratori</string>
-    <string name="credits_license_name">Licenza GNU General Public License v3.0</string>
-    <string name="credits_license_desc">Software gratuito e open source. Puoi usarlo, studiarlo, condividerlo e migliorarlo</string>
+    <string name="credits_license_name">StarSound è open source</string>
+    <string name="credits_license_desc">Il codice dell’app è pubblico: puoi vedere come funziona, usarlo, condividerlo e contribuire a migliorarlo. La licenza è GNU GPL v3.0.</string>
     <string name="credits_donations">Donazioni</string>
     <string name="credits_donations_desc">Sostieni il progetto su Ko-fi</string>
     <string name="settings_open_ko_fi_in_browser">Apri Ko-fi nel browser</string>
@@ -1062,11 +1067,11 @@ Tieni premuta la maniglia per riordinare le sezioni. La prima verrà mostrata al
     <string name="compact_top_navigation_bar_desc">Home e Libreria come testo a sinistra, Cerca e la tua foto profilo come icone a destra. Disattiva per tornare alla barra classica con tutte le schede scritte per esteso</string>
     <string name="iride_animations">Animazioni StarSound</string>
     <string name="iride_animations_desc">Titoli a macchina da scrivere, parallasse e transizioni d\'ingresso. Disattiva se l\'app scatta</string>
-    <string name="reduced_folio_mode">Modalità a basso consumo</string>
-    <string name="reduced_folio_mode_desc">Semplifica gli effetti visivi per ridurre i consumi.</string>
+    <string name="reduced_folio_mode">Basse prestazioni</string>
+    <string name="reduced_folio_mode_desc">Se l’app va a scatti, usa gli effetti più semplici scelti qui sotto. Il lettore resta uguale.</string>
     <string name="reduced_folio_mode_low_end_desc">Consigliata per animazioni più fluide su questo dispositivo.</string>
-    <string name="auto_reduced_folio_mode">Attiva con il risparmio energetico</string>
-    <string name="auto_reduced_folio_mode_desc">Semplifica automaticamente gli effetti visivi quando il risparmio energetico di Android è attivo.</string>
+    <string name="auto_reduced_folio_mode">Segui il risparmio energetico di Android</string>
+    <string name="auto_reduced_folio_mode_desc">Quando Android risparmia batteria, limita le attività scelte qui sotto senza cambiare la grafica.</string>
     <string name="player_auto_hide_top_panel">Nascondi automaticamente il pannello di ritorno</string>
     <string name="player_auto_hide_top_panel_desc">Nel lettore espanso, nasconde il pannello per tornare all’app dopo 5 s di inattività. Scorri verso il basso per mostrarlo di nuovo.</string>
     <string name="better_library_beta">Libreria migliorata BETA</string>
@@ -1157,8 +1162,8 @@ Tieni premuta la maniglia per riordinare le sezioni. La prima verrà mostrata al
     <string name="playlist_set_image">Imposta immagine</string>
     <string name="playlist_change_image">Cambia immagine</string>
     <string name="playlist_image_failed">Impossibile importare questa immagine. Scegline un’altra.</string>
-    <string name="onboarding_performance_system_body">Qui puoi provare entrambe le modalità grafiche. Su questa versione di Android StarSound si avvia con la grafica leggera.</string>
-    <string name="onboarding_performance_system_hint">Su questa versione di Android StarSound si avvia con la grafica leggera.</string>
+    <string name="onboarding_performance_system_body">Prova le due modalità e scegli quella più fluida sul tuo telefono.</string>
+    <string name="onboarding_performance_system_hint">Puoi cambiare scelta in Prestazioni e consumi.</string>
     <string name="iride_search_top_results">Risultati principali</string>
     <string name="home_app_version">Versione dell\'app %1$s</string>
     <string name="update_download_ready_title">Aggiornamento pronto! StarSound %1$s</string>
@@ -1190,8 +1195,8 @@ Tieni premuta la maniglia per riordinare le sezioni. La prima verrà mostrata al
     <string name="iride_monthly_drop_guide_install">Quando il download è pronto, Android potrebbe chiederti di confermare l\'installazione. StarSound si riavvia mentre viene installato l\'aggiornamento.</string>
     <string name="update_download_from_github">Scarica da GitHub</string>
     <string name="update_install_open_failed">Impossibile aprire il programma di installazione di Android.</string>
-    <string name="visual_performance">Grafica e prestazioni</string>
-    <string name="visual_performance_description">Regola gli effetti visivi e riduci il consumo di batteria.</string>
+    <string name="visual_performance">Prestazioni e consumi</string>
+    <string name="visual_performance_description">Scegli come rendere l’app più fluida e risparmiare batteria e dati.</string>
     <string name="visual_performance_low_power_description">Usa gli effetti più semplici selezionati qui sotto.</string>
     <string name="visual_performance_battery">Batteria</string>
     <string name="visual_effects_to_simplify">Semplifica in modalit? a basso consumo</string>
@@ -1205,4 +1210,8 @@ Tieni premuta la maniglia per riordinare le sezioni. La prima verrà mostrata al
     <string name="visual_effect_home_opening">Ingresso nella Home</string>
     <string name="visual_effect_advanced_lyrics">Effetti avanzati del testo</string>
     <string name="visual_effect_advanced_lyrics_description">Sfuma i versi in arrivo per mettere in risalto quello corrente.</string>
+    <string name="profile_apply">Applica</string>
+    <string name="playlist_private_label">Privata</string>
+    <string name="playlist_creator_you">Tu</string>
+    <string name="playlist_made_by">Creata da</string>
 </resources>

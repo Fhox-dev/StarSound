@@ -39,7 +39,6 @@ import timber.log.Timber
 import com.metrolist.music.constants.HideExplicitKey
 import com.metrolist.music.constants.HideVideoSongsKey
 import com.metrolist.music.constants.MediaSessionConstants
-import com.metrolist.music.constants.SongSortType
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.PlaylistEntity
 import com.metrolist.music.db.entities.Song
@@ -272,7 +271,7 @@ constructor(
                         }
 
                     MusicService.PLAYLIST -> {
-                        val likedSongCount = database.likedSongsCount().first()
+                        val likedSongCount = service.syncUtils.accountFavorites.combinedSongs.first().size
                         val downloadedSongCount = downloadUtil.downloads.value.size
                         val showYoutubePlaylists = context.dataStore.get(AndroidAutoYouTubePlaylistsKey, false)
 
@@ -342,10 +341,7 @@ constructor(
                             parentId.startsWith("${MusicService.PLAYLIST}/") -> {
                                 val playlistId = parentId.removePrefix("${MusicService.PLAYLIST}/")
                                 val songs = when (playlistId) {
-                                    PlaylistEntity.LIKED_PLAYLIST_ID -> database.likedSongs(
-                                        SongSortType.CREATE_DATE,
-                                        true
-                                    )
+                                    PlaylistEntity.LIKED_PLAYLIST_ID -> service.syncUtils.accountFavorites.combinedSongs
 
                                     PlaylistEntity.DOWNLOADED_PLAYLIST_ID -> {
                                         val downloads = downloadUtil.downloads.value
@@ -599,7 +595,7 @@ constructor(
                     val songId = path.getOrNull(2) ?: return@future defaultResult
                     val playlistId = path.getOrNull(1) ?: return@future defaultResult
                     val songs = when (playlistId) {
-                        PlaylistEntity.LIKED_PLAYLIST_ID -> database.likedSongs(SongSortType.CREATE_DATE, descending = true)
+                        PlaylistEntity.LIKED_PLAYLIST_ID -> service.syncUtils.accountFavorites.combinedSongs
                         PlaylistEntity.DOWNLOADED_PLAYLIST_ID -> {
                             val downloads = downloadUtil.downloads.value
                             database

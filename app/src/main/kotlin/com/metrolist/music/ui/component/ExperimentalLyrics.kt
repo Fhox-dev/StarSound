@@ -1032,8 +1032,8 @@ fun ExperimentalLyrics(
                     }
                 }
 
-                IrideFolioActionReveal(visible = isSelectionModeActive) {
-                    IrideFolioFrostedButton(
+                StarSoundFolioActionReveal(visible = isSelectionModeActive) {
+                    StarSoundFolioFrostedButton(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp),
@@ -1102,7 +1102,7 @@ fun ExperimentalLyrics(
                     userManualOffset = (start + delta).coerceIn(scrollBounds)
                     userManualOffset - start
                 }
-                Modifier.irideFolioGestures(scrollState).scrollable(
+                Modifier.starSoundFolioGestures(scrollState).scrollable(
                     state = scrollState,
                     orientation = Orientation.Vertical,
                     overscrollEffect = null,
@@ -1392,7 +1392,7 @@ fun ExperimentalLyrics(
         }
 
         if (showProgressDialog) {
-            IrideFolioDialog(onDismissRequest = {}, backGestureEnabled = false) {
+            StarSoundFolioDialog(onDismissRequest = {}, backGestureEnabled = false) {
                 Card(
                     shape = MaterialTheme.shapes.medium,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)

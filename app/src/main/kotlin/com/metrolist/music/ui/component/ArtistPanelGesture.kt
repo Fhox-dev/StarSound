@@ -47,6 +47,8 @@ internal fun rememberIridePanelGesture(
     val scope = rememberCoroutineScope()
     var recoveryJob by remember { mutableStateOf<Job?>(null) }
     val navigation = LocalIrideExpansionBackdrop.current
+    val previewSourceEntryId = LocalCollectionExpansionNavigation.current?.source?.entryId
+        ?: LocalArtistPortraitNavigation.current?.seed?.sourceEntryId
     suspend fun restorePanel() {
         recovery.animateTo(0f, tween(IrideExpansionMotion.OpeningDuration / 2, easing = IrideExpansionMotion.ClosingEasing))
         navigation?.endGesturePreview(motion)
@@ -77,6 +79,7 @@ internal fun rememberIridePanelGesture(
                 if (!started) {
                     firstY = event.touchY
                     started = true
+                    previewSourceEntryId?.let { navigation?.show(it) }
                     navigation?.previewGesture = motion
                 }
                 val direction = if (event.swipeEdge == 0) 1f else -1f

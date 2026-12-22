@@ -1,12 +1,12 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,7 +30,7 @@ import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageLayout
 import com.metrolist.music.ui.component.ReverieArchiveDialog
 import com.metrolist.music.ui.component.ReverieMonthSelector
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
 import com.metrolist.music.ui.screens.stats.SharedStatsEmptyState
 import com.metrolist.music.ui.screens.stats.sharedStatsContent
 import com.metrolist.music.utils.rememberPreference
@@ -51,9 +51,6 @@ fun StatsScreen(
     val mostPlayedAlbums by viewModel.mostPlayedAlbums.collectAsStateWithLifecycle()
     val pureBlack by rememberPreference(PureBlackKey, defaultValue = false)
     val lazyListState = rememberLazyListState()
-
-    LaunchedEffect(Unit) { viewModel.syncMostPlaylistsIfNeeded() }
-
 
     IridePageLayout(
         titleRes = R.string.stats,
@@ -85,7 +82,7 @@ fun StatsScreen(
             artistCarousel = {
                 TopItemsCarousel(items = mostPlayedArtists) { index, artist ->
                     TopArtistCard(rank = index + 1, artist = artist.artist) {
-                        navController.navigate("artist/${artist.id}")
+                        navController.navigate(AppRoutes.artist(artist.id))
                     }
                 }
             },
@@ -94,7 +91,7 @@ fun StatsScreen(
             albumCarousel = {
                 TopItemsCarousel(items = mostPlayedAlbums) { index, album ->
                     TopAlbumCard(rank = index + 1, album = album.album, artists = album.artists) {
-                        navController.navigate("album/${album.id}")
+                        navController.navigate(AppRoutes.album(album.id))
                     }
                 }
             },

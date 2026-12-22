@@ -5,59 +5,10 @@ import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.Artist
 import com.metrolist.innertube.utils.albumReleaseDate
 import java.time.LocalDate
-import java.util.Locale
 
-fun List<AlbumItem>.sortedByReleaseDate(): List<AlbumItem> = sortedWith(
-    compareBy<AlbumItem> { it.releaseDateSortKey() == null }
-        .thenByDescending { it.releaseDateSortKey() }
-        .thenBy { it.title.lowercase(Locale.ROOT) }
-        .thenBy { it.id },
-)
-
-private fun AlbumItem.releaseDateSortKey() = albumReleaseDate(releaseDate, year)
-
-/** Select the latest release from YouTube's artist shelves without treating catalog-only matches as confirmed. */
-fun ArtistPage.latestNativeRelease(): Pair<ArtistSection, AlbumItem>? = ownReleaseSections()
-    .flatMap { section ->
-        section.items.asSequence()
-            .filterIsInstance<AlbumItem>()
-            .filter { !it.browseId.startsWith("itunes:") && !it.id.startsWith("itunes:") }
-            .map { section to it }
-    }
-    .maxByOrNull { (_, album) -> album.releaseDateSortKey() ?: LocalDate.MIN }
-
-fun ArtistPage.latestRelease(today: LocalDate = LocalDate.now()): Pair<ArtistSection, AlbumItem>? {
-    val native = latestNativeRelease()
-    val latestCatalog = ownReleases()
-        .filter { (_, album) -> album.browseId.startsWith("itunes:") || album.id.startsWith("itunes:") }
-        .mapNotNull { release ->
-            val date = release.second.releaseDateSortKey()
-            if (date != null && date <= today) release to date else null
-        }
-        .maxByOrNull { (_, date) -> date }
-    val nativeDate = native?.second?.releaseDateSortKey()
-    return if (latestCatalog != null && (native == null || nativeDate != null && latestCatalog.second > nativeDate)) {
-        latestCatalog.first
-    } else native
-}
-
-private fun ArtistPage.ownReleaseSections(): Sequence<ArtistSection> = sections.asSequence()
-    .filter { section ->
-        val title = section.title
-        val isReleaseShelf = listOf("album", "singl", "singol", "EP", "latest", "uscita", "release")
-            .any { title.contains(it, ignoreCase = true) }
-        val isOtherArtistsShelf = listOf(
-            "appears on", "featured on", "compilation", "compare in", "presente in", "presente su", "raccolta",
-        ).any { title.contains(it, ignoreCase = true) }
-        isReleaseShelf && !isOtherArtistsShelf
-    }
-
-private fun ArtistPage.ownReleases(): Sequence<Pair<ArtistSection, AlbumItem>> = ownReleaseSections()
-    .flatMap { section ->
-        section.items.asSequence()
-            .filterIsInstance<AlbumItem>()
-            .map { section to it }
-    }
+/** Android source-compatible adapter for host callers that already supply java.time.LocalDate. */
+fun ArtistPage.latestRelease(today: LocalDate): Pair<ArtistSection, AlbumItem>? =
+    latestRelease(kotlinx.datetime.LocalDate.parse(today.toString()))
 
 /** Add credited catalog releases to the artist's own shelves, leaving other shelves intact. */
 fun ArtistPage.withCatalogAlbums(
@@ -80,7 +31,6 @@ fun ArtistPage.withCatalogAlbums(
     val ownShelfIndices = setOf(albumShelf, singlesShelf).filter { it >= 0 }
     val native = ownShelfIndices.flatMap { shelves[it].items.filterIsInstance<AlbumItem>() }
         .map { release ->
-            // YouTube's own artist shelves often omit credits on every album card.
             if (release.artists.isNullOrEmpty()) release.copy(artists = listOf(Artist(artist.title, artist.id))) else release
         }
     val visibleShortReleases = if (singlesShelf >= 0) {
@@ -107,8 +57,7 @@ fun ArtistPage.withCatalogAlbums(
             val section = shelves[index]
             shelves[index] = section.copy(items = YouTube.mergeArtistAlbums(
                 section.items.filterIsInstance<AlbumItem>(), nativeShortReleases, items,
-            )
-                .sortedByReleaseDate())
+            ).sortedByReleaseDate())
         } else {
             shelves += ArtistSection(title, items.sortedByReleaseDate(), null)
         }

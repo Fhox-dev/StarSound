@@ -42,7 +42,7 @@ fun CategoryPillsRow(
         }
     }
     SharedCategoryPillsRow(items, state.selectedCategoryId, state.onSelect, modifier) { item, selected, onClick, pillModifier ->
-        IrideFolioFilter(
+        PlaylistFilterLabel(
             label = item.label,
             indicator = item.indicator,
             selected = selected,

@@ -12,6 +12,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import com.metrolist.music.utils.PerformanceModes
 import com.metrolist.music.constants.AudioQuality
 import com.metrolist.music.constants.AudioQualityKey
 import com.metrolist.music.constants.MuzzaPlayerLogicKey
@@ -40,7 +41,7 @@ internal class PreparedPreviewAudio(
 
     suspend fun resolveStreamUrl(songId: String): Uri? = withContext(Dispatchers.IO) {
         try {
-            val quality = context.dataStore.get(AudioQualityKey).toEnum(AudioQuality.AUTO)
+            val quality = PerformanceModes.value.streamingQuality(context.dataStore.get(AudioQualityKey).toEnum(AudioQuality.AUTO))
             val connectivity = requireNotNull(context.getSystemService<ConnectivityManager>())
             val result = if (context.dataStore.get(MuzzaPlayerLogicKey, true)) {
                 YTPlayerUtils.playerResponseForPlaybackMuzza(songId, audioQuality = quality, connectivityManager = connectivity)

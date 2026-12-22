@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="album_support_artist">Support the artist by buying this album.</string>
-    <string name="album_find_on_amazon">Find this album on Amazon</string>
+    <string name="album_find_on_amazon">Open on Amazon</string>
     <string name="album_amazon_unavailable">Couldn’t open Amazon.</string>
+    <plurals name="album_more_artists">
+        <item quantity="one">%d more</item>
+        <item quantity="other">%d more</item>
+    </plurals>
 </resources>

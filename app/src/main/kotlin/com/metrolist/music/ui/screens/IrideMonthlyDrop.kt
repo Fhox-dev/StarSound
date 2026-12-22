@@ -58,7 +58,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import com.metrolist.music.LocalPlayerAwareWindowInsets
 import com.metrolist.music.R
-import com.metrolist.music.ui.component.IrideFolio
+import com.metrolist.music.navigation.AppRoutes
+import com.metrolist.music.ui.component.StarSoundFolio
 import com.metrolist.music.ui.component.IridePageBackButton
 import com.metrolist.music.ui.component.IridePageLayout
 import com.metrolist.music.ui.component.gestureNavigationEnabled
@@ -73,7 +74,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 
-internal const val IrideMonthlyDropRoute = "iride/monthly-drop"
+internal const val IrideMonthlyDropRoute = AppRoutes.IrideMonthlyDrop
 
 @Composable
 internal fun rememberMonthlyDropTime(): ZonedDateTime {
@@ -203,7 +204,7 @@ internal fun IrideMonthlyDropScreen(navController: NavController) {
             item(key = "iride_monthly_drop_${drop.month}") {
                 Column(
                     modifier = Modifier.fillMaxWidth()
-                        .padding(horizontal = IrideFolio.HorizontalPadding)
+                        .padding(horizontal = StarSoundFolio.HorizontalPadding)
                         .padding(bottom = 24.dp),
                 ) {
                     for (feature in drop.features) {
@@ -224,7 +225,7 @@ internal fun IrideMonthlyDropScreen(navController: NavController) {
             Column(
                 modifier =
                     Modifier.fillMaxWidth()
-                        .padding(horizontal = IrideFolio.HorizontalPadding)
+                        .padding(horizontal = StarSoundFolio.HorizontalPadding)
                         .padding(bottom = 24.dp),
             ) {
                 Text(

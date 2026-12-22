@@ -93,6 +93,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -214,10 +215,8 @@ import sv.lib.squircleshape.SquircleShape
 const val ActiveBoxAlpha = 0.6f
 
 @Composable
-private fun rememberAccountFavoriteSongIds(): Set<String> =
-    LocalSyncUtils.current.accountFavorites.combinedFavoriteSongIds.collectAsState(
-        initial = emptySet(),
-    ).value
+internal fun rememberAccountFavoriteSongIds(): Set<String> =
+    LocalSyncUtils.current.accountFavorites.combinedFavoriteSongIds.collectAsState().value
 
 /**
  * 0f→1f smoothed toggle for the "selected / loading" thumbnail outline (thumbnail shrink + row
@@ -420,13 +419,18 @@ inline fun ListItem(
     thumbnailSize: Dp = ListThumbnailSize,
     rowMinHeight: Dp = ListItemHeight,
     titleTextStyle: TextStyle? = null,
+    titleMaxLines: Int = 1,
+    titleModifier: Modifier = Modifier,
+    trackLikedIndicatorAlpha: Float = 1f,
 ) {
     val applyHPad = LocalItemHorizontalPadding.current
     SharedMediaListItemLayout(
-        modifier = modifier,
+        modifier = modifier.detailItemEntrance(EntrancePart.Track),
         title = title,
         titleFontWeight = titleFontWeight,
         titleTextStyle = titleTextStyle,
+        titleMaxLines = titleMaxLines,
+        titleModifier = titleModifier,
         subtitle = subtitle,
         thumbnailContent = thumbnailContent,
         trailingContent = trailingContent,
@@ -444,7 +448,7 @@ inline fun ListItem(
                 painter = painterResource(R.drawable.favorite),
                 contentDescription = stringResource(R.string.starred),
                 tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(11.dp),
+                modifier = Modifier.size(11.dp).alpha(trackLikedIndicatorAlpha),
             )
         },
         isSelected = isSelected,
@@ -537,6 +541,7 @@ fun ListItem(
     showDivider: Boolean = true,
     titleFontWeight: FontWeight = FontWeight.Bold,
     trackLiked: Boolean? = null,
+    titleMaxLines: Int = 1,
     leadingContent: @Composable RowScope.() -> Unit = {},
 ) {
     val subtitleContent: (@Composable RowScope.() -> Unit)? = if (!showSubtitle) null else {
@@ -572,6 +577,7 @@ fun ListItem(
         showDivider = showDivider,
         leadingContent = leadingContent,
         trackLiked = trackLiked,
+        titleMaxLines = titleMaxLines,
     )
 }
 
@@ -591,7 +597,7 @@ fun GridItem(
 ) {
     val applyHPad = LocalItemHorizontalPadding.current
     SharedGridItemLayout(
-        modifier = modifier,
+        modifier = modifier.detailItemEntrance(EntrancePart.Card),
         title = title,
         subtitle = subtitle,
         badges = badges,
@@ -701,6 +707,8 @@ internal fun YTItem.isExplicitSong(): Boolean {
 internal fun Modifier.dimBlockedExplicitTrack(blocked: Boolean): Modifier =
     if (blocked) alpha(0.45f) else this
 
+internal val SongThumbnailShape = SquircleShape(radius = ThumbnailCornerRadius, cornerSmoothing = 0.5f)
+
 @Composable
 fun SongListItem(
     song: Song,
@@ -739,7 +747,7 @@ fun SongListItem(
             showDivider = showDivider,
             title = cleanTrackTitle(song.song.title),
             showSubtitle = showSubtitle,
-            trackLiked = showLikedIcon && (song.song.liked || song.id in accountFavoriteSongIds),
+            trackLiked = showLikedIcon && song.id in accountFavoriteSongIds,
             titleFontWeight = FontWeight.Normal,
             subtitle =
                 if (!showSubtitle) {
@@ -771,7 +779,7 @@ fun SongListItem(
                     isSelected = isSelected,
                     isActive = isActive,
                     isPlaying = isPlaying,
-                    shape = SquircleShape(radius = ThumbnailCornerRadius, cornerSmoothing = 0.5f),
+                    shape = SongThumbnailShape,
                     modifier = Modifier.size(ListThumbnailSize),
                     hairlineBorder = hairlineBorder,
                     softBorder = softBorder && !hairlineBorder,
@@ -911,7 +919,7 @@ fun SongGridItem(
     showLikedIcon: Boolean = true,
     showDownloadIcon: Boolean = true,
     badges: @Composable RowScope.() -> Unit = {
-        if (showLikedIcon && (song.song.liked || song.id in rememberAccountFavoriteSongIds())) {
+        if (showLikedIcon && song.id in rememberAccountFavoriteSongIds()) {
             Icon.Starred()
         }
         if (showDownloadIcon) {
@@ -1137,14 +1145,14 @@ private fun ArtistThumbnail(
             .networkCachePolicy(coil3.request.CachePolicy.ENABLED)
             .build()
     }
-    val border = if (artworkLoaded) Modifier.irideFolioArtworkBorder(CircleShape, subtle = subtleBorder) else Modifier
+    val border = if (artworkLoaded) Modifier.starSoundFolioArtworkBorder(CircleShape, subtle = subtleBorder) else Modifier
     AsyncImage(
         model = request,
         contentDescription = null,
         contentScale = ContentScale.Crop,
         onSuccess = { artworkLoaded = true },
         modifier = modifier.then(border).clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            .background(IrideArtworkPlaceholderColor),
     )
 }
 
@@ -1361,13 +1369,17 @@ fun PlaylistListItem(
         val artworkRevision by downloadUtil.artworkRevision.collectAsState()
 
         val downloadState by
-            remember(songs, allDownloads, artworkRevision) {
+            remember(songs, allDownloads, artworkRevision, playlist) {
                 androidx.compose.runtime.mutableIntStateOf(
                     if (songs.isEmpty()) {
                         Download.STATE_STOPPED
                     } else {
                         when {
-                            songs.all {
+                            songs.size == playlist.songCount &&
+                                songs.size >= (playlist.playlist.remoteSongCount ?: 0) &&
+                                (playlist.playlist.thumbnailUrl.isNullOrBlank() ||
+                                    downloadUtil.hasLocalArtwork(playlist.playlist.thumbnailUrl)) &&
+                                songs.all {
                                 downloadUtil.isSongFullyDownloaded(
                                     it.id,
                                     it.song.thumbnailUrl ?: it.album?.thumbnailUrl,
@@ -1388,10 +1400,12 @@ fun PlaylistListItem(
     },
     trailingContent: @Composable RowScope.() -> Unit = {},
 ) {
-    val remoteSongCount = playlist.playlist.remoteSongCount
+    val remoteSongCount = playlist.playlist.remoteSongCount?.takeIf { it > 0 }
+    val artistMix = rememberHomeArtistMix(playlist.id)
     val (collectionTap, collectionCover) = rememberCollectionExpansionTile(
         CollectionExpansionKind.Playlist, playlist.id, playlist.playlist.browseId,
         artworkUrl = playlist.playlist.thumbnailUrl, title = playlist.playlist.name,
+        branded = artistMix != null,
     )
     ListItem(
         title = playlist.playlist.name,
@@ -1411,7 +1425,7 @@ fun PlaylistListItem(
                 }
             } else {
                 if (
-                    (playlist.songCount == 0 ||
+                    (playlist.songCount == 0 || (remoteSongCount ?: 0) > playlist.songCount ||
                         ChartPlaylistIdentity.market(playlist.id) != null) &&
                         remoteSongCount != null
                 ) {
@@ -1440,6 +1454,8 @@ fun PlaylistListItem(
                         shape = CollectionArtworkShape,
                         softBorder = true,
                     )
+                } else if (artistMix != null) {
+                    ArtistMixArtwork(artistMix, Modifier.fillMaxSize())
                 } else {
                     PlaylistThumbnail(
                         title = playlist.title,
@@ -1482,13 +1498,17 @@ fun PlaylistGridItem(
         val artworkRevision by downloadUtil.artworkRevision.collectAsState()
 
         val downloadState by
-            remember(songs, allDownloads, artworkRevision) {
+            remember(songs, allDownloads, artworkRevision, playlist) {
                 mutableIntStateOf(
                     if (songs.isEmpty()) {
                         Download.STATE_STOPPED
                     } else {
                         when {
-                            songs.all {
+                            songs.size == playlist.songCount &&
+                                songs.size >= (playlist.playlist.remoteSongCount ?: 0) &&
+                                (playlist.playlist.thumbnailUrl.isNullOrBlank() ||
+                                    downloadUtil.hasLocalArtwork(playlist.playlist.thumbnailUrl)) &&
+                                songs.all {
                                 downloadUtil.isSongFullyDownloaded(
                                     it.id,
                                     it.song.thumbnailUrl ?: it.album?.thumbnailUrl,
@@ -1511,7 +1531,8 @@ fun PlaylistGridItem(
     showMetadata: Boolean = true,
     showSubtitle: Boolean = true,
 ) {
-    val remoteSongCount = playlist.playlist.remoteSongCount
+    val remoteSongCount = playlist.playlist.remoteSongCount?.takeIf { it > 0 }
+    val artistMix = rememberHomeArtistMix(playlist.id)
     val selectionBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
     val selectionProgress = rememberSelectionProgress(isActive && !isPlaying)
     val selectionInset = 4.dp * selectionProgress
@@ -1521,6 +1542,7 @@ fun PlaylistGridItem(
     val (collectionTap, collectionCover) = rememberCollectionExpansionTile(
         CollectionExpansionKind.Playlist, playlist.id, playlist.playlist.browseId,
         artworkUrl = playlist.playlist.thumbnailUrl, title = playlist.playlist.name,
+        branded = artistMix != null,
     )
     GridItem(
         title = {
@@ -1552,7 +1574,7 @@ fun PlaylistGridItem(
                     }
                 } else {
                     if (
-                        (playlist.songCount == 0 ||
+                        (playlist.songCount == 0 || (remoteSongCount ?: 0) > playlist.songCount ||
                             ChartPlaylistIdentity.market(playlist.id) != null) &&
                             remoteSongCount != null
                     ) {
@@ -1623,6 +1645,8 @@ fun PlaylistGridItem(
                             size = artworkSize,
                             shape = insetArtworkShape,
                         )
+                    } else if (artistMix != null) {
+                        ArtistMixArtwork(artistMix, Modifier.fillMaxSize())
                     } else {
                         PlaylistThumbnail(
                             title = playlist.title,
@@ -1681,7 +1705,7 @@ fun MediaMetadataListItem(
     )
     ListItem(
         title = cleanTrackTitle(mediaMetadata.title),
-        trackLiked = localSong?.song?.liked ?: mediaMetadata.liked ?: false,
+        trackLiked = mediaMetadata.id in rememberAccountFavoriteSongIds(),
         titleFontWeight = FontWeight.Normal,
         subtitle =
             if (mediaMetadata.suggestedBy != null) {
@@ -1752,6 +1776,10 @@ fun YouTubeListItem(
     },
     hairlineBorder: Boolean = item !is SongItem,
     showDivider: Boolean = true,
+    subtitleOverride: String? = null,
+    thumbnailSize: Dp = ListThumbnailSize,
+    titleMaxLines: Int = 1,
+    previewArtwork: Painter? = null,
 ) {
     val database = LocalDatabase.current
     val localSongState =
@@ -1799,10 +1827,11 @@ fun YouTubeListItem(
                     if (item is SongItem) cleanTrackTitle(item.title) else item.title
                 },
             titleFontWeight = if (item is SongItem) FontWeight.Normal else FontWeight.Bold,
+            titleMaxLines = titleMaxLines,
             trackLiked = if (item is SongItem) {
-                localSong?.song?.liked == true || item.id in accountFavoriteSongIds
+                item.id in accountFavoriteSongIds
             } else null,
-            subtitle =
+            subtitle = subtitleOverride ?:
                 when (item) {
                     is SongItem -> {
                         val localArtists = localSong?.orderedArtists?.map { it.name }
@@ -1847,8 +1876,10 @@ fun YouTubeListItem(
             thumbnailContent = {
                 ItemThumbnail(
                     thumbnailUrl = artistThumbnail ?: item.thumbnail.takeIf { item !is ArtistItem || item.isProfile },
+                    previewArtwork = previewArtwork,
                     requestResolution = if (item is ArtistItem) 192 else ThumbnailRequestSize,
                     artistArtwork = item is ArtistItem,
+                    artistArtworkIdentity = (item as? ArtistItem)?.id,
                     playlistTitle = (item as? PlaylistItem)?.title,
                     playlistId = (item as? PlaylistItem)?.id,
                     albumIndex = albumIndex,
@@ -1859,7 +1890,7 @@ fun YouTubeListItem(
                         if (item is ArtistItem) CircleShape
                         else if (item is AlbumItem || item is PlaylistItem) CollectionArtworkShape
                         else FolioShape(ThumbnailCornerRadius),
-                    modifier = Modifier.size(ListThumbnailSize).then(portraitTile.second).then(collectionTile.second),
+                    modifier = Modifier.size(thumbnailSize).then(portraitTile.second).then(collectionTile.second),
                     hairlineBorder = hairlineBorder,
                     softBorder = item is SongItem && !hairlineBorder,
                 )
@@ -1918,6 +1949,7 @@ fun YouTubeGridItem(
     showAlbumArtistSubtitle: Boolean = true,
     thumbnailImageLoader: ImageLoader? = null,
     useThumbnailOverride: Boolean = false,
+    subtitleOverride: String? = null,
     thumbnailPlaceholder: (@Composable () -> Unit)? = null,
 ) {
     val explicitSong = item.isExplicitSong()
@@ -1929,13 +1961,8 @@ fun YouTubeGridItem(
             if (item is AlbumItem) value = database.album(item.id).firstOrNull()
         }
     val resolvedBadges: @Composable RowScope.() -> Unit = badges ?: {
-        val song by
-            produceState<Song?>(initialValue = null, item.id) {
-                if (item is SongItem) value = database.song(item.id).firstOrNull()
-            }
-
         if (
-            (item is SongItem && (song?.song?.liked == true || item.id in accountFavoriteSongIds)) ||
+            (item is SongItem && item.id in accountFavoriteSongIds) ||
                 (item is AlbumItem && !showStarredAlbumInTitle && album?.album?.bookmarkedAt != null)
         ) {
             Icon.Starred()
@@ -1978,7 +2005,7 @@ fun YouTubeGridItem(
         if (LocalFolioDisplayHeadings.current != null) item.title.homeSentenceCase() else item.title
     val effectiveThumbnailRatio =
         when {
-            item is SongItem && item.isVideoSong -> IrideFolio.VideoThumbnailRatio
+            item is SongItem && item.isVideoSong -> StarSoundFolio.VideoThumbnailRatio
             forceThumbnailRatio -> thumbnailRatio
             thumbnailRatio != defaultRatio -> thumbnailRatio
             item is SongItem && squareVideoThumbnail -> 1f
@@ -2006,7 +2033,7 @@ fun YouTubeGridItem(
         subtitle = {
             val hideDurationForStandard by
                 rememberPreference(HideDurationForStandardSongsKey, defaultValue = true)
-            val subtitle =
+            val subtitle = subtitleOverride ?:
                 when (item) {
                     is SongItem -> {
                         val durationSec = item.duration
@@ -2039,10 +2066,12 @@ fun YouTubeGridItem(
                 Text(
                     text = subtitle,
                     style =
-                        MaterialTheme.typography.bodyMedium.copy(
+                        (if (subtitleOverride != null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium).copy(
                             fontFamily = folioTypewriterFontFamily()
                         ),
                     color = MaterialTheme.colorScheme.secondary,
+                    modifier = if (item is ArtistItem) Modifier.fillMaxWidth() else Modifier,
+                    textAlign = if (item is ArtistItem) TextAlign.Center else TextAlign.Unspecified,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -2081,6 +2110,7 @@ fun YouTubeGridItem(
                     else null,
                 cropBlackBorders = cropBlackBorders,
                 artistArtwork = item is ArtistItem,
+                artistArtworkIdentity = (item as? ArtistItem)?.id,
                 playlistTitle = (item as? PlaylistItem)?.title,
                     playlistId = (item as? PlaylistItem)?.id,
                 modifier = portraitTile.second.then(collectionTile.second),
@@ -2096,7 +2126,7 @@ fun YouTubeGridItem(
                             effectiveThumbnailRatio != 1f ->
                                 FolioShape(
                                     if (item is SongItem && item.isVideoSong)
-                                        IrideFolio.VideoThumbnailRadius
+                                        StarSoundFolio.VideoThumbnailRadius
                                     else thumbnailCornerRadius
                                 )
                             else -> FolioShape(5.dp)
@@ -2297,11 +2327,13 @@ fun ItemThumbnail(
     placeholder: (@Composable () -> Unit)? = null,
     requestResolution: Int = ThumbnailRequestSize,
     artistArtwork: Boolean = false,
+    artistArtworkIdentity: String? = null,
     contentScaleOverride: ContentScale? = null,
     cropBlackBorders: Boolean = false,
     playlistId: String? = null,
     playlistTitle: String? = null,
     showPausedOutline: Boolean = true,
+    previewArtwork: Painter? = null,
 ) {
     val cropAlbumArt by rememberPreference(CropAlbumArtKey, false)
     val selectionBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
@@ -2314,8 +2346,8 @@ fun ItemThumbnail(
     // The outline is drawn as an overlay so full-bleed artwork cannot paint over it.
     val staticBorderModifier = when {
         albumIndex != null -> Modifier
-        hairlineBorder -> Modifier.irideFolioArtworkBorder(shape)
-        softBorder -> Modifier.irideFolioArtworkBorder(shape, subtle = true)
+        hairlineBorder -> Modifier.starSoundFolioArtworkBorder(shape)
+        softBorder -> Modifier.starSoundFolioArtworkBorder(shape, subtle = true)
         else -> Modifier
     }
 
@@ -2329,22 +2361,25 @@ fun ItemThumbnail(
                 .then(
                     if (selectionProgress > 0f) {
                         Modifier.border(
-                                BorderStroke(
-                                    1.5.dp,
-                                    selectionBorderColor.copy(
-                                        alpha = selectionBorderColor.alpha * selectionProgress
-                                    ),
-                                ),
-                                shape,
-                            )
-                            .padding(selectionInset)
-                            .clip(insetArtworkShape)
+                            BorderStroke(
+                                1.5.dp,
+                                selectionBorderColor.copy(alpha = selectionBorderColor.alpha * selectionProgress),
+                            ),
+                            shape,
+                        ).padding(selectionInset).clip(insetArtworkShape)
                     } else {
                         Modifier
-                    }
+                    },
                 ),
     ) {
-        if (playlistTitle != null) {
+        if (previewArtwork != null && !artistArtwork) {
+            Image(
+                painter = previewArtwork,
+                contentDescription = null,
+                contentScale = if (cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().then(staticBorderModifier),
+            )
+        } else if (playlistTitle != null) {
             PlaylistArtwork(
                 title = playlistTitle,
                 thumbnailUrl = thumbnailUrl,
@@ -2395,6 +2430,17 @@ fun ItemThumbnail(
                 )
             val painterState by painter.state.collectAsState()
             val isLoaded = painterState is AsyncImagePainter.State.Success
+            val artistSuccessPainter = (painterState as? AsyncImagePainter.State.Success)?.painter
+            var previousArtistPainter by remember(artistArtworkIdentity) {
+                mutableStateOf<Painter?>(null)
+            }
+            LaunchedEffect(artistArtworkIdentity, artistSuccessPainter) {
+                if (artistArtworkIdentity != null && artistSuccessPainter != null) {
+                    previousArtistPainter = artistSuccessPainter
+                }
+            }
+            val hasPreviousArtistArtwork =
+                artistArtwork && artistArtworkIdentity != null && previousArtistPainter != null
             var artistRetries by remember(thumbnailUrl) { mutableIntStateOf(0) }
             LaunchedEffect(painterState, artistArtwork) {
                 if (artistArtwork && !thumbnailUrl.isNullOrBlank() &&
@@ -2412,7 +2458,7 @@ fun ItemThumbnail(
             }
 
             AnimatedVisibility(
-                visible = !isLoaded,
+                visible = !isLoaded && !hasPreviousArtistArtwork && previewArtwork == null,
                 enter = fadeIn(),
                 exit = fadeOut(tween(200)),
                 modifier = Modifier.fillMaxSize(),
@@ -2425,7 +2471,9 @@ fun ItemThumbnail(
             }
 
             Image(
-                painter = painter,
+                painter =
+                    if (artistArtwork && !isLoaded) previousArtistPainter ?: previewArtwork ?: painter
+                    else painter,
                 contentDescription = null,
                 contentScale =
                     contentScaleOverride
@@ -2499,8 +2547,8 @@ fun LocalThumbnail(
     }
     var artworkLoaded by remember(thumbnailUrl) { mutableStateOf(false) }
     val staticBorderModifier = when {
-        hairlineBorder -> Modifier.irideFolioArtworkBorder(shape)
-        softBorder -> Modifier.irideFolioArtworkBorder(shape, subtle = true)
+        hairlineBorder -> Modifier.starSoundFolioArtworkBorder(shape)
+        softBorder -> Modifier.starSoundFolioArtworkBorder(shape, subtle = true)
         else -> Modifier
     }
 
@@ -2514,9 +2562,7 @@ fun LocalThumbnail(
                 .border(
                     BorderStroke(
                         1.5.dp,
-                        selectionBorderColor.copy(
-                            alpha = selectionBorderColor.alpha * selectionProgress
-                        ),
+                        selectionBorderColor.copy(alpha = selectionBorderColor.alpha * selectionProgress),
                     ),
                     shape,
                 )
@@ -2605,8 +2651,8 @@ fun PlaylistThumbnail(
     showBadge: Boolean = true,
 ) {
     val borderModifier = when {
-        hairlineBorder -> Modifier.irideFolioArtworkBorder(shape)
-        softBorder -> Modifier.irideFolioArtworkBorder(shape, subtle = true)
+        hairlineBorder -> Modifier.starSoundFolioArtworkBorder(shape)
+        softBorder -> Modifier.starSoundFolioArtworkBorder(shape, subtle = true)
         else -> Modifier
     }
 
@@ -3106,24 +3152,37 @@ object Icon {
     @Composable
     fun DownloadStatus(
         state: Int?,
-        showProgress: Boolean = false,
+        showProgress: Boolean = true,
         isLocal: Boolean = false,
         songId: String? = null,
         artworkUrl: String? = null,
     ) {
         val downloadUtil = LocalDownloadUtil.current
         val artworkRevision by downloadUtil.artworkRevision.collectAsState()
-        val isFullyDownloaded = remember(songId, artworkUrl, artworkRevision) {
-            songId != null && downloadUtil.isSongFullyDownloaded(songId, artworkUrl)
+        val download = songId?.let { downloadUtil.downloads.value[it] }
+        val complete by produceState(false, songId, artworkUrl, state, artworkRevision) {
+            value = state == STATE_COMPLETED && songId != null && withContext(Dispatchers.IO) {
+                downloadUtil.isSongFullyDownloaded(songId, artworkUrl)
+            }
         }
-        val status = trackDownloadStatus(state)
-        if (isLocal || isFullyDownloaded) {
+        if (isLocal || (complete && state == STATE_COMPLETED)) {
             Downloaded()
-        } else if (
-            showProgress &&
-                (status == TrackDownloadStatus.QUEUED || status == TrackDownloadStatus.DOWNLOADING)
-        ) {
-            Download(state)
+        } else if (showProgress && download != null && state in listOf(STATE_QUEUED, STATE_DOWNLOADING, STATE_COMPLETED)) {
+            val fraction by produceState(-1f, download) {
+                while (true) {
+                    value = download.percentDownloaded / 100f
+                    if (state != STATE_DOWNLOADING) break
+                    delay(120)
+                }
+            }
+            if (fraction < 0f || state != STATE_DOWNLOADING) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+            } else {
+                val animated by androidx.compose.animation.core.animateFloatAsState(
+                    fraction.coerceIn(0f, 1f), androidx.compose.animation.core.tween(170), label = "Track download",
+                )
+                CircularProgressIndicator(progress = { animated }, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+            }
         }
     }
 

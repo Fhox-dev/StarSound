@@ -11,7 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.database.sqlite.SQLiteDatabase
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.ViewModel
 import com.metrolist.innertube.utils.parseCookieString
@@ -30,9 +30,7 @@ import com.metrolist.music.constants.InnerTubeCookieKey
 import com.metrolist.music.constants.VisitorDataKey
 import com.metrolist.music.db.InternalDatabase
 import com.metrolist.music.db.MusicDatabase
-import com.metrolist.music.db.entities.ArtistEntity
 import com.metrolist.music.db.entities.Song
-import com.metrolist.music.db.entities.SongEntity
 import com.metrolist.music.extensions.div
 import com.metrolist.music.extensions.tryOrNull
 import com.metrolist.music.extensions.zipInputStream
@@ -40,6 +38,7 @@ import com.metrolist.music.extensions.zipOutputStream
 import com.metrolist.music.playback.MusicService
 import com.metrolist.music.playback.MusicService.Companion.PERSISTENT_QUEUE_FILE
 import com.metrolist.music.repository.PlaylistDraftRepository
+import com.metrolist.music.shared.logic.PlaylistImportPolicy
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -101,7 +100,7 @@ class BackupRestoreViewModel @Inject constructor(
                     outputStream.closeEntry()
                 }
             runBlocking(Dispatchers.IO) { database.checkpoint() }
-            FileInputStream(database.openHelper.writableDatabase.path).use { inputStream ->
+            FileInputStream(database.supportDatabase.path).use { inputStream ->
                 outputStream.putNextEntry(ZipEntry(InternalDatabase.DB_NAME))
                 inputStream.copyTo(outputStream)
                 outputStream.closeEntry()
@@ -142,7 +141,7 @@ class BackupRestoreViewModel @Inject constructor(
                             InternalDatabase.DB_NAME -> {
                                 Timber.tag("RESTORE").i("Restoring DB (entry = ${entry.name})")
                                 foundAny = true
-                                val dbPath = requireNotNull(database.openHelper.writableDatabase.path) {
+                                val dbPath = requireNotNull(database.supportDatabase.path) {
                                     "Database path is unavailable"
                                 }
                                 runBlocking(Dispatchers.IO) { database.checkpoint() }
@@ -376,10 +375,10 @@ class BackupRestoreViewModel @Inject constructor(
         runCatching {
             context.contentResolver.openInputStream(uri)?.use { stream ->
                 val lines = stream.bufferedReader().readLines()
-                val rowsToPreview = lines.take(6).map { parseCsvLine(it) }
+                val rowsToPreview = PlaylistImportPolicy.previewCsv(lines)
                 previewRows.addAll(rowsToPreview)
 
-                val hasHeader = lines.isNotEmpty() && lines[0].contains(",")
+                val hasHeader = PlaylistImportPolicy.csvHasHeader(lines)
                 csvState = CsvImportState(
                     previewRows = previewRows,
                     hasHeader = hasHeader,
@@ -400,113 +399,35 @@ class BackupRestoreViewModel @Inject constructor(
         onProgress: (Int) -> Unit = {},
         onLogUpdate: (List<ConvertedSongLog>) -> Unit = {},
     ): ArrayList<Song> = kotlinx.coroutines.withContext(Dispatchers.IO) {
-        val songs = arrayListOf<Song>()
-        val recentLogs = mutableListOf<ConvertedSongLog>()
-
         runCatching {
             context.contentResolver.openInputStream(uri)?.use { stream ->
-                val lines = stream.bufferedReader().readLines()
-                val startIndex = if (columnMapping.hasHeader) 1 else 0
-                val totalLines = lines.size - startIndex
-
-                lines.drop(startIndex).forEachIndexed { index, line ->
-                    val parts = parseCsvLine(line)
-
-                    if (parts.isNotEmpty()) {
-                        if (columnMapping.artistColumnIndex < parts.size && columnMapping.titleColumnIndex < parts.size) {
-                            val title = parts[columnMapping.titleColumnIndex].trim()
-                            val artistStr = parts[columnMapping.artistColumnIndex].trim()
-
-                            if (title.isNotEmpty() && artistStr.isNotEmpty()) {
-                                val artists = artistStr.split(";", ",").map { it.trim() }
-                                    .filter { it.isNotEmpty() }
-                                    .map { ArtistEntity(id = "", name = it) }
-
-                                val mockSong = Song(
-                                    song = SongEntity(
-                                        id = "",
-                                        title = title,
-                                    ),
-                                    artists = artists,
-                                )
-                                songs.add(mockSong)
-
-                                val logEntry = ConvertedSongLog(
-                                    title = title,
-                                    artists = artists.joinToString(", ") { it.name },
-                                )
-                                recentLogs.add(0, logEntry)
-                                if (recentLogs.size > 3) {
-                                    recentLogs.removeAt(recentLogs.size - 1)
-                                }
-                                onLogUpdate(recentLogs.toList())
-                            }
-                        }
-                    }
-
-                    val progress = ((index + 1) * 100) / totalLines
-                    onProgress(progress)
-                }
+                val songs = PlaylistImportPolicy.importCsvLines(
+                    lines = stream.bufferedReader().readLines(),
+                    hasHeader = columnMapping.hasHeader,
+                    artistColumnIndex = columnMapping.artistColumnIndex,
+                    titleColumnIndex = columnMapping.titleColumnIndex,
+                    onProgress = onProgress,
+                    onLogUpdate = { logs -> onLogUpdate(logs.map { ConvertedSongLog(it.title, it.artists) }) },
+                    onFailure = ::reportException,
+                )
+                ArrayList(songs)
             }
-        }.onFailure {
-            reportException(it)
-        }
-
-        songs
+        }.onFailure { reportException(it) }.getOrNull() ?: arrayListOf()
     }
 
     suspend fun importPlaylistFromCsv(context: Context, uri: Uri): ArrayList<Song> {
         return importPlaylistFromCsv(context, uri, CsvImportState())
     }
 
-    private fun parseCsvLine(line: String): List<String> {
-        val result = mutableListOf<String>()
-        var current = StringBuilder()
-        var inQuotes = false
-
-        for (char in line) {
-            when {
-                char == '"' -> inQuotes = !inQuotes
-                char == ',' && !inQuotes -> {
-                    result.add(current.toString())
-                    current = StringBuilder()
-                }
-                else -> current.append(char)
-            }
-        }
-        result.add(current.toString())
-        return result.map { it.trim().trim('"') }
-    }
-
     fun loadM3UOnline(
         context: Context,
         uri: Uri,
     ): ArrayList<Song> {
-        val songs = ArrayList<Song>()
-
-        runCatching {
+        val songs = runCatching {
             context.applicationContext.contentResolver.openInputStream(uri)?.use { stream ->
-                val lines = stream.bufferedReader().readLines()
-                if (lines.isNotEmpty() && lines.first().startsWith("#EXTM3U")) {
-                    lines.forEachIndexed { _, rawLine ->
-                        if (rawLine.startsWith("#EXTINF:")) {
-                            val artists =
-                                rawLine.substringAfter("#EXTINF:").substringAfter(',').substringBefore(" - ").split(';')
-                            val title = rawLine.substringAfter("#EXTINF:").substringAfter(',').substringAfter(" - ")
-
-                            val mockSong = Song(
-                                song = SongEntity(
-                                    id = "",
-                                    title = title,
-                                ),
-                                artists = artists.map { ArtistEntity("", it) },
-                            )
-                            songs.add(mockSong)
-                        }
-                    }
-                }
+                ArrayList(PlaylistImportPolicy.songsFromM3u(stream.bufferedReader().readLines()))
             }
-        }
+        }.getOrNull() ?: arrayListOf()
 
         if (songs.isEmpty()) {
             Toast.makeText(

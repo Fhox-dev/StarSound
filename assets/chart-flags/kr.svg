@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="kr-title">
+<title id="kr-title">Corea del Sud</title>
+<path fill="#F4F2E9" d="M0 0h240v240h-240Z"/>
+<path fill="#E8E6DA" d="M0 0H42.9L0 78ZM240 240H197.1L240 162Z"/>
+<path fill="none" d="M48.95 0 0 89M191.05 240 240 151" stroke="#10265E" stroke-width="1.35" stroke-opacity="0.2"/>
+<g transform="rotate(33 120 120)">
+<circle cx="120" cy="120" r="49" fill="#2045CE"/>
+<path fill="#C52248" d="M71 120A49 49 0 0 1 169 120A24.5 24.5 0 0 0 120 120A24.5 24.5 0 0 1 71 120"/>
+</g>
+<g transform="rotate(-56 120 120)">
+<path fill="#161A28" d="M94 32h52v7h-52Z"/>
+<path fill="#161A28" d="M94 42h52v7h-52Z"/>
+<path fill="#161A28" d="M94 52h52v7h-52Z"/>
+</g>
+<g transform="rotate(56 120 120)">
+<path fill="#161A28" d="M94 32h24v7h-24Z"/>
+<path fill="#161A28" d="M122 32h24v7h-24Z"/>
+<path fill="#161A28" d="M94 42h52v7h-52Z"/>
+<path fill="#161A28" d="M94 52h24v7h-24Z"/>
+<path fill="#161A28" d="M122 52h24v7h-24Z"/>
+</g>
+<g transform="rotate(124 120 120)">
+<path fill="#161A28" d="M94 32h24v7h-24Z"/>
+<path fill="#161A28" d="M122 32h24v7h-24Z"/>
+<path fill="#161A28" d="M94 42h24v7h-24Z"/>
+<path fill="#161A28" d="M122 42h24v7h-24Z"/>
+<path fill="#161A28" d="M94 52h24v7h-24Z"/>
+<path fill="#161A28" d="M122 52h24v7h-24Z"/>
+</g>
+<g transform="rotate(-124 120 120)">
+<path fill="#161A28" d="M94 32h52v7h-52Z"/>
+<path fill="#161A28" d="M94 42h24v7h-24Z"/>
+<path fill="#161A28" d="M122 42h24v7h-24Z"/>
+<path fill="#161A28" d="M94 52h52v7h-52Z"/>
+</g>
+</svg>

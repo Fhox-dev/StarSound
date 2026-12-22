@@ -71,14 +71,14 @@ fun DefaultDialog(
     visible: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    IrideFolioDialog(onDismissRequest = onDismiss, properties = properties, visible = visible) {
+    StarSoundFolioDialog(onDismissRequest = onDismiss, properties = properties, visible = visible) {
         Column(
             horizontalAlignment = horizontalAlignment,
-            modifier = modifier.padding(IrideFolio.DialogContentPadding),
+            modifier = modifier.padding(StarSoundFolio.DialogContentPadding),
         ) {
             if (icon != null) {
                 Box(Modifier.align(Alignment.CenterHorizontally)) { icon() }
-                Spacer(Modifier.height(IrideFolio.DialogSectionSpacing))
+                Spacer(Modifier.height(StarSoundFolio.DialogSectionSpacing))
             }
             if (title != null) {
                 ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
@@ -86,18 +86,18 @@ fun DefaultDialog(
                         title()
                     }
                 }
-                Spacer(Modifier.height(IrideFolio.DialogSectionSpacing))
+                Spacer(Modifier.height(StarSoundFolio.DialogSectionSpacing))
             }
             content()
             if (buttons != null) {
-                Spacer(Modifier.height(IrideFolio.DialogActionsTopSpacing))
+                Spacer(Modifier.height(StarSoundFolio.DialogActionsTopSpacing))
                 FlowRow(
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                     horizontalArrangement = Arrangement.spacedBy(
-                        IrideFolio.DialogActionSpacing,
+                        StarSoundFolio.DialogActionSpacing,
                         Alignment.CenterHorizontally,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(IrideFolio.DialogActionSpacing),
+                    verticalArrangement = Arrangement.spacedBy(StarSoundFolio.DialogActionSpacing),
                 ) { buttons() }
             }
         }
@@ -134,7 +134,7 @@ fun ActionPromptDialog(
         buttons = {
             if (onReset != null) {
                 Row(modifier = Modifier.weight(1f)) {
-                    IrideFolioSecondaryButton(
+                    StarSoundFolioSecondaryButton(
                         onClick = { onReset() },
                     ) {
                         Text(stringResource(R.string.reset))
@@ -143,14 +143,14 @@ fun ActionPromptDialog(
             }
 
             if (onCancel != null) {
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = { onCancel() },
                 ) {
                     Text(stringResource(android.R.string.cancel))
                 }
             }
 
-            IrideFolioPrimaryButton(
+            StarSoundFolioPrimaryButton(
                 onClick = { onConfirm() },
             ) {
                 Text(stringResource(android.R.string.ok))
@@ -167,11 +167,11 @@ fun ListDialog(
     modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
 ) {
-    IrideFolioDialog(onDismissRequest = onDismiss) {
+    StarSoundFolioDialog(onDismissRequest = onDismiss) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = modifier
-                .padding(vertical = IrideFolio.DialogContentPadding)
+                .padding(vertical = StarSoundFolio.DialogContentPadding)
                 .imePadding(),
         ) {
             LazyColumn(content = content)
@@ -247,7 +247,7 @@ fun TextFieldDialog(
         icon = icon,
         title = title,
         buttons = {
-            IrideFolioSecondaryButton(onClick = onDismiss) {
+            StarSoundFolioSecondaryButton(onClick = onDismiss) {
                 Text(text = stringResource(android.R.string.cancel))
             }
 
@@ -255,7 +255,7 @@ fun TextFieldDialog(
                 textFields?.all { isInputValid(it.second.text) }
                     ?: isInputValid(legacyFieldState.value.text)
 
-            IrideFolioPrimaryButton(
+            StarSoundFolioPrimaryButton(
                 enabled = isValid,
                 onClick = {
                     if (autoDismiss) onDismiss()

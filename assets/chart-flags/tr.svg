@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="tr-title">
+<title id="tr-title">Turchia</title>
+<path fill="#E72541" d="M0 0h240v240h-240Z"/>
+<path fill="#FF505A" d="M0 0H42.9L0 78ZM240 240H197.1L240 162Z"/>
+<path fill="none" d="M48.95 0 0 89M191.05 240 240 151" stroke="#F4F2E9" stroke-width="1.35" stroke-opacity="0.4"/>
+<g transform="rotate(0 100 120)">
+<circle cx="100" cy="120" r="66" fill="#F4F2E9"/>
+<circle cx="121.12" cy="120" r="53.13" fill="#E72541"/>
+</g>
+<path fill="#F4F2E9" d="M161.11 89.57 175.01 107.64 196.89 101.19 183.99 120 196.89 138.81 175.01 132.36 161.11 150.43 160.49 127.64 139 120 160.49 112.36 Z"/>
+</svg>

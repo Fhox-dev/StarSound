@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="it-title">
+  <title id="it-title">Italia</title>
+  <path fill="#F4F2E9" d="M0 0H240V240H0Z"/>
+  <path fill="#007D65" d="M0 0H150L18 240H0Z"/>
+  <path fill="#E44256" d="M240 0H222L90 240H240Z"/>
+  <path fill="#11A887" d="M144 0H150L18 240H12Z"/>
+  <path fill="#FF807B" d="M222 0H228L96 240H90Z"/>
+  <path fill="none" stroke="#F4F2E9" stroke-opacity=".44" stroke-width="1.25" d="M140 0 8 240M232 0 100 240"/>
+</svg>

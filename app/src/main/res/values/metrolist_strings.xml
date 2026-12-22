@@ -45,11 +45,13 @@
     <string name="home_new_tracks_for_you">New tracks for you</string>
     <string name="home_trending_title">Trending now</string>
     <string name="home_new_albums_title">New albums for you</string>
+    <string name="home_charts_title" translatable="false">Charts</string>
     <string name="new_charts_title">Charts</string>
     <string name="new_charts_refresh">Refresh Charts</string>
     <string name="new_charts_rank_up">Moved up</string>
     <string name="new_charts_rank_down">Moved down</string>
     <string name="new_charts_rank_new">New chart entry</string>
+    <string name="chart_humanitarian_notice" translatable="false">StarSound stands against war crimes and all violence against civilians, regardless of who commits these acts or where they occur. We uphold international law, including international humanitarian law.</string>
     <string name="new_charts_all">All Charts</string>
     <string name="new_charts_search">Search countries</string>
     <string name="new_charts_global">Global</string>
@@ -72,6 +74,8 @@
     <string name="new_releases_country">Trending in %1$s</string>
     <string name="new_releases_genre_albums">New %1$s Albums</string>
     <string name="new_charts_playlist_title">%1$s Chart</string>
+    <string name="playlist_verified">Verified</string>
+    <string name="playlist_dynamic">Dynamic</string>
     <string name="new_releases_world">New Around the World</string>
     <string name="new_releases_latest_eps">The Latest EPs</string>
     <string name="new_releases_next_discovery">Your Next Discovery</string>
@@ -125,7 +129,9 @@
     <string name="spotify_exportify_import_csv">Import CSV or ZIP</string>
     <string name="account_youtube_music_sign_in">Sign in to YouTube Music</string>
     <string name="about_iride_name">StarSound</string>
-    <string name="about_iride_release">First release &#8226; %1$s</string>
+    <string name="about_iride_release">Version %1$s</string>
+    <string name="about_up_to_date">You’re up to date</string>
+    <string name="about_update_unavailable">Couldn’t check for updates</string>
     <string name="about_developer_github">Fhox su GitHub</string>
     <string name="about_developer_label">Sviluppatore: Fhox</string>
     <string name="credits_metrolist_author">Mo Agamy</string>
@@ -138,7 +144,15 @@
     </plurals>
     <string name="quick_picks_section_title">Picked for you</string>
     <string name="search_songs_recommendations">Songs &amp; recommendations</string>
-    <string name="iride_search_online_hint">Search on the StarSound</string>
+    <string name="iride_search_online_hint">Search StarSound</string>
+    <string name="search_top_result">Top result</string>
+    <string name="search_matches">Matches</string>
+    <string name="search_result_artist">Artist</string>
+    <string name="search_result_playlist">Playlist</string>
+    <string name="search_result_video">Video</string>
+    <string name="search_result_profile">Profile</string>
+    <string name="search_result_podcast">Podcast</string>
+    <string name="search_result_episode">Episode</string>
     <string name="search_track_artists">Artists on these tracks</string>
     <string name="search_similar_artists">Similar artists</string>
     <string name="search_albums_to_explore">Albums to explore</string>
@@ -541,9 +555,9 @@ IS YOURS.</string>
     <string name="onboarding_performance_title">A lighter touch.</string>
     <string name="home_performance_scroll_body">We noticed that Home stuttered while you scrolled on multiple app launches. We turned on lighter graphics to help StarSound run more smoothly. You can switch back here or in Settings.</string>
     <string name="home_performance_graphics_load">Graphics load preview</string>
-    <string name="onboarding_performance_memory_body">Your phone has limited memory, so we’ve selected a lighter mode to keep StarSound smooth. Some of StarSound’s signature effects are simplified.</string>
-    <string name="onboarding_performance_system_body">Preview both graphics modes here. StarSound starts with lighter graphics on this Android version.</string>
-    <string name="onboarding_performance_system_hint">On this Android version, StarSound starts with lighter graphics.</string>
+    <string name="onboarding_performance_memory_body">This phone has limited memory. If the app stutters, try Low performance mode for simpler graphics.</string>
+    <string name="onboarding_performance_system_body">Try both modes and choose the one that works best on your phone.</string>
+    <string name="onboarding_performance_system_hint">You can change this in Performance and usage.</string>
     <string name="onboarding_performance_requires_android">Full experience requires Android 15 or later</string>
     <string name="onboarding_performance_load">Memory load</string>
     <string name="onboarding_performance_high">HEAVIER ON MEMORY</string>
@@ -587,4 +601,8 @@ IS YOURS.</string>
     <string name="experience_demo_quick_picks">Quick picks</string>
     <string name="experience_demo_release">New release</string>
     <string name="experience_demo_songs">Songs</string>
+    <string name="home_artist_radios">Recommended radio</string>
+    <string name="home_artist_top_tracks">Best</string>
+    <string name="artist_best_tracks_title">Best · %1$s</string>
+    <string name="viral_tracks">Viral tracks</string>
 </resources>

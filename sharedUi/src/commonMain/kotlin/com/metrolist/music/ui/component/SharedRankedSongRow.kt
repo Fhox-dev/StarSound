@@ -78,9 +78,7 @@ fun SharedRankedSongRow(
                         Icon(
                             painter = painter,
                             contentDescription = null,
-                            tint = if (rank <= IrideDesignTokens.ChartRankHighlightedCount) {
-                                IrideDesignTokens.ChartRankUpColor
-                            } else IrideDesignTokens.ChartRankMutedColor,
+                            tint = IrideDesignTokens.ChartRankUpColor,
                             modifier = Modifier.align(Alignment.TopCenter)
                                 .requiredSize(IrideDesignTokens.ChartRankIndicatorSize),
                         )
@@ -89,7 +87,7 @@ fun SharedRankedSongRow(
                         Icon(
                             painter = painter,
                             contentDescription = null,
-                            tint = IrideDesignTokens.ChartRankMutedColor,
+                            tint = Color.White,
                             modifier = Modifier.align(Alignment.BottomCenter)
                                 .requiredSize(IrideDesignTokens.ChartRankIndicatorSize),
                         )
@@ -109,7 +107,7 @@ fun SharedRankedSongRow(
             }
         }
         Box(modifier = Modifier.weight(1f).padding(end = IrideDesignTokens.SongRowHorizontalPadding)) {
-            content()
+            androidx.compose.runtime.CompositionLocalProvider(LocalRankedTrack provides true, content = content)
         }
     }
 }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="za-title">
+<title id="za-title">Sudafrica</title>
+<path fill="#E84648" d="M0 0h240v240h-240Z"/>
+<path fill="#193AAD" d="M0 120h240v120h-240Z"/>
+<path fill="#F4F2E9" d="M0-13 141 82H240V158H141L0 253Z"/>
+<path fill="#008465" d="M0 0 136 94H240V146H136L0 240Z"/>
+<path fill="#FFD448" d="M0 41 110 120 0 199Z"/>
+<path fill="#161A28" d="M0 54 92 120 0 186Z"/>
+<path fill="none" d="M0 10 134 101H240M0 230 134 139H240" stroke="#41B293" stroke-width="3"/>
+</svg>

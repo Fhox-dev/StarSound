@@ -55,10 +55,10 @@ import com.metrolist.music.R
 import com.metrolist.music.constants.PlayerWheelAction
 import com.metrolist.music.constants.PlayerWheelActionKey
 import com.metrolist.music.ui.component.FrostBackdrop
-import com.metrolist.music.ui.component.IrideFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.folioMenuAction
-import com.metrolist.music.ui.component.irideFolioCombinedClickable
+import com.metrolist.music.ui.component.starSoundFolioCombinedClickable
 import com.metrolist.music.ui.component.iridePunchScale
 import com.metrolist.music.ui.component.rememberIridePunchAnimation
 import com.metrolist.music.ui.component.rememberMenuActionScope
@@ -298,7 +298,7 @@ internal fun IrideClickWheel(
                 .pressScale(centerInteraction, pressedScale = 0.88f)
                 .then(if (minimal) Modifier else Modifier.border(1.dp, IrideMp3WheelCenterBorderColor, CircleShape))
                 .semantics { contentDescription = centerDescription }
-                .irideFolioCombinedClickable(
+                .starSoundFolioCombinedClickable(
                     interactionSource = centerInteraction,
                     indication = null,
                     onClick = {
@@ -372,7 +372,7 @@ internal fun BoxScope.WheelZone(
             onClick = onClick,
         )
     } else {
-        Modifier.irideFolioCombinedClickable(
+        Modifier.starSoundFolioCombinedClickable(
             interactionSource = interactionSource,
             enabled = enabled,
             onClick = onClick,
@@ -407,7 +407,7 @@ internal fun IridePlayerDialMenu(onDismiss: () -> Unit) {
     val currentAction = PlayerWheelAction.fromPreferenceValue(actionValue)
     val preferences = LocalContext.current.dataStore
     val scope = rememberMenuActionScope()
-    IrideFolioContextMenu(
+    StarSoundFolioContextMenu(
         items = PlayerWheelAction.entries.map { action ->
             val label = when (action) {
                 PlayerWheelAction.RADIO -> R.string.radio

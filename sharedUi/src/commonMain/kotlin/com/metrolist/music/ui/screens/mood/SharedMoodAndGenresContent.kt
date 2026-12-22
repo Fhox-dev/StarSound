@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import com.metrolist.innertube.pages.MoodAndGenres
 import com.metrolist.music.shared.ui.IrideDesignTokens
+import com.metrolist.music.ui.component.IrideSubtitlePlaceholderColor
 import com.metrolist.music.ui.theme.FolioShape
 
 /** Platform data adapters supply navigation and the localized section title. */
@@ -52,11 +53,7 @@ fun SharedMoodAndGenresPlaceholder(modifier: Modifier = Modifier) {
         modifier = modifier
             .height(IrideDesignTokens.MoodGenreButtonHeight)
             .clip(FolioShape(IrideDesignTokens.MoodGenreButtonCorner))
-            .background(
-                MaterialTheme.colorScheme.onSurface.copy(
-                    alpha = IrideDesignTokens.MoodGenrePlaceholderOpacity,
-                ),
-            ),
+            .background(IrideSubtitlePlaceholderColor),
     )
 }
 
@@ -64,6 +61,7 @@ fun LazyListScope.sharedMoodAndGenresSections(
     sections: List<MoodAndGenres>?,
     itemsPerRow: Int,
     sectionTitle: @Composable (String) -> Unit,
+    rowModifier: @Composable () -> Modifier = { Modifier },
     onItemClick: (MoodAndGenres.Item) -> Unit,
 ) {
     require(itemsPerRow > 0)
@@ -97,7 +95,7 @@ fun LazyListScope.sharedMoodAndGenresSections(
             ) {
                 sectionTitle(section.title)
                 section.items.chunked(itemsPerRow).forEach { rowItems ->
-                    Row {
+                    Row(modifier = rowModifier()) {
                         rowItems.forEach { item ->
                             SharedMoodAndGenresButton(
                                 title = item.title,

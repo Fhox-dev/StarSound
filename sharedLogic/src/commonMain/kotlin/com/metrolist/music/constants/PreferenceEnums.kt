@@ -114,10 +114,27 @@ enum class QuickPicks {
     LAST_LISTEN,
 }
 
-enum class FavoriteSourcePriority {
-    AUTOMATIC,
-    YOUTUBE_MUSIC,
-    SPOTIFY,
+enum class FavoriteSource { STARSOUND, YOUTUBE_MUSIC, SPOTIFY }
+
+// Retain the original preference names for existing installations.
+enum class FavoriteSourcePriority(val spotifyFirst: Boolean, localIndex: Int) {
+    AUTOMATIC(true, 0),
+    YOUTUBE_MUSIC(false, 0),
+    SPOTIFY(true, 0),
+    YOUTUBE_STARSOUND_SPOTIFY(false, 1),
+    SPOTIFY_STARSOUND_YOUTUBE(true, 1),
+    YOUTUBE_SPOTIFY_STARSOUND(false, 2),
+    SPOTIFY_YOUTUBE_STARSOUND(true, 2);
+
+    val sources = buildList {
+        add(if (spotifyFirst) FavoriteSource.SPOTIFY else FavoriteSource.YOUTUBE_MUSIC)
+        add(if (spotifyFirst) FavoriteSource.YOUTUBE_MUSIC else FavoriteSource.SPOTIFY)
+        add(localIndex, FavoriteSource.STARSOUND)
+    }
+
+    companion object {
+        fun fromOrder(order: List<FavoriteSource>) = entries.first { it != AUTOMATIC && it.sources == order }
+    }
 }
 
 enum class PreferredLyricsProvider {

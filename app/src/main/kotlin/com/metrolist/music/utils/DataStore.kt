@@ -15,7 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.preferencesDataStoreFile
 import com.metrolist.music.extensions.toEnum
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,9 +24,26 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import java.util.WeakHashMap
 import kotlin.properties.ReadOnlyProperty
 
-val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+private val dataStoreLock = Any()
+private val dataStores = WeakHashMap<Context, MutableMap<String, DataStore<Preferences>>>()
+
+/** Uses the original Android file path with the shared Preferences implementation. */
+fun Context.preferencesStore(name: String): DataStore<Preferences> = synchronized(dataStoreLock) {
+    val appContext = applicationContext
+    dataStores.getOrPut(appContext) { mutableMapOf() }.getOrPut(name) {
+        val settingsFile = appContext.preferencesDataStoreFile(name)
+        check(settingsFile.parentFile?.isDirectory == true || settingsFile.parentFile?.mkdirs() == true) {
+            "Unable to create Iride preferences directory: ${settingsFile.parentFile}"
+        }
+        createSettingsDataStore(settingsFile.absolutePath)
+    }
+}
+
+val Context.dataStore: DataStore<Preferences>
+    get() = preferencesStore("settings")
 
 /**
  * Latest emitted preferences, kept current by [keepPreferencesWarm].
@@ -46,7 +63,7 @@ fun DataStore<Preferences>.keepPreferencesWarm(scope: CoroutineScope) {
     }
 }
 
-private fun DataStore<Preferences>.snapshot(): Preferences =
+internal fun DataStore<Preferences>.snapshot(): Preferences =
     preferencesSnapshot ?: runBlocking(Dispatchers.IO) {
         data.first().also { preferencesSnapshot = it }
     }

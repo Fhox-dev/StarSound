@@ -9,6 +9,12 @@ import android.os.SystemClock
 import android.util.LruCache
 import com.metrolist.music.db.entities.AlbumWithSongs
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -44,7 +50,7 @@ import java.io.IOException
 import javax.inject.Inject
 
 @HiltViewModel
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class AlbumViewModel
 @Inject
 constructor(
@@ -63,6 +69,7 @@ constructor(
         val deluxeBlocks = LruCache<String, AlbumDeluxeBlock>(32)
     }
 
+    internal val artworkOnline = networkConnectivity.networkStatus
     val albumId = savedStateHandle.get<String>("albumId")!!
     private val cachedPage = pages.get(albumId)
     val playlistId = MutableStateFlow(cachedPage?.page?.album?.playlistId.orEmpty())
@@ -93,10 +100,33 @@ constructor(
     val albumWithSongs =
         database
             .albumWithSongs(albumId)
+            .map { album ->
+                if (album == null || album.artists.size < 2) return@map album
+                val order = database.albumArtistMaps(albumId).associate { it.artistId to it.order }
+                album.copy(artists = album.artists.sortedBy { order[it.id] ?: Int.MAX_VALUE })
+            }
             .onEach { album ->
                 if (album == null) snapshots.remove(albumId) else snapshots.put(albumId, album)
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, snapshots.get(albumId))
+
+    // The full release date stays on AlbumEntity. Catalog rows are shared with the date lookup.
+    val albumGenre = albumWithSongs
+        .map { album -> album?.let { Triple(it.album.title, it.artists.firstOrNull()?.name, it.album.year) } }
+        .distinctUntilChanged()
+        .mapLatest { key ->
+            if (key == null || OfflineNetwork.enabled.value) null
+            else YouTube.albumGenre(albumId, key.first, key.second, key.third)
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    // As in Mochy Music's AlbumScreen, read the first track's saved codec and bitrate, if available.
+    val albumFormat = albumWithSongs
+        .map { it?.songs?.firstOrNull()?.id }
+        .distinctUntilChanged()
+        .flatMapLatest { id -> if (id == null) flowOf(null) else database.format(id) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     var otherVersions = MutableStateFlow(cachedPage?.page?.otherVersions.orEmpty())
     private val _isLoading = MutableStateFlow(snapshots.get(albumId) == null)
     val isLoading = _isLoading.asStateFlow()
@@ -151,7 +181,7 @@ constructor(
                             unavailableSongs.value = albumPage.unavailableSongs
                             playlistId.value = albumPage.album.playlistId
                             otherVersions.value = albumPage.otherVersions
-                            database.transaction {
+                            database.withTransaction {
                                 if (album == null) {
                                     insert(albumPage)
                                 } else {
@@ -165,7 +195,7 @@ constructor(
                             reportException(it)
                             if (it.message?.contains("NOT_FOUND") == true) {
                                 database.query {
-                                    album?.album?.let(::delete)
+                                    album?.album?.let { delete(it) }
                                 }
                             }
                             _hasError.value = true

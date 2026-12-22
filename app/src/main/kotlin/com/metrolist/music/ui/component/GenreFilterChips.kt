@@ -43,34 +43,32 @@ private fun genreOrder(genreBySongId: Map<String, List<String>>): List<String> =
  */
 @Composable
 fun rememberGenreFilter(songs: List<GenreSongInfo>, cacheKey: String? = null): GenreFilterState {
-    var genres by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
-    var stableGenres by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
-    var selectedGenre by remember { mutableStateOf<String?>(null) }
-    var isLoading by remember { mutableStateOf(false) }
-
     val ids = remember(songs) { songs.map { it.id } }
     val savedOrder = remember(ids, cacheKey) { cacheKey?.let(GenreProvider::getSavedOrder)?.takeIf { it.isNotEmpty() } }
-    var displayOrder by remember(ids) { mutableStateOf(savedOrder ?: emptyList()) }
+    var stableGenres by remember(ids, cacheKey) { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
+    var selectedGenre by remember(ids, cacheKey) { mutableStateOf<String?>(null) }
+    var isLoading by remember(ids, cacheKey) { mutableStateOf(ids.isNotEmpty()) }
+    var displayOrder by remember(ids, cacheKey) { mutableStateOf(savedOrder.orEmpty()) }
 
-    LaunchedEffect(ids) {
-        selectedGenre = null
+    LaunchedEffect(ids, cacheKey) {
+        if (ids.isEmpty()) return@LaunchedEffect
         val cached = songs.mapNotNull { info ->
             GenreProvider.cachedGenres(info.id)?.takeIf { it.isNotEmpty() }?.let { info.id to it }
         }.toMap()
-        genres = cached
+        var genres = cached
         stableGenres = cached
-        val initialOrder = genreOrder(cached)
-        if (savedOrder == null && initialOrder.isNotEmpty()) displayOrder = initialOrder
-        val missing = songs.filter { it.id !in cached }
-        if (missing.isEmpty()) {
+        if (savedOrder == null) displayOrder = genreOrder(cached)
+        val missing = songs.distinctBy { it.id }.filter { it.id !in cached }
+        fun finish() {
+            stableGenres = genres
+            val finalOrder = genreOrder(genres)
+            displayOrder = displayOrder.filter { it in finalOrder } + finalOrder.filterNot(displayOrder::contains)
+            if (finalOrder.size < 2 || selectedGenre !in finalOrder) selectedGenre = null
+            if (finalOrder.isNotEmpty()) cacheKey?.let { GenreProvider.saveOrder(it, finalOrder) }
             isLoading = false
-            val finalOrder = savedOrder ?: initialOrder
-                    displayOrder = finalOrder
-            cacheKey?.let { GenreProvider.saveOrder(it, finalOrder) }
-            return@LaunchedEffect
         }
+        if (missing.isEmpty()) return@LaunchedEffect finish()
 
-        isLoading = true
         delay(INITIAL_PILL_RENDER_DELAY_MS)
         val semaphore = Semaphore(4)
         val fetchJob =
@@ -92,11 +90,7 @@ fun rememberGenreFilter(songs: List<GenreSongInfo>, cacheKey: String? = null): G
             delay(PILL_SNAPSHOT_INTERVAL_MS)
             stableGenres = genres
         }
-        stableGenres = genres
-        isLoading = false
-        val finalOrder = genreOrder(genres)
-        displayOrder = if (displayOrder.isEmpty()) finalOrder else displayOrder + finalOrder.filterNot(displayOrder::contains)
-        cacheKey?.let { GenreProvider.saveOrder(it, finalOrder) }
+        finish()
     }
 
     return GenreFilterState(

@@ -64,14 +64,14 @@ import com.metrolist.music.constants.ListenTogetherUsernameKey
 import com.metrolist.music.listentogether.ConnectionState
 import com.metrolist.music.listentogether.ListenTogetherEvent
 import com.metrolist.music.listentogether.UserInfo
-import com.metrolist.music.ui.component.IrideFolio
-import com.metrolist.music.ui.component.IrideFolioChoiceButton
-import com.metrolist.music.ui.component.IrideFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolio
+import com.metrolist.music.ui.component.StarSoundFolioChoiceButton
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
 import com.metrolist.music.ui.component.LocalArtworkContentColor
 import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.SongMenuIconButton
 import com.metrolist.music.ui.component.folioMenuAction
-import com.metrolist.music.ui.component.irideFolioGestures
+import com.metrolist.music.ui.component.starSoundFolioGestures
 import com.metrolist.music.ui.theme.FolioShape
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.utils.rememberPreference
@@ -101,9 +101,9 @@ internal fun IridePlayerPanelHeader(
                     fontSize = (10 * textScale).sp, lineHeight = (14 * textScale).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        IconButton(onClick = onClose, modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize)) {
+        IconButton(onClick = onClose, modifier = Modifier.size(StarSoundFolio.ControlsTouchTargetSize)) {
             Icon(painterResource(R.drawable.close), stringResource(R.string.close),
-                tint = textColor, modifier = Modifier.size(IrideFolio.PlayerActionIconSize))
+                tint = textColor, modifier = Modifier.size(StarSoundFolio.PlayerActionIconSize))
         }
     }
 }
@@ -178,7 +178,7 @@ internal fun ListenTogetherPanel(
                 IridePlayerPanelHeader(stringResource(R.string.listen_together), onClose)
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.weight(1f).fillMaxWidth().irideFolioGestures(listState),
+                    modifier = Modifier.weight(1f).fillMaxWidth().starSoundFolioGestures(listState),
                     overscrollEffect = null,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp),
@@ -353,9 +353,9 @@ private fun PanelAction(label: Int, onClick: () -> Unit, enabled: Boolean = true
         else -> R.drawable.close
     }
     IconButton(onClick = onClick, enabled = enabled,
-        modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize)) {
+        modifier = Modifier.size(StarSoundFolio.ControlsTouchTargetSize)) {
         Icon(painterResource(icon), stringResource(label),
-            modifier = Modifier.size(IrideFolio.PlayerActionIconSize))
+            modifier = Modifier.size(StarSoundFolio.PlayerActionIconSize))
     }
 }
 
@@ -412,7 +412,7 @@ private fun PanelMember(
         if (canManage && !isSelf && !member.isHost) {
             SongMenuIconButton(onClick = {
                 menu.show(anchored = true) {
-                    IrideFolioContextMenu(
+                    StarSoundFolioContextMenu(
                         items = listOf(
                             folioMenuAction(R.string.kick_user, R.drawable.logout, onKick),
                             folioMenuAction(R.string.permanently_kick_user, R.drawable.close, onBlock),

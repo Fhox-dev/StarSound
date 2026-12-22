@@ -11,16 +11,15 @@ import coil3.Image
 import coil3.imageLoader
 import coil3.request.SuccessResult
 import com.metrolist.innertube.OfflineNetwork
-import com.metrolist.music.constants.PlayerLowResolutionCoversKey
+import com.metrolist.music.utils.PerformanceModes
 import com.metrolist.music.data.remote.PlayerArtworkRepository
 import com.metrolist.music.extensions.metadata
 import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.IridePlayerArtworkSize
 import com.metrolist.music.ui.component.IridePlayerPreviewArtworkSize
 import com.metrolist.music.ui.component.IridePlayerRowArtworkSize
-import com.metrolist.music.ui.component.irideFolioPlayerArtworkRequest
+import com.metrolist.music.ui.component.starSoundFolioPlayerArtworkRequest
 import com.metrolist.music.ui.component.isDetailedPlayerArtwork
-import com.metrolist.music.utils.dataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -63,9 +62,11 @@ internal class PlaybackArtwork(
     }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     init {
-        val sharper = context.dataStore.data.map { it[PlayerLowResolutionCoversKey] != true }.distinctUntilChanged()
+        val sharper = PerformanceModes.state.map { !it.smallerPlayerCover }.distinctUntilChanged()
         val policy = combine(sharper, OfflineNetwork.enabled) { enabled, offline -> enabled to offline }
-        val nearbyTracks = combine(currentTrack, windows, queueIndex, repeatMode) { current, queue, index, repeat ->
+        val limitImages = PerformanceModes.state.map { it.limitImages }.distinctUntilChanged()
+        val nearbyTracks = combine(currentTrack, windows, queueIndex, repeatMode, limitImages) { current, queue, index, repeat, limit ->
+            if (limit) return@combine listOfNotNull(current)
             if (current == null) return@combine emptyList()
             val currentIndex = if (queue.getOrNull(index)?.mediaItem?.mediaId == current.id) index
             else queue.indexOfFirst { it.mediaItem.mediaId == current.id }
@@ -176,7 +177,7 @@ internal class PlaybackArtwork(
         artworkSize: Int = IridePlayerArtworkSize,
     ): Image? {
         val result = withTimeoutOrNull(5_000) {
-            context.imageLoader.execute(irideFolioPlayerArtworkRequest(context, url, artworkSize))
+            context.imageLoader.execute(starSoundFolioPlayerArtworkRequest(context, url, artworkSize))
         } as? SuccessResult
         return result?.image?.takeIf { !requireDetail || isDetailedPlayerArtwork(it) }
     }

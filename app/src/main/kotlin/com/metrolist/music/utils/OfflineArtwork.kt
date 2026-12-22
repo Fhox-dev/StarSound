@@ -17,7 +17,11 @@ internal object OfflineArtwork {
 
     fun isSaved(context: Context, url: String?): Boolean {
         if (url.isNullOrBlank()) return false
-        val artwork = file(context, url)
+        val artwork = when {
+            url.startsWith("file:") -> File(android.net.Uri.parse(url).path ?: return false)
+            url.startsWith("/") -> File(url)
+            else -> file(context, url)
+        }
         if (!artwork.isFile || artwork.length() == 0L) return false
         return runCatching {
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -31,8 +35,25 @@ internal object OfflineArtwork {
     fun configure(builder: ImageLoader.Builder, context: Context): ImageLoader.Builder =
         builder.components {
             add(Mapper(context.applicationContext))
+            // Player covers use Uri requests and their own quality switch. Saved files take priority.
+            add(object : coil3.map.Mapper<String, String> {
+                override fun map(data: String, options: Options): String? =
+                    if (PerformanceModes.value.lowerOnlineQuality) data.browsingThumbnail() else null
+            })
             add(OkHttpNetworkFetcherFactory(client))
         }
+
+    // Only artwork copied for offline playback. Playlist originals belong to the library.
+    private fun directory(context: Context) = context.filesDir.resolve("download-artwork")
+
+    fun downloadedFiles(context: Context): List<File> =
+        directory(context).listFiles()?.filter { it.isFile && it.extension != "tmp" }.orEmpty()
+
+    fun clearDownloads(context: Context) {
+        val files = downloadedFiles(context)
+        val failures = files.count { !it.delete() && it.exists() }
+        check(failures == 0) { "Could not delete all offline covers" }
+    }
 
     private fun file(context: Context, url: String): File {
         val key = when {
@@ -42,13 +63,13 @@ internal object OfflineArtwork {
         }
         val hash = MessageDigest.getInstance("SHA-256").digest(key.toByteArray())
             .joinToString("") { "%02x".format(it) }
-        return context.filesDir.resolve("download-artwork/$hash")
+        return directory(context).resolve(hash)
     }
 
     fun save(context: Context, url: String) {
         if (!url.startsWith("https://") && !url.startsWith("http://")) return
         val target = file(context, url)
-        if (target.isFile) return
+        if (isSaved(context, url)) return
         val request = Request.Builder().url(url.resize(512, 512)).build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return

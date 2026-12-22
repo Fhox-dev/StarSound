@@ -4,6 +4,7 @@ package com.metrolist.music.ui.component
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import com.metrolist.music.shared.ui.component.IrideSharedSlider
 import com.metrolist.music.shared.ui.component.IrideSharedSwitch
 import com.metrolist.music.shared.ui.IrideDesignTokens
@@ -48,6 +49,7 @@ fun IrideSlider(
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
     animateInteraction: Boolean = false,
+    controlColor: Color = MaterialTheme.colorScheme.textPrimary,
 ) {
     IrideSharedSlider(
         value = value,
@@ -59,7 +61,7 @@ fun IrideSlider(
         onValueChangeFinished = onValueChangeFinished,
         animateInteraction = animateInteraction,
         reducedMotion = LocalReducedMotion.current,
-        textPrimaryColor = MaterialTheme.colorScheme.textPrimary,
+        textPrimaryColor = controlColor,
         thumbShape = FolioShape(IrideDesignTokens.SettingsSliderThumbCorner),
         trackShape = FolioShape(IrideDesignTokens.SettingsSliderTrackCorner),
     )

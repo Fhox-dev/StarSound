@@ -6,8 +6,8 @@
 package com.metrolist.music.db.entities
 
 import androidx.compose.runtime.Immutable
-import androidx.room.Embedded
-import androidx.room.Relation
+import androidx.room3.Embedded
+import androidx.room3.Relation
 
 @Immutable
 data class EventWithSong(
@@ -15,8 +15,8 @@ data class EventWithSong(
     val event: Event,
     @Relation(
         entity = SongEntity::class,
-        parentColumn = "songId",
-        entityColumn = "id",
+        parentColumns = ["songId"],
+        entityColumns = ["id"],
     )
     val song: Song,
 )

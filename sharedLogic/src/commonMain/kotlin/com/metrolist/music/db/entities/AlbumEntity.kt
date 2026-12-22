@@ -5,9 +5,9 @@
 
 package com.metrolist.music.db.entities
 
-import androidx.room.ColumnInfo
-import androidx.room.Entity
-import androidx.room.PrimaryKey
+import androidx.room3.ColumnInfo
+import androidx.room3.Entity
+import androidx.room3.PrimaryKey
 import com.metrolist.music.db.currentLocalDateTime
 import kotlinx.datetime.LocalDateTime
 
@@ -19,6 +19,7 @@ data class AlbumEntity(
     val year: Int? = null,
     @ColumnInfo(defaultValue = "NULL") val albumType: String? = null,
     @ColumnInfo(defaultValue = "NULL") val releaseDate: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val releaseDateSource: String? = null,
     val thumbnailUrl: String? = null,
     val themeColor: Int? = null,
     val songCount: Int,

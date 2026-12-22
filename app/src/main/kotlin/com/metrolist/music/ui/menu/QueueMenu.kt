@@ -5,6 +5,7 @@
 
 package com.metrolist.music.ui.menu
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.shape.CircleShape
 
 
@@ -64,9 +65,9 @@ import com.metrolist.music.LocalDatabase
 import com.metrolist.music.LocalDownloadUtil
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.LocalSyncUtils
+import com.metrolist.music.ui.component.rememberAccountFavoriteSongIds
 import com.metrolist.music.R
 import com.metrolist.music.db.currentLocalDateTime
-import com.metrolist.music.db.entities.toggleLike
 import com.metrolist.music.constants.ListItemHeight
 import com.metrolist.music.constants.ListThumbnailSize
 import com.metrolist.music.extensions.toMediaItem
@@ -84,7 +85,7 @@ import com.metrolist.music.ui.component.NewActionGrid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 
 @Composable
 fun QueueMenu(
@@ -152,7 +153,7 @@ fun QueueMenu(
                     modifier = Modifier
                         .height(ListItemHeight)
                         .clickable {
-                            navController.navigate("artist/${artist.id}")
+                            artist.id?.let { navController.navigate(AppRoutes.artist(it)) }
                             showSelectArtistDialog = false
                             playerBottomSheetState.collapseSoft()
                             onDismiss()
@@ -187,7 +188,7 @@ fun QueueMenu(
     }
 
     val isEpisode = librarySong?.song?.isEpisode == true || mediaMetadata.isEpisode
-    val isFavorite = if (isEpisode) librarySong?.song?.inLibrary != null else librarySong?.song?.liked == true
+    val isFavorite = if (isEpisode) librarySong?.song?.inLibrary != null else mediaMetadata.id in rememberAccountFavoriteSongIds()
     MediaMetadataListItem(
         mediaMetadata = mediaMetadata,
         trailingContent = {
@@ -233,7 +234,7 @@ fun QueueMenu(
                                     }
                                 }
                             } else {
-                                val s = songEntity.toggleLike(syncToYouTube = false)
+                                val s = songEntity.withLikeStatus(!isFavorite)
                                 database.query {
                                     update(s)
                                 }
@@ -481,7 +482,7 @@ fun QueueMenu(
                                 },
                                 onClick = {
                                     if (mediaMetadata.artists.size == 1) {
-                                        navController.navigate("artist/${mediaMetadata.artists[0].id}")
+                                        mediaMetadata.artists[0].id?.let { navController.navigate(AppRoutes.artist(it)) }
                                         playerBottomSheetState.collapseSoft()
                                         onDismiss()
                                     } else {
@@ -510,7 +511,7 @@ fun QueueMenu(
                                     )
                                 },
                                 onClick = {
-                                    navController.navigate("album/${mediaMetadata.album.id}")
+                                    navController.navigate(AppRoutes.album(mediaMetadata.album.id))
                                     playerBottomSheetState.collapseSoft()
                                     onDismiss()
                                 }

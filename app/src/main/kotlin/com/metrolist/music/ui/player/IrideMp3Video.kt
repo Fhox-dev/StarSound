@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
-import android.view.OrientationEventListener
+import android.content.res.Configuration
 import android.view.TextureView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,9 +42,9 @@ import coil3.compose.AsyncImage
 import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.models.MediaMetadata
-import com.metrolist.music.ui.component.IrideFolio
-import com.metrolist.music.ui.component.IrideFolioFrostedButton
-import com.metrolist.music.ui.component.irideFolioPlayerArtworkRequest
+import com.metrolist.music.ui.component.StarSoundFolio
+import com.metrolist.music.ui.component.StarSoundFolioFrostedButton
+import com.metrolist.music.ui.component.starSoundFolioPlayerArtworkRequest
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 import com.metrolist.music.ui.utils.IrideMotion
 import com.metrolist.music.ui.utils.rememberReducedMotion
@@ -62,6 +63,7 @@ internal fun IrideMp3Video(
     morphing: Boolean,
     usePlayerBackground: Boolean = false,
     onLandscapeChanged: (Boolean) -> Unit = {},
+    allowScreenRotation: Boolean = false,
 ) {
     val connection = LocalPlayerConnection.current ?: return
     val video = connection.videoPlayback
@@ -71,12 +73,13 @@ internal fun IrideMp3Video(
     val playbackState by connection.playbackState.collectAsState()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val surfaceVisible = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val reducedMotion = rememberReducedMotion()
     val simplifiedMotion = reducedMotion
     val context = LocalContext.current
     val activity = remember(context) { context.videoActivity() }
     var enlarged by remember(metadata.id, active) { mutableStateOf(false) }
-    val rotationPolicy = remember { VideoRotationPolicy() }
     var seekFeedback by remember { mutableStateOf<Int?>(null) }
     var seekFeedbackKey by remember { mutableIntStateOf(0) }
     var aspect by remember(active) { mutableFloatStateOf(16f / 9f) }
@@ -85,33 +88,23 @@ internal fun IrideMp3Video(
     val currentGuest by rememberUpdatedState(isGuest)
     val latestToggleControls by rememberUpdatedState(onToggleControls)
     val latestLandscapeChanged by rememberUpdatedState(onLandscapeChanged)
-    var surfaceRotation by remember { mutableIntStateOf(0) }
+    val surfaceRotation = if (isLandscape) 90 else 0
     val canZoom = state.isVideo && surfaceVisible && !morphing &&
         VideoZoomPolicy.isAllowed(aspect, surfaceRotation)
-    LaunchedEffect(surfaceRotation, fullscreen, canZoom) {
+    LaunchedEffect(isLandscape, fullscreen, canZoom) {
         enlarged = false
     }
-    val animatedRotation by
-        animateFloatAsState(
-            surfaceRotation.toFloat(),
-            if (simplifiedMotion) snap() else tween(IrideMotion.Medium),
-            label = "videoSurfaceRotation",
-        )
-    DisposableEffect(activity) {
+    DisposableEffect(activity, allowScreenRotation) {
         val previousOrientation = activity?.requestedOrientation
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        activity?.requestedOrientation = if (allowScreenRotation) {
+            ActivityInfo.SCREEN_ORIENTATION_USER
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
         onDispose { previousOrientation?.let { activity?.requestedOrientation = it } }
     }
-    DisposableEffect(context, surfaceVisible) {
-        val listener =
-            object : OrientationEventListener(context) {
-                override fun onOrientationChanged(orientation: Int) {
-                    surfaceRotation = rotationPolicy.onOrientation(orientation)
-                    latestLandscapeChanged(kotlin.math.abs(surfaceRotation % 180) == 90)
-                }
-            }
-        if (surfaceVisible && listener.canDetectOrientation()) listener.enable()
-        onDispose { listener.disable() }
+    LaunchedEffect(isLandscape) {
+        latestLandscapeChanged(isLandscape)
     }
     DisposableEffect(Unit) {
         onDispose { latestLandscapeChanged(false) }
@@ -147,18 +140,18 @@ internal fun IrideMp3Video(
 
     @Composable
     fun Action(icon: Int, label: Int, enabled: Boolean = true, onClick: () -> Unit) {
-        IrideFolioFrostedButton(
+        StarSoundFolioFrostedButton(
             onClick = onClick,
             enabled = enabled,
             grouped = true,
             contentPadding = PaddingValues(0.dp),
-            modifier = Modifier.size(IrideFolio.PlayerActionSize),
+            modifier = Modifier.size(StarSoundFolio.PlayerActionSize),
         ) {
             Icon(
                 painterResource(icon),
                 stringResource(label),
                 tint = Color.White,
-                modifier = Modifier.size(IrideFolio.PlayerActionIconSize),
+                modifier = Modifier.size(StarSoundFolio.PlayerActionIconSize),
             )
         }
     }
@@ -169,16 +162,11 @@ internal fun IrideMp3Video(
         contentAlignment = Alignment.Center,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val radians = Math.toRadians(animatedRotation.toDouble())
-            val cosine = kotlin.math.abs(kotlin.math.cos(radians)).toFloat()
-            val sine = kotlin.math.abs(kotlin.math.sin(radians)).toFloat()
-            val rotatedWidth = aspect * cosine + sine
-            val rotatedHeight = aspect * sine + cosine
-            val unit = minOf(maxWidth / rotatedWidth, maxHeight / rotatedHeight)
+            val unit = minOf(maxWidth / aspect, maxHeight)
             val surfaceWidth = unit * aspect
             val surfaceHeight = unit
-            val fitWidth = unit * rotatedWidth
-            val fitHeight = unit * rotatedHeight
+            val fitWidth = surfaceWidth
+            val fitHeight = surfaceHeight
             val scale by
                 animateFloatAsState(
                     if (enlarged && canZoom) VideoZoomPolicy.EnlargedScale else 1f,
@@ -191,7 +179,7 @@ internal fun IrideMp3Video(
             val frameHeight = minOf(maxHeight, fitHeight * scale)
             if (!state.isVideo && !usePlayerBackground)
                 AsyncImage(
-                    model = irideFolioPlayerArtworkRequest(context, metadata.thumbnailUrl),
+                    model = starSoundFolioPlayerArtworkRequest(context, metadata.thumbnailUrl),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -199,13 +187,13 @@ internal fun IrideMp3Video(
             if (state.isVideo) {
                 Box(
                     Modifier.size(frameWidth, frameHeight)
-                        .clip(FolioShape(IrideFolio.PlayerPanelCornerRadius)),
+                        .clip(FolioShape(StarSoundFolio.PlayerPanelCornerRadius)),
                     contentAlignment = Alignment.Center,
                 ) {
                     AndroidView(
                         factory = { TextureView(it) },
                         update = { texture ->
-                            texture.keepScreenOn = isPlaying && surfaceVisible
+                            texture.keepScreenOn = isPlaying && surfaceVisible && allowScreenRotation
                             if (surfaceVisible) video.attachSurface(active, texture)
                             else video.detachSurface(active, texture)
                         },
@@ -216,7 +204,6 @@ internal fun IrideMp3Video(
                         },
                         modifier =
                             Modifier.requiredSize(surfaceWidth, surfaceHeight).graphicsLayer {
-                                rotationZ = animatedRotation
                                 scaleX = scale
                                 scaleY = scale
                             },

@@ -12,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
@@ -69,7 +68,6 @@ internal fun rememberOnboardingWelcomeAudio(welcome: Boolean): WelcomePlayback? 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val onWelcome by rememberUpdatedState(welcome)
     var playback by remember { mutableStateOf<WelcomePlayback?>(null) }
-    var hasStarted by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(context, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -77,10 +75,9 @@ internal fun rememberOnboardingWelcomeAudio(welcome: Boolean): WelcomePlayback? 
                 snapshotFlow { onWelcome }.collectLatest { visible ->
                     val session = playback
                     if (visible) {
-                        if (session == null && !hasStarted) {
+                        if (session == null) {
                             playback = WelcomePlayback(context, this)
-                            hasStarted = true
-                        } else if (session != null && session.volume < WelcomeVolume) {
+                        } else if (session.volume < WelcomeVolume) {
                             session.fadeVolume(WelcomeVolume, 550L)
                         }
                     } else if (session != null) {

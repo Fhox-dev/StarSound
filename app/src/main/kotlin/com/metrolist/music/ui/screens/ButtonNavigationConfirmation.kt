@@ -34,8 +34,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.metrolist.music.R
 import com.metrolist.music.constants.ButtonNavigationAcceptedKey
-import com.metrolist.music.ui.component.IrideFolio
-import com.metrolist.music.ui.component.IrideFolioDialog
+import com.metrolist.music.ui.component.StarSoundFolio
+import com.metrolist.music.ui.component.StarSoundFolioDialog
 import com.metrolist.music.ui.component.IrideOutlineIconButton
 import com.metrolist.music.ui.component.iridePageTitleTextStyle
 import com.metrolist.music.ui.theme.FolioShape
@@ -60,7 +60,7 @@ internal fun ButtonNavigationConfirmation(onDismiss: () -> Unit, onContinue: sus
         if (reducedMotion) reveal.snapTo(1f)
         else reveal.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
     }
-    IrideFolioDialog(
+    StarSoundFolioDialog(
         onDismissRequest = { if (!saving) onDismiss() },
         backGestureEnabled = !saving,
         modifier = Modifier.graphicsLayer {
@@ -69,7 +69,7 @@ internal fun ButtonNavigationConfirmation(onDismiss: () -> Unit, onContinue: sus
             scaleY = scaleX
         },
     ) {
-        Column(Modifier.padding(IrideFolio.DialogContentPadding)) {
+        Column(Modifier.padding(StarSoundFolio.DialogContentPadding)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.navigation_choice_title),
@@ -101,7 +101,7 @@ internal fun ButtonNavigationConfirmation(onDismiss: () -> Unit, onContinue: sus
                     Text(stringResource(R.string.navigation_choice_save_failed), color = MaterialTheme.colorScheme.textSecondary)
                 }
             }
-            Spacer(Modifier.height(IrideFolio.DialogActionsTopSpacing))
+            Spacer(Modifier.height(StarSoundFolio.DialogActionsTopSpacing))
             ExperienceButton(
                 stringResource(R.string.navigation_choice_confirm),
                 enabled = !saving,

@@ -45,7 +45,7 @@ class AlbumReleaseDateTest {
     }
 
     @Test
-    fun albumsWithoutReleaseDatesUseMostRecentLibraryAdditionFirst() {
+    fun sameYearWithoutFullDatesIsIndependentOfLibraryAddition() {
         val addedEarlier = album("addedEarlier", 2026).copy(
             album = album("addedEarlier", 2026).album.copy(
                 bookmarkedAt = LocalDateTime(2026, 7, 1, 10, 0),
@@ -59,7 +59,7 @@ class AlbumReleaseDateTest {
             ),
         )
         val albums = listOf(addedEarlier, addedLater)
-        assertEquals(listOf("addedLater", "addedEarlier"), albums.sortedByReleaseDate(true).map { it.id })
+        assertEquals(listOf("addedEarlier", "addedLater"), albums.sortedByReleaseDate(true).map { it.id })
         assertEquals(listOf("addedEarlier", "addedLater"), albums.sortedByReleaseDate(false).map { it.id })
     }
 

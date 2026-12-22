@@ -70,7 +70,6 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -157,7 +156,6 @@ class SyncUtils @Inject constructor(
     private val playlistsBeingModified = ConcurrentHashMap<String, AtomicInteger>()
     private val pendingYouTubeAdds = ConcurrentHashMap<String, MutableSet<String>>()
     private val pendingRemovals = ConcurrentHashMap<String, MutableSet<Triple<String, String, String>>>()
-    private val pendingLocalPlaylistSyncMutex = Mutex()
     private val albumDetailSemaphore = Semaphore(4)
 
     @Volatile
@@ -217,11 +215,13 @@ class SyncUtils @Inject constructor(
                 .debounce(2_000L)
                 .collect {
                     if (!connectivityObserver.networkStatus.value) return@collect
-                    refreshSpotifyFavorites(force = true)
+                    if (!PerformanceModes.value.limitBackground) refreshSpotifyFavorites(force = true)
                     if (!isLoggedIn()) return@collect
                     restoreAccountLikeWrites()
                     pendingLikes.values.toList().forEach { enqueueUnique(SyncOperation.LikeSong(it)) }
-                    if (lastFullSyncSucceeded == false) {
+                    if (PerformanceModes.value.limitBackground) {
+                        tryAutoSync()
+                    } else if (lastFullSyncSucceeded == false) {
                         Timber.d("Network restored after a failed full sync — re-syncing now")
                         performFullSync()
                     } else {
@@ -391,9 +391,10 @@ class SyncUtils @Inject constructor(
         liked: Boolean = false,
         uploaded: Boolean = false,
     ) {
+        val observedAt = LocalDateTime.now()
         val initial = liked && accountFavorites.isInitialYouTubeImport("album")
         storeLibraryBatches(albums, initial) { (index, item) ->
-            val now = if (initial) initialLibraryDate(false, index) else LocalDateTime.now()
+            val now = if (initial) initialLibraryDate(false, index) else observedAt.minusNanos(index * 1_000_000L)
             val existing = getAlbumEntity(item.browseId)
             val summary = (existing ?: AlbumEntity(
                 id = item.browseId,
@@ -408,7 +409,7 @@ class SyncUtils @Inject constructor(
                 albumType = item.albumType ?: existing?.albumType,
                 thumbnailUrl = item.thumbnail.takeIf(String::isNotBlank) ?: existing?.thumbnailUrl,
                 explicit = item.explicit || existing?.explicit == true,
-                bookmarkedAt = if (liked) existing?.bookmarkedAt?.takeUnless { initial && it.year == 2000 } ?: now.toKotlinxLocalDateTime() else existing?.bookmarkedAt,
+                bookmarkedAt = if (liked) existing?.bookmarkedAt ?: now.toKotlinxLocalDateTime() else existing?.bookmarkedAt,
                 isUploaded = uploaded || existing?.isUploaded == true,
             )
             if (existing == null) insert(summary) else update(summary)
@@ -417,10 +418,12 @@ class SyncUtils @Inject constructor(
     }
 
     private suspend fun <T> storeLibraryBatches(
-        items: List<T>, initial: Boolean, store: MusicDatabase.(IndexedValue<T>) -> Unit,
+        items: List<T>, initial: Boolean, store: suspend MusicDatabase.(IndexedValue<T>) -> Unit,
     ) {
         for (batch in items.withIndex().chunked(4)) {
-            database.withTransaction { batch.forEach { store(it) } }
+            database.withTransaction {
+                for (item in batch) store(item)
+            }
             if (initial && batch.last().index < items.lastIndex) delay(100)
         }
     }
@@ -439,9 +442,15 @@ class SyncUtils @Inject constructor(
                 albumDetailSemaphore.withPermit {
                     try {
                         if (database.getAlbumSongMapCount(album.browseId) > 0) return@withPermit
-                        YouTube.album(album.browseId)
-                            .onSuccess(database::insert)
-                            .onFailure { Timber.w(it, "Could not load album details: ${album.title}") }
+                        val albumResult = YouTube.album(album.browseId)
+                        val page = albumResult.getOrNull()
+                        if (page != null) {
+                            database.withTransaction { database.insert(page) }
+                        } else {
+                            albumResult.exceptionOrNull()?.let {
+                                Timber.w(it, "Could not load album details: ${album.title}")
+                            }
+                        }
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: Exception) {
@@ -490,7 +499,8 @@ class SyncUtils @Inject constructor(
     }
 
     fun tryAutoSync(force: Boolean = false) {
-        refreshSpotifyFavorites(force)
+        val limited = PerformanceModes.value.limitBackground && !force
+        if (!limited) refreshSpotifyFavorites(force)
         syncScope.launch {
             if (!isLoggedIn()) {
                 Timber.d("Skipping auto sync - user not logged in")
@@ -503,6 +513,8 @@ class SyncUtils @Inject constructor(
 
             val lastSync = context.dataStore.get(LastFullSyncKey, 0L)
             val currentTime = LocalDateTime.now().toEpochSecond(ZoneOffset.UTC)
+            if (limited && lastSync > 0 && currentTime - lastSync < 4 * SYNC_COOLDOWN) return@launch
+            if (limited) refreshSpotifyFavorites(force = false)
             if (!force && lastSync > 0 && (currentTime - lastSync) < SYNC_COOLDOWN) {
                 syncSavedPlaylists()
                 return@launch
@@ -547,6 +559,14 @@ class SyncUtils @Inject constructor(
             pendingLikesCookie = cookie
         }
         pendingLikes[song.id] = song
+    }
+
+    suspend fun discardYouTubeWrites() {
+        synchronized(pendingLikes) {
+            pendingLikes.clear()
+            pendingLikesCookie = null
+        }
+        accountFavorites.discardYouTubeWrites()
     }
 
     private suspend fun restoreAccountLikeWrites() {
@@ -723,7 +743,7 @@ class SyncUtils @Inject constructor(
     private fun getAllUserTables(): List<String> {
         val tables = mutableListOf<String>()
         try {
-            database.openHelper.writableDatabase.query(
+            database.supportDatabase.query(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
             ).use { cursor ->
                 while (cursor.moveToNext()) {
@@ -736,18 +756,18 @@ class SyncUtils @Inject constructor(
         return tables
     }
 
-    private fun safeDeleteTable(tableName: String) {
+    private suspend fun safeDeleteTable(tableName: String) {
         try {
-            database.raw(androidx.sqlite.db.SimpleSQLiteQuery("DELETE FROM $tableName"))
+            database.raw(androidx.room3.RoomRawQuery(sql = "DELETE FROM $tableName", onBindStatement = {}))
             Timber.d("[LOGOUT_CLEAR] Cleared table: $tableName")
         } catch (e: Exception) {
             Timber.w("[LOGOUT_CLEAR] Table $tableName error: ${e.message}")
         }
     }
 
-    private fun safeRawQuery(query: String) {
+    private suspend fun safeRawQuery(query: String) {
         try {
-            database.raw(androidx.sqlite.db.SimpleSQLiteQuery(query))
+            database.raw(androidx.room3.RoomRawQuery(sql = query, onBindStatement = {}))
             Timber.d("[LOGOUT_CLEAR] Executed: $query")
         } catch (e: Exception) {
             Timber.w("[LOGOUT_CLEAR] Query failed: $query - ${e.message}")
@@ -962,6 +982,7 @@ class SyncUtils @Inject constructor(
             return@withContext
         }
 
+        accountFavorites.beginImport(spotify = false)
         updateState { copy(likedSongs = SyncStatus.Syncing, currentOperation = context.getString(R.string.sync_status_liked_songs)) }
 
         withRetry {
@@ -985,7 +1006,7 @@ class SyncUtils @Inject constructor(
                         val isVideoSong = song.isVideoSong
                         database.withTransaction {
                             if (pendingLikes.containsKey(song.id)) return@withTransaction
-                            val dbSong = getSongByIdBlocking(song.id)
+                            val dbSong = getSongByIdShared(song.id)
                             val timestamp = dbSong?.song?.likedDate ?: now.minusSeconds(index.toLong()).toKotlinxLocalDateTime()
                             if (dbSong == null) {
                                 insert(song.toMediaMetadata()) {
@@ -1189,6 +1210,7 @@ class SyncUtils @Inject constructor(
             return@withContext
         }
 
+        accountFavorites.beginImport(spotify = false)
         updateState { copy(likedAlbums = SyncStatus.Syncing, currentOperation = context.getString(R.string.sync_status_liked_albums)) }
 
         withRetry {
@@ -1199,7 +1221,8 @@ class SyncUtils @Inject constructor(
                     val remoteAlbums = page.items.filterIsInstance<AlbumItem>()
                     val remoteIds = remoteAlbums.map { it.id }.toSet()
                     val spotifyIds = accountFavorites.spotifyCollectionIds("album")
-                    val localAlbums = database.albumsLikedByNameAsc().first().filterNot { it.id in spotifyIds }
+                    val known = accountFavorites.youtubeCollectionIds("album")
+                    val localAlbums = database.albumsLikedByNameAsc().first().filter { it.id in known && it.id !in spotifyIds }
 
                     if (remoteAlbums.isEmpty() && localAlbums.isNotEmpty()) {
                         Timber.w("Liked albums sync: remote returned 0 items but local has ${localAlbums.size} — skipping removal to prevent data loss")
@@ -1303,6 +1326,7 @@ class SyncUtils @Inject constructor(
             return@withContext
         }
 
+        accountFavorites.beginImport(spotify = false)
         updateState { copy(artists = SyncStatus.Syncing, currentOperation = context.getString(R.string.sync_status_artists)) }
 
         withRetry {
@@ -1313,7 +1337,8 @@ class SyncUtils @Inject constructor(
                     val remoteArtists = page.items.filterIsInstance<ArtistItem>()
                     val remoteIds = remoteArtists.map { it.id }.toSet()
                     val spotifyIds = accountFavorites.spotifyCollectionIds("artist")
-                    val localArtists = database.artistsBookmarkedByNameAsc().first()
+                    val known = accountFavorites.youtubeCollectionIds("artist")
+                    val localArtists = database.artistsBookmarkedByNameAsc().first().filter { it.id in known }
                         .filterNot { it.id in spotifyIds || it.artist.isLocal || it.artist.isPodcastChannel }
 
                     if (remoteArtists.isEmpty() && localArtists.isNotEmpty()) {
@@ -1335,9 +1360,10 @@ class SyncUtils @Inject constructor(
                         }
                     }
 
+                    val observedAt = LocalDateTime.now()
                     val initial = accountFavorites.isInitialYouTubeImport("artist")
                     storeLibraryBatches(remoteArtists, initial) { (index, artist) ->
-                        val syncedAt = if (initial) initialLibraryDate(false, index) else LocalDateTime.now()
+                        val syncedAt = if (initial) initialLibraryDate(false, index) else observedAt.minusNanos(index * 1_000_000L)
                         val sharedSyncedAt = syncedAt.toKotlinxLocalDateTime()
                         val existing = getArtistById(artist.id)
                         val summary = (existing ?: ArtistEntity(
@@ -1348,7 +1374,7 @@ class SyncUtils @Inject constructor(
                             name = artist.title,
                             thumbnailUrl = artist.thumbnail ?: existing?.thumbnailUrl,
                             channelId = artist.channelId ?: existing?.channelId,
-                            bookmarkedAt = existing?.bookmarkedAt?.takeUnless { initial && it.year == 2000 } ?: sharedSyncedAt,
+                            bookmarkedAt = existing?.bookmarkedAt ?: sharedSyncedAt,
                             lastUpdateTime = existing?.lastUpdateTime ?: sharedSyncedAt,
                         )
                         if (existing == null) insert(summary) else update(summary)
@@ -1402,33 +1428,31 @@ class SyncUtils @Inject constructor(
                             val dbPodcast = database.podcast(podcast.id).firstOrNull()
                             Timber.d("[PODCAST_SYNC] Processing remote podcast ${podcast.id}: exists in db=${dbPodcast != null}, isSubscribed=${dbPodcast?.bookmarkedAt != null}")
 
-                            database.transaction {
-                                if (dbPodcast == null) {
-                                    Timber.d("[PODCAST_SYNC] Inserting new podcast: ${podcast.id}")
-                                    insert(
-                                        PodcastEntity(
-                                            id = podcast.id,
-                                            title = podcast.title,
-                                            author = podcast.author?.name,
-                                            thumbnailUrl = podcast.thumbnail,
-                                            channelId = podcast.channelId ?: podcast.author?.id,
-                                            bookmarkedAt = currentLocalDateTime(),
-                                        )
+                            if (dbPodcast == null) {
+                                Timber.d("[PODCAST_SYNC] Inserting new podcast: ${podcast.id}")
+                                database.insert(
+                                    PodcastEntity(
+                                        id = podcast.id,
+                                        title = podcast.title,
+                                        author = podcast.author?.name,
+                                        thumbnailUrl = podcast.thumbnail,
+                                        channelId = podcast.channelId ?: podcast.author?.id,
+                                        bookmarkedAt = currentLocalDateTime(),
                                     )
-                                } else if (dbPodcast.bookmarkedAt != null) {
-                                    Timber.d("[PODCAST_SYNC] Updating metadata for saved podcast: ${podcast.id}")
-                                    update(
-                                        dbPodcast.copy(
-                                            title = podcast.title,
-                                            author = podcast.author?.name,
-                                            thumbnailUrl = podcast.thumbnail,
-                                            channelId = podcast.channelId ?: podcast.author?.id ?: dbPodcast.channelId,
-                                            lastUpdateTime = currentLocalDateTime(),
-                                        )
+                                )
+                            } else if (dbPodcast.bookmarkedAt != null) {
+                                Timber.d("[PODCAST_SYNC] Updating metadata for saved podcast: ${podcast.id}")
+                                database.update(
+                                    dbPodcast.copy(
+                                        title = podcast.title,
+                                        author = podcast.author?.name,
+                                        thumbnailUrl = podcast.thumbnail,
+                                        channelId = podcast.channelId ?: podcast.author?.id ?: dbPodcast.channelId,
+                                        lastUpdateTime = currentLocalDateTime(),
                                     )
-                                } else {
-                                    Timber.d("[PODCAST_SYNC] Skipping unbookmarked podcast: ${podcast.id}")
-                                }
+                                )
+                            } else {
+                                Timber.d("[PODCAST_SYNC] Skipping unbookmarked podcast: ${podcast.id}")
                             }
                             delay(DB_OPERATION_DELAY_MS)
                         } catch (e: Exception) {
@@ -1462,33 +1486,31 @@ class SyncUtils @Inject constructor(
                             val dbPodcast = database.podcast(podcast.id).firstOrNull()
                             Timber.d("[PODCAST_SYNC] Processing subscribed channel ${podcast.id}: exists in db=${dbPodcast != null}")
 
-                            database.transaction {
-                                if (dbPodcast == null) {
-                                    Timber.d("[PODCAST_SYNC] Inserting new subscribed channel: ${podcast.id}")
-                                    insert(
-                                        PodcastEntity(
-                                            id = podcast.id,
-                                            title = podcast.title,
-                                            author = podcast.author?.name,
-                                            thumbnailUrl = podcast.thumbnail,
-                                            channelId = podcast.channelId ?: podcast.author?.id,
-                                            bookmarkedAt = currentLocalDateTime(),
-                                        )
+                            if (dbPodcast == null) {
+                                Timber.d("[PODCAST_SYNC] Inserting new subscribed channel: ${podcast.id}")
+                                database.insert(
+                                    PodcastEntity(
+                                        id = podcast.id,
+                                        title = podcast.title,
+                                        author = podcast.author?.name,
+                                        thumbnailUrl = podcast.thumbnail,
+                                        channelId = podcast.channelId ?: podcast.author?.id,
+                                        bookmarkedAt = currentLocalDateTime(),
                                     )
-                                } else if (dbPodcast.bookmarkedAt != null) {
-                                    Timber.d("[PODCAST_SYNC] Updating metadata for subscribed channel: ${podcast.id}")
-                                    update(
-                                        dbPodcast.copy(
-                                            title = podcast.title,
-                                            author = podcast.author?.name,
-                                            thumbnailUrl = podcast.thumbnail,
-                                            channelId = podcast.channelId ?: podcast.author?.id ?: dbPodcast.channelId,
-                                            lastUpdateTime = currentLocalDateTime(),
-                                        )
+                                )
+                            } else if (dbPodcast.bookmarkedAt != null) {
+                                Timber.d("[PODCAST_SYNC] Updating metadata for subscribed channel: ${podcast.id}")
+                                database.update(
+                                    dbPodcast.copy(
+                                        title = podcast.title,
+                                        author = podcast.author?.name,
+                                        thumbnailUrl = podcast.thumbnail,
+                                        channelId = podcast.channelId ?: podcast.author?.id ?: dbPodcast.channelId,
+                                        lastUpdateTime = currentLocalDateTime(),
                                     )
-                                } else {
-                                    Timber.d("[PODCAST_SYNC] Skipping unbookmarked channel: ${podcast.id}")
-                                }
+                                )
+                            } else {
+                                Timber.d("[PODCAST_SYNC] Skipping unbookmarked channel: ${podcast.id}")
                             }
                             delay(DB_OPERATION_DELAY_MS)
                         } catch (e: Exception) {
@@ -1566,7 +1588,7 @@ class SyncUtils @Inject constructor(
                             val dbSong = database.song(episode.id).firstOrNull()
                             Timber.d("[EPISODES_SYNC] Processing remote episode ${episode.id}: exists in db=${dbSong != null}")
 
-                            database.transaction {
+                            database.withTransaction {
                                 if (dbSong == null) {
                                     Timber.d("[EPISODES_SYNC] Inserting new episode: ${episode.id}")
                                     val mediaMetadata = episode.toMediaMetadata()
@@ -1651,8 +1673,8 @@ class SyncUtils @Inject constructor(
             return@withContext
         }
 
+        accountFavorites.beginImport(spotify = false)
         updateState { copy(playlists = SyncStatus.Syncing, currentOperation = context.getString(R.string.sync_status_playlists)) }
-        syncPendingLocalPlaylists()
 
         withRetry {
             YouTube.library("FEmusic_liked_playlists").completed(requireComplete = true)
@@ -1661,7 +1683,6 @@ class SyncUtils @Inject constructor(
                 try {
                     val remotePlaylists = page.items.filterIsInstance<PlaylistItem>()
                         .filterNot { it.id == "LM" || it.id == "SE" }
-                        .reversed()
                     val remoteIds = remotePlaylists.map { it.id }.toSet()
 
                     val localPlaylists = database.playlistsByNameAsc().first()
@@ -1684,10 +1705,11 @@ class SyncUtils @Inject constructor(
                             }
                     }
 
+                    val observedAt = LocalDateTime.now()
                     val initial = accountFavorites.isInitialYouTubeImport("playlist")
                     val playlistEntities = linkedMapOf<String, PlaylistEntity>()
                     storeLibraryBatches(remotePlaylists, initial) { (index, playlist) ->
-                        val syncedAt = if (initial) initialLibraryDate(false, index) else LocalDateTime.now()
+                        val syncedAt = if (initial) initialLibraryDate(false, index) else observedAt.minusNanos(index * 1_000_000L)
                         val sharedSyncedAt = syncedAt.toKotlinxLocalDateTime()
                         val existing = localPlaylists
                             .firstOrNull { it.playlist.browseId == playlist.id }
@@ -1759,52 +1781,6 @@ class SyncUtils @Inject constructor(
         }.onFailure { e ->
             Timber.e(e, "Failed to sync saved playlists after retries")
             updateState { copy(playlists = SyncStatus.Error(e.message ?: context.getString(R.string.error_unknown))) }
-        }
-    }
-
-    /** Upload eligible Iride playlists created before YouTube sign-in, preserving their local rows. */
-    private suspend fun syncPendingLocalPlaylists() = pendingLocalPlaylistSyncMutex.withLock {
-        if (!context.isSyncEnabled()) return@withLock
-
-        val pending = database.playlistsByNameAsc().first()
-            .map { it.playlist }
-            .filter { playlist ->
-                playlist.isLocal && playlist.isEditable && playlist.browseId == null &&
-                    !playlist.id.startsWith("LP_")
-            }
-
-        for (playlist in pending) {
-            try {
-                val current = database.playlistBlocking(playlist.id)?.playlist ?: continue
-                if (!current.isLocal || !current.isEditable || current.browseId != null) continue
-
-                val songs = database.playlistSongs(current.id).first()
-                if (songs.any { it.song.song.isLocal }) {
-                    Timber.d("Skipping YouTube sync for playlist with local tracks: ${current.name}")
-                    continue
-                }
-
-                val browseId = withTimeoutOrNull(12_000L) {
-                    YouTube.createPlaylist(current.name, songs.map { it.song.id })
-                }?.takeIf(String::isNotBlank) ?: continue
-
-                val latest = database.playlistBlocking(current.id)?.playlist ?: continue
-                if (latest.browseId == null) {
-                    database.update(
-                        latest.copy(
-                            browseId = browseId,
-                            isLocal = false,
-                            isAutoSync = true,
-                            remoteSongCount = songs.size,
-                        ),
-                    )
-                    Timber.i("Synced local playlist to YouTube: ${latest.name} ($browseId)")
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Timber.w(error, "Could not sync local playlist to YouTube: ${playlist.name}")
-            }
         }
     }
 
@@ -1886,7 +1862,7 @@ class SyncUtils @Inject constructor(
                         val remoteRowIds = songs.mapNotNull { it.setVideoId }.toHashSet()
                         songs.forEachIndexed { idx, song ->
                             // Keep reads on the thread holding the Room transaction.
-                            if (getSongByIdBlocking(song.id) == null) {
+                            if (getSongByIdShared(song.id) == null) {
                                 database.insert(song)
                             }
                             val candidates = existingRows[song.id]
@@ -1912,7 +1888,7 @@ class SyncUtils @Inject constructor(
 
                         var nextPosition = songs.size
                         downloadedSongIds.forEach { songId ->
-                            if (songId !in remoteIdSet && getSongByIdBlocking(songId) != null) {
+                            if (songId !in remoteIdSet && getSongByIdShared(songId) != null) {
                                 val previous = existingRows[songId]?.removeFirstOrNull()
                                 val position = nextPosition++
                                 if (previous == null) {

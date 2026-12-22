@@ -61,9 +61,9 @@ internal fun playlistImageActions(id: String, legacyCustom: Boolean = false): Li
 }
 
 @Composable
-internal fun playlistImageHeaderActions(id: String): List<IrideFolioMenuAction> =
+internal fun playlistImageHeaderActions(id: String): List<StarSoundFolioMenuAction> =
     playlistImageActions(id).map { action ->
-        IrideFolioMenuAction(
+        StarSoundFolioMenuAction(
             label = stringResource(action.actionId!!),
             icon = if (action.actionId == R.string.remove_custom_image) R.drawable.delete else R.drawable.insert_photo,
             onClick = { action.onClick?.invoke() },

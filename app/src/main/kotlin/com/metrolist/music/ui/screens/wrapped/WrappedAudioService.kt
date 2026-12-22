@@ -12,6 +12,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.metrolist.music.utils.PerformanceModes
 import com.metrolist.music.R
 import com.metrolist.music.constants.AudioQuality
 import com.metrolist.music.constants.MuzzaPlayerLogicKey
@@ -105,7 +106,7 @@ class WrappedAudioService(
 
         return try {
             val audioQuality = context.dataStore.get(com.metrolist.music.constants.AudioQualityKey).let {
-                AudioQuality.valueOf(it ?: AudioQuality.AUTO.name)
+                PerformanceModes.value.streamingQuality(AudioQuality.valueOf(it ?: AudioQuality.AUTO.name))
             }
             val muzzaPlayerLogicEnabled = context.dataStore.get(MuzzaPlayerLogicKey, true)
             val playbackData = withContext(Dispatchers.IO) {

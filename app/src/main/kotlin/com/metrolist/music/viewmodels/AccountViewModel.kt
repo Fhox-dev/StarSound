@@ -15,9 +15,12 @@ import com.metrolist.innertube.models.PlaylistItem
 import com.metrolist.innertube.models.filterYoutubeShorts
 import com.metrolist.innertube.utils.completed
 import com.metrolist.music.constants.HideYoutubeShortsKey
+import com.metrolist.music.constants.PlaylistSortType
 import com.metrolist.music.db.MusicDatabase
 import com.metrolist.music.db.entities.PodcastEntity
+import com.metrolist.music.repository.DailyChartRepository
 import com.metrolist.music.ui.utils.resize
+import com.metrolist.music.ui.screens.account.AccountContentType
 import com.metrolist.music.utils.dataStore
 import com.metrolist.music.utils.get
 import com.metrolist.music.utils.reportException
@@ -38,19 +41,20 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class AccountContentType {
-    PLAYLISTS, ALBUMS, ARTISTS, PODCASTS
-}
-
 @HiltViewModel
 @OptIn(FlowPreview::class)
 class AccountViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     database: MusicDatabase,
+    charts: DailyChartRepository,
     private val networkConnectivity: NetworkConnectivityObserver,
 ) : ViewModel() {
     private var refreshJob: Job? = null
     val playlists = MutableStateFlow<List<PlaylistItem>?>(null)
+    val savedCharts = charts.withChartUpdates(
+        database.playlists(PlaylistSortType.CREATE_DATE, descending = true)
+            .map { rows -> rows.filter { it.playlist.generated != null } },
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val albums = MutableStateFlow<List<AlbumItem>?>(null)
     val artists = MutableStateFlow<List<ArtistItem>?>(null)
     val sePlaylist = MutableStateFlow<PlaylistItem?>(null)

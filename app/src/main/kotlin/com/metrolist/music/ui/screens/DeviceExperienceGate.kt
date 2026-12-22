@@ -40,8 +40,9 @@ import com.metrolist.music.constants.ButtonNavigationAcceptedKey
 import com.metrolist.music.constants.GestureSetupRequiredKey
 import com.metrolist.music.constants.GestureTutorialCompletedKey
 import com.metrolist.music.constants.OnboardingCompletedKey
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.constants.ReducedFolioModeKey
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import com.metrolist.music.ui.component.iridePageTitleTextStyle
 import com.metrolist.music.ui.component.rememberFolioDeviceProfile
 import com.metrolist.music.ui.theme.textPrimary
@@ -92,7 +93,8 @@ internal fun DeviceExperienceGate(mode: SystemNavigationMode, showHomePerformanc
             ),
         ) {
             if (panel == DeviceExperiencePanel.Android14 || showScrollPerformance) {
-                var fullMotionPreview by rememberSaveable { mutableStateOf(false) }
+                val initialFullMotion = !context.dataStore.get(ReducedFolioModeKey, false)
+                var fullMotionPreview by rememberSaveable(panel, showScrollPerformance) { mutableStateOf(initialFullMotion) }
                 DevicePerformancePage(
                     device = rememberFolioDeviceProfile(),
                     fullMotion = fullMotionPreview,
@@ -107,8 +109,10 @@ internal fun DeviceExperienceGate(mode: SystemNavigationMode, showHomePerformanc
                             scope.launch {
                                 try {
                                     context.dataStore.edit {
-                                        if (showScrollPerformance) it.setManualFolioMode(!fullMotionPreview)
-                                        else it[Android14AcknowledgedBuildKey] = buildIdentity
+                                        if (showScrollPerformance || fullMotionPreview != initialFullMotion) {
+                                            it.setManualFolioMode(!fullMotionPreview)
+                                        }
+                                        if (!showScrollPerformance) it[Android14AcknowledgedBuildKey] = buildIdentity
                                     }
                                 } catch (_: java.io.IOException) {
                                     acceptanceFailed = true
@@ -280,9 +284,9 @@ private fun ExperienceBody(text: String) {
 @Composable
 internal fun ExperienceButton(text: String, onClick: () -> Unit, secondary: Boolean = false, enabled: Boolean = true) {
     if (secondary) {
-        IrideFolioSecondaryButton(onClick, Modifier.fillMaxWidth(), enabled) { Text(text, textAlign = TextAlign.Center) }
+        StarSoundFolioSecondaryButton(onClick, Modifier.fillMaxWidth(), enabled) { Text(text, textAlign = TextAlign.Center) }
     } else {
-        IrideFolioPrimaryButton(onClick, Modifier.fillMaxWidth(), enabled) { Text(text, textAlign = TextAlign.Center) }
+        StarSoundFolioPrimaryButton(onClick, Modifier.fillMaxWidth(), enabled) { Text(text, textAlign = TextAlign.Center) }
     }
 }
 

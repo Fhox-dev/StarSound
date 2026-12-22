@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="pa-title">
+<title id="pa-title">Panama</title>
+<path fill="#F4F2E9" d="M0 0h240v240h-240Z"/>
+<path fill="#E44256" d="M120 0h120v120h-120Z"/>
+<path fill="#2045CE" d="M0 120h120v120h-120Z"/>
+<path fill="#2045CE" d="M60 28.34 68.33 51.87 93.29 52.52 73.48 67.72 80.57 91.66 60 77.52 39.43 91.66 46.52 67.72 26.71 52.52 51.67 51.87 Z"/>
+<path fill="#E44256" d="M180 148.34 188.33 171.87 213.29 172.52 193.48 187.72 200.57 211.66 180 197.52 159.43 211.66 166.52 187.72 146.71 172.52 171.67 171.87 Z"/>
+<path fill="none" d="M126 0V114H240M114 240V126H0" stroke="#F4F2E9" stroke-width="2" stroke-opacity="0.5"/>
+</svg>

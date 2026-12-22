@@ -25,6 +25,7 @@ import com.metrolist.innertube.models.AlbumItem
 import com.metrolist.innertube.models.ArtistItem
 import com.metrolist.innertube.models.EpisodeItem
 import com.metrolist.innertube.models.PlaylistItem
+import com.metrolist.music.discovery.WelcomeGenre
 import com.metrolist.innertube.models.PodcastItem
 import com.metrolist.innertube.models.SongItem
 import com.metrolist.innertube.models.WatchEndpoint
@@ -93,12 +94,24 @@ constructor(
     val filter = MutableStateFlow<YouTube.SearchFilter?>(null)
     var summaryPage by mutableStateOf<SearchSummaryPage?>(null)
     val viewStateMap = mutableStateMapOf<String, ItemsPage?>()
+    val searchContentReady: Boolean
+        get() = query.isNotBlank() && smartSearchStarted && settledSummaryQuery == query &&
+            smartSearchOrder.isNotEmpty() && smartSearchOrder.all { filter ->
+                settledFilterQueries[filter.value] == query && viewStateMap[filter.value] != null
+            }
     var searchRevision by mutableIntStateOf(0)
         private set
     private var pinnedSuggestions: List<YTItem> by mutableStateOf(emptyList())
     private var pinnedSuggestionsQuery: String by mutableStateOf("")
     private var selectedSong: SongItem? by mutableStateOf(null)
     private var personalItems: List<YTItem> by mutableStateOf(emptyList())
+    private val filterResultQueries = mutableMapOf<String, String>()
+    private val settledFilterQueries = mutableStateMapOf<String, String>()
+    private var summaryQuery by mutableStateOf<String?>(null)
+    private var settledSummaryQuery by mutableStateOf<String?>(null)
+    private var songDiscoveryQuery: String? = null
+    private var remoteSuggestionsQuery by mutableStateOf<String?>(null)
+    private var retainedTopResult by mutableStateOf<SearchSummary?>(null)
     private val personalSongs: List<SongItem> get() = personalItems.filterIsInstance<SongItem>()
     private val networkRequests = Semaphore(3)
     private var discoveryRevision: Int? = null
@@ -157,6 +170,10 @@ constructor(
     }
 
     val topResult: SearchSummary? by derivedStateOf {
+            val hasCurrentResults = summaryQuery == query || settledSummaryQuery == query ||
+                remoteSuggestionsQuery == query || filterResultQueries.values.any { it == query } ||
+                settledFilterQueries.values.any { it == query }
+            if (query.isNotBlank() && !hasCurrentResults) return@derivedStateOf retainedTopResult
             val pinned = pinnedSuggestions.takeIf {
                 pinnedSuggestionsQuery.equals(query, ignoreCase = true)
             }.orEmpty().take(5)
@@ -205,7 +222,7 @@ constructor(
 
     private suspend fun loadSummaryPage() {
         if (query.isBlank()) return
-        if (summaryPage == null) {
+        if (settledSummaryQuery != query) {
             val existing = summaryJob
             if (existing?.isActive == true) {
                 existing.join()
@@ -233,10 +250,15 @@ constructor(
                         }).filterExplicit(hideExplicit, keepSongs = true)
                             .filterVideoSongs(hideVideoSongs)
                             .filterYoutubeShorts(hideYoutubeShorts)
+                        summaryQuery = requestedQuery
+                        settledSummaryQuery = requestedQuery
                     }
                 }.onFailure {
                     currentCoroutineContext().ensureActive()
-                    if (requestedQuery == query && requestedRevision == requestGeneration) summaryFailed = true
+                    if (requestedQuery == query && requestedRevision == requestGeneration) {
+                        summaryFailed = true
+                        settledSummaryQuery = requestedQuery
+                    }
                     reportException(it)
                 }
         }
@@ -300,6 +322,8 @@ constructor(
                     if (viewStateMap[filter.value] == null) {
                         loadSummaryPage()
                         viewStateMap[filter.value] = ItemsPage(episodesFromSummary(), null)
+                        filterResultQueries[filter.value] = query
+                        settledFilterQueries[filter.value] = query
                     }
                 } else {
                     fetchAndStoreFilterResults(filter)
@@ -314,7 +338,9 @@ constructor(
         retryFailed: Boolean = false,
     ) {
         if (query.isBlank() || filter == YouTube.SearchFilter.FILTER_PODCAST || filter == YouTube.SearchFilter.FILTER_EPISODE) return
-        if (!useSongContext && !retryFailed && viewStateMap[filter.value] != null) return
+        if (!useSongContext && !retryFailed && viewStateMap[filter.value] != null &&
+            filterResultQueries[filter.value] == query
+        ) return
         if (retryFailed && !failedFilters.remove(filter)) return
         val requestedQuery = query
         val requestedRevision = requestGeneration
@@ -342,6 +368,12 @@ constructor(
                 val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
                 val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
                 val previousPage = viewStateMap[filter.value]
+                val previousItems = if (filterResultQueries[filter.value] == requestedQuery) {
+                    previousPage?.items.orEmpty()
+                } else emptyList()
+                val previousContinuation = if (filterResultQueries[filter.value] == requestedQuery) {
+                    previousPage?.continuation
+                } else null
                 val fetchedItems = result.items
                     .distinctBy { it.id }
                     .filterExplicit(hideExplicit, keepSongs = true)
@@ -349,21 +381,25 @@ constructor(
                     .filterYoutubeShorts(hideYoutubeShorts)
                 viewStateMap[filter.value] =
                     ItemsPage(
-                        (if (filter == YouTube.SearchFilter.FILTER_ALBUM) previousPage?.items.orEmpty() + fetchedItems else fetchedItems)
+                        (if (filter == YouTube.SearchFilter.FILTER_ALBUM) previousItems + fetchedItems else fetchedItems)
                             .distinctBy { it.id },
-                        result.continuation ?: previousPage?.continuation,
+                        result.continuation ?: previousContinuation,
                     )
+                filterResultQueries[filter.value] = requestedQuery
+                settledFilterQueries[filter.value] = requestedQuery
             }.onFailure {
                 currentCoroutineContext().ensureActive()
                 if (requestedQuery != query || requestedRevision != requestGeneration) return@onFailure
                 failedFilters.add(filter)
+                settledFilterQueries[filter.value] = requestedQuery
                 if (viewStateMap[filter.value] != null) return@onFailure
                 val category = Category.entries.firstOrNull { filter in it.toFilters() }
-                val summaryItems = summaryPage?.summaries.orEmpty()
+                val summaryItems = summaryPage?.takeIf { summaryQuery == requestedQuery }?.summaries.orEmpty()
                     .flatMap { it.items }
                     .filter { categoryOf(it) == category }
                     .distinctBy { it.id }
                 viewStateMap[filter.value] = ItemsPage(summaryItems, null)
+                filterResultQueries[filter.value] = requestedQuery
                 reportException(it)
             }
     }
@@ -409,6 +445,7 @@ constructor(
                 if (requestedQuery == query && revision == requestGeneration) {
                     remoteSuggestions = result?.recommendedItems.orEmpty().filter { it.isSearchMusic() }
                         .filterExplicit(context.dataStore.get(HideExplicitKey, false), keepSongs = true)
+                    remoteSuggestionsQuery = requestedQuery
                 }
             }
             smartSearchOrder.filter { it != YouTube.SearchFilter.FILTER_SONG }.forEach { sectionFilter ->
@@ -449,6 +486,7 @@ constructor(
                 )
             },
         )
+        songDiscoveryQuery = requestedQuery
         val hideExplicit = context.dataStore.get(HideExplicitKey, false)
         val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
         try {
@@ -577,8 +615,15 @@ constructor(
         viewModelScope.launch {
             val viewState = viewStateMap[filterValue] ?: return@launch
             val continuation = viewState.continuation ?: return@launch
+            val requestedQuery = query
+            val requestedRevision = requestGeneration
+            if (filterResultQueries[filterValue] != requestedQuery) return@launch
             val searchResult =
                 YouTube.searchContinuation(continuation).getOrNull() ?: return@launch
+            currentCoroutineContext().ensureActive()
+            if (requestedQuery != query || requestedRevision != requestGeneration ||
+                filterResultQueries[filterValue] != requestedQuery
+            ) return@launch
             val hideExplicit = context.dataStore.get(HideExplicitKey, false)
             val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
             val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
@@ -607,15 +652,17 @@ constructor(
             if (resetCarousels) searchRevision++
             return
         }
+        val previousQuery = query
+        val previousTopResult = topResult
         if (query.isNotBlank()) {
             queryCache[query] = QueryCache(
-                summaryPage,
-                viewStateMap.toMap(),
+                summaryPage.takeIf { summaryQuery == query },
+                viewStateMap.filterKeys { filterResultQueries[it] == query },
                 smartSearchOrder,
                 smartSearchStarted && searchJob?.isActive != true,
-                songDiscovery,
+                songDiscovery.takeIf { songDiscoveryQuery == query },
                 this.pinnedSuggestions,
-                remoteSuggestions,
+                remoteSuggestions.takeIf { remoteSuggestionsQuery == query }.orEmpty(),
                 this.selectedSong,
             )
             while (queryCache.size > MAX_QUERY_CACHE) {
@@ -634,24 +681,58 @@ constructor(
         pinnedSuggestionsQuery = newQuery
         searchRevision++
         filter.value = null
-        viewStateMap.clear()
         val cached = queryCache[newQuery].takeIf { selectedSong == null }
-        if (cached != null) {
+        if (newQuery.isBlank() || (previousQuery.isBlank() && cached == null)) {
+            retainedTopResult = null
+            summaryPage = null
+            summaryQuery = null
+            settledSummaryQuery = null
+            viewStateMap.clear()
+            filterResultQueries.clear()
+            settledFilterQueries.clear()
+            smartSearchOrder = emptyList()
+            smartSearchStarted = false
+            songDiscovery = null
+            songDiscoveryQuery = null
+            remoteSuggestions = emptyList()
+            remoteSuggestionsQuery = null
+        } else if (cached != null) {
+            retainedTopResult = null
+            viewStateMap.clear()
+            filterResultQueries.clear()
+            settledFilterQueries.clear()
             summaryPage = cached.summaryPage
+            summaryQuery = cached.summaryPage?.let { newQuery }
+            settledSummaryQuery = cached.summaryPage?.let { newQuery }
             viewStateMap.putAll(cached.viewStateMap)
+            cached.viewStateMap.keys.forEach {
+                filterResultQueries[it] = newQuery
+                settledFilterQueries[it] = newQuery
+            }
             smartSearchOrder = cached.smartSearchOrder
-            smartSearchStarted = cached.smartSearchStarted
+            smartSearchStarted = cached.smartSearchStarted && summaryQuery == newQuery &&
+                cached.smartSearchOrder.all { filterResultQueries[it.value] == newQuery }
             songDiscovery = cached.songDiscovery
+            songDiscoveryQuery = cached.songDiscovery?.let { newQuery }
             remoteSuggestions = cached.remoteSuggestions
+            remoteSuggestionsQuery = cached.remoteSuggestions.takeIf { it.isNotEmpty() }?.let { newQuery }
             this.selectedSong = cached.selectedSong
             if (pinnedSuggestions.isEmpty()) this.pinnedSuggestions = cached.pinnedSuggestions
             pinnedSuggestionsQuery = newQuery
         } else {
+            // Keep the top card during loading, but never seed a new row with the old query's items.
+            retainedTopResult = if (WelcomeGenre.forQuery(newQuery) == null) previousTopResult else null
             summaryPage = null
-            smartSearchOrder = emptyList()
+            summaryQuery = null
+            settledSummaryQuery = null
+            viewStateMap.clear()
+            filterResultQueries.clear()
+            settledFilterQueries.clear()
             smartSearchStarted = false
             songDiscovery = null
+            songDiscoveryQuery = null
             remoteSuggestions = emptyList()
+            remoteSuggestionsQuery = null
         }
     }
 

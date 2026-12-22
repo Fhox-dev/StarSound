@@ -106,12 +106,12 @@ fun HomeFollowedReleases(
     }
 
     if (tracks.isNotEmpty()) {
-        IrideFolioSection(
+        StarSoundFolioSection(
             sectionKey = "home_followed_releases",
             artwork = tracks.take(4).map { it.artworkUrl },
         ) {
             SharedHomeSectionTitle(stringResource(R.string.home_new_tracks_for_you))
-            IrideFolioReleaseShelf(
+            StarSoundFolioReleaseShelf(
                 releases = tracks,
                 resolvingId = resolvingId,
                 onClick = { open(it, false) },

@@ -1,6 +1,6 @@
 # Alternative app marks
 
-Monochrome presentation uses Iride Folio's foreground color.
+Monochrome presentation uses StarSound Folio's foreground color.
 
 - `ic_alternative_archive.xml`: official vector from https://github.com/rukamori/ArchiveTune/blob/main/app/src/main/res/drawable/app_icon_small.xml
 - `ic_alternative_metrolist.xml`: official vector from https://github.com/MetrolistGroup/Metrolist/blob/main/app/src/main/res/drawable/app_logo.xml

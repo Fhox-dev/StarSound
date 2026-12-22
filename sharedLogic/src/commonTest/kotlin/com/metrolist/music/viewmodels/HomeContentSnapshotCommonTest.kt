@@ -10,6 +10,54 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class HomeContentSnapshotTest {
+    @Test fun detailReturnKeepsTheSameRecommendationsAndDefersTheirReplacementUntilLeavingHome() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val snapshot = HomeContentSnapshot(scope)
+            val original = listOf("Ma'", "Lil busso")
+            val recommendations = MutableStateFlow(original)
+            val displayed = snapshot.state(
+                "similar", recommendations, List<String>::isNotEmpty,
+                mergeWhileVisible = { current, incoming -> appendLoadedHomeSections(current, incoming) { it } },
+            )
+            recommendations.value = listOf("pending")
+            snapshot.retainForDetail()
+            recommendations.value = original + "new row"
+            assertEquals(original, displayed.value)
+            snapshot.setVisible(true)
+            assertEquals(original, displayed.value)
+            snapshot.retainForDetail()
+            recommendations.value = listOf("Mazzini baby", "Shablo")
+            assertEquals(original, snapshot.state("similar", recommendations, List<String>::isNotEmpty).value)
+            snapshot.setVisible(true)
+            assertEquals(original, displayed.value)
+            snapshot.setVisible(false)
+            assertEquals(recommendations.value, displayed.value)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test fun firstLoadResumesAfterLandingAndLeavingTheDetailStackReleasesPendingData() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val snapshot = HomeContentSnapshot(scope)
+            val songs = MutableStateFlow(emptyList<String>())
+            val displayed = snapshot.state("songs", songs, List<String>::isNotEmpty)
+            snapshot.retainForDetail()
+            songs.value = listOf("first load")
+            assertEquals(emptyList(), displayed.value)
+            snapshot.setVisible(true)
+            assertEquals(songs.value, displayed.value)
+            snapshot.retainForDetail()
+            songs.value = listOf("next visit")
+            snapshot.setVisible(false)
+            assertEquals(songs.value, displayed.value)
+        } finally {
+            scope.cancel()
+        }
+    }
+
     @Test fun continuesPublishingSectionsAfterTheFirstRecommendationArrives() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {

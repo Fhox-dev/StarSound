@@ -5,14 +5,14 @@
 
 package com.metrolist.music.db.daos
 
-import androidx.room.Dao
-import androidx.room.Delete
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
-import androidx.room.Transaction
-import androidx.room.Update
-import androidx.room.Upsert
+import androidx.room3.Dao
+import androidx.room3.Delete
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
+import androidx.room3.Query
+import androidx.room3.Transaction
+import androidx.room3.Update
+import androidx.room3.Upsert
 import com.metrolist.music.db.entities.AlbumArtistMap
 import com.metrolist.music.db.entities.AlbumEntity
 import com.metrolist.music.db.entities.ArtistEntity
@@ -33,107 +33,107 @@ interface CoreLibraryDao {
     fun lastLikedSongDateShared(): Flow<LocalDateTime?>
 
     @Query("UPDATE song SET isDownloaded = :downloaded, dateDownload = :date WHERE id = :songId")
-    fun updateDownloadedInfoShared(songId: String, downloaded: Boolean, date: LocalDateTime?)
+    suspend fun updateDownloadedInfoShared(songId: String, downloaded: Boolean, date: LocalDateTime?)
 
     @Transaction
     @Query("UPDATE song SET inLibrary = :inLibrary WHERE id = :songId")
-    fun inLibraryShared(songId: String, inLibrary: LocalDateTime?)
+    suspend fun inLibraryShared(songId: String, inLibrary: LocalDateTime?)
 
     @Transaction
     @Query("SELECT * FROM song WHERE id = :songId LIMIT 1")
-    fun getSongByIdBlocking(songId: String): Song?
+    suspend fun getSongByIdShared(songId: String): Song?
 
     @Transaction
     @Query("SELECT * FROM song_artist_map WHERE songId = :songId")
-    fun songArtistMap(songId: String): List<SongArtistMap>
+    suspend fun songArtistMap(songId: String): List<SongArtistMap>
 
     @Transaction
     @Query("SELECT * FROM artist WHERE name = :name")
-    fun artistByName(name: String): ArtistEntity?
+    suspend fun artistByName(name: String): ArtistEntity?
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insert(song: SongEntity): Long
+    suspend fun insert(song: SongEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insert(artist: ArtistEntity)
+    suspend fun insert(artist: ArtistEntity)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insert(album: AlbumEntity): Long
+    suspend fun insert(album: AlbumEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insert(playlist: PlaylistEntity)
+    suspend fun insert(playlist: PlaylistEntity)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insert(map: SongArtistMap)
+    suspend fun insert(map: SongArtistMap)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insert(map: SongAlbumMap)
+    suspend fun insert(map: SongAlbumMap)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insert(map: AlbumArtistMap)
+    suspend fun insert(map: AlbumArtistMap)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insert(map: PlaylistSongMap)
+    suspend fun insert(map: PlaylistSongMap)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insert(event: Event)
+    suspend fun insert(event: Event)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insert(map: RelatedSongMap)
+    suspend fun insert(map: RelatedSongMap)
 
     @Update
-    fun update(song: SongEntity)
+    suspend fun update(song: SongEntity)
 
     @Update
-    fun update(artist: ArtistEntity)
+    suspend fun update(artist: ArtistEntity)
 
     @Update
-    fun update(album: AlbumEntity)
+    suspend fun update(album: AlbumEntity)
 
     @Update
-    fun update(playlist: PlaylistEntity)
+    suspend fun update(playlist: PlaylistEntity)
 
     @Update
-    fun update(map: PlaylistSongMap)
+    suspend fun update(map: PlaylistSongMap)
 
     @Upsert
-    fun upsert(map: SongAlbumMap)
+    suspend fun upsert(map: SongAlbumMap)
 
     @Upsert
-    fun upsert(song: SongEntity)
+    suspend fun upsert(song: SongEntity)
 
     @Delete
-    fun delete(song: SongEntity)
+    suspend fun delete(song: SongEntity)
 
     @Delete
-    fun delete(songArtistMap: SongArtistMap)
+    suspend fun delete(songArtistMap: SongArtistMap)
 
     @Delete
-    fun delete(artist: ArtistEntity)
+    suspend fun delete(artist: ArtistEntity)
 
     @Delete
-    fun delete(album: AlbumEntity)
+    suspend fun delete(album: AlbumEntity)
 
     @Delete
-    fun delete(albumArtistMap: AlbumArtistMap)
+    suspend fun delete(albumArtistMap: AlbumArtistMap)
 
     @Delete
-    fun delete(playlist: PlaylistEntity)
+    suspend fun delete(playlist: PlaylistEntity)
 
     @Delete
-    fun delete(playlistSongMap: PlaylistSongMap)
+    suspend fun delete(playlistSongMap: PlaylistSongMap)
 
     @Query("DELETE FROM playlist WHERE browseId = :browseId")
-    fun deletePlaylistById(browseId: String)
+    suspend fun deletePlaylistById(browseId: String)
 
     @Delete
-    fun delete(event: Event)
+    suspend fun delete(event: Event)
 
     @Transaction
     @Query("SELECT * FROM playlist_song_map WHERE songId = :songId")
-    fun playlistSongMaps(songId: String): List<PlaylistSongMap>
+    suspend fun playlistSongMaps(songId: String): List<PlaylistSongMap>
 
     @Transaction
     @Query("SELECT * FROM playlist_song_map WHERE playlistId = :playlistId AND position >= :from ORDER BY position")
-    fun playlistSongMaps(playlistId: String, from: Int): List<PlaylistSongMap>
+    suspend fun playlistSongMaps(playlistId: String, from: Int): List<PlaylistSongMap>
 }

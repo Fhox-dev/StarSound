@@ -6,9 +6,9 @@
 package com.metrolist.music.db.entities
 
 import androidx.compose.runtime.Immutable
-import androidx.room.Embedded
-import androidx.room.Junction
-import androidx.room.Relation
+import androidx.room3.Embedded
+import androidx.room3.Junction
+import androidx.room3.Relation
 
 @Immutable
 data class Playlist(
@@ -17,14 +17,14 @@ data class Playlist(
     val songCount: Int,
     @Relation(
         entity = SongEntity::class,
-        entityColumn = "id",
-        parentColumn = "id",
+        entityColumns = ["id"],
+        parentColumns = ["id"],
         projection = ["thumbnailUrl"],
         associateBy =
         Junction(
             value = PlaylistSongMapPreview::class,
-            parentColumn = "playlistId",
-            entityColumn = "songId",
+            parentColumns = ["playlistId"],
+            entityColumns = ["songId"],
         ),
     )
     val songThumbnails: List<String?>,
@@ -34,7 +34,7 @@ data class Playlist(
     override val title: String
         get() = playlist.name
     override val thumbnailUrl: String?
-        get() = null
+        get() = playlist.thumbnailUrl
     val thumbnails: List<String>
         get() {
             val playlistThumbnail = playlist.thumbnailUrl

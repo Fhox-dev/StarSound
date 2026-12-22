@@ -16,6 +16,21 @@ class DailyChartEngineTest {
     private val now = Instant.parse("2026-12-12T12:00:00Z").toEpochMilliseconds()
 
     @Test
+    fun openingOneCountryReadsOnlyThatCountryFromDisk() = runTest {
+        val cached = DailyChart("it", "2026-12-12", listOf(
+            ChartTrack(1, "1234567890123456789012", "Track", listOf("Artist"), 100L),
+        ), now, sourceTrackCount = 1)
+        val cache = object : DailyChartCache {
+            override suspend fun readAll(): List<CachedDailyChart> = error("Unrelated markets")
+            override suspend fun read(market: ChartMarket) = cached
+            override suspend fun write(chart: DailyChart) = error("Unexpected write")
+        }
+        val engine = DailyChartEngine(cache, { error("Unexpected network call") }, now = { now })
+        engine.refresh(market)
+        assertEquals(ChartState(cached), engine.charts.value["it"])
+    }
+
+    @Test
     fun parsesCachesAndPublishesChartBeforeSynchronizingSavedPlaylist() = runTest {
         val cache = MemoryDailyChartCache()
         val synchronized = mutableListOf<DailyChart>()
@@ -65,6 +80,27 @@ class DailyChartEngineTest {
 
         engine.refresh(market)
         assertEquals(1, fetches)
+    }
+
+    @Test
+    fun emptyPublicationHidesACachedChartUntilAnotherValidPublication() = runTest {
+        val cache = MemoryDailyChartCache()
+        val full = dailyChartHtml("2026/12/12")
+        var html = full
+        val engine = DailyChartEngine(
+            cache = cache,
+            fetchChart = { ChartFetchResponse(200, html) },
+            now = { now },
+        )
+        engine.refresh(market)
+        html = full.substringBefore("<tr>") + full.substringAfter("</tr>")
+        engine.refresh(market, force = true)
+        engine.refresh(market)
+        assertTrue(engine.charts.value.getValue("it").sourceMissing)
+        assertEquals(1, cache.documents.getValue("it").tracks.size)
+        html = full
+        engine.refresh(market, force = true)
+        assertFalse(engine.charts.value.getValue("it").sourceMissing)
     }
 
     @Test

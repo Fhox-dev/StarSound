@@ -318,7 +318,7 @@
     <string name="guess_game_not_enough_songs">歌曲数量不足，无法开始游戏</string>
     <string name="guess_game_loading_hint">加载可能需要一点时间。每首歌会预先完整加载，因此每轮都能立即开始，无需缓冲。</string>
     <string name="pause">暂停</string>
-    <string name="swipe_label_next">下一个</string>
+    <string name="swipe_label_next">下首</string>
     <string name="swipe_label_queue">队列</string>
     <string name="category_add">添加</string>
     <string name="add_to_category">添加到分类</string>

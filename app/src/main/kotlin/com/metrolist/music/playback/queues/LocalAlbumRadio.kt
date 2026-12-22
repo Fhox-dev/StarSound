@@ -9,6 +9,7 @@ import androidx.media3.common.MediaItem
 import com.metrolist.music.db.entities.AlbumWithSongs
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.models.MediaMetadata
+import com.metrolist.music.navigation.AppRoutes
 import com.metrolist.music.models.toMediaMetadata
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.withContext
@@ -19,7 +20,7 @@ class LocalAlbumRadio(
 ) : Queue {
     override val preloadItem: MediaMetadata? = null
     override val initialItemsAreManualQueueItems: Boolean = true
-    override val sourceRoute: String = "album/${albumWithSongs.album.id}"
+    override val sourceRoute: String = AppRoutes.album(albumWithSongs.album.id)
 
     private val recommendations = AlbumRadioContinuation(albumWithSongs.songs.map { it.toMediaMetadata() })
 

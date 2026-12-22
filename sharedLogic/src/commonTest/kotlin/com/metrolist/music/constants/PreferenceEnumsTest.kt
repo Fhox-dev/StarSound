@@ -15,7 +15,7 @@ class PreferenceEnumsTest {
         assertEquals(listOf("DEFAULT", "PRIMARY", "TERTIARY"), PlayerButtonsStyle.entries.map { it.name })
         assertEquals(listOf("NONE", "FADE", "GLOW", "SLIDE", "KARAOKE", "APPLE"), LyricsAnimationStyle.entries.map { it.name })
         assertEquals(listOf("QUICK_PICKS", "LAST_LISTEN"), QuickPicks.entries.map { it.name })
-        assertEquals(listOf("AUTOMATIC", "YOUTUBE_MUSIC", "SPOTIFY"), FavoriteSourcePriority.entries.map { it.name })
+        assertEquals(listOf("AUTOMATIC", "YOUTUBE_MUSIC", "SPOTIFY"), FavoriteSourcePriority.entries.take(3).map { it.name })
         assertEquals(listOf("LRCLIB", "KUGOU", "BETTER_LYRICS", "PAXSENIX"), PreferredLyricsProvider.entries.map { it.name })
         assertEquals(listOf("LIST", "GRID", "GRID_WIDE"), LibraryViewType.entries.map { it.name })
         assertEquals(listOf("LOCAL", "ONLINE"), SearchSource.entries.map { it.name })

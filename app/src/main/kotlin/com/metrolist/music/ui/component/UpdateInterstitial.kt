@@ -108,7 +108,7 @@ fun UpdateInterstitialScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    IrideFolioDarkSurface {
+    StarSoundFolioDarkSurface {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -189,7 +189,7 @@ fun UpdateInterstitialScreen(
                 ) {
                     if (canInstall) {
                         val ready = downloadState is UpdateDownloadState.ReadyToInstall
-                        IrideFolioPrimaryButton(
+                        StarSoundFolioPrimaryButton(
                             onClick = { UpdateDownloader.promptInstall(context) },
                             enabled = ready,
                             modifier = Modifier
@@ -208,7 +208,7 @@ fun UpdateInterstitialScreen(
                             else -> Unit
                         }
                     } else {
-                        IrideFolioPrimaryButton(
+                        StarSoundFolioPrimaryButton(
                             onClick = {
                                 headingToPermissionSettings = true
                                 UpdateDownloader.openInstallPermissionSettings(context)
@@ -223,7 +223,7 @@ fun UpdateInterstitialScreen(
                         }
                     }
 
-                    IrideFolioSecondaryButton(
+                    StarSoundFolioSecondaryButton(
                         onClick = onDismiss,
                     ) {
                         Text(

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="es-title">
+<title id="es-title">Spagna</title>
+<path fill="#D3233C" d="M0 0h240v240h-240Z"/>
+<g transform="matrix(1 -0.21 0 1 0 25.2)">
+<path fill="#FFCA2C" d="M-450 62h900v450h-900Z"/>
+<path fill="#dd5f6e" d="M-450 57h900v5h-900Z"/>
+<path fill="none" d="M-450 53H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#D3233C" d="M-450 178h900v450h-900Z"/>
+<path fill="#dd5f6e" d="M-450 178h900v5h-900Z"/>
+<path fill="none" d="M-450 187H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+</g>
+<g transform="translate(90 133) scale(0.91)">
+<path fill="#BD5830" d="M-19-35L-23-50-11-43-6-53 0-44 7-53 11-43 23-50 19-35Z"/>
+<path fill="#F89639" d="M-19 -34h38v4h-38Z"/>
+<path fill="#F4F2E9" d="M-28-32H28V0Q28 26 0 37Q-28 26-28 0Z" stroke="#BC6C29" stroke-width="2.4"/>
+<path fill="#D32F3B" d="M-26 -29h26v29h-26Z"/>
+<path fill="#D32F3B" d="M0 0H26Q25 23 0 33Z"/>
+<path fill="#FFD448" d="M0 0H-26Q-25 23 0 33Z"/>
+<path fill="#E44256" d="M-24 1h3v14h-3Z"/>
+<path fill="#E44256" d="M-18 1h3v18h-3Z"/>
+<path fill="#E44256" d="M-12 1h3v22h-3Z"/>
+<path fill="#E44256" d="M-6 1h3v26h-3Z"/>
+<path fill="#FFD448" d="M-21-5V-20H-17V-16H-15V-24H-11V-16H-8V-20H-5V-5Z"/>
+<path fill="#B74778" d="M13 -26 15.97 -20.14 22.53 -20.5 18.94 -15 22.53 -9.5 15.97 -9.86 13 -4 10.03 -9.86 3.47 -9.5 7.06 -15 3.47 -20.5 10.03 -20.14 Z"/>
+<path fill="#FFD448" d="M12 2 13.34 8.77 19.07 4.93 15.23 10.66 22 12 15.23 13.34 19.07 19.07 13.34 15.23 12 22 10.66 15.23 4.93 19.07 8.77 13.34 2 12 8.77 10.66 4.93 4.93 10.66 8.77 Z"/>
+<circle cx="0" cy="0" r="7" fill="#10265E"/>
+<path fill="#F4F2E9" d="M-39 -20h6v41h-6Z"/>
+<path fill="#B46A21" d="M-42 -23h12v4h-12Z"/>
+<path fill="#B46A21" d="M-42 21h12v4h-12Z"/>
+<path fill="none" d="M-42 -6l12 10" stroke="#E44256" stroke-width="4"/>
+<path fill="#F4F2E9" d="M33 -20h6v41h-6Z"/>
+<path fill="#B46A21" d="M30 -23h12v4h-12Z"/>
+<path fill="#B46A21" d="M30 21h12v4h-12Z"/>
+<path fill="none" d="M30 -6l12 10" stroke="#E44256" stroke-width="4"/>
+</g>
+</svg>

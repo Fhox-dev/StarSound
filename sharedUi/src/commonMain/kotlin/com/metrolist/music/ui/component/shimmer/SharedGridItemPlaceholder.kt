@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import com.metrolist.music.shared.ui.IrideDesignTokens
 import com.metrolist.music.ui.component.ArtworkPlaceholder
+import com.metrolist.music.ui.component.PlaceholderTextLines
 import com.metrolist.music.ui.theme.FolioShape
 
 /** Platform adapters resolve the selected grid size; artwork and captions share one renderer. */
@@ -44,7 +45,6 @@ fun SharedGridItemPlaceholder(
         Spacer(
             Modifier.height(IrideDesignTokens.GridPlaceholderCaptionGap),
         )
-        TextPlaceholder()
-        TextPlaceholder()
+        PlaceholderTextLines()
     }
 }

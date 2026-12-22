@@ -1,18 +1,18 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.settings
 
-import com.metrolist.music.ui.component.IrideFolioChoiceMenu
-import com.metrolist.music.ui.component.IrideFolioMenuAction
+import com.metrolist.music.navigation.AppRoutes
+import com.metrolist.music.ui.component.StarSoundFolioChoiceMenu
+import com.metrolist.music.ui.component.StarSoundFolioMenuAction
 
-import com.metrolist.music.ui.component.IrideFolioAlertDialog
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioAlertDialog
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,10 +55,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.metrolist.music.LocalPlayerAwareWindowInsets
-import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.AdvancedModeKey
 import com.metrolist.music.constants.AppLanguageKey
@@ -83,9 +81,6 @@ import com.metrolist.music.constants.LanguageCodeToName
 import com.metrolist.music.constants.LyricsClickKey
 import com.metrolist.music.constants.LyricsProviderOrderKey
 import com.metrolist.music.constants.LyricsScrollKey
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.constants.ProxyEnabledKey
 import com.metrolist.music.constants.ProxyPasswordKey
 import com.metrolist.music.constants.ProxyTypeKey
@@ -98,7 +93,6 @@ import com.metrolist.music.constants.RespectAgentPositioningKey
 import com.metrolist.music.constants.SYSTEM_DEFAULT
 import com.metrolist.music.constants.TopSize
 import com.metrolist.music.lyrics.LyricsProviderRegistry
-import com.metrolist.music.models.MediaMetadata
 import com.metrolist.music.ui.component.DraggableLyricsProviderItem
 import com.metrolist.music.ui.component.DraggableLyricsProviderList
 import com.metrolist.music.ui.component.EnumDialog
@@ -109,12 +103,10 @@ import com.metrolist.music.ui.component.IrideSlider
 import com.metrolist.music.ui.component.IrideSwitch
 import com.metrolist.music.ui.component.Material3SettingsGroup
 import com.metrolist.music.ui.component.Material3SettingsItem
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import java.net.Proxy
 import java.util.Locale
-import kotlinx.coroutines.flow.MutableStateFlow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -216,7 +208,7 @@ fun ContentSettings(navController: NavController) {
             mutableStateOf(proxyUsername.isNotBlank() || proxyPassword.isNotBlank())
         }
 
-        IrideFolioAlertDialog(
+        StarSoundFolioAlertDialog(
             onDismissRequest = { showProxyConfigurationDialog = false },
             title = {
                 Text(stringResource(R.string.config_proxy))
@@ -248,10 +240,10 @@ fun ContentSettings(navController: NavController) {
                                     )
                                     .fillMaxWidth(),
                         )
-                        IrideFolioChoiceMenu(
+                        StarSoundFolioChoiceMenu(
                             expanded = expandedDropdown, onDismissRequest = { expandedDropdown = false },
                             actions = listOf(Proxy.Type.HTTP, Proxy.Type.SOCKS).map { type ->
-                                IrideFolioMenuAction(label = type.name, selected = type == proxyType,
+                                StarSoundFolioMenuAction(label = type.name, selected = type == proxyType,
                                     onClick = { onProxyTypeChange(type) })
                             },
                         )
@@ -301,7 +293,7 @@ fun ContentSettings(navController: NavController) {
                 }
             },
             confirmButton = {
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         onProxyUrlChange(tempProxyUrl)
                         onProxyUsernameChange(if (authEnabled) tempProxyUsername else "")
@@ -313,7 +305,7 @@ fun ContentSettings(navController: NavController) {
                 }
             },
             dismissButton = {
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = {
                         showProxyConfigurationDialog = false
                     }
@@ -396,7 +388,7 @@ fun ContentSettings(navController: NavController) {
     }
 
     if (showProviderSelectionDialog) {
-        IrideFolioAlertDialog(
+        StarSoundFolioAlertDialog(
             onDismissRequest = { showProviderSelectionDialog = false },
             title = { Text(stringResource(R.string.lyrics_provider_selection)) },
             text = {
@@ -624,7 +616,7 @@ fun ContentSettings(navController: NavController) {
                 }
             },
             confirmButton = {
-                IrideFolioPrimaryButton(onClick = { showProviderSelectionDialog = false }) {
+                StarSoundFolioPrimaryButton(onClick = { showProviderSelectionDialog = false }) {
                     Text(stringResource(R.string.close))
                 }
             },
@@ -661,7 +653,7 @@ fun ContentSettings(navController: NavController) {
     if (showTopLengthDialog) {
         var tempLength by rememberSaveable { mutableFloatStateOf(lengthTop.toFloat()) }
 
-        IrideFolioAlertDialog(
+        StarSoundFolioAlertDialog(
             onDismissRequest = { showTopLengthDialog = false },
             title = { Text(stringResource(R.string.top_length)) },
             text = {
@@ -680,7 +672,7 @@ fun ContentSettings(navController: NavController) {
                 }
             },
             confirmButton = {
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         onLengthTopChange(tempLength.toInt().toString())
                         showTopLengthDialog = false
@@ -741,7 +733,7 @@ fun ContentSettings(navController: NavController) {
             )
         }
 
-        IrideFolioAlertDialog(
+        StarSoundFolioAlertDialog(
             onDismissRequest = { showProviderPriorityDialog = false },
             title = { Text(stringResource(R.string.lyrics_provider_priority)) },
             text = {
@@ -768,7 +760,7 @@ fun ContentSettings(navController: NavController) {
                 }
             },
             confirmButton = {
-                IrideFolioPrimaryButton(onClick = { showProviderPriorityDialog = false }) {
+                StarSoundFolioPrimaryButton(onClick = { showProviderPriorityDialog = false }) {
                     Text(stringResource(R.string.close))
                 }
             },
@@ -776,34 +768,12 @@ fun ContentSettings(navController: NavController) {
     }
 
     val contentScrollState = rememberScrollState()
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
-    val playerConnection = LocalPlayerConnection.current
-    val mediaMetadata by
-        remember(playerConnection) {
-                playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
-            }
-            .collectAsStateWithLifecycle()
 
     IridePageFrame(
         title = stringResource(R.string.content),
         scrollState = contentScrollState,
         navigationIcon = if (gestureNavigationEnabled()) null else ({ IridePageBackButton(navController) }),
         modifier = Modifier.fillMaxSize(),
-        background = {
-            if (mainTopGradient) {
-                TopScreenGradientBackground(
-                    mediaMetadata = mediaMetadata,
-                    playerBackground = playerBackgroundStyle,
-                )
-            } else {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-            }
-        },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -1143,7 +1113,7 @@ fun ContentSettings(navController: NavController) {
                                                 modifier = Modifier.size(18.dp),
                                             )
                                         },
-                                        onClick = { navController.navigate("settings/ai") },
+                                        onClick = { navController.navigate(AppRoutes.SettingsAi) },
                                     ),
                                     Material3SettingsItem(
                                         icon = painterResource(R.drawable.lyrics),

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="il-title">
+<title id="il-title">Israele</title>
+<path fill="#F4F2E9" d="M0 0h240v240h-240Z"/>
+<g transform="matrix(1 -.15 0 1 0 18)">
+<path fill="#2045CE" d="M-20 25h280v29h-280Z"/>
+<path fill="#2045CE" d="M-20 186h280v29h-280Z"/>
+<path fill="#5d77d6" d="M-450 50h900v4h-900Z"/>
+<path fill="none" d="M-450 46H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#5d77d6" d="M-450 186h900v4h-900Z"/>
+<path fill="none" d="M-450 194H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+</g>
+<path fill="none" d="M120 69 164 145H76ZM120 171 76 95H164Z" stroke="#2045CE" stroke-width="7"/>
+</svg>

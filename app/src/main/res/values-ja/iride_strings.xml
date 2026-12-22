@@ -726,7 +726,7 @@
     <string name="crash_description">予期しないエラーが発生しました。問題の解決に役立てるため、クラッシュレポートを共有してください。</string>
     <string name="crash_share_logs">クラッシュログを共有</string>
     <string name="crash_share_title">クラッシュレポートを共有</string>
-    <string name="crash_report_subject">Irideのクラッシュレポート</string>
+    <string name="crash_report_subject">StarSound crash report</string>
     <string name="crash_close">閉じる</string>
     <string name="crash_no_log">クラッシュログがありません</string>
     <string name="palette_dynamic">ダイナミック</string>
@@ -1106,7 +1106,7 @@
     <string name="ai_fast_integration_retry">再試行</string>
     <string name="ai_advanced_settings">詳細設定</string>
     <string name="ai_hide_advanced_settings">詳細設定を非表示にする</string>
-    <string name="crash_restarting">Irideを再起動中…</string>
+    <string name="crash_restarting">Restarting StarSound…</string>
     <string name="crash_report_copied">クラッシュレポートがコピーされました</string>
     <string name="home_app_version">アプリのバージョン %1$s</string>
     <string name="clear_search_on_open">検索をクリア</string>

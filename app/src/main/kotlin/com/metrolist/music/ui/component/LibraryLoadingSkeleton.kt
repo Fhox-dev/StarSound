@@ -6,7 +6,6 @@
 package com.metrolist.music.ui.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,46 +29,31 @@ fun LibraryGridLoadingItem(
     modifier: Modifier = Modifier,
     isArtist: Boolean = false,
 ) {
-    val placeholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     val artworkShape = if (isArtist) CircleShape else RoundedCornerShape(6.dp)
 
     ShimmerHost(
         modifier = modifier.fillMaxWidth(),
         showGradient = false,
+        shimmerEnabled = false,
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(artworkShape)
-                .background(placeholderColor),
-        )
-        Spacer(Modifier.height(8.dp))
-        Box(
-            Modifier
-                .fillMaxWidth(0.72f)
-                .height(13.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(placeholderColor),
+                .background(IrideArtworkPlaceholderColor),
         )
         Spacer(Modifier.height(6.dp))
-        Box(
-            Modifier
-                .fillMaxWidth(0.48f)
-                .height(10.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(placeholderColor),
-        )
+        PlaceholderTextLines()
     }
 }
 
 @Composable
 fun LibraryRowLoadingItem(modifier: Modifier = Modifier) {
-    val placeholderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-
     ShimmerHost(
         modifier = modifier.fillMaxWidth(),
         showGradient = false,
+        shimmerEnabled = false,
     ) {
         Row(
             modifier = Modifier
@@ -82,34 +65,18 @@ fun LibraryRowLoadingItem(modifier: Modifier = Modifier) {
                 Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(placeholderColor),
+                    .background(IrideArtworkPlaceholderColor),
             )
             Spacer(Modifier.width(12.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth(0.68f)
-                        .height(13.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(placeholderColor),
-                )
-                Box(
-                    Modifier
-                        .fillMaxWidth(0.46f)
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(placeholderColor),
-                )
+            Column(Modifier.weight(1f)) {
+                PlaceholderTextLines()
             }
             Spacer(Modifier.width(12.dp))
             Box(
                 Modifier
                     .size(22.dp)
                     .clip(CircleShape)
-                    .background(placeholderColor),
+                    .background(IrideSubtitlePlaceholderColor),
             )
         }
     }

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 240 240" role="img" aria-labelledby="ro-title">
+<title id="ro-title">Romania</title>
+<path fill="#133A9C" d="M0 0h240v240h-240Z"/>
+<g transform="matrix(-0.55 1 1 0 66 0)">
+<path fill="#FFCE31" d="M-450 84h900v450h-900Z"/>
+<path fill="#546fb2" d="M-450 78h900v6h-900Z"/>
+<path fill="none" d="M-450 74H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+<path fill="#E63143" d="M-450 156h900v450h-900Z"/>
+<path fill="#ea6973" d="M-450 156h900v6h-900Z"/>
+<path fill="none" d="M-450 166H450" stroke="#F4F2E9" stroke-width="1.25" stroke-opacity="0.45"/>
+</g>
+</svg>

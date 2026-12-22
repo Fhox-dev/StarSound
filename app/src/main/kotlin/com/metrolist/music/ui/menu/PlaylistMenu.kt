@@ -1,9 +1,10 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.menu
 
+import com.metrolist.music.navigation.AppRoutes
 import android.content.Intent
 import android.content.res.Configuration
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,6 +38,7 @@ import com.metrolist.music.LocalDatabase
 import com.metrolist.music.LocalDownloadUtil
 import com.metrolist.music.LocalListenTogetherManager
 import com.metrolist.music.LocalPlayerConnection
+import com.metrolist.music.LocalSyncUtils
 import com.metrolist.music.R
 import com.metrolist.music.db.currentLocalDateTime
 import com.metrolist.music.db.entities.Playlist
@@ -47,9 +49,9 @@ import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.ExoDownloadService
 import com.metrolist.music.playback.queues.ListQueue
 import com.metrolist.music.ui.component.DefaultDialog
-import com.metrolist.music.ui.component.IrideFolioContextMenu
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 import com.metrolist.music.ui.component.Material3MenuItemData
 import com.metrolist.music.ui.component.MenuActionReadiness
 import com.metrolist.music.ui.component.TextFieldDialog
@@ -59,10 +61,12 @@ import com.metrolist.music.ui.theme.strokeHairline
 import com.metrolist.music.utils.PlaylistExporter
 import com.metrolist.music.utils.getExportFileUri
 import com.metrolist.music.utils.saveToPublicDocuments
+import com.metrolist.music.utils.spotify.account.isSpotifyPlaylistId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
 import com.metrolist.music.utils.reportException
 
 @Composable
@@ -80,6 +84,8 @@ fun PlaylistMenu(
     val playerConnection = LocalPlayerConnection.current ?: return
     val listenTogetherManager = LocalListenTogetherManager.current
     val isGuest = listenTogetherManager?.isInRoom == true && !listenTogetherManager.isHost
+    val syncUtils = LocalSyncUtils.current
+    val isSpotifyPlaylist = isSpotifyPlaylistId(playlist.id)
     val dbPlaylist by database.playlist(playlist.id).collectAsState(initial = playlist)
     var songs by remember(playlist.id, autoPlaylist, songList) { mutableStateOf(emptyList<Song>()) }
     var songsResolved by remember(playlist.id, autoPlaylist, songList) { mutableStateOf(false) }
@@ -169,11 +175,11 @@ fun PlaylistMenu(
                 )
             },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showRemoveDownloadDialog = false }) {
                     Text(text = stringResource(android.R.string.cancel))
                 }
 
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         showRemoveDownloadDialog = false
                         songs.forEach { song ->
@@ -199,30 +205,49 @@ fun PlaylistMenu(
             onDismiss = { showDeletePlaylistDialog = false },
             content = {
                 Text(
-                    text = stringResource(R.string.delete_playlist_confirm, playlist.playlist.name),
+                    text =
+                        stringResource(
+                            if (isSpotifyPlaylist) R.string.delete_spotify_playlist_confirm
+                            else R.string.delete_playlist_confirm,
+                            playlist.playlist.name,
+                        ),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
             },
             buttons = {
-                IrideFolioSecondaryButton(onClick = { showDeletePlaylistDialog = false }) {
+                StarSoundFolioSecondaryButton(onClick = { showDeletePlaylistDialog = false }) {
                     Text(text = stringResource(android.R.string.cancel))
                 }
 
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                         showDeletePlaylistDialog = false
                         onDismiss()
-                        database.transaction {
-                            if (playlist.playlist.bookmarkedAt != null) {
-                                update(playlist.playlist.toggleLike())
-                            }
-                            deleteCategoriesForPlaylist(playlist.playlist.id)
-                            delete(playlist.playlist)
-                        }
-
                         coroutineScope.launch(Dispatchers.IO) {
-                            playlist.playlist.browseId?.let { YouTube.deletePlaylist(it) }
+                            if (
+                                isSpotifyPlaylist &&
+                                    !syncUtils.accountFavorites.unfollowSpotifyPlaylist(playlist.id)
+                            ) {
+                                withContext(Dispatchers.Main) {
+                                    Toast.makeText(
+                                        context,
+                                        R.string.spotify_playlist_remove_failed,
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                }
+                                return@launch
+                            }
+                            database.withTransaction {
+                                if (playlist.playlist.bookmarkedAt != null) {
+                                    update(playlist.playlist.toggleLike())
+                                }
+                                deleteCategoriesForPlaylist(playlist.playlist.id)
+                                delete(playlist.playlist)
+                            }
+                            if (!isSpotifyPlaylist) {
+                                playlist.playlist.browseId?.let { YouTube.deletePlaylist(it) }
+                            }
                         }
                     }
                 ) {
@@ -243,7 +268,7 @@ fun PlaylistMenu(
         onGetSongIds = { songs.map { it.id } },
         onDismiss = { showChoosePlaylistDialog = false },
     )
-    IrideFolioContextMenu(
+    StarSoundFolioContextMenu(
         playlistId = playlist.playlist.browseId ?: playlist.id,
         legacyCustomImage = com.metrolist.music.db.entities.isCustomPlaylistImage(playlist.playlist.thumbnailUrl),
         items =
@@ -271,7 +296,7 @@ fun PlaylistMenu(
                                 if (songs.isNotEmpty()) {
                                     playerConnection.playQueue(
                                         ListQueue(
-                                            sourceRoute = "local_playlist/${playlist.playlist.id}",
+                                            sourceRoute = AppRoutes.localPlaylist(playlist.playlist.id),
                                             title = playlist.playlist.name,
                                             items = songs.map(Song::toMediaItem),
                                         )
@@ -358,7 +383,7 @@ fun PlaylistMenu(
                                                     strokeWidth = 2.dp,
                                                 )
                                             },
-                                            onClick = { showRemoveDownloadDialog = true },
+                                            onClick = { downloadUtil.cancelPendingDownloads(songs.map { it.id }) },
                                         )
                                     }
 
@@ -415,7 +440,7 @@ fun PlaylistMenu(
                                 onClick = { showExportDialog = true },
                             )
                         )
-                        if (editable && autoPlaylist != true && !isGuest) {
+                        if ((editable || isSpotifyPlaylist) && autoPlaylist != true && !isGuest) {
                             add(
                                 Material3MenuItemData(
                                     actionId = R.string.delete,
@@ -426,7 +451,13 @@ fun PlaylistMenu(
                                         )
                                     },
                                     description = {
-                                        Text(text = stringResource(R.string.delete_desc))
+                                        Text(
+                                            text =
+                                                stringResource(
+                                                    if (isSpotifyPlaylist) R.string.delete_spotify_playlist_desc
+                                                    else R.string.delete_desc,
+                                                )
+                                        )
                                     },
                                     icon = {
                                         Icon(
@@ -510,7 +541,6 @@ fun PlaylistMenu(
                 R.string.add_to_playlist,
                 R.string.edit,
                 R.string.remove_download,
-                R.string.downloading,
                 R.string.export_playlist,
                 R.string.delete,
             ),

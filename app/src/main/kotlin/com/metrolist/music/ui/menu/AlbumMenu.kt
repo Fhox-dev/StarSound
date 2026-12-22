@@ -1,6 +1,7 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.menu
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.shape.CircleShape
 
 
@@ -9,7 +10,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -70,7 +71,7 @@ import com.metrolist.music.db.entities.Album
 import com.metrolist.music.db.entities.Song
 import com.metrolist.music.extensions.toMediaItem
 import com.metrolist.music.playback.ExoDownloadService
-import com.metrolist.music.ui.component.IrideFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
 import com.metrolist.music.ui.component.ListDialog
 import com.metrolist.music.ui.component.ListItem
 import com.metrolist.music.ui.component.Material3MenuItemData
@@ -252,7 +253,7 @@ fun AlbumMenu(
                     modifier =
                         Modifier.height(ListItemHeight)
                             .clickable {
-                                navController.navigate("artist/${artist.id}")
+                                navController.navigate(AppRoutes.artist(artist.id))
                                 showSelectArtistDialog = false
                                 onDismiss()
                             }
@@ -372,14 +373,14 @@ fun AlbumMenu(
 
     val onArtistClick: () -> Unit = {
         if (menuArtists.size == 1) {
-            navController.navigate("artist/${menuArtists[0].id}")
+            navController.navigate(AppRoutes.artist(menuArtists[0].id))
             onDismiss()
         } else {
             showSelectArtistDialog = true
         }
     }
     val onOtherVersionClick: () -> Unit = {
-        otherVersions.firstOrNull()?.let { navController.navigate("album/${it.id}") }
+        otherVersions.firstOrNull()?.let { navController.navigate(AppRoutes.album(it.id)) }
         onDismiss()
     }
 
@@ -387,7 +388,7 @@ fun AlbumMenu(
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
 
     var showExportDialog by rememberSaveable { mutableStateOf(false) }
-    IrideFolioContextMenu(
+    StarSoundFolioContextMenu(
         items =
             buildList {
                     if (!isGuest) {

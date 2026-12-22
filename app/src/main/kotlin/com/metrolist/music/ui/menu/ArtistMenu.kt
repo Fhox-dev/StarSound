@@ -8,7 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.metrolist.music.LocalDatabase
 import com.metrolist.music.R
 import com.metrolist.music.db.entities.Artist
-import com.metrolist.music.ui.component.IrideFolioContextMenu
+import com.metrolist.music.ui.component.StarSoundFolioContextMenu
 import com.metrolist.music.ui.component.folioMenuAction
 import kotlinx.coroutines.CoroutineScope
 
@@ -25,7 +25,7 @@ fun ArtistMenu(
     val artistState = database.artist(originalArtist.id).collectAsState(initial = originalArtist)
     val artist = artistState.value ?: originalArtist
 
-    IrideFolioContextMenu(
+    StarSoundFolioContextMenu(
         items =
             buildList {
                 if (onSelectLibraryView != null) {

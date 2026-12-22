@@ -542,12 +542,12 @@ fun SleepTimerDialog(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
-                IrideFolioSecondaryButton(
+                StarSoundFolioSecondaryButton(
                     onClick = onDismiss,
                 ) {
                     Text(stringResource(android.R.string.cancel))
                 }
-                IrideFolioPrimaryButton(
+                StarSoundFolioPrimaryButton(
                     onClick = {
                             val (finalRepeat, finalDayTimes) =
                                 when (selectedRepeat) {
@@ -597,13 +597,13 @@ private fun TimeRangeRow(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IrideFolioPrimaryButton(onClick = onStartClick, modifier = Modifier.weight(1f)) {
+        StarSoundFolioPrimaryButton(onClick = onStartClick, modifier = Modifier.weight(1f)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.sleep_timer_start_time),)
                 Text(startTime,)
             }
         }
-        IrideFolioPrimaryButton(onClick = onEndClick, modifier = Modifier.weight(1f)) {
+        StarSoundFolioPrimaryButton(onClick = onEndClick, modifier = Modifier.weight(1f)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.sleep_timer_end_time),)
                 Text(endTime,)
@@ -637,8 +637,8 @@ fun SleepTimerTimePickerDialog(
         title = { Text(title) },
         onDismiss = onDismiss,
         buttons = {
-            IrideFolioSecondaryButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
-            IrideFolioPrimaryButton(onClick = {
+            StarSoundFolioSecondaryButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+            StarSoundFolioPrimaryButton(onClick = {
                 val hour = timePickerState.hour.toString().padStart(2, '0')
                 val minute = timePickerState.minute.toString().padStart(2, '0')
                 onConfirm("$hour:$minute")

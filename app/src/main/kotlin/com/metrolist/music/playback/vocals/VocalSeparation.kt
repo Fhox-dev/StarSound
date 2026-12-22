@@ -108,7 +108,7 @@ internal class VocalSeparation(private val context: Context) {
                                 val overlap = VocalWindowScheduler.OVERLAP_FRAMES
                                 val scheduler = VocalWindowScheduler(decoder.durationFrames,
                                     positionMs().coerceAtLeast(0) * rate / 1000, seekRevision())
-                                var previous: VocalTimeline.Chunk? = null
+                                var previous: VocalTimelineChunk? = null
                                 var previousEnd = -1L
                                 var inferenceMs = 0L
                                 var ready = false
@@ -164,10 +164,10 @@ internal class VocalSeparation(private val context: Context) {
                                         }
                                         val tail = original[0].size < step + overlap || next + original[0].size >= decoder.durationFrames
                                         val emitted = if (tail) original[0].size else minOf(step, original[0].size)
-                                        timeline.publish(VocalTimeline.Chunk(next,
+                                        timeline.publish(VocalTimelineChunk(next,
                                             Array(2) { base[it].copyOf(emitted) }, Array(2) { original[it].copyOf(emitted) }),
                                             positionMs().coerceAtLeast(0) * rate / 1000)
-                                        previous = if (tail || emitted == base[0].size) null else VocalTimeline.Chunk(
+                                        previous = if (tail || emitted == base[0].size) null else VocalTimelineChunk(
                                             next + emitted,
                                             Array(2) { base[it].copyOfRange(emitted, base[it].size) },
                                             Array(2) { original[it].copyOfRange(emitted, original[it].size) },

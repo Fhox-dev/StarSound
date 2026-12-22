@@ -1,14 +1,15 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.compose.foundation.shape.CircleShape
 
-import com.metrolist.music.ui.component.IrideFolioPrimaryButton
+import com.metrolist.music.ui.component.StarSoundFolioPrimaryButton
 
-import com.metrolist.music.ui.component.IrideFolioSecondaryButton
+import com.metrolist.music.ui.component.StarSoundFolioSecondaryButton
 
 import android.content.Context
-import com.metrolist.music.ui.component.IrideFolioToast as Toast
+import com.metrolist.music.ui.component.StarSoundFolioToast as Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -79,9 +80,6 @@ import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.R
 import com.metrolist.music.constants.ListenTogetherInTopBarKey
 import com.metrolist.music.constants.ListenTogetherUsernameKey
-import com.metrolist.music.constants.MainTopGradientKey
-import com.metrolist.music.constants.PlayerBackgroundStyle
-import com.metrolist.music.constants.PlayerBackgroundStyleKey
 import com.metrolist.music.listentogether.ConnectionState
 import com.metrolist.music.listentogether.JoinRequestPayload
 import com.metrolist.music.listentogether.ListenTogetherEvent
@@ -95,9 +93,7 @@ import com.metrolist.music.ui.component.IridePageLayout
 import com.metrolist.music.ui.component.IrideOutlineIconButton
 import com.metrolist.music.ui.component.SHOW_FOLIO_TOP_END_EXTRAS
 import com.metrolist.music.ui.component.NowPlayingStaticHeader
-import com.metrolist.music.ui.component.TopScreenGradientBackground
 import com.metrolist.music.ui.component.rememberFrostBackdrop
-import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.utils.rememberPreference
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -242,26 +238,10 @@ fun ListenTogetherScreen(
                 playerConnection?.mediaMetadata ?: MutableStateFlow<MediaMetadata?>(null)
             }
             .collectAsStateWithLifecycle()
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
-    val playerBackgroundStyle by
-        rememberEnumPreference(
-            PlayerBackgroundStyleKey,
-            defaultValue = PlayerBackgroundStyle.BETTER_ANIMATED_GRADIENT,
-        )
     val frostBackdrop = rememberFrostBackdrop()
 
     Box(modifier = Modifier.fillMaxSize()) {
         IridePageLayout(
-            background = {
-                if (mainTopGradient) {
-                    TopScreenGradientBackground(
-                        mediaMetadata = mediaMetadata,
-                        playerBackground = playerBackgroundStyle,
-                    )
-                } else {
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-                }
-            },
             state = lazyListState,
             title = stringResource(R.string.together),
             showTopBar = shouldShowTopBar,
@@ -273,7 +253,7 @@ fun ListenTogetherScreen(
             overlay = {
                 if (SHOW_FOLIO_TOP_END_EXTRAS) {
                     IrideOutlineIconButton(
-                        onClick = { navController.navigate("settings/integrations/listen_together") },
+                        onClick = { navController.navigate(AppRoutes.SettingsListenTogether) },
                         icon = R.drawable.settings,
                         contentDescription = stringResource(R.string.settings),
                         modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp),
@@ -336,7 +316,7 @@ fun ListenTogetherScreen(
                     }
 
                     item {
-                        IrideFolioPrimaryButton(
+                        StarSoundFolioPrimaryButton(
                             onClick = { listenTogetherManager.leaveRoom() },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -624,7 +604,7 @@ private fun ConnectionStatusCard(
                     connectionState == ConnectionState.DISCONNECTED ||
                         connectionState == ConnectionState.ERROR
                 ) {
-                    IrideFolioPrimaryButton(
+                    StarSoundFolioPrimaryButton(
                         onClick = onConnect,
                         modifier = Modifier.weight(1f),
                     ) {
@@ -637,13 +617,13 @@ private fun ConnectionStatusCard(
                         Text(stringResource(R.string.connect),)
                     }
                 } else {
-                    IrideFolioPrimaryButton(
+                    StarSoundFolioPrimaryButton(
                         onClick = onDisconnect,
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(stringResource(R.string.disconnect),)
                     }
-                    IrideFolioPrimaryButton(
+                    StarSoundFolioPrimaryButton(
                         onClick = onReconnect,
                         modifier = Modifier.weight(1f),
                     ) {
@@ -713,7 +693,7 @@ private fun RoomStatusCard(
                         Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    IrideFolioPrimaryButton(
+                    StarSoundFolioPrimaryButton(
                         onClick = {
                             val clipboard =
                                 context.getSystemService(Context.CLIPBOARD_SERVICE)
@@ -741,7 +721,7 @@ private fun RoomStatusCard(
                         Text(stringResource(R.string.copy_link))
                     }
 
-                    IrideFolioPrimaryButton(
+                    StarSoundFolioPrimaryButton(
                         onClick = {
                             val clipboard =
                                 context.getSystemService(Context.CLIPBOARD_SERVICE)
@@ -1203,7 +1183,7 @@ private fun JoinCreateRoomSection(
             val hasUsername = usernameInput.trim().isNotBlank() || savedUsername.isNotBlank()
             val canJoin = roomCodeInput.length == 8
 
-            IrideFolioPrimaryButton(
+            StarSoundFolioPrimaryButton(
                 onClick = if (canJoin) onJoinRoom else onCreateRoom,
                 modifier = Modifier.fillMaxWidth().animateContentSize(),
                 enabled = hasUsername && !isJoiningRoom,
@@ -1298,7 +1278,7 @@ private fun UserActionDialog(
             }
         },
         buttons = {
-            IrideFolioSecondaryButton(onClick = onDismiss) {
+            StarSoundFolioSecondaryButton(onClick = onDismiss) {
                 Text(stringResource(android.R.string.cancel))
             }
         },

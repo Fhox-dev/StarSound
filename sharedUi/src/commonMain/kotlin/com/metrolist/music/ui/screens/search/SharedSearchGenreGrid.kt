@@ -5,8 +5,10 @@
 
 package com.metrolist.music.ui.screens.search
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -26,38 +28,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.LinearGradientShader
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.music.shared.ui.IrideDesignTokens
-import com.metrolist.music.shared.ui.sharedArtworkOverlayBorder
+import com.metrolist.music.shared.ui.drawSharedArtworkBorder
+import com.metrolist.music.ui.component.irideArtworkGradient
 import com.metrolist.music.ui.theme.FolioShape
 import com.metrolist.music.ui.theme.fillSubtle
 import com.metrolist.music.ui.theme.strokeCard
 import com.metrolist.music.ui.theme.textPrimary
-import kotlin.math.PI
 import kotlin.math.roundToInt
-import kotlin.math.sin
-import androidx.compose.ui.graphics.Canvas as BitmapCanvas
 
 const val SearchGenreCoverSide = 384
 const val SearchGenreArtistSide = 216
@@ -77,7 +70,8 @@ fun SharedSearchGenreGridBlock(
     genres: List<SearchGenre>,
     artwork: Map<String, SearchGenreCardArtwork>,
     onGenreClick: (SearchGenre) -> Unit,
-    fallbackArtwork: @Composable (SearchGenre) -> Painter,
+    backgroundDecoration: Modifier,
+    cardModifier: @Composable (Int) -> Modifier = { Modifier },
 ) {
     val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val gap = 10.dp * scale
@@ -103,12 +97,13 @@ fun SharedSearchGenreGridBlock(
                     artwork = artwork[genre.name],
                     tall = nominalHeight >= 150,
                     onClick = { onGenreClick(genre) },
-                    fallbackArtwork = { fallbackArtwork(genre) },
+                    backgroundDecoration = backgroundDecoration,
                     modifier = Modifier
                         .align(if (column == 0) Alignment.TopStart else Alignment.TopEnd)
                         .offset(y = top)
                         .width(columnWidth)
-                        .height(nominalHeight.dp * scale),
+                        .height(nominalHeight.dp * scale)
+                        .then(cardModifier(index)),
                 )
             }
         }
@@ -121,13 +116,18 @@ private fun SharedSearchGenreCard(
     artwork: SearchGenreCardArtwork?,
     tall: Boolean,
     onClick: () -> Unit,
-    fallbackArtwork: @Composable () -> Painter,
+    backgroundDecoration: Modifier,
     modifier: Modifier,
 ) {
     val shape = remember { FolioShape(18.dp) }
     val coverShape = remember { FolioShape(10.dp) }
     val tint = artwork?.accent?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
     val variation = remember(genre) { genre.name.sumOf { it.code } % 3 }
+    val reveal = animateFloatAsState(
+        targetValue = if (artwork == null) 0f else 1f,
+        animationSpec = tween(520, easing = FastOutSlowInEasing),
+        label = "Genre artwork",
+    )
     val titleStyle = if (tall) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium
     val titlePadding = 10.dp
     val titleSpace = with(LocalDensity.current) { titleStyle.lineHeight.toDp() } + titlePadding + 4.dp
@@ -137,53 +137,50 @@ private fun SharedSearchGenreCard(
             .background(MaterialTheme.colorScheme.fillSubtle)
             .clickable(role = Role.Button, onClick = onClick),
     ) {
-        val inset = minOf(10.dp, maxWidth * 0.06f)
-        val tallArtworkHeight = (maxHeight - titleSpace).coerceAtLeast(0.dp)
+        val inset = minOf(12.dp, maxWidth * 0.075f)
+        val artHeight = if (tall) (maxHeight - titleSpace).coerceAtLeast(0.dp) else maxHeight
         val coverSize = if (tall) {
-            minOf(maxWidth * 0.58f, (tallArtworkHeight - inset * 2).coerceAtLeast(0.dp), 140.dp)
+            minOf(maxWidth * 0.56f, (artHeight - inset * 2).coerceAtLeast(0.dp), 140.dp)
         } else {
-            minOf(maxWidth * 0.53f, maxHeight * 0.59f, 130.dp)
+            minOf(maxWidth * 0.46f, maxHeight * 0.76f, 120.dp)
         }
         val portraitSize = if (tall) {
-            minOf(coverSize * 0.76f, (maxWidth - coverSize - inset * 2).coerceAtLeast(0.dp))
+            minOf(coverSize * 0.68f, (maxWidth - inset * 2 - coverSize * 0.8f).coerceAtLeast(0.dp))
         } else {
-            coverSize * 0.58f
+            0.dp
         }
-        val overlap = minOf(9.dp, portraitSize * 0.20f)
-        val tallCoverTop = (tallArtworkHeight - coverSize - inset).coerceAtLeast(0.dp)
-        val portraitTop = if (tall) {
-            (tallCoverTop - portraitSize * 0.28f).coerceAtLeast(inset)
+        val coverEnd = if (tall) {
+            (maxWidth - coverSize + portraitSize * 0.65f) / 2
         } else {
-            (maxHeight - coverSize * 1.07f - portraitSize + overlap).coerceAtLeast(0.dp)
+            minOf(12.dp, maxWidth * 0.06f)
         }
-        val coverAnchor = if (tall) {
-            Modifier.align(Alignment.TopEnd)
-                .offset(x = -(inset + portraitSize - overlap), y = tallCoverTop)
-                .size(coverSize)
-        } else {
-            Modifier.align(Alignment.BottomEnd)
-                .offset(x = -coverSize * 0.06f, y = -coverSize * 0.07f)
-                .size(coverSize)
-                .rotate(6f)
-        }
+        val coverTop = if (tall) (artHeight - coverSize - inset).coerceAtLeast(0.dp) else 0.dp
 
         if (artwork != null) {
-            Box(Modifier.matchParentSize().genreArtworkGradient(tint, variation))
-            GenreCover(artwork, IntOffset.Zero, SearchGenreCoverSide, coverShape, coverAnchor)
+            Box(
+                Modifier.matchParentSize()
+                    .graphicsLayer { alpha = reveal.value }
+                    .then(backgroundDecoration)
+                    .irideArtworkGradient(tint, variation),
+            )
+        }
+        GenreCover(
+            artwork, IntOffset.Zero, SearchGenreCoverSide, coverShape,
+            Modifier.align(if (tall) Alignment.TopEnd else Alignment.CenterEnd)
+                .offset(x = -coverEnd, y = coverTop)
+                .size(coverSize)
+                .graphicsLayer { rotationZ = (if (tall) -4f else 6f) * (1.3f - 0.3f * reveal.value) },
+            progress = { if (tall) (reveal.value / 0.88f).coerceAtMost(1f) else reveal.value },
+        )
+        if (tall) {
+            val portraitEnd = coverEnd - portraitSize * 0.65f
+            val portraitTop = maxOf(inset, coverTop - portraitSize * 0.32f)
             GenreCover(
                 artwork, IntOffset(0, SearchGenreCoverSide), SearchGenreArtistSide, CircleShape,
                 Modifier.align(Alignment.TopEnd)
-                    .offset(x = -inset, y = portraitTop)
+                    .offset(x = -portraitEnd, y = portraitTop)
                     .size(portraitSize),
-            )
-        } else {
-            Image(
-                painter = fallbackArtwork(),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.textPrimary),
-                alpha = 0.24f,
-                contentScale = ContentScale.Inside,
-                modifier = coverAnchor,
+                progress = { ((reveal.value - 0.15f) / 0.85f).coerceIn(0f, 1f) },
             )
         }
 
@@ -195,62 +192,42 @@ private fun SharedSearchGenreCard(
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomStart)
-                .width(if (tall) maxWidth else maxWidth - coverSize * 1.12f)
-                .padding(start = 13.dp, end = if (tall) 13.dp else 4.dp, bottom = titlePadding),
+                .width(if (tall) maxWidth else (maxWidth - coverSize - coverEnd).coerceAtLeast(0.dp))
+                .padding(
+                    start = 13.dp,
+                    end = if (tall) 13.dp else maxOf(6.dp, coverSize * 0.09f),
+                    bottom = titlePadding,
+                ),
         )
-    }
-}
-
-private fun Modifier.genreArtworkGradient(color: Color, variation: Int): Modifier = drawWithCache {
-    val width = 192
-    val height = 96
-    val gradient = ImageBitmap(width, height)
-    val canvas = BitmapCanvas(gradient)
-    val paint = Paint().apply { isAntiAlias = false }
-    val ltr = layoutDirection == LayoutDirection.Ltr
-    val colors = List(17) { stop ->
-        val progress = stop / 16f
-        val eased = progress * progress * (3f - 2f * progress)
-        color.copy(alpha = eased * 0.72f)
-    }
-    // Warp one continuous fade across the height, then interpolate the rows when drawing it.
-    for (row in 0 until height) {
-        val y = (row + 0.5f) / height
-        val wave = sin(2.0 * PI * (y * 0.85 + variation * 0.14)).toFloat()
-        val start = width * (0.16f + wave * 0.09f)
-        val end = width * (0.98f + wave * 0.05f + y * y * y * 0.09f)
-        paint.shader = LinearGradientShader(
-            from = Offset(if (ltr) start else width - start, 0f),
-            to = Offset(if (ltr) end else width - end, 0f),
-            colors = colors,
-        )
-        canvas.drawRect(Rect(0f, row.toFloat(), width.toFloat(), row + 1f), paint)
-    }
-    val target = IntSize(size.width.roundToInt(), size.height.roundToInt())
-    onDrawBehind {
-        if (target.width > 0 && target.height > 0) {
-            drawImage(gradient, dstSize = target, filterQuality = FilterQuality.Low)
-        }
     }
 }
 
 @Composable
 private fun GenreCover(
-    artwork: SearchGenreCardArtwork,
+    artwork: SearchGenreCardArtwork?,
     source: IntOffset,
     side: Int,
     shape: Shape,
     modifier: Modifier,
+    progress: () -> Float,
 ) {
     val stroke = MaterialTheme.colorScheme.strokeCard
-    Canvas(modifier.clip(shape).sharedArtworkOverlayBorder(IrideDesignTokens.PanelBorderWidth, stroke, shape)) {
+    val outline = MaterialTheme.colorScheme.textPrimary.copy(alpha = 0.28f)
+    Canvas(modifier.clip(shape)) {
         if (size.minDimension < 1f) return@Canvas
-        drawImage(
-            image = artwork.image,
-            srcOffset = source,
-            srcSize = IntSize(side, side),
-            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-            filterQuality = FilterQuality.High,
-        )
+        val amount = progress()
+        if (artwork != null) {
+            scale(1f + 0.06f * (1f - amount)) {
+                drawImage(
+                    image = artwork.image,
+                    srcOffset = source,
+                    srcSize = IntSize(side, side),
+                    dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                    alpha = amount,
+                    filterQuality = FilterQuality.High,
+                )
+            }
+        }
+        drawSharedArtworkBorder(IrideDesignTokens.PanelBorderWidth.toPx(), lerp(outline, stroke, amount), shape, size)
     }
 }

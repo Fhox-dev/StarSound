@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import com.metrolist.music.ui.screens.englishResources
 import androidx.compose.ui.unit.dp
 import com.metrolist.music.R
 
@@ -21,24 +21,25 @@ fun UpdateRoamingDialog(
     onDownloadNow: () -> Unit,
     onWaitForWifi: () -> Unit,
 ) {
-    IrideFolioAlertDialog(
+    val english = englishResources()
+    StarSoundFolioAlertDialog(
         onDismissRequest = onWaitForWifi,
-        title = { Text(stringResource(R.string.update_roaming_title)) },
+        title = { Text(english.getString(R.string.update_roaming_title)) },
         text = {
             Column {
-                Text(stringResource(R.string.update_roaming_message, prompt.versionName, prompt.downloadSize))
+                Text(english.getString(R.string.update_roaming_message, prompt.versionName, prompt.downloadSize))
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.update_roaming_question))
+                Text(english.getString(R.string.update_roaming_question))
             }
         },
         confirmButton = {
-            IrideFolioPrimaryButton(onClick = onDownloadNow) {
-                Text(stringResource(R.string.update_roaming_download_now))
+            StarSoundFolioPrimaryButton(onClick = onDownloadNow) {
+                Text(english.getString(R.string.update_roaming_download_now))
             }
         },
         dismissButton = {
-            IrideFolioSecondaryButton(onClick = onWaitForWifi) {
-                Text(stringResource(R.string.update_roaming_wait_wifi))
+            StarSoundFolioSecondaryButton(onClick = onWaitForWifi) {
+                Text(english.getString(R.string.update_roaming_wait_wifi))
             }
         },
     )

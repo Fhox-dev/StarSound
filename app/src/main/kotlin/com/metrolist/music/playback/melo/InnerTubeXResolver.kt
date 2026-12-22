@@ -143,7 +143,7 @@ internal object InnerTubeXResolver {
             val start = SystemClock.elapsedRealtime()
             runCatching {
                 applySession()
-                extractor.prewarm()
+                guestExtractor.prewarm()
             }.onFailure { if (it is CancellationException) throw it }
                 .onFailure { Log.w(TAG, "warm-up failed: ${it.javaClass.simpleName}") }
                 .onSuccess { debug("warmed in ${SystemClock.elapsedRealtime() - start}ms") }
@@ -162,9 +162,19 @@ internal object InnerTubeXResolver {
             minted.clear()
             recent.clear()
         }
-        innerTube.cookie = cookie
-        innerTube.visitorData = visitor
-        innerTube.locale = YouTubeLocale(gl = YouTube.locale.gl, hl = YouTube.locale.hl)
+        val locale = YouTubeLocale(gl = YouTube.locale.gl, hl = YouTube.locale.hl)
+        guestInnerTube.locale = locale
+        if (cookie == null && guestInnerTube.visitorData == null) {
+            guestInnerTube.visitorData = visitor?.takeIf(String::isNotBlank)
+        }
+        accountInnerTube.locale = locale
+        accountInnerTube.replaceSession(
+            cookie = cookie,
+            visitorData = visitor?.takeIf(String::isNotBlank),
+            dataSyncId = null,
+            authUser = "0",
+            useLoginForBrowse = false,
+        )
     }
 
     /** Preprocessed players, kept across processes so only a new player version is solved again. */
@@ -237,10 +247,14 @@ internal object InnerTubeXResolver {
             set(value) { prefs?.edit()?.putString("etag", value)?.apply() }
     }
 
-    private val innerTube = InnerTube(http, logger = logger)
     private val remoteStore = RemotePlayerConfigStore(http, repository, logger)
     private val cipherService = YouTubeCipherService(http, remoteStore, logger)
-    private val extractor = InnerTubeExtractor(
+    private val guestInnerTube = InnerTube(http, logger = logger)
+    private val accountInnerTube = InnerTube(http, logger = logger)
+    private val guestExtractor = createExtractor(guestInnerTube)
+    private val accountExtractor = createExtractor(accountInnerTube)
+
+    private fun createExtractor(innerTube: InnerTube) = InnerTubeExtractor(
         configParser = YtConfigParserImpl(http, innerTube, remoteStore, logger),
         cipherService = cipherService,
         innerTube = innerTube,
@@ -251,50 +265,45 @@ internal object InnerTubeXResolver {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** What each minted URL was, so its refusal can be attributed. */
-    private val minted = ConcurrentHashMap<String, Extracted>()
+    private val minted = ConcurrentHashMap<String, Pair<Extracted, Boolean>>()
 
     /** Recent answers, reused across seeks until their address is near expiry. */
     private val recent = ConcurrentHashMap<String, Pair<Extracted, Long>>()
 
     /** Clients refused a track, by videoId, and until when. */
-    private val excluded = ConcurrentHashMap<String, ConcurrentHashMap<String, Long>>()
+    private val excluded = ConcurrentHashMap<Pair<String, Boolean>, ConcurrentHashMap<String, Long>>()
 
     /**
      * InnerTubeX picks one format per ask and has no bitrate ceiling of its own: [maxKbps] only
      * chooses between its smallest and best rungs.
      *
-     * [uploaded] says [videoId] opened only with the account before: InnerTubeX then uses the
-     * authenticated clients only, login cookies first.
+     * [asAccount] selects the session that can use login cookies. [uploaded] gives account-only
+     * tracks priority on this session. [premium] requests Premium Opus when eligible.
      *
-     * [premium] sends an Opus ask to the signed-in clients first: only they are offered Premium's
-     * ~256 kbps Opus (itag 774), where the anonymous ones top out at itag 251. Signed out,
-     * InnerTubeX ignores it.
-     *
-     * @return a stream for [videoId], or null when every client InnerTubeX would try is refused or
-     *   [skipClients] has ruled it out.
+     * @return a stream for [videoId], or null when the available clients cannot resolve it.
      */
     suspend fun extract(
         videoId: String,
         maxKbps: Int,
-        skipClients: Set<String> = emptySet(),
-        uploaded: Boolean = false,
-        premium: Boolean = false,
+        asAccount: Boolean,
+        uploaded: Boolean,
+        premium: Boolean,
     ): Extracted? {
         applySession()
-        val key = "$videoId|$maxKbps|$uploaded|$premium"
-        if (skipClients.isEmpty()) recent[key]?.let { (cached, until) ->
+        val key = "$videoId|$asAccount|$maxKbps|$uploaded|$premium"
+        recent[key]?.let { (cached, until) ->
             if (System.currentTimeMillis() < until && minted.containsKey(cached.url)) return cached
             recent.remove(key)
         }
-        applySession()
         // Premium's rung is ~256 kbps; a ceiling under that couldn't keep it.
-        val premiumOpus = premium && maxKbps >= PREMIUM_OPUS_KBPS
+        val premiumOpus = asAccount && premium && maxKbps >= PREMIUM_OPUS_KBPS
+        val extractor = if (asAccount) accountExtractor else guestExtractor
         val stream = extractor.extract(
             videoId = videoId,
-            hints = ContentHints(isUploaded = true.takeIf { uploaded })
+            hints = ContentHints(isUploaded = true.takeIf { asAccount && uploaded })
                 .withPremium(premiumOpus)
                 .withStreamCapabilities(allowHls = false, allowSabr = false, allowBoundedRange = true),
-            excludedClients = excludedFor(videoId) + skipClients,
+            excludedClients = excludedFor(videoId, asAccount),
             audioQuality = when {
                 maxKbps <= LOW_KBPS -> AudioQuality.LOW
                 premiumOpus -> AudioQuality.HIGH
@@ -317,7 +326,7 @@ internal object InnerTubeXResolver {
             userAgent = stream.headers.entries.firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }?.value,
         )
         if (minted.size >= MAX_REMEMBERED) minted.clear()
-        minted[extracted.url] = extracted
+        minted[extracted.url] = extracted to asAccount
         expiryOf(extracted.url)?.let { recent[key] = extracted to it - EXPIRY_MARGIN_MS }
         debug("${extracted.profileId} ${extracted.mimeType} ${extracted.codecs.orEmpty()} ${extracted.kbps} kbps")
         return extracted
@@ -335,17 +344,17 @@ internal object InnerTubeXResolver {
      * @return the videoId it was minted for, or null when InnerTubeX did not mint it.
      */
     fun onRefused(url: String): String? {
-        val refused = minted.remove(url) ?: return null
-        exclude(refused.videoId, refused.profileId)
+        val (refused, asAccount) = minted.remove(url) ?: return null
+        exclude(refused.videoId, refused.profileId, asAccount)
         // A refused ciphered URL is the signal the remote cipher config may be stale; it has its own cooldown.
         scope.launch { if (canExtract()) runCatching { cipherService.refreshAfterStreamRejection() } }
         return refused.videoId
     }
 
-    fun exclude(videoId: String, profileId: String) {
+    fun exclude(videoId: String, profileId: String, asAccount: Boolean) {
         Log.w(TAG, "$profileId refused a track; skipping it for that track")
-        recent.keys.removeAll { it.startsWith("$videoId|") }
-        excluded.getOrPut(videoId) { ConcurrentHashMap() }[profileId] = SystemClock.elapsedRealtime() + EXCLUDE_MS
+        recent.keys.removeAll { it.startsWith("$videoId|$asAccount|") }
+        excluded.getOrPut(videoId to asAccount) { ConcurrentHashMap() }[profileId] = SystemClock.elapsedRealtime() + EXCLUDE_MS
     }
 
     /** Discard URLs and client refusals tied to the previous route. */
@@ -357,8 +366,8 @@ internal object InnerTubeXResolver {
         if (online && canExtract()) warm(0)
     }
 
-    private fun excludedFor(videoId: String): Set<String> {
-        val entries = excluded[videoId] ?: return emptySet()
+    private fun excludedFor(videoId: String, asAccount: Boolean): Set<String> {
+        val entries = excluded[videoId to asAccount] ?: return emptySet()
         val now = SystemClock.elapsedRealtime()
         entries.entries.removeAll { it.value <= now }
         return entries.keys.toSet()

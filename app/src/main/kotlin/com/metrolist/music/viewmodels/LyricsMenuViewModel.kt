@@ -90,9 +90,15 @@ constructor(
         job = null
     }
 
+    fun saveLyrics(lyrics: LyricsEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            database.upsert(lyrics)
+        }
+    }
+
     fun refetchLyrics(lyricsEntity: LyricsEntity?) {
         viewModelScope.launch(Dispatchers.IO) {
-            lyricsEntity?.let { database.query { delete(it) } }
+            lyricsEntity?.let { database.delete(it) }
             _refetchRequested.value = true
         }
     }

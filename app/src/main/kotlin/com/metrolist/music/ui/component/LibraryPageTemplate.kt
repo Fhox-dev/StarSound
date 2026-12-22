@@ -32,7 +32,7 @@ import com.metrolist.music.ui.theme.SatoshiFontFamily
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
 
 object LibraryPageDefaults {
-    val SidePadding = IrideFolio.HorizontalPadding
+    val SidePadding = StarSoundFolio.HorizontalPadding
     val HeroToControlsGap = IridePageLayoutDefaults.TitleBottomSpacing
     val GridSpacing = 12.dp
 }
@@ -54,7 +54,7 @@ fun LibrarySectionLabel(
             style = MaterialTheme.typography.labelLarge.copy(
                 fontFamily = if (useHomeTitleFont) SatoshiFontFamily else IBMPlexMonoFontFamily,
                 fontSize = if (useHomeTitleFont) {
-                    IrideFolio.ShelfSectionFontSize * IrideFolio.SatoshiTextHeightScale
+                    StarSoundFolio.ShelfSectionFontSize * StarSoundFolio.SatoshiTextHeightScale
                 } else {
                     13.sp
                 },
@@ -100,7 +100,7 @@ private fun LibraryPlaybackAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    IrideFolioSecondaryButton(onClick = onClick, modifier = modifier) {
+    StarSoundFolioSecondaryButton(onClick = onClick, modifier = modifier) {
         Icon(
             painter = painterResource(icon),
             contentDescription = null,

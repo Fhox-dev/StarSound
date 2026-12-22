@@ -1,7 +1,9 @@
 /** Metrolist Project (C) 2026 Licensed under GPL-3.0 | See git history for contributors */
 package com.metrolist.music.ui.screens.search
 
+import com.metrolist.music.navigation.AppRoutes
 import androidx.activity.BackEventCompat
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -19,6 +21,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -40,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -67,7 +71,6 @@ import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.models.toMediaMetadata
 import com.metrolist.music.R
 import com.metrolist.music.ui.component.gestureNavigationEnabled
-import com.metrolist.music.constants.MainTopGradientKey
 import com.metrolist.music.constants.PauseSearchHistoryKey
 import com.metrolist.music.constants.SearchSource
 import com.metrolist.music.playback.queues.YouTubeQueue
@@ -75,6 +78,7 @@ import com.metrolist.music.ui.component.LocalMenuState
 import com.metrolist.music.ui.component.navigateSearchSection
 import com.metrolist.music.ui.component.FolioEffect
 import com.metrolist.music.ui.component.rememberSimplifiedFolioEffect
+import com.metrolist.music.ui.screens.englishResources
 import com.metrolist.music.ui.utils.rememberReducedMotion
 import com.metrolist.music.utils.recordSearchHistoryOpen
 import com.metrolist.music.utils.recordArtistSearchHistoryOpen
@@ -121,6 +125,7 @@ fun SearchScreen(
         mutableStateOf(SearchSessionState(initialQuery))
     }
     val submittedQuery = searchSession.submittedQuery
+    // The outgoing page still owns its scroll and artwork until finish() clears its query.
     val activeListState = if (submittedQuery.isBlank()) landingListState else lazyListState
     val motionEvent = searchSession.event
     val isFocused = motionEvent.mode == SearchSceneMode.Editing
@@ -150,7 +155,6 @@ fun SearchScreen(
         }
     }
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
-    val mainTopGradient by rememberPreference(MainTopGradientKey, defaultValue = true)
 
     LaunchedEffect(initialQuery) {
         if (!isFocused) setQuery(TextFieldValue(submittedQuery))
@@ -192,31 +196,18 @@ fun SearchScreen(
     }
 
     fun openEditor() {
-        if (isPlayerExpanded || searchSession.event.mode == SearchSceneMode.Editing) return
-        if (searchSession.event.returnsToRoot) {
-            setQuery(TextFieldValue())
-            onlineSearchResultViewModel.search("")
-        }
+        if (isPlayerExpanded || searchSession.event.mode == SearchSceneMode.Editing ||
+            searchSession.event.returnsToRoot || backPull.value != null) return
         val currentText = textState.text.toString()
         setQuery(TextFieldValue(currentText, TextRange(currentText.length)))
         searchSession = searchSession.open()
     }
 
-    fun openSection(route: String, selectedQuery: String? = null, simpleMotion: Boolean = true) {
-        val searchQuery = selectedQuery?.trim()?.takeIf { it.isNotEmpty() }
-        if (searchQuery != null) {
-            setQuery(TextFieldValue(searchQuery, TextRange(searchQuery.length)))
-            lazyListState.requestScrollToItem(0)
-            searchSession = searchSession.submit(searchQuery)
-            hideKeyboard()
-            if (searchSource == SearchSource.ONLINE) {
-                onlineSearchResultViewModel.search(searchQuery, resetCarousels = true)
-                onlineSearchResultViewModel.loadSmartSearch()
-            }
-        } else {
-            hideKeyboard()
-            if (isFocused) dismissEditor()
-        }
+    fun openSection(route: String, simpleMotion: Boolean = true) {
+        // Opening a result is navigation within this search. Keep the current query and both
+        // list positions so Back returns to the same results instead of replacing the search.
+        hideKeyboard()
+        if (isFocused) dismissEditor()
         navController.navigateSearchSection(route, simpleMotion = simpleMotion)
     }
 
@@ -244,13 +235,13 @@ fun SearchScreen(
                 playerConnection?.playQueue(YouTubeQueue(WatchEndpoint(videoId = parsedUrl.id)))
             }
             is YouTubeUrlParser.ParsedUrl.Playlist -> {
-                openSection("online_playlist/${parsedUrl.id}", simpleMotion = false)
+                openSection(AppRoutes.onlinePlaylist(parsedUrl.id), simpleMotion = false)
             }
             is YouTubeUrlParser.ParsedUrl.Album -> {
-                openSection("album/MPREb_${parsedUrl.id}", simpleMotion = false)
+                openSection(AppRoutes.album("MPREb_${parsedUrl.id}"), simpleMotion = false)
             }
             is YouTubeUrlParser.ParsedUrl.Artist -> {
-                openSection("artist/${parsedUrl.id}", simpleMotion = false)
+                openSection(AppRoutes.artist(parsedUrl.id), simpleMotion = false)
             }
             null -> {
                 if (searchSource == SearchSource.ONLINE) {
@@ -310,6 +301,7 @@ fun SearchScreen(
     val animateBack = searchSource == SearchSource.ONLINE && !lightweightMode && !reducedMotion
 
     fun startBack() {
+        if (lazyListState.isScrollInProgress) coroutineScope.launch { lazyListState.stopScroll() }
         backRecovery?.cancel()
         backPull.value = null
     }
@@ -379,12 +371,10 @@ fun SearchScreen(
         if (submit) handleSearch(suggested)
     }
 
-    val landingColor = when {
-        mainTopGradient -> Color.Transparent
-        else -> MaterialTheme.colorScheme.background
-    }
+    val landingColor = MaterialTheme.colorScheme.background
     val landingInk = MaterialTheme.colorScheme.textPrimary
     val landingSecondary = MaterialTheme.colorScheme.textSecondary
+    CompositionLocalProvider(LocalResources provides englishResources()) {
         val searchBack: (@Composable () -> Unit)? = if (submittedQuery.isBlank() || gestureNavigationEnabled()) null else ({
             Box(
                 Modifier.size(48.dp).clickable(
@@ -409,7 +399,6 @@ fun SearchScreen(
                 val completed = searchSession.finish(completedRevision)
                 if (completed != searchSession) {
                     backPull.value = null
-                    lazyListState.requestScrollToItem(0)
                     searchSession = completed
                     setQuery(TextFieldValue())
                     onlineSearchResultViewModel.search("")
@@ -420,9 +409,6 @@ fun SearchScreen(
             resultBackground = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer,
             landingInk = landingInk,
             landingSecondary = landingSecondary,
-            resultsReady = searchSource != SearchSource.ONLINE ||
-                (onlineSearchResultViewModel.query == submittedQuery &&
-                    (onlineSearchResultViewModel.summaryPage != null || onlineSearchResultViewModel.viewStateMap.values.any { it != null })),
             textState = textState,
             searchSource = searchSource,
             focusRequester = focusRequester,
@@ -444,10 +430,10 @@ fun SearchScreen(
                 coroutineScope.launch {
                     database.recordArtistSearchHistoryOpen(artistId, artistName, thumbnailUrl)
                 }
-                openSection("artist/$artistId", artistName)
+                openSection(AppRoutes.artist(artistId))
             },
-            onOpenAlbum = { albumId, albumTitle ->
-                openSection("album/$albumId", albumTitle?.takeIf(String::isNotBlank) ?: query.text)
+            onOpenAlbum = { albumId, _ ->
+                openSection(AppRoutes.album(albumId))
             },
             onOpenItem = { item ->
                 if (!pauseSearchHistory) {
@@ -456,17 +442,21 @@ fun SearchScreen(
                     }
                 }
                 when (item) {
-                    is ArtistItem -> openSection("artist/${item.id}", item.title)
-                    is AlbumItem -> openSection("album/${item.id}", item.title)
-                    is PlaylistItem -> openSection("online_playlist/${item.id}", item.title)
+                    is ArtistItem -> openSection(AppRoutes.artist(item.id))
+                    is AlbumItem -> openSection(AppRoutes.album(item.id))
+                    is PlaylistItem -> openSection(item.searchPlaylistRoute())
                     is SongItem -> {
-                        selectSong(item)
-                        if (playerConnection?.mediaMetadata?.value?.id == item.id) {
-                            playerConnection.togglePlayPause()
+                        if (item.isVideoSong) {
+                            playerConnection?.videoPlayback?.playSearchResultVideo(item.toMediaMetadata(), "search")
                         } else {
-                            playerConnection?.playQueue(
-                                YouTubeQueue(item.endpoint ?: WatchEndpoint(videoId = item.id), item.toMediaMetadata()),
-                            )
+                            selectSong(item)
+                            if (playerConnection?.mediaMetadata?.value?.id == item.id) {
+                                playerConnection.togglePlayPause()
+                            } else {
+                                playerConnection?.playQueue(
+                                    YouTubeQueue(item.endpoint ?: WatchEndpoint(videoId = item.id), item.toMediaMetadata()),
+                                )
+                            }
                         }
                     }
                     else -> Unit
@@ -520,6 +510,7 @@ fun SearchScreen(
                 )
             }
         }
+    }
 
     val latestDismissEditor by rememberUpdatedState(::dismissEditor)
     DisposableEffect(lifecycleOwner, isPlayerExpanded) {

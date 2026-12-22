@@ -68,8 +68,8 @@ fun CreatePlaylistDialog(
         }
     }
 
-    IrideFolioEditorDialog(onDismiss = ::dismiss, dismissEnabled = !draft.saving) {
-        IrideFolioPlaylistComposer(
+    StarSoundFolioEditorDialog(onDismiss = ::dismiss, dismissEnabled = !draft.saving) {
+        StarSoundFolioPlaylistComposer(
             draft = draft,
             deviceSongs = deviceSongs,
             onNameChange = viewModel::setName,

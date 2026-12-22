@@ -17,7 +17,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -26,6 +25,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -106,7 +107,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -124,20 +124,27 @@ import com.metrolist.music.LocalPlayerConnection
 import com.metrolist.music.ui.component.ArtistPhotoBlurEffects
 import com.metrolist.music.ui.component.LocalBottomSheetPageState
 import com.metrolist.music.ui.component.LocalMenuState
+import com.metrolist.music.ui.component.EntrancePart
+import com.metrolist.music.ui.component.IrideEntrance
 import com.metrolist.music.ui.component.IrideMiniPlayerHeight
 import com.metrolist.music.ui.component.IrideExpansionMotion
 import com.metrolist.music.ui.component.FloatingBottomNavigationHeight
 import com.metrolist.music.ui.component.FolioLowPerformanceSurfaceColor
-import com.metrolist.music.ui.component.IrideFolio
-import com.metrolist.music.ui.component.IrideFolioCompactControls
+import com.metrolist.music.ui.component.StarSoundFolio
+import com.metrolist.music.ui.component.StarSoundFolioCompactControls
 import com.metrolist.music.ui.component.SongMenuIconButton
 import com.metrolist.music.ui.component.IrideOutlineIconButton
 import com.metrolist.music.ui.component.IridePressEffect
-import com.metrolist.music.ui.component.LocalFolioLowPowerMode
 import com.metrolist.music.ui.component.FrostBackdrop
+import com.metrolist.music.constants.AiProviderKey
+import com.metrolist.music.constants.DeeplApiKey
+import com.metrolist.music.constants.OpenRouterApiKey
+import com.metrolist.music.navigation.AppRoutes
+import com.metrolist.music.utils.dataStore
+import com.metrolist.music.utils.get
 import com.metrolist.music.ui.component.frostedNavigationSurface
 import com.metrolist.music.ui.component.irideBottomDockHorizontalInset
-import com.metrolist.music.ui.component.irideFolioPanelBorder
+import com.metrolist.music.ui.component.starSoundFolioPanelBorder
 import com.metrolist.music.ui.component.recordFrostBackdrop
 import com.metrolist.music.ui.component.rememberFrostBackdrop
 import com.metrolist.music.ui.component.invalidateFrostOnChanges
@@ -150,6 +157,7 @@ import com.metrolist.music.ui.utils.ShowMediaInfo
 import com.metrolist.music.ui.utils.ShowOffsetDialog
 import com.metrolist.music.viewmodels.LyricsViewModel
 import com.metrolist.music.models.MediaMetadata
+import com.metrolist.music.ui.theme.SatoshiFontFamily
 import com.metrolist.music.ui.theme.DmSansFontFamily
 import com.metrolist.music.ui.theme.FolioShape
 import com.metrolist.music.ui.theme.IBMPlexMonoFontFamily
@@ -198,7 +206,7 @@ internal fun IrideMinimalPlayer(
 ) {
     val context = LocalContext.current
     val reducedMotion = rememberReducedMotion()
-    val lowPowerMode = LocalFolioLowPowerMode.current
+    val opening = rememberPlayerOpening(sheetProgress, reducedMotion)
     val backgroundPager = remember { Mp3BackgroundPager() }
     val artworkReveal = irideMp3ArtworkReveal(sheetProgress)
     val showCoverGradient = artworkReveal > 0f
@@ -214,7 +222,7 @@ internal fun IrideMinimalPlayer(
     )
     val portraitChrome = 1f - landscapeProgress
     var dragFraction by remember(track.id) { mutableStateOf<Float?>(null) }
-    val expandScrubber = !reducedMotion && !lowPowerMode
+    val expandScrubber = !reducedMotion
     val scrubExpansion by animateFloatAsState(
         targetValue = if (expandScrubber && dragFraction != null) 1f else 0f,
         animationSpec = if (expandScrubber) tween(220, easing = MinimalScrubEasing) else snap(),
@@ -240,6 +248,10 @@ internal fun IrideMinimalPlayer(
     val lyricsViewModel: LyricsViewModel = hiltViewModel()
     val unavailableLyricsMediaId by lyricsViewModel.unavailableLyricsMediaId.collectAsState()
     val showLyricsEntry = unavailableLyricsMediaId != track.id
+    val commentsModel: com.metrolist.music.viewmodels.CommentsViewModel = hiltViewModel()
+    val emptyCommentsId by commentsModel.emptyVideoId.collectAsState()
+    val commentsAvailable = emptyCommentsId != track.id
+    LaunchedEffect(track.id) { commentsModel.loadComments(track.id) }
     val dockExpansionPhase = iridePlayerExpansionPhase(sheetProgress)
     val shellHorizontalInset = if (dockMorphEnabled) {
         irideBottomDockHorizontalInset() * (1f - dockExpansionPhase)
@@ -261,7 +273,11 @@ internal fun IrideMinimalPlayer(
             IrideMp3Page.Comments,
         )
     val availableMenuIndices = IrideMp3MenuOrder.filter { index ->
-        index in categories.indices && (showLyricsEntry || categories[index] != IrideMp3Page.Lyrics)
+        index in categories.indices && when (categories[index]) {
+            IrideMp3Page.Lyrics -> showLyricsEntry
+            IrideMp3Page.Comments -> commentsAvailable
+            else -> true
+        }
     }
     val queueControls = remember { IrideMp3QueueControls() }
     var queueFocusRequest by remember { mutableIntStateOf(0) }
@@ -479,15 +495,22 @@ internal fun IrideMinimalPlayer(
     )
     val lyricsPanelOpacity by animateFloatAsState(
         targetValue = if (page == IrideMp3Page.Lyrics && !lyricsPanelVisible) 0f else 1f,
-        animationSpec = if (reducedMotion) snap() else lyricsControlsFade,
+        animationSpec = if (reducedMotion) snap() else tween(360, easing = lyricsControlsFade.easing),
         label = "minimalPlayerLyricsPanelOpacity",
     )
     val playbackControlsDescription = stringResource(R.string.mp3_playback_controls)
     var controlsPanelHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val menuBottomInset = with(density) { controlsPanelHeightPx.toDp() }
+    val panelTravel = with(density) { 12.dp.roundToPx() }
     val useDockArtworkBlur = dockMorphEnabled && !reducedMotion
     val controlsBackdrop = rememberFrostBackdrop(
+        backgroundColor = IrideMp3BackgroundColor,
+        blurredScale = .65f,
+        stableBlur = true,
+    )
+    // The lyrics buttons are inside controlsBackdrop. Sampling it there creates a layer cycle.
+    val lyricsBackdrop = rememberFrostBackdrop(
         backgroundColor = IrideMp3BackgroundColor,
         blurredScale = .65f,
         stableBlur = true,
@@ -573,7 +596,12 @@ internal fun IrideMinimalPlayer(
                     )
                 }
                 Box(
-                    Modifier.matchParentSize().padding(horizontal = shellHorizontalInset)
+                    Modifier.matchParentSize()
+                        .recordFrostBackdrop(
+                            lyricsBackdrop,
+                            enabled = (lyricsBackdrop?.recordingRequests ?: 0) > 0,
+                        )
+                        .padding(horizontal = shellHorizontalInset)
                         .invalidateFrostOnChanges { artworkReveal }
                         .graphicsLayer { alpha = artworkReveal },
                 ) {
@@ -626,8 +654,8 @@ internal fun IrideMinimalPlayer(
                             }
                             .then(sharedTrack.sharedArtwork(this, sharedArtworkEnabled))
                             .graphicsLayer {
-                                scaleX = artworkScale
-                                scaleY = artworkScale
+                                scaleX = artworkScale * (opening?.coverScale ?: 1f)
+                                scaleY = scaleX
                                 transformOrigin = TransformOrigin(0.5f, 0f)
                                 // Keep the sharp cover opaque until the closing blur begins.
                                 val coverReveal = if (useDockArtworkBlur) {
@@ -689,8 +717,12 @@ internal fun IrideMinimalPlayer(
                                 EnterTransition.None togetherWith
                                     if (targetState == IrideMp3Page.NowPlaying) minimalPageExit else ExitTransition.None
                             } else {
-                                fadeIn(tween(IrideMotion.Short, easing = IrideMotion.EaseOutQuart)) togetherWith
-                                    fadeOut(tween(IrideMotion.Short, easing = IrideMotion.EaseOutQuart))
+                                val offset = if (targetState == IrideMp3Page.Menu) -panelTravel else panelTravel
+                                val enter = fadeIn(tween(190, easing = IrideEntrance.easing)) +
+                                    slideInVertically(tween(225, easing = IrideEntrance.easing)) { offset }
+                                val exit = fadeOut(tween(120, easing = IrideEntrance.easing)) +
+                                    slideOutVertically(tween(135, easing = IrideEntrance.easing)) { -offset / 2 }
+                                enter togetherWith exit
                             }
                         },
                     ) { displayedPage ->
@@ -747,22 +779,30 @@ internal fun IrideMinimalPlayer(
                                     morphing = false,
                                     usePlayerBackground = true,
                                     onLandscapeChanged = { videoLandscape = it },
+                                    allowScreenRotation = playerBottomSheetState.isExpanded,
                                 )
-                                IrideMp3Page.Lyrics -> Box(
-                                    Modifier.fillMaxSize().pointerInput(track.id) {
+                                IrideMp3Page.Lyrics -> {
+                                    val lyricsGestures = Modifier.pointerInput(track.id) {
                                         awaitEachGesture {
                                             val down = awaitFirstDown(
                                                 requireUnconsumed = false,
                                                 pass = PointerEventPass.Initial,
                                             )
+                                            val revealOnly = !lyricsPanelVisible
                                             var isTap = true
                                             lyricsPanelTouching = true
                                             try {
                                                 do {
-                                                    val event = awaitPointerEvent(PointerEventPass.Final)
-                                                    val change = event.changes.firstOrNull() ?: break
-                                                    if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                                    val change = event.changes.firstOrNull { it.id == down.id }
+                                                    if (event.changes.size != 1 || change == null ||
+                                                        (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                                                    ) {
                                                         isTap = false
+                                                    }
+                                                    // Cancel the line click before its release reaches combinedClickable.
+                                                    if (revealOnly && isTap && change != null && !change.pressed) {
+                                                        change.consume()
                                                     }
                                                 } while (event.changes.any { it.pressed })
                                                 if (isTap) latestRevealLyricsPanel()
@@ -771,14 +811,23 @@ internal fun IrideMinimalPlayer(
                                                 lyricsPanelTouching = false
                                             }
                                         }
-                                    },
-                                ) {
+                                    }
                                     IrideMp3Lyrics(
+                                        lyricsGestures = lyricsGestures,
                                         position = position(),
                                         controller = lyricsControls,
                                         expansion = 0f,
                                         controlsOpacity = lyricsPanelOpacity,
                                         onOptions = showLyricsOptions,
+                                        playerBackdrop = lyricsBackdrop,
+                                        onTranslate = {
+                                            val settings = context.dataStore
+                                            val key = if (settings[AiProviderKey] == "DeepL") DeeplApiKey else OpenRouterApiKey
+                                            if (!lyricsControls.hasTranslations && settings[key].isNullOrBlank()) {
+                                                playerBottomSheetState.collapseSoft()
+                                                navController.navigate(AppRoutes.SettingsAi) { launchSingleTop = true }
+                                            } else lyricsControls.translateAction()
+                                        },
                                         onKeepControlsVisible = { keepLyricsPanelVisible = it },
                                         onInteraction = revealLyricsPanel,
                                         usePlayerBackground = true,
@@ -788,6 +837,7 @@ internal fun IrideMinimalPlayer(
                                 }
                                 IrideMp3Page.Comments -> CommentsPanel(
                                     mediaId = track.id,
+                                    commentsViewModel = commentsModel,
                                     onClose = openMenu,
                                     textButtonColor = Color.White,
                                     iconButtonColor = Color.White,
@@ -820,7 +870,10 @@ internal fun IrideMinimalPlayer(
                     ) {
                         Column(
                             Modifier.fillMaxWidth()
-                                .graphicsLayer { alpha = lyricsPanelOpacity }
+                                .graphicsLayer {
+                                    alpha = lyricsPanelOpacity
+                                    translationY = panelTravel * (1f - lyricsPanelOpacity)
+                                }
                                 .then(
                                     if (page == IrideMp3Page.Lyrics && !lyricsPanelVisible) {
                                         Modifier.clearAndSetSemantics {}
@@ -833,28 +886,33 @@ internal fun IrideMinimalPlayer(
                                 Modifier.onSizeChanged { controlsPanelHeightPx = it.height },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                key(track.id) {
-                                    IrideMp3Progress(
-                                        position = position,
-                                        duration = duration,
-                                        dragFraction = dragFraction,
-                                        enabled = !isGuest,
-                                        onDragFraction = { dragFraction = it },
-                                        onSeek = onSeek,
-                                        touchTargetHeight = 24.dp,
-                                        minimalExpansion = scrubExpansion,
-                                        expandMinimalTrack = expandScrubber,
-                                    )
+                                Column(opening?.layer(2, EntrancePart.Controls) ?: Modifier) {
+                                    key(track.id) {
+                                        IrideMp3Progress(
+                                            position = position,
+                                            duration = duration,
+                                            dragFraction = dragFraction,
+                                            enabled = !isGuest,
+                                            onDragFraction = { dragFraction = it },
+                                            onSeek = onSeek,
+                                            touchTargetHeight = 24.dp,
+                                            minimalExpansion = scrubExpansion,
+                                            expandMinimalTrack = expandScrubber,
+                                        )
+                                    }
+                                    Row(
+                                        Modifier.fillMaxWidth().offset(y = 3.dp * scrubExpansion),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        val readTime = { dragFraction?.let { (duration * it).toLong() } ?: position() }
+                                        MinimalTime(readTime, scrubExpansion)
+                                        MinimalTime({ duration - readTime() }, scrubExpansion, remaining = true)
+                                    }
                                 }
-                                Row(
-                                    Modifier.fillMaxWidth().offset(y = 3.dp * scrubExpansion),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                Box(
+                                    Modifier.padding(top = 12.dp)
+                                        .then(opening?.layer(3, EntrancePart.Controls) ?: Modifier),
                                 ) {
-                                    val readTime = { dragFraction?.let { (duration * it).toLong() } ?: position() }
-                                    MinimalTime(readTime, scrubExpansion)
-                                    MinimalTime({ duration - readTime() }, scrubExpansion, remaining = true)
-                                }
-                                Box(Modifier.padding(top = 12.dp)) {
                                     IrideClickWheel(
                                         isPlaying = isPlaying,
                                         isShuffleActive = isShuffleActive,
@@ -884,13 +942,13 @@ internal fun IrideMinimalPlayer(
                         }
                         if (page == IrideMp3Page.Lyrics && !lyricsPanelVisible) {
                             Box(
-                                Modifier.matchParentSize().semantics {
-                                    contentDescription = playbackControlsDescription
-                                    onClick {
-                                        latestRevealLyricsPanel()
-                                        true
-                                    }
-                                },
+                                Modifier.matchParentSize()
+                                    .semantics { contentDescription = playbackControlsDescription }
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onClick = latestRevealLyricsPanel,
+                                    ),
                             )
                         }
                     }
@@ -909,6 +967,7 @@ internal fun IrideMinimalPlayer(
                                     .padding(horizontal = IrideMp3FrameHorizontalPadding)
                                     .padding(start = if (compact) compactArtworkSize + 12.dp else 0.dp)
                                     .heightIn(min = if (compact) compactArtworkSize else 45.dp)
+                                    .then(if (compact) Modifier else opening?.layer(1, EntrancePart.Heading) ?: Modifier)
                                     .graphicsLayer { alpha = portraitChrome * if (compact) 1f else artworkReveal }
                                     .then(if (compact == showArtwork) Modifier.clearAndSetSemantics {} else Modifier),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -918,7 +977,7 @@ internal fun IrideMinimalPlayer(
                                     track = if (compact) artworkTrack else track,
                                     compact = compact,
                                     textScale = menuTextScale,
-                                    marquee = compact && !reducedMotion && (!lowPowerMode || immersive),
+                                    marquee = compact && !reducedMotion,
                                     onArtistClick = if (compact) returnToArtwork else showArtist,
                                     onArtistSearch = if (compact) returnToArtwork else searchArtist,
                                     modifier = Modifier.weight(1f),
@@ -983,7 +1042,7 @@ private fun MinimalTrackInfo(
     onArtistSearch: (String) -> Unit,
     modifier: Modifier,
 ) {
-    val fontFamily = if (compact) IBMPlexMonoFontFamily else DmSansFontFamily
+    val fontFamily = if (compact) IBMPlexMonoFontFamily else SatoshiFontFamily
     Column(modifier) {
         Text(
             text = track.title,
@@ -994,7 +1053,7 @@ private fun MinimalTrackInfo(
             lineHeight = if (compact) (20 * textScale).sp else 26.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = if (marquee) Modifier.basicMarquee().fillMaxWidth() else Modifier,
+            modifier = (if (marquee) Modifier.basicMarquee().fillMaxWidth() else Modifier).offset(y = (-2).dp),
         )
         IrideArtistText(
             mediaMetadata = track,
@@ -1019,7 +1078,7 @@ internal fun Modifier.irideMinimalPlayerControlSurface(backdrop: FrostBackdrop?,
         observeBackdrop = true,
         opaqueBackground = false,
         lowPerformanceSurface = FolioLowPerformanceSurfaceColor,
-    ).irideFolioPanelBorder(shape)
+    ).starSoundFolioPanelBorder(shape)
 
 @Composable
 private fun MinimalTrackActions(
@@ -1029,10 +1088,10 @@ private fun MinimalTrackActions(
     onMore: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.irideMinimalPlayerControlSurface(backdrop, IrideFolio.ControlsShape).padding(2.dp),
+        modifier = Modifier.irideMinimalPlayerControlSurface(backdrop, StarSoundFolio.ControlsShape).padding(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IrideFolioCompactControls(normalizeHeaderActionIcons = true) {
+        StarSoundFolioCompactControls(normalizeHeaderActionIcons = true) {
             CompositionLocalProvider(
                 LocalMinimumInteractiveComponentSize provides 0.dp,
                 LocalRippleConfiguration provides null,
@@ -1041,7 +1100,7 @@ private fun MinimalTrackActions(
                     IrideMinimalFavoriteButton(isFavorite, onFavorite)
                     SongMenuIconButton(
                         onClick = onMore,
-                        modifier = Modifier.size(IrideFolio.ControlsTouchTargetSize),
+                        modifier = Modifier.size(StarSoundFolio.ControlsTouchTargetSize),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.more_vert),
@@ -1061,7 +1120,7 @@ internal fun IrideMinimalFavoriteButton(
     isFavorite: Boolean,
     onFavorite: () -> Unit,
     tint: Color = Color.White,
-    size: Dp = IrideFolio.ControlsTouchTargetSize,
+    size: Dp = StarSoundFolio.ControlsTouchTargetSize,
     iconSize: Dp = 20.dp,
 ) {
     IrideOutlineIconButton(
@@ -1080,9 +1139,10 @@ internal fun IrideMinimalFavoriteButton(
 private fun Transition.Segment<IrideMp3Page>.isArtworkFlight(): Boolean =
     (initialState == IrideMp3Page.NowPlaying) != (targetState == IrideMp3Page.NowPlaying)
 
-private val minimalPageExit = fadeOut(tween(durationMillis = 140, delayMillis = 170, easing = IrideMotion.EaseOutQuart))
-private val minimalHeaderEnter = fadeIn(tween(durationMillis = 240, delayMillis = 120, easing = FastOutSlowInEasing))
-private val minimalHeaderExit = fadeOut(tween(durationMillis = 240, easing = FastOutSlowInEasing))
+private val minimalPageExit = fadeOut(tween(durationMillis = 140, delayMillis = 170, easing = IrideEntrance.easing))
+private val minimalHeaderEnter = fadeIn(tween(durationMillis = 220, delayMillis = 120, easing = IrideEntrance.easing)) +
+    slideInVertically(tween(220, delayMillis = 120, easing = IrideEntrance.easing)) { it / 7 }
+private val minimalHeaderExit = fadeOut(tween(durationMillis = 180, easing = IrideEntrance.easing))
 
 @Composable
 private fun SharedTransitionScope.sharedArtwork(
