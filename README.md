@@ -11,7 +11,7 @@
 
 ## This is StarSound
 
-<img align="left" src="assets/screenshots/artist.webp" width="30%" alt="The Killers artist page with artist artwork, listener count and latest release">
+<img align="left" src="assets/screenshots/artist.webp?v=830eb22" width="30%" alt="The Killers artist page with artist artwork, listener count and latest release">
 
 StarSound is a personal take on the music app. Album artwork, artist imagery and lyrics have room to lead, while playback stays close at hand.
 
@@ -26,10 +26,10 @@ Its identity lives in the details: record-inspired album pages, a player with a 
 ## Your music
 
 <p align="center">
-  <img src="assets/screenshots/playlist.webp" width="160" alt="Welcome to Rap playlist with its artwork collage, description and track list">
-  <img src="assets/screenshots/library.webp" width="160" alt="Album library with cover grid, search and listening filters">
-  <img src="assets/screenshots/account.webp" width="160" alt="Search screen with featured genres and music recommendations">
-  <img src="assets/screenshots/album.webp" width="160" alt="Album page with artwork, a vinyl record and track list">
+  <img src="assets/screenshots/playlist.webp?v=830eb22" width="160" alt="Welcome to Rap playlist with its artwork collage, description and track list">
+  <img src="assets/screenshots/library.webp?v=830eb22" width="160" alt="Album library with cover grid, search and listening filters">
+  <img src="assets/screenshots/account.webp?v=830eb22" width="160" alt="Search screen with featured genres and music recommendations">
+  <img src="assets/screenshots/album.webp?v=830eb22" width="160" alt="Album page with artwork, a vinyl record and track list">
 </p>
 
 <p align="center"><sub>Playlist · Library · Search · Albums</sub></p>
@@ -39,9 +39,9 @@ Its identity lives in the details: record-inspired album pages, a player with a 
 Three views of the listening experience, each with its own space.
 
 <p align="center">
-  <img src="assets/screenshots/player.webp" width="200" alt="StarSound MP3 player with large artwork and circular control wheel">
-  <img src="assets/screenshots/lyrics.webp" width="200" alt="Synced lyrics with the current words highlighted against a blurred background">
-  <img src="assets/screenshots/video.webp" width="200" alt="Music video playback with a timeline and compact controls">
+  <img src="assets/screenshots/player.webp?v=830eb22" width="200" alt="StarSound MP3 player with large artwork and circular control wheel">
+  <img src="assets/screenshots/lyrics.webp?v=830eb22" width="200" alt="Synced lyrics with the current words highlighted against a blurred background">
+  <img src="assets/screenshots/video.webp?v=830eb22" width="200" alt="Music video playback with a timeline and compact controls">
 </p>
 
 <p align="center"><sub>MP3 player · Lyrics · Video</sub></p>
@@ -49,7 +49,7 @@ Three views of the listening experience, each with its own space.
 ## Karaoke
 
 <p align="center">
-  <img src="assets/screenshots/karaoke-detail.webp" width="300" alt="Karaoke balance control between instrumental and original audio, over the lyrics">
+  <img src="assets/screenshots/karaoke-detail.webp?v=830eb22" width="300" alt="Karaoke balance control between instrumental and original audio, over the lyrics">
 </p>
 
 Balance the instrumental and original audio directly from the lyrics view.
