@@ -11,7 +11,7 @@
 
 ## This is StarSound
 
-<img align="left" src="assets/screenshots/artist.webp" width="30%" alt="Artist page with a full-width Rkomi portrait and latest release">
+<img align="left" src="assets/screenshots/artist.webp" width="30%" alt="The Killers artist page with artist artwork, listener count and latest release">
 
 StarSound is a personal take on the music app. Album artwork, artist imagery and lyrics have room to lead, while playback stays close at hand.
 
@@ -26,13 +26,13 @@ Its identity lives in the details: record-inspired album pages, a player with a 
 ## Your music
 
 <p align="center">
-  <img src="assets/screenshots/home.webp" width="160" alt="StarSound Home with artist recommendations, songs and mood mixes">
+  <img src="assets/screenshots/playlist.webp" width="160" alt="Welcome to Rap playlist with its artwork collage, description and track list">
   <img src="assets/screenshots/library.webp" width="160" alt="Album library with cover grid, search and listening filters">
-  <img src="assets/screenshots/account.webp" width="160" alt="Account screen with playback, content, AI and navigation settings">
+  <img src="assets/screenshots/account.webp" width="160" alt="Search screen with featured genres and music recommendations">
   <img src="assets/screenshots/album.webp" width="160" alt="Album page with artwork, a vinyl record and track list">
 </p>
 
-<p align="center"><sub>Home · Library · Account · Albums</sub></p>
+<p align="center"><sub>Playlist · Library · Search · Albums</sub></p>
 
 ## MP3, lyrics & video
 
@@ -46,19 +46,13 @@ Three views of the listening experience, each with its own space.
 
 <p align="center"><sub>MP3 player · Lyrics · Video</sub></p>
 
-## The smaller things
+## Karaoke
 
 <p align="center">
-  <img src="assets/screenshots/karaoke-detail.webp" width="200" alt="Karaoke balance control between instrumental and original audio, over the lyrics">
-  <img src="assets/screenshots/statistics-detail.webp" width="200" alt="Only on StarSound section with the Statistics card: Your listening, in detail">
-  <img src="assets/screenshots/context-menu-detail.webp" width="200" alt="Translucent context menu with Next, Queue, Add to playlist, Remove star and Download actions">
+  <img src="assets/screenshots/karaoke-detail.webp" width="300" alt="Karaoke balance control between instrumental and original audio, over the lyrics">
 </p>
 
-<p align="center"><sub>Karaoke · Listening statistics · Context menus</sub></p>
-
-- **Karaoke:** balance instrumental and original audio from the lyrics view.
-- **Listening statistics:** a closer look at your listening, in Only on StarSound.
-- **Context menus:** queue, star, download or add music to a playlist.
+Balance the instrumental and original audio directly from the lyrics view.
 
 ## Behind StarSound
 
